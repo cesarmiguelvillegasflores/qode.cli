@@ -1,5 +1,6 @@
 import { createInterface } from "node:readline/promises";
 import { crearSesion } from "./sesion.ts";
+import { exit, help, tools } from "./comandos.ts";
 
 export async function chatear() {
     const session = await crearSesion();
@@ -25,15 +26,12 @@ export async function chatear() {
 
             if (texto !== "") {
                 if (texto === "/help") {
-                    console.log("/help: show commands");
-                    console.log("/exit: close qode.cli");
-                    console.log("/tools: show tools");
+                    help();
                 } else if (texto === "/exit") {
+                    exit();
                     break;
                 } else if (texto === "/tools") {
-                    for (const t of session.getActiveToolNames()) {
-                        console.log(`- ${t}`);
-                    }
+                    tools(session);
                 } else {
                     await session.prompt(texto);
                     console.log();
