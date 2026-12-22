@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { preguntar } from "./sesion";
-import { chatear } from "./chat";
+import { preguntar } from "./sesion.ts";
+import { chatear } from "./chat.ts";
 
 const argumentos: string[] = process.argv.slice(2);
 

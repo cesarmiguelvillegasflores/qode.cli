@@ -1,5 +1,5 @@
 import { createInterface } from "node:readline/promises";
-import { crearSesion } from "./sesion";
+import { crearSesion } from "./sesion.ts";
 
 export async function chatear() {
     const session = await crearSesion();
