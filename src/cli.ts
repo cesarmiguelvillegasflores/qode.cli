@@ -79,15 +79,21 @@ async function chatear() {
         for await (const linea of terminal) {
             const texto = linea.trim();
 
-            if (texto === "/exit") {
-                break;
-            }
-            if (texto === "/help") {
-                console.log("/help: Show commands");
-                console.log("/exit: close qode.cli");
-            } else if (texto !== "") {
-                await session.prompt(texto);
-                console.log();
+            if (texto !== "") {
+                if (texto === "/help") {
+                    console.log("/help: show commands");
+                    console.log("/exit: close qode.cli");
+                    console.log("/tools: show tools");
+                } else if (texto === "/exit") {
+                    break;
+                } else if (texto === "/tools") {
+                    for (const t of session.getActiveToolNames()) {
+                        console.log(`- ${t}`);
+                    }
+                } else {
+                    await session.prompt(texto);
+                    console.log();
+                }
             }
 
             terminal.prompt();
