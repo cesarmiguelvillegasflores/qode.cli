@@ -59,8 +59,15 @@ async function chatear() {
         input: process.stdin,
         output: process.stdout,
     });
+    terminal.on("SIGINT", () => {
+        if (session.isStreaming) {
+            session.abort();
+        } else {
+            terminal.close();
+        }
+    });
 
-    console.log("Wellcome to qode, write /exit to close");
+    console.log("Welcome to qode.cli, write /help to show commands");
     terminal.setPrompt("> ");
     terminal.prompt();
 
@@ -68,8 +75,13 @@ async function chatear() {
         for await (const linea of terminal) {
             const texto = linea.trim();
 
-            if (texto === "/exit") break;
-            if (texto !== "") {
+            if (texto === "/exit") {
+                break;
+            }
+            if (texto === "/help") {
+                console.log("/help: Show commands");
+                console.log("/exit: close qode.cli");
+            } else if (texto !== "") {
                 await session.prompt(texto);
                 console.log();
             }
