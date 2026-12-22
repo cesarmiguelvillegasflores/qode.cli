@@ -19,7 +19,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
 async function crearSesion() {
     const { session } = await createAgentSession({
         sessionManager: SessionManager.inMemory(),
-        noTools: "all",
+        tools: ["read", "grep", "find", "ls"],
     });
 
     session.subscribe((e) => {
@@ -28,6 +28,10 @@ async function crearSesion() {
             e.assistantMessageEvent.type === "text_delta"
         ) {
             process.stdout.write(e.assistantMessageEvent.delta);
+        }
+
+        if (e.type === "tool_execution_start") {
+            console.log(`\n [tool] ${e.toolName} ${JSON.stringify(e.args)}`);
         }
 
         if (
