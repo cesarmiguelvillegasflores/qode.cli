@@ -4,17 +4,19 @@ import {
     SessionManager,
 } from "@earendil-works/pi-coding-agent";
 
+import { createInterface } from "node:readline/promises";
+
 const argumentos: string[] = process.argv.slice(2);
 
 if (argumentos[0] === "-v" || argumentos[0] === "--version") {
     console.log("qode.cli 1.0.0");
 } else if (argumentos.length === 0) {
-    console.log("Escribe algo después del comando");
+    await chatear();
 } else {
     await preguntar(argumentos.join(" "));
 }
 
-async function preguntar(pregunta: string) {
+async function crearSesion() {
     const { session } = await createAgentSession({
         sessionManager: SessionManager.inMemory(),
         noTools: "all",
@@ -37,10 +39,45 @@ async function preguntar(pregunta: string) {
         }
     });
 
+    return session;
+}
+
+async function preguntar(pregunta: string) {
+    const session = await crearSesion();
+
     try {
         await session.prompt(pregunta);
         console.log();
     } finally {
+        session.dispose();
+    }
+}
+
+async function chatear() {
+    const session = await crearSesion();
+    const terminal = createInterface({
+        input: process.stdin,
+        output: process.stdout,
+    });
+
+    console.log("Wellcome to qode, write /exit to close");
+    terminal.setPrompt("> ");
+    terminal.prompt();
+
+    try {
+        for await (const linea of terminal) {
+            const texto = linea.trim();
+
+            if (texto === "/exit") break;
+            if (texto !== "") {
+                await session.prompt(texto);
+                console.log();
+            }
+
+            terminal.prompt();
+        }
+    } finally {
+        terminal.close();
         session.dispose();
     }
 }
