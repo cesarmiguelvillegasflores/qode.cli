@@ -1,4 +1,4 @@
-import { AgentSession } from "@earendil-works/pi-coding-agent";
+import type { AgentSession } from "@earendil-works/pi-coding-agent";
 
 export function help() {
     console.log("/help: show commands");
@@ -7,7 +7,7 @@ export function help() {
 }
 
 export function exit() {
-    console.log("Thanks to use qode.cli");
+    console.log("Thanks for using qode.cli");
 }
 
 export function tools(session: AgentSession) {
