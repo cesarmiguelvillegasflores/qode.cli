@@ -3,11 +3,28 @@ import { crearSesion } from "./sesion.ts";
 import { exit, help, tools } from "./comandos.ts";
 
 export async function chatear() {
-    const session = await crearSesion();
     const terminal = createInterface({
         input: process.stdin,
         output: process.stdout,
     });
+    const cierre = new AbortController();
+    terminal.on("close", () => cierre.abort());
+
+    const session = await crearSesion(async (pregunta, signal) => {
+        const senal = signal
+            ? AbortSignal.any([signal, cierre.signal])
+            : cierre.signal;
+
+        try {
+            const respuesta = await terminal.question(pregunta, {
+                signal: senal,
+            });
+            return respuesta.trim().toLowerCase() === "y";
+        } catch {
+            return false;
+        }
+    });
+
     terminal.on("SIGINT", () => {
         if (session.isStreaming) {
             session.abort();
@@ -17,12 +34,17 @@ export async function chatear() {
     });
 
     console.log("Welcome to qode.cli, write /help to show commands");
-    terminal.setPrompt("> ");
-    terminal.prompt();
 
     try {
-        for await (const linea of terminal) {
-            const texto = linea.trim();
+        while (true) {
+            let texto: string;
+            try {
+                texto = (
+                    await terminal.question("> ", { signal: cierre.signal })
+                ).trim();
+            } catch {
+                break;
+            }
 
             if (texto !== "") {
                 if (texto === "/help") {
@@ -37,8 +59,6 @@ export async function chatear() {
                     console.log();
                 }
             }
-
-            terminal.prompt();
         }
     } finally {
         terminal.close();

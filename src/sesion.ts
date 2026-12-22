@@ -1,12 +1,24 @@
 import {
     createAgentSession,
+    DefaultResourceLoader,
+    getAgentDir,
     SessionManager,
 } from "@earendil-works/pi-coding-agent";
+import { permisos } from "./permisos.ts";
+import type { Confirmar } from "./permisos.ts";
 
-export async function crearSesion() {
+export async function crearSesion(confirmar: Confirmar) {
+    const loader = new DefaultResourceLoader({
+        cwd: process.cwd(),
+        agentDir: getAgentDir(),
+        extensionFactories: [permisos(confirmar)],
+    });
+    await loader.reload();
+
     const { session } = await createAgentSession({
+        resourceLoader: loader,
         sessionManager: SessionManager.inMemory(),
-        tools: ["read", "grep", "find", "ls"],
+        tools: ["read", "grep", "find", "ls", "write", "edit"],
     });
 
     session.subscribe((e) => {
@@ -18,7 +30,7 @@ export async function crearSesion() {
         }
 
         if (e.type === "tool_execution_start") {
-            console.log(`\n [tool] ${e.toolName} ${JSON.stringify(e.args)}`);
+            console.log(`\n [tool] ${e.toolName} ${e.args.path ?? ""}`);
         }
 
         if (
@@ -34,7 +46,7 @@ export async function crearSesion() {
 }
 
 export async function preguntar(pregunta: string) {
-    const session = await crearSesion();
+    const session = await crearSesion(async () => false);
 
     try {
         await session.prompt(pregunta);
