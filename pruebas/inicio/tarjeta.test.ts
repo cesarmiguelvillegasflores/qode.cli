@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { LOGO } from "../../src/extensiones/inicio/logo.ts";
-import { PET } from "../../src/extensiones/inicio/pet.ts";
+import { PET } from "../../src/comun/pet.ts";
 import { dibujarTarjeta } from "../../src/extensiones/inicio/tarjeta.ts";
 import type { Datos } from "../../src/extensiones/inicio/tarjeta.ts";
 

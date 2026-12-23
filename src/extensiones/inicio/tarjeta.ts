@@ -1,7 +1,7 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { recortar } from "../../comun/texto.ts";
 import { LOGO } from "./logo.ts";
-import { PET } from "./pet.ts";
+import { PET } from "../../comun/pet.ts";
 
 export interface Atajo {
     tecla: string;

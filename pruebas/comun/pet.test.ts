@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ANCHO_PET, PET, SPRITE } from "../../src/extensiones/inicio/pet.ts";
+import { ANCHO_PET, PET, SPRITE } from "../../src/comun/pet.ts";
 
 // Filas del sprite que representa cada media línea de texto. Casi todas son
 // dos; los ojos usan tres medias líneas para conservar su forma.

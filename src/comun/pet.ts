@@ -28,7 +28,7 @@ export const SPRITE = [
 ];
 
 // La mascota a la mitad de tamaño del sprite, ajustada a mano para conservar
-// los ojos: no debe retocarse a ojo. pruebas/inicio/pet.test.ts la compara con el sprite.
+// los ojos: no debe retocarse a ojo. pruebas/comun/pet.test.ts la compara con el sprite.
 export const PET = [
     "   ██▄     ██ ",
     "  ███▛▀▀▀▀▀▀▜█",
