@@ -26,3 +26,14 @@ export interface AvisoZonas {
 export function claveDeZonas(zonas: Zona[]) {
     return JSON.stringify(zonas);
 }
+
+// Durante el recorrido la mascota sale de la tarjeta del inicio: la guía dice
+// al inicio cómo dibujarla. «sin-mascota» deja su hueco (mientras la mascota
+// sale o vuelve) y «solo-logo» centra «qode» solo (durante el recorrido).
+export const EVENTO_TARJETA = "qode:tarjeta";
+
+export type EstadoTarjeta = "completa" | "sin-mascota" | "solo-logo";
+
+export interface AvisoTarjeta {
+    estado: EstadoTarjeta;
+}

@@ -32,11 +32,12 @@ export function idioma(pi: ExtensionAPI) {
         pi.registerCommand("language", {
             description: textos().descripcion,
             getArgumentCompletions: (prefijo) => {
-                const opciones = IDIOMAS.filter((id) => id.startsWith(prefijo.trim())).map((id) => ({
-                    value: id,
-                    label: id,
-                    description: NOMBRES[id],
-                }));
+                const escrito = prefijo.trim();
+                // Ya completo no se sugiere: Enter aceptaría la sugerencia en
+                // vez de ejecutar el comando.
+                const opciones = IDIOMAS.filter(
+                    (id) => id.startsWith(escrito) && id !== escrito,
+                ).map((id) => ({ value: id, label: id, description: NOMBRES[id] }));
                 return opciones.length > 0 ? opciones : null;
             },
             handler: async (argumentos, ctx) => {

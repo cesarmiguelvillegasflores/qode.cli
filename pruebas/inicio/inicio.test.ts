@@ -3,16 +3,22 @@ import { test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { inicio } from "../../src/extensiones/inicio/index.ts";
 import { PET } from "../../src/comun/pet.ts";
+import { EVENTO_TARJETA } from "../../src/comun/zonas.ts";
 
 function abrir(mode: string) {
     const manejadores = new Map<string, Function>();
     let cabecera: { render(ancho: number): string[] } | undefined;
     const terminal = { rows: 50 };
     const avisos: any[] = [];
+    const oyentes = new Map<string, Function>();
+    let redibujados = 0;
 
     inicio("1.2.3")({
         on: (evento: string, funcion: Function) => manejadores.set(evento, funcion),
-        events: { emit: (_evento: string, datos: unknown) => avisos.push(datos) },
+        events: {
+            emit: (_evento: string, datos: unknown) => avisos.push(datos),
+            on: (evento: string, funcion: Function) => oyentes.set(evento, funcion),
+        },
     } as unknown as ExtensionAPI);
 
     const ctx = {
@@ -20,7 +26,7 @@ function abrir(mode: string) {
         ui: {
             setHeader: (crear: Function) => {
                 cabecera = crear(
-                    { requestRender() {}, terminal },
+                    { requestRender: () => redibujados++, terminal },
                     { fg: (_color: string, texto: string) => texto },
                 );
             },
@@ -32,6 +38,8 @@ function abrir(mode: string) {
         lineas: () => cabecera?.render(100),
         terminal,
         avisos,
+        tarjeta: (estado: string) => oyentes.get(EVENTO_TARJETA)?.({ estado }),
+        redibujados: () => redibujados,
     };
 }
 
@@ -77,6 +85,22 @@ test("avisa a la guía dónde están la mascota, los atajos y el editor", () => 
     assert.deepEqual(zona("editor"), {
         id: "editor", fila: 46, col: 0, ancho: 100, alto: 3, borde: "dentro",
     });
+});
+
+test("saca la mascota de la tarjeta mientras la guía la tiene fuera", () => {
+    const { emitir, lineas, tarjeta, redibujados } = abrir("tui");
+    emitir("session_start");
+    const tieneMascota = () => lineas()!.some((l) => l.includes(PET[1]!));
+    assert.ok(tieneMascota());
+    tarjeta("solo-logo");
+    assert.ok(redibujados() > 0);
+    assert.ok(!tieneMascota());
+    tarjeta("completa");
+    assert.ok(tieneMascota());
+    // Una sesión nueva empieza siempre con la tarjeta completa.
+    tarjeta("sin-mascota");
+    emitir("session_start");
+    assert.ok(tieneMascota());
 });
 
 test("no hace nada fuera de la interfaz", () => {

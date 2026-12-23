@@ -106,7 +106,10 @@ test("rechaza un idioma que no hay, sin mostrar secuencias", async () => {
 test("autocompleta los idiomas", () => {
     const q = abrir();
     assert.deepEqual(q.completar("").map((o: any) => o.value), ["en", "es"]);
+    assert.deepEqual(q.completar("e").map((o: any) => o.value), ["en", "es"]);
     assert.equal(q.completar("fr"), null);
+    // Ya escrito entero, Enter debe ejecutar el comando.
+    assert.equal(q.completar("es"), null);
 });
 
 test("si no puede guardar, avisa y el cambio sobrevive a /new", async () => {

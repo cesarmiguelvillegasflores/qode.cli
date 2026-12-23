@@ -36,6 +36,7 @@ interface Segmento {
     prescindible: number;
 }
 
+const NOMBRE = "qode.cli";
 const MARGEN = " ";
 const SEPARADOR = " · ";
 const MINIMO_RECORTADO = 12;
@@ -68,7 +69,7 @@ function armar(datos: Datos): Segmento[] {
     }
 
     return [
-        { id: "qode", partes: [["accent", "qode"]], prescindible: 0 },
+        { id: "qode", partes: [["accent", NOMBRE]], prescindible: 0 },
         {
             id: "carpeta",
             partes: [["text", escaparLinea(datos.carpeta)]],
@@ -132,7 +133,7 @@ export function dibujarLinea(datos: Datos, ancho: number, pintar: Pintar) {
     const segmentos = distribuir(datos, disponible);
     // Solo queda «qode» y ni siquiera cabe.
     if (!segmentos) {
-        return MARGEN + pintar("accent", recortar("qode", disponible, "final"));
+        return MARGEN + pintar("accent", recortar(NOMBRE, disponible, "final"));
     }
     return (
         MARGEN +

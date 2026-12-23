@@ -89,7 +89,7 @@ export const textos = crearTextos({
             trust: "Confiar en este proyecto",
             bug: "Informar de un error",
             reload: "Recargar configuración",
-            quit: "Salir de qode",
+            quit: "Salir de qode.cli",
         },
     },
 });

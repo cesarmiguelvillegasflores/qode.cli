@@ -1,8 +1,8 @@
 import { keyText } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { ATAJO_COMANDOS } from "../../comun/atajos.ts";
-import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
-import type { AvisoZonas, Zona } from "../../comun/zonas.ts";
+import { EVENTO_TARJETA, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
+import type { AvisoTarjeta, AvisoZonas, EstadoTarjeta, Zona } from "../../comun/zonas.ts";
 import { dibujarTarjeta, zonasDeTarjeta } from "./tarjeta.ts";
 import type { Atajo, Datos } from "./tarjeta.ts";
 import { textos } from "./textos.ts";
@@ -34,7 +34,17 @@ function leerAtajos(): Atajo[] {
 
 export function inicio(version: string) {
     return (pi: ExtensionAPI) => {
+        // La guía saca a la mascota de la tarjeta durante el recorrido.
+        let mascota: EstadoTarjeta = "completa";
+        let redibujar = () => {};
+        pi.events.on(EVENTO_TARJETA, (datos) => {
+            mascota = (datos as AvisoTarjeta).estado;
+            redibujar();
+        });
+
         pi.on("session_start", (_e, ctx) => {
+            mascota = "completa";
+            redibujar = () => {};
             if (ctx.mode !== "tui") {
                 return;
             }
@@ -55,21 +65,24 @@ export function inicio(version: string) {
                 }
             }
 
-            ctx.ui.setHeader((tui, theme) => ({
-                // La primera fila queda bajo la barra superior.
-                render: (ancho) => {
-                    const datos = { version, atajos: leerAtajos() };
-                    const filas = tui.terminal.rows;
-                    avisarZonas(datos, ancho, filas);
-                    return [
-                        "",
-                        ...dibujarTarjeta(datos, ancho, filas - FILAS_OCUPADAS, (color, texto) =>
-                            theme.fg(color, texto),
-                        ),
-                    ];
-                },
-                invalidate() {},
-            }));
+            ctx.ui.setHeader((tui, theme) => {
+                redibujar = () => tui.requestRender();
+                return {
+                    // La primera fila queda bajo la barra superior.
+                    render: (ancho: number) => {
+                        const datos = { version, atajos: leerAtajos(), mascota };
+                        const filas = tui.terminal.rows;
+                        avisarZonas(datos, ancho, filas);
+                        return [
+                            "",
+                            ...dibujarTarjeta(datos, ancho, filas - FILAS_OCUPADAS, (color, texto) =>
+                                theme.fg(color, texto),
+                            ),
+                        ];
+                    },
+                    invalidate() {},
+                };
+            });
         });
     };
 }

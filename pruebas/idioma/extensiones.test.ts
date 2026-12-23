@@ -69,7 +69,7 @@ test("la guía encuentra los atajos del inicio aunque cambie su texto", () => {
                         (cabecera = crear({ terminal: { rows: 50 } }, { fg: plano })),
                 },
             }),
-        events: { emit: (_e: string, datos: unknown) => avisos.push(datos) },
+        events: { on() {}, emit: (_e: string, datos: unknown) => avisos.push(datos) },
     } as unknown as ExtensionAPI);
     cabecera.render(120);
     const zonas = new Set(PASOS.map(({ zona }) => zona));
