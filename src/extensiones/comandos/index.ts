@@ -80,7 +80,7 @@ export function comandos(pi: ExtensionAPI) {
                         alElegir: (comando, accion) => terminar({ comando, accion }),
                         cerrar: () => terminar(undefined),
                     });
-                    atenuarDetras(tui, menu);
+                    atenuarDetras(tui, menu, theme);
                     return menu;
                 },
                 { overlay: true, overlayOptions: { anchor: "center", width: ANCHO_MENU } },

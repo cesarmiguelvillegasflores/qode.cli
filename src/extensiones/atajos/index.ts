@@ -95,7 +95,7 @@ function elegir(ctx: ExtensionContext, tui: TUI, editor: EditorComponent) {
                 },
                 cerrar: () => terminar(undefined),
             });
-            atenuarDetras(tui, menu);
+            atenuarDetras(tui, menu, theme);
             return menu;
         },
         { overlay: true, overlayOptions: { anchor: "center", width: ANCHO_MENU } },
