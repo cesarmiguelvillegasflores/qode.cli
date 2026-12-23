@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { main } from "@earendil-works/pi-coding-agent";
-import { permisos } from "./permisos.ts";
+import { permisos } from "./extensiones/permisos/index.ts";
 import paquete from "../package.json" with { type: "json" };
 
 const argumentos = process.argv.slice(2);
