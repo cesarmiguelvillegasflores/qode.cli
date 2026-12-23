@@ -9,19 +9,22 @@ import {
 } from "@earendil-works/pi-tui";
 import type { Component, Focusable, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { ATAJO_COMANDOS } from "../../comun/atajos.ts";
+import { enmarcar, ladoDelMarco } from "../../comun/marco.ts";
 import { recortar } from "../../comun/texto.ts";
 import { filtrarComandos } from "./catalogo.ts";
 import type { Comando } from "./catalogo.ts";
 import { crearFilas, desplazar } from "./filas.ts";
 import type { Fila } from "./filas.ts";
 
-export const ANCHO_MENU = 64;
+export const ANCHO_MENU = 66;
 
-// Espacio entre el borde del panel y el texto.
+// Espacio entre el borde y el texto.
 const MARGEN = 3;
-// Arriba: aire, búsqueda y aire. Abajo: aire, ayuda y aire.
+// Arriba: borde, búsqueda y separación. Abajo: separación, ayuda y borde.
 const FILAS_ARRIBA = 3;
 const FILAS_ABAJO = 3;
+// Con menos filas se quita el aire entre el borde y el contenido.
+const FILAS_CON_AIRE = 16;
 // Parte de la terminal que ocupa como mucho.
 const ALTO_MAXIMO = 0.65;
 
@@ -41,6 +44,8 @@ export interface Opciones {
     filasTerminal: () => number;
     // Las teclas que hacen lo mismo que un comando, ya escritas.
     teclasDe: (accion: string) => string;
+    // El del editor.
+    borde: (texto: string) => string;
     terminar: (eleccion: Eleccion | undefined) => void;
 }
 
@@ -53,6 +58,7 @@ export class Menu implements Component, Focusable {
     private filas: Fila[];
     private elegido = 0;
     private inicio = 0;
+    private aire = 1;
     private alto = 1;
 
     constructor(opciones: Opciones) {
@@ -78,10 +84,12 @@ export class Menu implements Component, Focusable {
     invalidate() {}
 
     // El alto sale de la lista completa: al filtrar, el panel no se mueve.
-    render(ancho: number) {
-        const { theme, comandos, filasTerminal } = this.opciones;
-        const fijas = FILAS_ARRIBA + FILAS_ABAJO;
+    render(anchoTotal: number) {
+        const { comandos, filasTerminal, borde } = this.opciones;
+        const ancho = anchoTotal - 2 * ladoDelMarco(anchoTotal);
         const terminal = filasTerminal();
+        this.aire = terminal < FILAS_CON_AIRE ? 0 : 1;
+        const fijas = FILAS_ARRIBA + FILAS_ABAJO + 2 * this.aire;
         this.alto = Math.max(
             1,
             Math.min(
@@ -101,15 +109,17 @@ export class Menu implements Component, Focusable {
             lista.push(this.linea(ancho));
         }
         const total = this.comandos.length;
-        return [
-            this.linea(ancho),
+        const aire = this.aire ? [this.linea(ancho)] : [];
+        const lineas = [
+            ...aire,
             this.dibujarBusqueda(ancho),
             this.linea(ancho),
             ...lista,
             this.linea(ancho),
             this.linea(ancho, AYUDA, total === 0 ? "" : `${this.elegido + 1}/${total}`, "dim"),
-            this.linea(ancho),
-        ].map((linea) => theme.bg("toolPendingBg", linea));
+            ...aire,
+        ];
+        return enmarcar(lineas, anchoTotal, borde);
     }
 
     handleInput(datos: string) {
@@ -150,7 +160,7 @@ export class Menu implements Component, Focusable {
         if (evento.button !== "left" || (evento.type !== "press" && evento.type !== "click")) {
             return undefined;
         }
-        const y = evento.y - FILAS_ARRIBA;
+        const y = evento.y - FILAS_ARRIBA - this.aire;
         const fila = y >= 0 && y < this.alto ? this.filas[this.inicio + y] : undefined;
         if (fila?.tipo === "comando") {
             this.elegir(fila.indice);
@@ -220,15 +230,17 @@ export class Menu implements Component, Focusable {
 
         const margen = " ".repeat(Math.min(MARGEN, Math.floor(ancho / 2)));
         const resto = ancho - 2 * margen.length - interior;
+        const hueco = margen.slice(0, margen.length > 1 ? 1 : 0);
         const linea =
-            (elegida && margen !== "" ? theme.fg("accent", "▌") + margen.slice(1) : margen) +
+            (elegida && hueco !== "" ? theme.fg("accent", "▌") + margen.slice(2) : margen.slice(hueco.length)) +
             theme.fg("text", elegida ? theme.bold(izquierda) : izquierda) +
             theme.fg(elegida ? "muted" : "dim", medio) +
             " ".repeat(Math.max(0, relleno)) +
             theme.fg("muted", derecha) +
-            margen +
+            margen.slice(hueco.length) +
             " ".repeat(Math.max(0, resto));
-        return elegida ? theme.bg("selectedBg", linea) : linea;
+        // La marca y el fondo no tocan el borde.
+        return hueco + (elegida ? theme.bg("selectedBg", linea) : linea) + hueco;
     }
 
     // Una línea del ancho del panel con un texto a cada lado.

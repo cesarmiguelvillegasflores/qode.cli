@@ -69,6 +69,7 @@ export function comandos(pi: ExtensionAPI) {
                         filasTerminal: () => tui.terminal.rows,
                         teclasDe: (accion) =>
                             getKeybindings().getKeys(accion as Keybinding).join(", "),
+                        borde: (texto) => editor.borderColor?.(texto) ?? texto,
                         terminar,
                     });
                 },

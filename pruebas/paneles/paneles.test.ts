@@ -13,6 +13,7 @@ const texto = (c: Component | undefined, ancho = 40) => c?.render(ancho).join("\
 function preparar() {
     const editor = {
         actionHandlers: new Map(),
+        borderColor: (t: string) => `\x1b[34m${t}\x1b[39m`,
         onSubmit() {},
         render: () => ["EDITOR"],
         invalidate() {},
@@ -36,7 +37,8 @@ function preparar() {
     const theme = {
         fg: (_c: string, t: string) => t,
         bold: (t: string) => t,
-        getBgAnsi: (c: string) => (c === "selectedBg" ? "\x1b[42m" : "\x1b[41m"),
+        getThinkingBorderColor: () => (t: string) => `\x1b[90m${t}\x1b[39m`,
+        getBgAnsi: (c: string) => (c === "selectedBg" ? "\x1b[42m" : ""),
     };
     const iniciar = (mode = "tui") =>
         eventos.get("session_start")!({}, {
@@ -72,7 +74,7 @@ test("el menú sale en el panel y el editor sigue en su sitio", () => {
     t.poner(menu(["────", "Menú", "→ uno", "  dos"]));
     assert.equal(texto(t.contenedor), "EDITOR");
     assert.match(texto(t.panel()), /Menú +esc/);
-    assert.match(texto(t.panel()), /\x1b\[42m▌ +uno/);
+    assert.match(texto(t.panel()), /\x1b\[42m▌  uno/);
     t.poner(t.editor);
     assert.equal(t.panel(), undefined);
     assert.equal(texto(t.contenedor), "EDITOR");
@@ -116,10 +118,10 @@ test("cada línea mide el ancho del panel, que cabe en la terminal", () => {
 test("no encoge al filtrar y mantiene el fondo tras un color", () => {
     const t = preparar();
     t.iniciar();
-    const m = menu(["uno", "dos", "\x1b[31mtres\x1b[0m."]);
+    const m = menu(["uno", "dos", "→ \x1b[31mtres\x1b[0m."]);
     t.poner(m);
     const alto = t.panel()!.render(40).length;
-    assert.match(texto(t.panel()), /tres\x1b\[0m\x1b\[41m\./);
+    assert.match(texto(t.panel()), /tres\x1b\[0m\x1b\[42m\./);
     m.lineas.length = 1;
     assert.equal(t.panel()!.render(40).length, alto);
 });
@@ -135,6 +137,19 @@ test("el ratón llega a la línea del menú, sin llevarse el foco", () => {
     assert.deepEqual(m.recibidos, [4]);
     assert.ok(resultado?.handled);
     assert.ok(!resultado.focus);
+});
+
+test("el borde es redondeado y siempre del color del editor, atenuado", () => {
+    const t = preparar();
+    t.iniciar();
+    t.poner(menu(["Menú"]));
+    assert.match(texto(t.panel()), /^\x1b\[2m\x1b\[34m╭─+╮\x1b\[39m\x1b\[22m/);
+    assert.match(texto(t.panel()), /╰─+╯/);
+    // Pi lo cambia con el nivel de pensamiento; el gris ya es suave.
+    t.editor.borderColor = (s) => `\x1b[90m${s}\x1b[39m`;
+    assert.match(texto(t.panel()), /^\x1b\[90m╭/);
+    t.eventos.get("session_shutdown")!();
+    assert.equal(t.editor.borderColor("x"), "\x1b[90mx\x1b[39m");
 });
 
 test("al acabar la sesión lo deja como estaba, y /reload lo vuelve a poner", () => {

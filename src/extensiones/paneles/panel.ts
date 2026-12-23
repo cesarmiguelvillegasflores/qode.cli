@@ -1,12 +1,14 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Container, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
+import { enmarcar, ladoDelMarco } from "../../comun/marco.ts";
 import { adaptar, ventana } from "./contenido.ts";
 import type { Fila } from "./contenido.ts";
 
-// Espacio a cada lado del menú, y filas vacías encima y debajo.
+// Espacio entre el borde y el menú a cada lado.
 const MARGEN = 2;
-const AIRE = 1;
+// Con menos filas se quita el aire dentro y fuera del panel.
+const FILAS_CON_AIRE = 16;
 const CERRAR = "esc";
 
 export interface Opciones {
@@ -18,6 +20,7 @@ export interface Opciones {
     // El activo en cada fotograma: puede cambiar con el menú abierto.
     tema: () => Theme;
     filasTerminal: () => number;
+    borde: (texto: string) => string;
 }
 
 // Dibuja un menú de Pi dentro del panel. No recibe el foco: las teclas van
@@ -27,6 +30,8 @@ export class Panel implements Component {
     // Un contenedor sabe pasarle el ratón al menú; Pi no exporta cómo hacerlo.
     private readonly caja = new Container();
     private filas: Fila[] = [];
+    // Filas del panel encima de la primera del menú.
+    private encima = 0;
     private alto = 0;
     private ancho = 0;
     private altoMenu = 0;
@@ -40,7 +45,7 @@ export class Panel implements Component {
     invalidate() {}
 
     render(ancho: number) {
-        const { titulo, seCierra, filasTerminal } = this.opciones;
+        const { titulo, seCierra, filasTerminal, borde } = this.opciones;
         const theme = this.opciones.tema();
         const interior = this.interior(ancho);
         const lineas = this.caja.render(interior);
@@ -57,8 +62,10 @@ export class Panel implements Component {
             }
         }
 
+        const aire = filasTerminal() < FILAS_CON_AIRE ? 0 : 1;
+        this.encima = 1 + aire;
         // Al filtrar, el menú de Pi encoge: el panel no, para que no salte.
-        const maximo = Math.max(1, filasTerminal() - 2 * AIRE - 2);
+        const maximo = Math.max(1, filasTerminal() - 2 - 4 * aire);
         this.alto = Math.min(
             maximo,
             Math.max(contenido.length, ancho === this.ancho ? this.alto : 0),
@@ -74,16 +81,18 @@ export class Panel implements Component {
             ...(despues ? [aviso(`↓ ${despues} more`)] : []),
         ];
         const vacia: Fila = { texto: "" };
-        return [
-            ...Array<Fila>(AIRE).fill(vacia),
+        const dentro = ancho - 2 * ladoDelMarco(ancho);
+        const pintadas = [
+            ...Array<Fila>(aire).fill(vacia),
             ...this.filas,
-            ...Array<Fila>(this.alto - this.filas.length + AIRE).fill(vacia),
-        ].map((fila) => pintar(fila, ancho, this.margen(ancho), theme));
+            ...Array<Fila>(this.alto - this.filas.length + aire).fill(vacia),
+        ].map((fila) => pintar(fila, dentro, this.margen(ancho), theme));
+        return enmarcar(pintadas, ancho, borde);
     }
 
     handleMouse(evento: TuiMouseEvent): TuiMouseEventResult | undefined {
-        const origen = this.filas[evento.y - AIRE]?.origen;
-        const x = evento.x - this.margen(evento.width);
+        const origen = this.filas[evento.y - this.encima]?.origen;
+        const x = evento.x - ladoDelMarco(evento.width) - this.margen(evento.width);
         const interior = this.interior(evento.width);
         if (origen === undefined || x < 0 || x >= interior) {
             return { handled: true };
@@ -104,11 +113,11 @@ export class Panel implements Component {
     }
 
     private margen(ancho: number) {
-        return ancho > 4 * MARGEN ? MARGEN : 0;
+        return ladoDelMarco(ancho) === 0 ? 0 : MARGEN;
     }
 
     private interior(ancho: number) {
-        return Math.max(1, ancho - 2 * this.margen(ancho));
+        return Math.max(1, ancho - 2 * (ladoDelMarco(ancho) + this.margen(ancho)));
     }
 }
 
@@ -116,12 +125,15 @@ function pintar({ texto, elegida }: Fila, ancho: number, margen: number, theme: 
     const interior = Math.max(1, ancho - 2 * margen);
     const recortado = visibleWidth(texto) > interior ? truncateToWidth(texto, interior, "") : texto;
     const lado = " ".repeat(margen);
-    const izquierda = elegida && margen > 0 ? theme.fg("accent", "▌") + lado.slice(1) : lado;
     const relleno = " ".repeat(Math.max(0, interior - visibleWidth(recortado)));
-    return conFondo(
-        izquierda + recortado + relleno + lado,
-        theme.getBgAnsi(elegida ? "selectedBg" : "toolPendingBg"),
-    );
+    if (!elegida) {
+        return lado + recortado + relleno + lado;
+    }
+    // La marca y el fondo no tocan el borde.
+    const marca = margen > 0 ? theme.fg("accent", "▌") : "";
+    const hueco = " ".repeat(Math.max(0, margen - 1));
+    const fila = marca + recortado + relleno + lado.slice(hueco.length);
+    return hueco + conFondo(fila, theme.getBgAnsi("selectedBg")) + hueco;
 }
 
 // Los menús de Pi quitan el fondo al terminar un color: se vuelve a poner.

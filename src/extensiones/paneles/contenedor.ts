@@ -22,11 +22,19 @@ export function buscarContenedor(tui: TUI) {
 // Avisa con `abrir` de lo que Pi pone en lugar del editor. Si devuelve cómo
 // cerrarlo, se muestra aparte y aquí se sigue viendo el editor; si no, se
 // dibuja donde siempre. El componente sigue montado y con el foco que le da Pi.
-// Devuelve cómo deshacerlo.
-export function desviar(contenedor: Container, abrir: (menu: Component) => (() => void) | undefined) {
+// `alPonerEditor` recibe
+// el editor de ahora y los que Pi ponga después. Devuelve cómo deshacerlo.
+export function desviar(
+    contenedor: Container,
+    abrir: (menu: Component, editor: EditorComponent) => (() => void) | undefined,
+    alPonerEditor: (editor: EditorComponent) => void,
+) {
     let editor: EditorComponent | undefined = contenedor.children.find((hijo) => esEditor(hijo));
     let cerrar: (() => void) | undefined;
     const original = Container.prototype;
+    if (editor) {
+        alPonerEditor(editor);
+    }
 
     const cerrarMenu = () => {
         cerrar?.();
@@ -38,8 +46,9 @@ export function desviar(contenedor: Container, abrir: (menu: Component) => (() =
         cerrarMenu();
         if (esEditor(componente)) {
             editor = componente;
+            alPonerEditor(editor);
         } else if (editor) {
-            cerrar = abrir(componente);
+            cerrar = abrir(componente, editor);
         }
     };
     contenedor.render = (ancho) =>
