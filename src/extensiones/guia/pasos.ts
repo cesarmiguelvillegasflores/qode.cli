@@ -4,18 +4,25 @@ export interface Paso {
     // La zona que explica el paso (ver src/comun/zonas.ts). Sin zona, la
     // mascota habla en el centro de la pantalla.
     zona?: string;
-    // La mascota se posa sobre la zona en vez de enmarcarla: así sale del
-    // dibujo del inicio y vuelve a él al terminar.
-    posar?: boolean;
+    // Se muestra aunque falte su zona: entonces la mascota habla en el centro.
+    siempre?: boolean;
+    // Se señala sin marco (el logo, que ya destaca solo).
+    sinMarco?: boolean;
+    // La mascota y el globo van debajo de esta otra zona, para no taparla
+    // (los atajos, justo bajo el logo), aunque tengan que tapar lo de abajo.
+    debajoDe?: string;
     texto: string;
 }
 
 export const PASOS: Paso[] = [
     {
-        zona: "mascota",
-        posar: true,
+        zona: "logo",
+        siempre: true,
+        sinMarco: true,
+        debajoDe: "atajo:commands",
         texto:
-            "Hi! I'm qode's pet. qode is a coding agent that lives in your terminal: " +
+            "Hi! I'm null, qode.cli's pet. qode.cli is a coding agent that lives in " +
+            "your terminal: " +
             "you ask, and it reads, runs and edits the code of this project. " +
             "Let me show you around.",
     },
@@ -26,7 +33,7 @@ export const PASOS: Paso[] = [
     {
         zona: "carpeta",
         texto:
-            "The folder qode works in. It reads files freely, but asks you before " +
+            "The folder qode.cli works in. It reads files freely, but asks you before " +
             "changing them or running commands.",
     },
     { zona: "rama", texto: "The git branch you are on." },
@@ -46,10 +53,10 @@ export const PASOS: Paso[] = [
     },
     {
         zona: "atajo:stop",
-        texto: "Stops qode while it's working, if it's going the wrong way.",
+        texto: "Stops qode.cli while it's working, if it's going the wrong way.",
     },
     { zona: "atajo:model", texto: "Switches to another model." },
-    { zona: "atajo:exit", texto: "Closes qode." },
+    { zona: "atajo:exit", texto: "Closes qode.cli." },
     {
         zona: "editor",
         texto:
@@ -57,15 +64,17 @@ export const PASOS: Paso[] = [
             "to send it.",
     },
     {
-        zona: "mascota",
-        posar: true,
+        zona: "logo",
+        siempre: true,
+        sinMarco: true,
+        debajoDe: "atajo:commands",
         texto: "That's all for now! Type /tour whenever you want to see this again.",
     },
 ];
 
 // El índice del paso siguiente (`direccion` 1) o anterior (-1) cuya zona está
-// en pantalla, o undefined si no queda ninguno en esa dirección. Un paso que
-// se posa se muestra aunque falte su zona: la mascota habla en el centro.
+// en pantalla, o undefined si no queda ninguno en esa dirección. Los pasos
+// marcados con `siempre` se muestran aunque falte su zona.
 export function otroPaso(
     pasos: Paso[],
     desde: number,
@@ -73,8 +82,8 @@ export function otroPaso(
     hayZona: (id: string) => boolean,
 ): number | undefined {
     for (let i = desde + direccion; i >= 0 && i < pasos.length; i += direccion) {
-        const { zona, posar } = pasos[i]!;
-        if (zona === undefined || posar || hayZona(zona)) {
+        const { zona, siempre } = pasos[i]!;
+        if (zona === undefined || siempre || hayZona(zona)) {
             return i;
         }
     }

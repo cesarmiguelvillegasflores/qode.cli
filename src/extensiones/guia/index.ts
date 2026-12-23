@@ -2,12 +2,13 @@ import { Key, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { Component, OverlayHandle, OverlayOptions, TUI } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { ANCHO_PET } from "../../comun/pet.ts";
-import { EVENTO_ZONAS } from "../../comun/zonas.ts";
-import type { AvisoZonas, Zona } from "../../comun/zonas.ts";
+import { EVENTO_TARJETA, EVENTO_ZONAS } from "../../comun/zonas.ts";
+import type { AvisoTarjeta, AvisoZonas, EstadoTarjeta, Zona } from "../../comun/zonas.ts";
 import { dibujarGlobo } from "./globo.ts";
 import { marco } from "./marco.ts";
 import type { Pieza } from "./marco.ts";
 import {
+    ALTO_MASCOTA,
     DURACION_VIAJE,
     flotacion,
     interpolar,
@@ -16,8 +17,9 @@ import {
     posicionGlobo,
     ubicar,
 } from "./movimiento.ts";
-import type { Punto } from "./movimiento.ts";
+import type { Medida, Pantalla, Punto } from "./movimiento.ts";
 import { PASOS, otroPaso } from "./pasos.ts";
+import type { Paso } from "./pasos.ts";
 
 const FILAS_MINIMAS = 20;
 const COLUMNAS_MINIMAS = 60;
@@ -61,6 +63,11 @@ function mover(capa: Capa, punto: Punto, lineas: string[]) {
 }
 
 const iguales = (a: Punto, b: Punto) => a.fila === b.fila && a.col === b.col;
+
+// Con el dibujo del inicio en pantalla, la mascota sale de él al empezar
+// («saliendo»), recorre la pantalla mientras «qode» queda solo y centrado, y
+// vuelve a él al terminar («volviendo»).
+type Fase = "saliendo" | "recorriendo" | "volviendo";
 
 // La guía: la mascota recorre la pantalla flotando, enmarca cada elemento y
 // lo explica en un globo. Sabe dónde está cada cosa por las zonas que publican
@@ -107,6 +114,10 @@ export function guia(pi: ExtensionAPI) {
                 const tema = () => ctx.ui.theme;
                 const comienzo = Date.now();
                 let indice = otroPaso(PASOS, -1, 1, hayZona) ?? 0;
+                let fase: Fase = "recorriendo";
+                // Si la mascota salió de la tarjeta del inicio, adonde vuelve.
+                let casa: Zona | undefined;
+                let preparado = false;
                 let desde: Punto | undefined;
                 let hasta: Punto | undefined;
                 let inicioViaje = 0;
@@ -117,6 +128,9 @@ export function guia(pi: ExtensionAPI) {
 
                 const mascota = abrirCapa(tui, true);
                 const globo = abrirCapa(tui, true);
+
+                const avisarTarjeta = (estado: EstadoTarjeta) =>
+                    pi.events.emit(EVENTO_TARJETA, { estado } satisfies AvisoTarjeta);
 
                 function ponerPiezas(nuevas: Pieza[]) {
                     const clave = JSON.stringify(nuevas);
@@ -138,6 +152,23 @@ export function guia(pi: ExtensionAPI) {
                     });
                 }
 
+                // La mascota justo sobre su dibujo en la tarjeta del inicio.
+                function puntoCasa(pantalla: Pantalla) {
+                    const zona = buscarZona("mascota") ?? casa!;
+                    return ubicar(zona, true, { ancho: ANCHO_PET, alto: ALTO_MASCOTA }, pantalla);
+                }
+
+                function ubicarPaso(paso: Paso, zona: Zona | undefined, bloque: Medida, pantalla: Pantalla) {
+                    const junto = ubicar(zona, false, bloque, pantalla);
+                    const ancla = paso.debajoDe ? buscarZona(paso.debajoDe) : undefined;
+                    if (!ancla || !zona) {
+                        return junto;
+                    }
+                    // Debajo del ancla, pero centrado con su propia zona.
+                    const debajo = ubicar(ancla, false, bloque, pantalla, true);
+                    return { fila: debajo.fila, col: junto.col };
+                }
+
                 function actualizar(ahora = Date.now()) {
                     if (cerrado) {
                         return;
@@ -149,22 +180,50 @@ export function guia(pi: ExtensionAPI) {
                     if (paso.zona && !zona && esperando && ahora - comienzo < ESPERA_ZONAS) {
                         return;
                     }
+                    // La primera vez que se dibuja: si está la mascota del
+                    // inicio, la de la guía aparece sobre ella y el inicio deja
+                    // su hueco.
+                    if (!preparado) {
+                        preparado = true;
+                        casa = buscarZona("mascota");
+                        if (casa) {
+                            fase = "saliendo";
+                            desde = hasta = puntoCasa(pantalla);
+                            inicioViaje = ahora - DURACION_VIAJE;
+                            avisarTarjeta("sin-mascota");
+                        }
+                    }
 
                     const visibles = PASOS.filter(
-                        (otro) => otro.zona === undefined || otro.posar || hayZona(otro.zona),
+                        (otro) => otro.zona === undefined || otro.siempre || hayZona(otro.zona),
                     );
-                    const lineasGlobo = dibujarGlobo(
-                        paso.texto,
-                        visibles.indexOf(paso) + 1,
-                        visibles.length,
-                        pantalla.columnas - ANCHO_PET - 1,
-                        (color, texto) => tema().fg(color, texto),
-                    );
-                    const bloque = medidaBloque({
-                        ancho: Math.max(0, ...lineasGlobo.map(visibleWidth)),
-                        alto: lineasGlobo.length,
-                    });
-                    const destino = ubicar(zona, paso.posar === true, bloque, pantalla);
+                    const dibujar = (anchoTexto?: number) =>
+                        dibujarGlobo(
+                            paso.texto,
+                            visibles.indexOf(paso) + 1,
+                            visibles.length,
+                            pantalla.columnas - ANCHO_PET - 1,
+                            (color, texto) => tema().fg(color, texto),
+                            anchoTexto,
+                        );
+                    const medir = (lineas: string[]) =>
+                        medidaBloque({
+                            ancho: Math.max(0, ...lineas.map(visibleWidth)),
+                            alto: lineas.length,
+                        });
+                    let lineasGlobo = dibujar();
+                    let bloque = medir(lineasGlobo);
+                    // Si no cabe debajo de su ancla, el globo se ensancha para
+                    // ocupar menos filas.
+                    const ancla = paso.debajoDe ? buscarZona(paso.debajoDe) : undefined;
+                    if (ancla && bloque.alto > pantalla.filas - ancla.fila - ancla.alto) {
+                        lineasGlobo = dibujar(pantalla.columnas);
+                        bloque = medir(lineasGlobo);
+                    }
+                    const destino =
+                        fase === "volviendo"
+                            ? puntoCasa(pantalla)
+                            : ubicarPaso(paso, zona, bloque, pantalla);
                     if (!hasta || !desde) {
                         desde = hasta = destino;
                         inicioViaje = ahora - DURACION_VIAJE;
@@ -176,20 +235,37 @@ export function guia(pi: ExtensionAPI) {
                     const viajando = ahora - inicioViaje < DURACION_VIAJE;
                     const posicion = interpolar(desde, hasta, (ahora - inicioViaje) / DURACION_VIAJE);
 
+                    if (!viajando && fase === "volviendo") {
+                        // Ya está sobre su dibujo: el inicio vuelve a pintarlo.
+                        cerrar();
+                        return;
+                    }
+                    if (!viajando && fase === "saliendo") {
+                        fase = "recorriendo";
+                        avisarTarjeta("solo-logo");
+                    }
+
+                    // Al volver se posa en reposo, como está en el dibujo.
+                    const subida = fase === "volviendo" ? 0 : flotacion(ahora - comienzo);
                     mover(
                         mascota,
                         posicion,
-                        lineasMascota(flotacion(ahora - comienzo)).map((l) => tema().fg("accent", l)),
+                        lineasMascota(subida).map((l) => tema().fg("accent", l)),
                     );
                     mover(globo, posicionGlobo(hasta), lineasGlobo);
-                    ponerPiezas(zona && !paso.posar ? marco(zona, pantalla.filas, pantalla.columnas) : []);
+                    // El globo y el marco, solo mientras la mascota explica algo.
+                    const explicando = fase === "recorriendo" && !viajando;
+                    ponerPiezas(
+                        zona && fase === "recorriendo" && !paso.sinMarco
+                            ? marco(zona, pantalla.filas, pantalla.columnas)
+                            : [],
+                    );
 
-                    const clave = JSON.stringify([mascota.opciones, mascota.lineas, globo.opciones, lineasGlobo, viajando]);
+                    const clave = JSON.stringify([mascota.opciones, mascota.lineas, globo.opciones, lineasGlobo, explicando]);
                     if (clave !== dibujado) {
                         dibujado = clave;
                         mascota.handle.setHidden(false);
-                        // El globo aparece cuando la mascota llega.
-                        globo.handle.setHidden(viajando);
+                        globo.handle.setHidden(!explicando);
                         tui.requestRender();
                     }
                 }
@@ -205,14 +281,32 @@ export function guia(pi: ExtensionAPI) {
                     for (const handle of [mascota.handle, globo.handle, ...piezas]) {
                         handle.hide();
                     }
+                    if (casa) {
+                        avisarTarjeta("completa");
+                    }
                     terminar(true);
+                }
+
+                // Termina el recorrido: si la mascota salió del inicio, antes
+                // vuelve a su dibujo, con «qode» otra vez en su sitio.
+                function volver() {
+                    if (!casa) {
+                        cerrar();
+                        return;
+                    }
+                    if (fase === "volviendo") {
+                        return;
+                    }
+                    fase = "volviendo";
+                    avisarTarjeta("sin-mascota");
+                    actualizar();
                 }
 
                 function avanzar(direccion: 1 | -1) {
                     const otro = otroPaso(PASOS, indice, direccion, hayZona);
                     if (otro === undefined) {
                         if (direccion === 1) {
-                            cerrar();
+                            volver();
                         }
                         return;
                     }
@@ -234,8 +328,11 @@ export function guia(pi: ExtensionAPI) {
                         clavePiezas = "";
                     },
                     handleInput(datos: string) {
+                        if (fase === "volviendo") {
+                            return;
+                        }
                         if (matchesKey(datos, Key.escape)) {
-                            cerrar();
+                            volver();
                         } else if (
                             matchesKey(datos, Key.enter) ||
                             matchesKey(datos, Key.right) ||
@@ -264,7 +361,7 @@ export function guia(pi: ExtensionAPI) {
     pi.on("session_shutdown", () => cerrarActual?.());
 
     pi.registerCommand("tour", {
-        description: "Show the guided tour of qode's screen",
+        description: "Show the guided tour of qode.cli's screen",
         handler: async (_argumentos, ctx) => {
             if (ctx.mode !== "tui") {
                 ctx.ui.notify("/tour requires interactive mode", "error");

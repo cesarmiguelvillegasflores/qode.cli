@@ -1,7 +1,8 @@
 import { aMedios } from "./pixeles.ts";
 
-// «qode» en minúsculas, con trazo de dos píxeles: cuatro filas para la
-// asta de la d, ocho de cuerpo y cuatro para el rabo de la q.
+// «qode.cli» en minúsculas, con trazo de dos píxeles: cuatro filas para las
+// astas de la d y la l (y el punto de la i), ocho de cuerpo y cuatro para el
+// rabo de la q.
 const Q = [
     "........", "........", "........", "........",
     ".#######", "########", "##....##", "##....##",
@@ -27,10 +28,41 @@ const E = [
     "........", "........", "........", "........",
 ];
 
+const PUNTO = [
+    "..", "..", "..", "..",
+    "..", "..", "..", "..",
+    "..", "..", "##", "##",
+    "..", "..", "..", "..",
+];
+const C = [
+    "........", "........", "........", "........",
+    ".#######", "########", "##......", "##......",
+    "##......", "##......", "########", ".#######",
+    "........", "........", "........", "........",
+];
+const L = [
+    "##", "##", "##", "##",
+    "##", "##", "##", "##",
+    "##", "##", "##", "##",
+    "..", "..", "..", "..",
+];
+const I = [
+    "##", "##", "..", "..",
+    "##", "##", "##", "##",
+    "##", "##", "##", "##",
+    "..", "..", "..", "..",
+];
+
 const SEPARACION = "..";
+// El punto va más pegado a sus vecinas, como en el texto.
+const SEPARACION_PUNTO = ".";
 
 export const LETRAS = Q.map((_, i) =>
-    [Q[i], O[i], D[i], E[i]].join(SEPARACION),
+    [
+        [Q[i], O[i], D[i], E[i]].join(SEPARACION),
+        PUNTO[i],
+        [C[i], L[i], I[i]].join(SEPARACION),
+    ].join(SEPARACION_PUNTO),
 );
 
 export const LOGO = aMedios(LETRAS);
