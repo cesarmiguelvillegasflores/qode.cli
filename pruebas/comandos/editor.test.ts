@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Component, EditorComponent } from "@earendil-works/pi-tui";
-import { ejecutar, escribir, esEditor } from "../../src/extensiones/comandos/editor.ts";
+import { esEditor } from "../../src/comun/tui.ts";
+import { ejecutar, escribir } from "../../src/extensiones/comandos/editor.ts";
 
 function editor(texto: string, alEnviar: (poner: (t: string) => void) => unknown = () => {}) {
     const enviados: string[] = [];

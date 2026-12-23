@@ -2,9 +2,10 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import type { AutocompleteProvider, Component, EditorComponent, Keybinding, TUI } from "@earendil-works/pi-tui";
 import { ATAJO_COMANDOS } from "../../comun/atajos.ts";
+import { esEditor, obtenerTui } from "../../comun/tui.ts";
 import { liberarAtajo } from "./atajo.ts";
 import { leerComandos } from "./catalogo.ts";
-import { ejecutar, escribir, esEditor } from "./editor.ts";
+import { ejecutar, escribir } from "./editor.ts";
 import { ANCHO_MENU, Menu } from "./menu.ts";
 import type { Eleccion } from "./menu.ts";
 
@@ -89,18 +90,7 @@ export function comandos(pi: ExtensionAPI) {
     });
 }
 
-// Pi solo da acceso a su TUI al crear un componente: este overlay termina
-// antes de mostrarse. `getFocusedComponent()` existe en sus dos TUI, pero no en
-// el tipo público.
+// `getFocusedComponent()` existe en las dos TUI de Pi, pero no en el tipo público.
 function componenteConFoco(ctx: ExtensionContext) {
-    let foco: Component | null = null;
-    void ctx.ui.custom<void>(
-        (tui, _theme, _teclas, terminar) => {
-            foco = (tui as TuiConFoco).getFocusedComponent?.() ?? null;
-            terminar();
-            return { render: () => [], invalidate() {} };
-        },
-        { overlay: true },
-    );
-    return foco as Component | null;
+    return (obtenerTui(ctx) as TuiConFoco).getFocusedComponent?.() ?? null;
 }
