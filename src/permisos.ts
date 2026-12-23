@@ -3,6 +3,7 @@ import type {
     ExtensionFactory,
     ToolCallEvent,
 } from "@earendil-works/pi-coding-agent";
+import { esPeligroso } from "./peligrosos.ts";
 
 export type Respuesta = "una-vez" | "sesion" | "no";
 
@@ -12,6 +13,13 @@ export type Confirmar = (
 ) => Promise<Respuesta>;
 
 const SIN_CONFIRMACION = new Set(["read", "grep", "find", "ls"]);
+
+// Las herramientas de un mismo grupo comparten la respuesta "a"; las que no
+// aparecen aquí forman cada una su propio grupo.
+const GRUPOS = new Map([
+    ["write", "archivos"],
+    ["edit", "archivos"],
+]);
 
 // Evita que secuencias ANSI o caracteres bidireccionales oculten o falseen
 // en la terminal lo que el usuario está aprobando.
@@ -40,13 +48,15 @@ function mostrar(e: ToolCallEvent) {
             console.log(conPrefijo("- ", oldText));
             console.log(conPrefijo("+ ", newText));
         }
+    } else if (isToolCallEventType("bash", e)) {
+        console.log(`$ ${escapar(e.input.command)}`);
     } else {
         console.log(escapar(JSON.stringify(e.input, null, 2)));
     }
 }
 
 export function permisos(confirmar: Confirmar): ExtensionFactory {
-    let permitirTodo = false;
+    const permitidos = new Set<string>();
 
     return (pi) => {
         pi.on("tool_call", async (e, ctx) => {
@@ -56,7 +66,13 @@ export function permisos(confirmar: Confirmar): ExtensionFactory {
 
             mostrar(e);
 
-            if (permitirTodo) {
+            const grupo = GRUPOS.get(e.toolName) ?? e.toolName;
+            const peligroso =
+                isToolCallEventType("bash", e) && esPeligroso(e.input.command);
+
+            if (peligroso) {
+                console.log("Dangerous command: always asks, even after (a)");
+            } else if (permitidos.has(grupo)) {
                 return;
             }
 
@@ -66,7 +82,9 @@ export function permisos(confirmar: Confirmar): ExtensionFactory {
                 return { block: true, reason: "The user did not allow it" };
             }
 
-            permitirTodo = respuesta === "sesion";
+            if (respuesta === "sesion") {
+                permitidos.add(grupo);
+            }
         });
     };
 }

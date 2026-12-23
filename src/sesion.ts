@@ -18,7 +18,7 @@ export async function crearSesion(confirmar: Confirmar) {
     const { session } = await createAgentSession({
         resourceLoader: loader,
         sessionManager: SessionManager.inMemory(),
-        tools: ["read", "grep", "find", "ls", "write", "edit"],
+        tools: ["read", "grep", "find", "ls", "write", "edit", "bash"],
     });
 
     session.subscribe((e) => {

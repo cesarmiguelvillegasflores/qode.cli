@@ -32,8 +32,20 @@ export async function chatear() {
         }
     });
 
+    // session.isStreaming no cubre la preparación ni el cierre de cada petición.
+    let ocupado = false;
+    let cancelado = false;
+
+    // Un abort() anterior al arranque no tiene efecto: se repite al arrancar.
+    session.subscribe((e) => {
+        if (e.type === "agent_start" && cancelado) {
+            session.abort();
+        }
+    });
+
     terminal.on("SIGINT", () => {
-        if (session.isStreaming) {
+        if (ocupado) {
+            cancelado = true;
             session.abort();
         } else {
             terminal.close();
@@ -62,7 +74,13 @@ export async function chatear() {
                 } else if (texto === "/tools") {
                     tools(session);
                 } else {
-                    await session.prompt(texto);
+                    ocupado = true;
+                    cancelado = false;
+                    try {
+                        await session.prompt(texto);
+                    } finally {
+                        ocupado = false;
+                    }
                     console.log();
                 }
             }
