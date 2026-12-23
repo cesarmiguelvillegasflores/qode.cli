@@ -6,6 +6,7 @@ import {
     cambioDeFondo,
     fondoDeTema,
     leerFondos,
+    puedeCambiarFondo,
     secuenciaFondo,
 } from "../../src/extensiones/temas/fondo.ts";
 
@@ -53,5 +54,14 @@ test("con otro tema restaura el fondo solo si qode lo había cambiado", () => {
             secuencia: RESTAURAR_FONDO,
             puesto: undefined,
         });
+    }
+});
+
+test("solo cambia el fondo si Pi no sigue a la terminal", () => {
+    assert.equal(puedeCambiarFondo("nord", false), true);
+    assert.equal(puedeCambiarFondo("mio", false), true);
+    for (const ajuste of [undefined, "system", "catppuccin-latte/catppuccin-mocha"]) {
+        assert.equal(puedeCambiarFondo(ajuste, false), false, String(ajuste));
+        assert.equal(puedeCambiarFondo(ajuste, true), true, String(ajuste));
     }
 });

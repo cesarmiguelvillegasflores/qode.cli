@@ -1,6 +1,7 @@
 import type {
     ExtensionAPI,
     ExtensionCommandContext,
+    Theme,
 } from "@earendil-works/pi-coding-agent";
 import {
     SISTEMA,
@@ -8,7 +9,12 @@ import {
     ordenarTemas,
     tituloDe,
 } from "./catalogo.ts";
-import { RESTAURAR_FONDO, cambioDeFondo, leerFondos } from "./fondo.ts";
+import {
+    RESTAURAR_FONDO,
+    cambioDeFondo,
+    leerFondos,
+    puedeCambiarFondo,
+} from "./fondo.ts";
 import type { FondoPuesto } from "./fondo.ts";
 import { crearSelector } from "./selector.ts";
 
@@ -21,6 +27,9 @@ export function temas(pi: ExtensionAPI) {
     const fondos = leerFondos();
     let puesto: FondoPuesto;
     let escribir: ((datos: string) => void) | undefined;
+    // Mientras /theme está abierto: su vista previa no sigue a la terminal.
+    let eligiendo = false;
+    let revisar = () => {};
     let disponibles = [SISTEMA, ...TEMAS.map(({ nombre }) => nombre)];
 
     pi.on("session_start", (_e, ctx) => {
@@ -30,20 +39,38 @@ export function temas(pi: ExtensionAPI) {
         disponibles = ordenarTemas(ctx.ui.getAllThemes().map(({ name }) => name));
 
         // Pi no avisa de los cambios de tema (/settings, vistas previas): un
-        // overlay sin foco y sin líneas mira en cada fotograma cuál está activo.
+        // overlay sin foco y sin líneas lo comprueba al dibujar, cuando cambia
+        // el tema o Pi invalida la pantalla (también al guardar un ajuste).
         void ctx.ui.custom<void>(
             (tui) => {
+                let visto: Theme | undefined;
+                let pendiente = true;
                 escribir = (datos) => tui.terminal.write(datos);
+                revisar = () => {
+                    pendiente = true;
+                    tui.requestRender();
+                };
                 return {
                     render() {
-                        const cambio = cambioDeFondo(puesto, ctx.ui.theme.name, fondos);
+                        const tema = ctx.ui.theme;
+                        if (tema === visto && !pendiente) {
+                            return [];
+                        }
+                        visto = tema;
+                        pendiente = false;
+                        const activo = puedeCambiarFondo(pi.getSettings().theme, eligiendo)
+                            ? tema.name
+                            : undefined;
+                        const cambio = cambioDeFondo(puesto, activo, fondos);
                         if (cambio) {
                             puesto = cambio.puesto;
                             tui.terminal.write(cambio.secuencia);
                         }
                         return [];
                     },
-                    invalidate() {},
+                    invalidate: () => {
+                        pendiente = true;
+                    },
                 };
             },
             {
@@ -75,13 +102,20 @@ export function temas(pi: ExtensionAPI) {
                 ctx.ui.notify("/theme requires interactive mode", "error");
                 return;
             }
-            const nombre = argumentos.trim() || (await elegir(ctx));
-            if (!nombre) {
-                return;
-            }
-            const resultado = ctx.ui.setTheme(nombre);
-            if (!resultado.success) {
-                ctx.ui.notify(`Could not apply ${nombre}: ${resultado.error ?? "unknown theme"}`, "error");
+            eligiendo = true;
+            try {
+                const nombre = argumentos.trim() || (await elegir(ctx));
+                if (!nombre) {
+                    return;
+                }
+                const resultado = ctx.ui.setTheme(nombre);
+                if (!resultado.success) {
+                    ctx.ui.notify(`Could not apply ${nombre}: ${resultado.error ?? "unknown theme"}`, "error");
+                }
+            } finally {
+                // El tema ya está guardado o repuesto: el fondo sigue al ajuste.
+                eligiendo = false;
+                revisar();
             }
         },
     });

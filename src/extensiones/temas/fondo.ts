@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CARPETA_PALETAS, TEMAS } from "./catalogo.ts";
+import { CARPETA_PALETAS, SISTEMA, TEMAS } from "./catalogo.ts";
 
 // Los temas de Pi no pintan el fondo general: es el de la terminal. Con un
 // tema de qode activo se le pide a la terminal el fondo del tema (OSC 11), y
@@ -43,6 +43,18 @@ export function leerFondos(): Map<string, string> {
         }
     }
     return fondos;
+}
+
+// Con `system` o un par claro/oscuro guardados, Pi sigue los colores de la
+// terminal: si qode cambiara el fondo, la terminal avisaría del cambio y Pi
+// volvería a aplicar el tema guardado encima de la vista previa de /settings.
+// Solo es seguro con un tema fijo guardado, o mientras /theme está abierto,
+// porque su vista previa deja de seguir a la terminal.
+export function puedeCambiarFondo(
+    ajuste: string | undefined,
+    eligiendo: boolean,
+): boolean {
+    return eligiendo || (ajuste !== undefined && ajuste !== SISTEMA && !ajuste.includes("/"));
 }
 
 // El fondo que qode puso en la terminal, o undefined si es el de la terminal.
