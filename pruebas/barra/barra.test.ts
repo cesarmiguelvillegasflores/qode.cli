@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { setTimeout } from "node:timers/promises";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { barra } from "../../src/extensiones/barra/index.ts";
+
+type Git = (args: string[]) => Promise<{ code: number; stdout: string }>;
+
+function abrir(mode: string, git: Git) {
+    const manejadores = new Map<string, Function>();
+    let overlay: { render(ancho: number): string[] } | undefined;
+    let opciones: any;
+    let redibujados = 0;
+    let nivel = "medium";
+
+    barra({
+        on: (evento: string, funcion: Function) => manejadores.set(evento, funcion),
+        exec: (_comando: string, args: string[]) => git(args),
+        getThinkingLevel: () => nivel,
+    } as unknown as ExtensionAPI);
+
+    const ctx = {
+        mode,
+        cwd: join(homedir(), "proyecto"),
+        model: { id: "modelo-a", provider: "a", api: "a", reasoning: true },
+        ui: {
+            custom: (crear: Function, dadas: unknown) => {
+                opciones = dadas;
+                overlay = crear(
+                    { requestRender: () => redibujados++ },
+                    { fg: (_color: string, texto: string) => texto },
+                );
+                return new Promise(() => {});
+            },
+        },
+    };
+
+    return {
+        ctx,
+        emitir: (evento: string) => manejadores.get(evento)?.({}, ctx),
+        cambiarNivel: (nuevo: string) => (nivel = nuevo),
+        texto: () => overlay?.render(100).join("\n"),
+        opciones: () => opciones,
+        redibujados: () => redibujados,
+    };
+}
+
+// Un repositorio en la rama main sin cambios.
+const enMain: Git = async (args) =>
+    args[0] === "branch" ? { code: 0, stdout: "main\n" } : { code: 128, stdout: "" };
+
+test("se ancla arriba a la izquierda sin quitar el foco", () => {
+    const { emitir, opciones } = abrir("tui", enMain);
+    emitir("session_start");
+    assert.deepEqual(opciones(), {
+        overlay: true,
+        overlayOptions: { anchor: "top-left", width: "100%", nonCapturing: true },
+    });
+});
+
+test("muestra la carpeta, el modelo y, cuando git responde, la rama", async () => {
+    const { emitir, texto, redibujados } = abrir("tui", enMain);
+    emitir("session_start");
+    assert.match(texto() ?? "", /^ qode · ~[\\/]proyecto · modelo-a medium$/);
+
+    await setTimeout(0);
+    assert.match(texto() ?? "", /^ qode · ~[\\/]proyecto · main · modelo-a medium$/);
+    assert.ok(redibujados() > 0);
+});
+
+test("refleja el cambio de modelo y nivel", () => {
+    const { ctx, emitir, cambiarNivel, texto } = abrir("tui", enMain);
+    emitir("session_start");
+
+    cambiarNivel("high");
+    emitir("thinking_level_select");
+    assert.match(texto() ?? "", /modelo-a high$/);
+
+    ctx.model = { id: "modelo-b", provider: "b", api: "b", reasoning: false };
+    emitir("model_select");
+    assert.match(texto() ?? "", /modelo-b$/);
+
+    // El modelo de relleno de Pi sin sesión iniciada.
+    ctx.model = { id: "unknown", provider: "unknown", api: "unknown", reasoning: false };
+    emitir("model_select");
+    assert.match(texto() ?? "", /no model$/);
+});
+
+test("vuelve a leer git tras usar herramientas, sin lecturas simultáneas", async () => {
+    let rama = "main";
+    let enCurso = 0;
+    let maximo = 0;
+    let lecturas = 0;
+    const git: Git = async (args) => {
+        if (args[0] !== "branch") {
+            return { code: 128, stdout: "" };
+        }
+        lecturas++;
+        enCurso++;
+        maximo = Math.max(maximo, enCurso);
+        await setTimeout(5);
+        enCurso--;
+        return { code: 0, stdout: `${rama}\n` };
+    };
+    const { emitir, texto } = abrir("tui", git);
+    emitir("session_start");
+    rama = "otra";
+    emitir("tool_result");
+    emitir("agent_end");
+    emitir("input");
+
+    await setTimeout(50);
+    assert.match(texto() ?? "", / otra · /);
+    assert.equal(maximo, 1);
+    // La lectura inicial y una sola repetición por los tres avisos.
+    assert.equal(lecturas, 2);
+});
+
+test("deja de leer git al cerrar la sesión", async () => {
+    let lecturas = 0;
+    const { emitir } = abrir("tui", async () => {
+        lecturas++;
+        return { code: 128, stdout: "" };
+    });
+    emitir("session_start");
+    await setTimeout(0);
+    const antes = lecturas;
+    emitir("session_shutdown");
+    emitir("tool_result");
+    await setTimeout(0);
+    assert.equal(lecturas, antes);
+});
+
+test("sin git solo falta la rama", async () => {
+    const { emitir, texto } = abrir("tui", async () => {
+        throw new Error("git no existe");
+    });
+    emitir("session_start");
+    await setTimeout(0);
+    assert.match(texto() ?? "", /^ qode · ~[\\/]proyecto · modelo-a medium$/);
+});
+
+test("no hace nada fuera de la interfaz", () => {
+    for (const modo of ["rpc", "json", "print"]) {
+        const { emitir, texto } = abrir(modo, enMain);
+        emitir("session_start");
+        emitir("tool_result");
+        assert.equal(texto(), undefined);
+    }
+});

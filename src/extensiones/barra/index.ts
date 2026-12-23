@@ -1,0 +1,119 @@
+import type {
+    ExtensionAPI,
+    ExtensionContext,
+} from "@earendil-works/pi-coding-agent";
+import { abreviarCarpeta, modeloReal } from "../../comun/sesion.ts";
+import { leerRama, ultimoCambio } from "./git.ts";
+import { dibujarLinea } from "./linea.ts";
+import type { Datos } from "./linea.ts";
+
+// Pi no tiene una zona fija arriba: la línea es un overlay sin foco anclado a
+// la primera fila, que tapa la fila de la conversación que haya debajo.
+export function barra(pi: ExtensionAPI) {
+    let datos: Datos = { carpeta: "" };
+    // Pi pide el overlay en cada fotograma: se guarda hasta que algo cambie.
+    let lineas: string[] | undefined;
+    let anchoDibujado = 0;
+    let redibujar = () => {};
+    let activa = false;
+    let leyendo = false;
+    let repetir = false;
+
+    function cambiar() {
+        lineas = undefined;
+        redibujar();
+    }
+
+    function leerModelo(ctx: ExtensionContext) {
+        const model = modeloReal(ctx);
+        datos.modelo = model?.id;
+        datos.nivel = model?.reasoning ? pi.getThinkingLevel() : undefined;
+        cambiar();
+    }
+
+    // Sin esperar, para no retrasar a Pi, y nunca dos lecturas a la vez: un
+    // aviso que llega durante una lectura la repite al terminar.
+    async function leerGit(carpeta: string) {
+        if (leyendo) {
+            repetir = true;
+            return;
+        }
+        leyendo = true;
+        try {
+            const ejecutar = pi.exec.bind(pi);
+            const [rama, cambio] = await Promise.all([
+                leerRama(ejecutar, carpeta),
+                ultimoCambio(ejecutar, carpeta),
+            ]);
+            if (activa) {
+                datos.rama = rama;
+                datos.cambio = cambio;
+                cambiar();
+            }
+        } catch {
+            // Sin git no se muestran la rama ni el archivo.
+        } finally {
+            leyendo = false;
+        }
+        if (repetir && activa) {
+            repetir = false;
+            void leerGit(carpeta);
+        }
+    }
+
+    pi.on("session_start", (_e, ctx) => {
+        if (ctx.mode !== "tui") {
+            return;
+        }
+
+        activa = true;
+        datos = { carpeta: abreviarCarpeta(ctx.cwd) };
+        leerModelo(ctx);
+        // Pi la quita al cambiar de sesión o recargar, sin resolver la promesa.
+        void ctx.ui.custom<void>(
+            (tui, theme) => {
+                redibujar = () => tui.requestRender();
+                return {
+                    render(ancho) {
+                        if (!lineas || ancho !== anchoDibujado) {
+                            anchoDibujado = ancho;
+                            lineas = [
+                                dibujarLinea(datos, ancho, (color, texto) =>
+                                    theme.fg(color, texto),
+                                ),
+                            ];
+                        }
+                        return lineas;
+                    },
+                    invalidate: () => (lineas = undefined),
+                };
+            },
+            {
+                overlay: true,
+                overlayOptions: {
+                    anchor: "top-left",
+                    width: "100%",
+                    nonCapturing: true,
+                },
+            },
+        );
+        void leerGit(ctx.cwd);
+    });
+
+    pi.on("session_shutdown", () => {
+        activa = false;
+    });
+
+    pi.on("model_select", (_e, ctx) => leerModelo(ctx));
+    pi.on("thinking_level_select", (_e, ctx) => leerModelo(ctx));
+
+    // Momentos en que pueden haber cambiado los archivos o la rama.
+    function releerGit(_e: unknown, ctx: ExtensionContext) {
+        if (activa) {
+            void leerGit(ctx.cwd);
+        }
+    }
+    pi.on("tool_result", releerGit);
+    pi.on("agent_end", releerGit);
+    pi.on("input", releerGit);
+}

@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { visibleWidth } from "@earendil-works/pi-tui";
+import { dibujarLinea } from "../../src/extensiones/barra/linea.ts";
+import type { Datos } from "../../src/extensiones/barra/linea.ts";
+
+const DATOS: Datos = {
+    carpeta: "~/Projects/qode_cli",
+    rama: "main",
+    cambio: { ruta: "src/cli.ts", agregadas: 12, borradas: 3 },
+    modelo: "claude-opus-5-5",
+    nivel: "high",
+};
+
+function dibujar(datos: Datos, ancho: number) {
+    return dibujarLinea(datos, ancho, (_color, texto) => texto);
+}
+
+test("muestra todos los datos en orden", () => {
+    assert.equal(
+        dibujar(DATOS, 120),
+        " qode · ~/Projects/qode_cli · main · src/cli.ts +12 -3 · claude-opus-5-5 high",
+    );
+});
+
+test("omite lo que no hay", () => {
+    assert.equal(dibujar({ carpeta: "/tmp" }, 80), " qode · /tmp · no model");
+    assert.equal(
+        dibujar({ carpeta: "/tmp", modelo: "m", cambio: { ruta: "foto.png" } }, 80),
+        " qode · /tmp · foto.png · m",
+    );
+    assert.equal(
+        dibujar({ carpeta: "/tmp", modelo: "m", cambio: { ruta: "n.ts", agregadas: 4 } }, 80),
+        " qode · /tmp · n.ts +4 · m",
+    );
+});
+
+test("acorta primero las rutas por el inicio", () => {
+    const largos = { ...DATOS, carpeta: `~/${"carpeta/".repeat(10)}final` };
+    const linea = dibujar(largos, 80);
+    assert.equal(visibleWidth(linea), 80);
+    assert.match(linea, /qode · …\S*final · main · src\/cli\.ts \+12 -3 · claude-opus-5-5 high$/);
+});
+
+test("quita el archivo, la rama y la carpeta cuando acortar no basta", () => {
+    // Sin el archivo la carpeta vuelve a caber entera.
+    assert.equal(dibujar(DATOS, 60), " qode · ~/Projects/qode_cli · main · claude-opus-5-5 high");
+    assert.equal(dibujar(DATOS, 50), " qode · …ts/qode_cli · main · claude-opus-5-5 high");
+    assert.equal(dibujar(DATOS, 45), " qode · …ects/qode_cli · claude-opus-5-5 high");
+    assert.equal(dibujar(DATOS, 40), " qode · claude-opus-5-5 high");
+    assert.equal(dibujar(DATOS, 20), " qode");
+    assert.equal(dibujar(DATOS, 3), " q…");
+});
+
+test("ninguna línea supera el ancho", () => {
+    const raros: Datos = {
+        carpeta: `~/${"日本語/".repeat(30)}final`,
+        rama: "rama-".repeat(40),
+        cambio: { ruta: "👍/".repeat(50), agregadas: 1, borradas: 2 },
+        modelo: "模型".repeat(30),
+        nivel: "xhigh",
+    };
+    for (let ancho = 0; ancho <= 200; ancho++) {
+        for (const datos of [DATOS, raros]) {
+            assert.ok(visibleWidth(dibujar(datos, ancho)) <= ancho, `ancho ${ancho}`);
+        }
+    }
+});
+
+test("escapa los caracteres de control", () => {
+    const linea = dibujar({ carpeta: "/tmp", rama: "a\u001b[2Kb", modelo: "m" }, 80);
+    assert.match(linea, /a\\u001b\[2Kb/);
+});

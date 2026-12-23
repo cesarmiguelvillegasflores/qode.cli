@@ -1,5 +1,6 @@
 import { isToolCallEventType } from "@earendil-works/pi-coding-agent";
 import type { ToolCallEvent } from "@earendil-works/pi-coding-agent";
+import { escapar } from "../../comun/texto.ts";
 import { esPeligroso } from "./peligrosos.ts";
 import { ubicar } from "./rutas.ts";
 
@@ -8,16 +9,6 @@ export interface Solicitud {
     detalle: string;
     // Pregunta aunque haya permiso de sesión, y no ofrece concederlo.
     siempre: boolean;
-}
-
-// Evita que secuencias ANSI o caracteres bidireccionales oculten o falseen
-// en la terminal lo que el usuario está aprobando.
-function escapar(texto: string) {
-    return texto.replace(/[\p{Cc}\p{Bidi_Control}]/gu, (c) =>
-        c === "\n" || c === "\t"
-            ? c
-            : `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
-    );
 }
 
 // Pi ya dibuja el contenido de write y el diff de edit encima del diálogo.

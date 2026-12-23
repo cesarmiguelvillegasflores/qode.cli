@@ -24,9 +24,9 @@ There is no build step or linter. Node runs the `.ts` files directly by strippin
 
 ## Architecture
 
-`cli.ts` handles `-v`/`--version` when it is the first argument and passes everything else unchanged to pi's `main()`, with `permisos` in `extensionFactories`. So every pi flag, subcommand and slash command works in `qode`. Add behavior as another extension in that list.
+`cli.ts` handles `-v`/`--version` when it is the first argument and passes everything else unchanged to pi's `main()`, with qode's extensions in `extensionFactories`. So every pi flag, subcommand and slash command works in `qode`. Add behavior as another extension in that list.
 
-Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por-extensiones.md`). Only its `index.ts` is imported from outside and registers things in pi; its logic goes in modules that do not use the interface, tested in the matching folder of `pruebas/`. Extensions do not import each other: code that two of them need goes in `src/comun/` (not created yet).
+Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por-extensiones.md`). Only its `index.ts` is imported from outside and registers things in pi; its logic goes in modules that do not use the interface, tested in the matching folder of `pruebas/`. Extensions do not import each other: code that two of them need goes in `src/comun/`.
 
 **Permissions** (`src/extensiones/permisos/`) are an extension that intercepts `tool_call`. Tools in `SIN_CONFIRMACION` run freely. Any other tool, including those of other extensions and MCP servers, shows its path, command or input and asks through `ctx.ui.select`: allow once, allow for this session or block. Escape and aborting also block.
 
@@ -36,7 +36,19 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 - `solicitud.ts` decides what the dialog says and whether a call always asks, without the session option.
 - `write` and `edit` always ask when the real path is outside `ctx.cwd` or cannot be verified (`rutas.ts`): broken links, errors, or an `edit` of a file that does not exist as written, since pi then tries other spellings. `resolverComoPi()` copies pi's `resolvePath()`, which is not exported: compare them when updating pi.
 - Commands matched by `esPeligroso()` (`peligrosos.ts`; a heuristic, not a sandbox) always ask. `bash` can still write outside the project.
-- Pass tool input through `escapar()` before showing it, so that control sequences in it cannot disguise what is being approved. Never use `console.log` in an extension: it corrupts pi's interface.
+- Pass tool input through `escapar()` (`src/comun/texto.ts`) before showing it, so that control sequences in it cannot disguise what is being approved. Never use `console.log` in an extension: it corrupts pi's interface.
+
+**Start screen** (`src/extensiones/inicio/`) replaces pi's header through `ctx.ui.setHeader()`, in the TUI only. Pi runs qode's extensions after the user's, so it also wins over a header set by one of those.
+
+- `tarjeta.ts` draws the box from plain data and a paint function. No line may be wider than the terminal: pi fails if one is.
+- `pet.ts` is the mascot, computed from the pixels of the original sprite. Never retouch, crop or scale it by eye: `pruebas/inicio/pet.test.ts` compares it with the sprite. Colors always come from the active theme.
+- Without a login pi sets a placeholder model whose provider, id and api are `unknown`, not `undefined`.
+- The header starts with an empty row, which the top bar covers.
+
+**Top bar** (`src/extensiones/barra/`) is one line in the first row: qode, folder, branch, the most recently modified file with uncommitted changes and its added/removed lines, and the model with its thinking level. Pi has no fixed area at the top, so it is a non-capturing overlay opened with `ctx.ui.custom()` that never resolves; pi removes it on `/new`, `/resume`, `/fork` and `/reload`. It covers the transcript row beneath it, and while it is visible pi disables dragging the scrollbar and selecting transcript text with the mouse in fullscreen mode.
+
+- `linea.ts` draws it: when it does not fit, it shortens the folder and file path from the start, then drops the file, branch, folder and model, in that order.
+- `git.ts` finds the branch and the file. The bar reads them again on `tool_result`, `agent_end` and `input`, one read at a time. Files in `.gitignore` are skipped and new files count all their lines as added.
 
 **External configuration**: pi reads its own agent directory (`~/.pi/agent`, or `PI_CODING_AGENT_DIR`), including credentials, models, settings and the user's other extensions, and saves sessions there unless `--no-session` is given. It also loads context files such as this `CLAUDE.md` when `qode` runs in this repository.
 
