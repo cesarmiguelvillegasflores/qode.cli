@@ -43,10 +43,11 @@ test("se adapta al alto de la terminal", () => {
     const { emitir, lineas, terminal } = abrir("tui");
     emitir("session_start");
     assert.ok(lineas()?.some((l) => l.includes(PET[1]!)));
-    // Nunca empuja el editor de Pi fuera de la vista.
+    // Nunca empuja el editor de Pi fuera de la vista: debajo quedan su línea
+    // vacía, el editor y el pie.
     for (let filas = 1; filas <= 60; filas++) {
         terminal.rows = filas;
-        assert.ok((lineas()?.length ?? 0) <= Math.max(2, filas - 7), `${filas} filas`);
+        assert.ok((lineas()?.length ?? 0) <= Math.max(2, filas - 5), `${filas} filas`);
     }
 });
 

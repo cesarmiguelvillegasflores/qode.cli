@@ -20,8 +20,9 @@ export type Pintar = (color: Color, texto: string) => string;
 const SEPARACION = 4;
 const ARTE = juntar(PET, LOGO, SEPARACION);
 
-// Una línea de aire arriba y otra entre el dibujo y el pie.
-const LINEAS_FIJAS = 3;
+// La línea entre el dibujo y el pie, el pie, y una línea de aire arriba y
+// otra abajo: Pi deja una vacía sobre el editor.
+const LINEAS_FIJAS = 4;
 
 function anchoDe(lineas: string[]) {
     return Math.max(0, ...lineas.map(visibleWidth));
@@ -68,24 +69,30 @@ function centrar(texto: string, ancho: number) {
     return " ".repeat(izquierda) + texto + " ".repeat(derecha);
 }
 
-// Pi falla si una línea supera el ancho de la terminal. `alto` son las líneas
-// de las que dispone la pantalla de inicio.
+// Centrado en horizontal y en vertical. Pi falla si una línea supera el ancho
+// de la terminal. `alto` son las líneas libres entre la barra superior y el
+// editor: el resultado no las supera y deja arriba la mitad de las que sobran.
 export function dibujarTarjeta(
     datos: Datos,
     ancho: number,
     alto: number,
     pintar: Pintar,
 ) {
-    if (anchoDe(ARTE) > ancho || ARTE.length + LINEAS_FIJAS > alto) {
-        const titulo = recortar(`qode v${datos.version}`, ancho, "final");
-        return [centrar(pintar("accent", titulo), ancho)];
-    }
-
-    // Todas las líneas del dibujo miden lo mismo: al centrarlas no se desalinean.
-    return [
-        "",
-        ...ARTE.map((linea) => centrar(pintar("accent", linea), ancho)),
-        "",
-        centrar(pie(datos, ancho, pintar).pintada, ancho),
-    ];
+    const contenido =
+        anchoDe(ARTE) <= ancho && ARTE.length + LINEAS_FIJAS <= alto
+            ? [
+                  // Todas las líneas del dibujo miden lo mismo: al centrarlas
+                  // no se desalinean.
+                  ...ARTE.map((linea) => centrar(pintar("accent", linea), ancho)),
+                  "",
+                  centrar(pie(datos, ancho, pintar).pintada, ancho),
+              ]
+            : [
+                  centrar(
+                      pintar("accent", recortar(`qode v${datos.version}`, ancho, "final")),
+                      ancho,
+                  ),
+              ];
+    const arriba = Math.max(0, Math.floor((alto - contenido.length) / 2));
+    return [...Array<string>(arriba).fill(""), ...contenido];
 }

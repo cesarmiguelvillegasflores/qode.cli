@@ -43,15 +43,33 @@ test("centra el dibujo y el pie", () => {
     assert.ok(Math.abs((pie.length - pie.trimStart().length) - (pie.length - pie.trimEnd().length)) <= 1);
 });
 
+test("centra en vertical lo que dibuja", () => {
+    for (const alto of [14, 15, 30, 31]) {
+        const lineas = dibujar(120, alto);
+        const arriba = lineas.findIndex((l) => l.trim() !== "");
+        const abajo = alto - lineas.length;
+        assert.ok(arriba === abajo || arriba === abajo - 1, `alto ${alto}: ${arriba} y ${abajo}`);
+    }
+    const titulo = dibujar(120, 9);
+    assert.equal(titulo.findIndex((l) => l.trim() !== ""), 4);
+});
+
 test("sin sitio muestra solo el nombre", () => {
-    const completa = dibujar(120, 40);
-    assert.equal(dibujar(120, completa.length).length, completa.length);
-    assert.deepEqual(dibujar(120, completa.length - 1).map((l) => l.trim()), ["qode v1.0.0"]);
+    // El dibujo, la línea en blanco, el pie y una línea de aire a cada lado.
+    const alto = Math.max(PET.length, LOGO.length) + 4;
+    assert.ok(contiene(dibujar(120, alto), PET));
+    assert.deepEqual(
+        dibujar(120, alto - 1).map((l) => l.trim()).filter((l) => l !== ""),
+        ["qode v1.0.0"],
+    );
 
     // La mascota, la separación y el logo.
     const ancho = visibleWidth(PET[0]!) + 4 + visibleWidth(LOGO[0]!);
     assert.ok(contiene(dibujar(ancho, 40), PET));
-    assert.deepEqual(dibujar(ancho - 1, 40).map((l) => l.trim()), ["qode v1.0.0"]);
+    assert.deepEqual(
+        dibujar(ancho - 1, 40).map((l) => l.trim()).filter((l) => l !== ""),
+        ["qode v1.0.0"],
+    );
 });
 
 test("nunca supera el ancho ni el alto", () => {
@@ -61,7 +79,7 @@ test("nunca supera el ancho ni el alto", () => {
         for (let ancho = 1; ancho <= 140; ancho++) {
             for (const alto of [5, 11, 40]) {
                 const lineas = dibujarTarjeta(datos, ancho, alto, pintar);
-                assert.ok(lineas.length <= alto || lineas.length === 1, `${ancho}×${alto}: demasiado alto`);
+                assert.ok(lineas.length <= Math.max(alto, 1), `${ancho}×${alto}: demasiado alto`);
                 assert.ok(Math.max(...lineas.map(visibleWidth)) <= ancho, `${ancho}×${alto}: se sale`);
             }
         }

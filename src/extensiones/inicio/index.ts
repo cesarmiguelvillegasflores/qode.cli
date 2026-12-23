@@ -3,9 +3,9 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { dibujarTarjeta } from "./tarjeta.ts";
 import type { Atajo } from "./tarjeta.ts";
 
-// Filas que ocupan la barra superior y, abajo, el editor y el pie de Pi: la
-// pantalla de inicio no debe empujarlas fuera de la vista.
-const FILAS_OCUPADAS = 8;
+// Filas que ocupan la barra superior y, abajo, el editor (3) y el pie (1) de
+// Pi: la pantalla de inicio se centra en las demás.
+const FILAS_OCUPADAS = 5;
 
 // Las teclas salen de la configuración de Pi, que el usuario puede cambiar.
 function leerAtajos(): Atajo[] {

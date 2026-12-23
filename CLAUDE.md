@@ -40,7 +40,7 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 
 **Start screen** (`src/extensiones/inicio/`) replaces pi's header through `ctx.ui.setHeader()`, in the TUI only. Pi runs qode's extensions after the user's, so it also wins over a header set by one of those.
 
-- `tarjeta.ts` draws, centered and without a border, the mascot to the left of "qode" in pixel art (`logo.ts`), and the version and shortcuts below. When it does not fit the width or the terminal height minus the rows pi and the top bar take (`FILAS_OCUPADAS`), it shows only `qode v…`. No line may be wider than the terminal: pi fails if one is.
+- `tarjeta.ts` draws, centered horizontally and vertically and without a border, the mascot to the left of "qode" in pixel art (`logo.ts`), and the version and shortcuts below. It centers in the rows between the top bar and pi's editor and footer (`FILAS_OCUPADAS`); when it does not fit, it shows only `qode v…`. No line may be wider than the terminal: pi fails if one is.
 - The logo is drawn from a `#`/`.` map with half blocks (`pixeles.ts`), one pixel per column and two rows per line, so pixels are square. `pet.ts` holds the original sprite and `PET`, a hand-fitted half-size version that `pruebas/inicio/pet.test.ts` compares with it. Never retouch, crop or scale the mascot by eye. Colors always come from the active theme.
 - The header starts with an empty row, which the top bar covers.
 
