@@ -32,7 +32,9 @@ export function crearSelector(
             const theme = temaActivo();
             return [
                 theme.fg("accent", theme.bold("Theme")),
+                "",
                 ...lista.render(ancho),
+                "",
                 theme.fg("dim", "↑↓ preview · enter apply · esc cancel"),
             ].map((linea) => truncateToWidth(linea, ancho));
         },

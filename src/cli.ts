@@ -4,6 +4,7 @@ import { barra } from "./extensiones/barra/index.ts";
 import { guia } from "./extensiones/guia/index.ts";
 import { comandos } from "./extensiones/comandos/index.ts";
 import { inicio } from "./extensiones/inicio/index.ts";
+import { paneles } from "./extensiones/paneles/index.ts";
 import { permisos } from "./extensiones/permisos/index.ts";
 import { argumentosConTemas, temas } from "./extensiones/temas/index.ts";
 import paquete from "../package.json" with { type: "json" };
@@ -21,6 +22,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             barra,
             guia,
             comandos,
+            paneles,
         ],
     });
 }

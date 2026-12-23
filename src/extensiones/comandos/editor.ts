@@ -1,15 +1,4 @@
-import type { Component, EditorComponent } from "@earendil-works/pi-tui";
-
-// El editor de Pi o el de otra extensión que lo amplíe. Se reconoce por su
-// forma, como hace Pi: `instanceof` falla con las extensiones del usuario.
-export function esEditor(foco: Component | null): foco is EditorComponent {
-    return (
-        foco !== null &&
-        "actionHandlers" in foco &&
-        "onSubmit" in foco &&
-        typeof foco.onSubmit === "function"
-    );
-}
+import type { EditorComponent } from "@earendil-works/pi-tui";
 
 function leerBorrador(editor: EditorComponent) {
     return editor.getExpandedText?.() ?? editor.getText();

@@ -2,33 +2,43 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CombinedAutocompleteProvider } from "@earendil-works/pi-tui";
 import { filtrarComandos, leerComandos } from "../../src/extensiones/comandos/catalogo.ts";
+import type { Origen } from "../../src/extensiones/comandos/catalogo.ts";
 
 const proveedor = new CombinedAutocompleteProvider(
     [
+        { name: "quit", description: "Quit" },
+        { name: "new", description: "Start a new session" },
         { name: "model", description: "Select model" },
-        { name: "scoped-models", description: "Enable/disable models for Ctrl+P cycling" },
+        { name: "futuro", description: "De otra versión de Pi" },
         { name: "skill:revisar", description: "Primera\n  línea \x1b[31m" },
-        { name: "sola" },
+        { name: "mia" },
     ],
     "/",
 );
+const ORIGENES = new Map<string, Origen>([
+    ["skill:revisar", "skill"],
+    ["mia", "extension"],
+]);
 
-test("lee todos los comandos del autocompletado, en una línea y sin secuencias", async () => {
-    assert.deepEqual(await leerComandos(proveedor), [
-        { nombre: "model", descripcion: "Select model" },
-        { nombre: "scoped-models", descripcion: "Enable/disable models for cycling" },
-        { nombre: "skill:revisar", descripcion: "Primera línea \\u001b[31m" },
-        { nombre: "sola", descripcion: "" },
+test("agrupa y ordena todos los comandos, en una línea y sin secuencias", async () => {
+    assert.deepEqual(await leerComandos(proveedor, ORIGENES), [
+        { nombre: "model", grupo: "Suggested", titulo: "Switch model", detalle: "/model", accion: "app.model.select" },
+        { nombre: "new", grupo: "Suggested", titulo: "New session", detalle: "/new", accion: "app.session.new" },
+        { nombre: "quit", grupo: "System", titulo: "Exit the app", detalle: "/quit", accion: "app.exit" },
+        { nombre: "futuro", grupo: "Other", titulo: "/futuro", detalle: "De otra versión de Pi" },
+        { nombre: "mia", grupo: "Extensions", titulo: "/mia", detalle: "" },
+        { nombre: "skill:revisar", grupo: "Skills", titulo: "revisar", detalle: "Primera línea \\u001b[31m" },
     ]);
 });
 
-test("filtra por nombre, con o sin barra y prefijo de skill", async () => {
-    const comandos = await leerComandos(proveedor);
+test("busca por título y por comando, con o sin barra", async () => {
+    const comandos = await leerComandos(proveedor, ORIGENES);
     const nombres = (busqueda: string) =>
         filtrarComandos(comandos, busqueda).map(({ nombre }) => nombre);
-    assert.equal(nombres("").length, 4);
+    assert.equal(nombres("").length, 6);
     assert.equal(nombres("/model")[0], "model");
+    assert.equal(nombres("exit")[0], "quit");
+    assert.equal(nombres("quit")[0], "quit");
     assert.deepEqual(nombres("revisar"), ["skill:revisar"]);
-    assert.deepEqual(nombres("skill:rev"), ["skill:revisar"]);
     assert.deepEqual(nombres("zzz"), []);
 });
