@@ -1,11 +1,10 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import type { AutocompleteProvider, EditorComponent } from "@earendil-works/pi-tui";
-import { ATAJO_COMANDOS, teclasDeAccion } from "../../comun/atajos.ts";
+import { ATAJO_COMANDOS, liberarTeclas, teclasDeAccion } from "../../comun/atajos.ts";
 import { ANCHO_MENU, Menu } from "../../comun/menu.ts";
 import type { Accion } from "../../comun/menu.ts";
 import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
-import { liberarAtajo } from "./atajo.ts";
 import { filtrarComandos, leerComandos } from "./catalogo.ts";
 import type { Comando } from "./catalogo.ts";
 import { ejecutar, escribir } from "./editor.ts";
@@ -31,8 +30,7 @@ export function comandos(pi: ExtensionAPI) {
         ctx.ui.addAutocompleteProvider((actual) => (proveedor = actual));
 
         ctx.ui.onTerminalInput((datos) => {
-            // En cada tecla: /reload relee keybindings.json tras session_start.
-            liberarAtajo(getKeybindings());
+            liberarTeclas(getKeybindings());
             if (isKeyRelease(datos) || !matchesKey(datos, ATAJO_COMANDOS)) {
                 return undefined;
             }
@@ -71,10 +69,10 @@ export function comandos(pi: ExtensionAPI) {
                     return new Menu({
                         elementos: lista,
                         filtrar: filtrarComandos,
-                        teclasDe: ({ tecla, accion }) =>
-                            tecla ? [tecla] : accion ? teclasDeAccion(accion) : [],
+                        teclasDe: ({ teclas, accion }) =>
+                            teclas ?? (accion ? teclasDeAccion(accion) : []),
                         textos: textos(),
-                        atajo: ATAJO_COMANDOS,
+                        atajos: [ATAJO_COMANDOS],
                         theme,
                         filasTerminal: () => tui.terminal.rows,
                         borde: (texto) => editor.borderColor?.(texto) ?? texto,

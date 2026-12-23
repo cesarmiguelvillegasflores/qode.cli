@@ -8,16 +8,19 @@ import type { Menu } from "../../src/comun/menu.ts";
 import { atajos } from "../../src/extensiones/atajos/index.ts";
 
 const F1 = "\x1bOP";
+const CTRL_K = "\x0b";
+const CTRL_K_REPETIDA = "\x1b[107;5:2u";
+const CTRL_K_SOLTADA = "\x1b[107;5:3u";
 
 afterEach(() => ponerIdioma("en"));
 
 function preparar(mode = "tui") {
     const eventos = new Map<string, Function>();
-    let atajo: { tecla: string; handler: Function } | undefined;
     let tecla: Function | undefined;
     let menu: Menu | undefined;
     let abiertos = 0;
     const dePi: string[] = [];
+    const pulsadas: string[] = [];
     const editor = {
         actionHandlers: new Map(),
         getText: () => "",
@@ -26,7 +29,7 @@ function preparar(mode = "tui") {
     };
     const estado = { foco: editor as unknown };
     const theme = { fg: (_c: string, t: string) => t, bg: (_c: string, t: string) => t, bold: (t: string) => t };
-    const tui = { mode: "fullscreen", terminal: { rows: 40 }, getFocusedComponent: () => estado.foco };
+    const tui = { mode: "fullscreen", terminal: { rows: 40 }, getFocusedComponent: () => estado.foco, handleTerminalInput: (d: string) => pulsadas.push(d) };
     const ctx = {
         mode,
         ui: {
@@ -47,8 +50,6 @@ function preparar(mode = "tui") {
     };
     atajos({
         on: (evento: string, f: Function) => eventos.set(evento, f),
-        registerShortcut: (tecla: string, { handler }: { handler: Function }) =>
-            (atajo = { tecla, handler }),
     } as unknown as ExtensionAPI);
     eventos.get("session_start")!({}, ctx);
     return {
@@ -59,29 +60,28 @@ function preparar(mode = "tui") {
         abiertos: () => abiertos,
         pulsar: (datos: string) => tecla?.(datos),
         escucha: () => tecla !== undefined,
-        f1: () => {
-            assert.equal(atajo!.tecla, "f1");
-            atajo!.handler(ctx);
-        },
+        pulsadas,
         terminar: () => eventos.get("session_shutdown")!({}, ctx),
     };
 }
 
-test("f1 abre el panel en el idioma actual; f1 y escape lo cierran", async () => {
+test("ctrl+k y f1 abren y cierran el panel, en el idioma actual", async () => {
     const t = preparar();
-    for (const [idioma, texto, cerrar] of [
-        ["en", /earch shortcuts[^]*Command menu +ctrl\+p/, F1],
-        ["es", /uscar atajos[^]*Menú de comandos +ctrl\+p/, "\x1b"],
+    for (const [idioma, texto, abrir, cerrar] of [
+        ["en", /earch shortcuts[^]*Command menu +ctrl\+p[^]*Keyboard shortcuts +ctrl\+k, f1/, CTRL_K, F1],
+        ["es", /uscar atajos[^]*Menú de comandos +ctrl\+p/, F1, CTRL_K],
+        ["es", /uscar atajos/, CTRL_K, "\x1b"],
     ] as const) {
         ponerIdioma(idioma);
-        t.f1();
-        t.f1();
+        assert.deepEqual(t.pulsar(abrir), { consume: true });
+        t.menu()!.handleInput(CTRL_K_REPETIDA);
         assert.match(t.menu()!.render(66).join("\n"), texto);
         t.menu()!.handleInput(cerrar);
         assert.equal(t.menu(), undefined);
         await setTimeout(0);
     }
-    assert.equal(t.abiertos(), 2);
+    assert.equal(t.abiertos(), 3);
+    assert.deepEqual(t.pulsadas, []);
 });
 
 test("/hotkeys abre el panel en lugar de la lista de Pi", () => {
@@ -93,15 +93,23 @@ test("/hotkeys abre el panel en lugar de la lista de Pi", () => {
     assert.deepEqual(t.dePi, ["hola"]);
 });
 
-test("es de consulta: enter, tab y un clic no lo cierran", () => {
+test("enter o un clic cierran el panel y ejecutan el atajo; tab no", async () => {
     const t = preparar();
-    t.f1();
-    t.menu()!.handleInput("\r");
+    t.pulsar(CTRL_K);
     t.menu()!.handleInput("\t");
-    const y = t.menu()!.render(66).findIndex((l) => l.includes("Keyboard shortcuts"));
+    for (const letra of "undo") {
+        t.menu()!.handleInput(letra);
+    }
+    t.menu()!.handleInput("\r");
+    assert.equal(t.menu(), undefined);
+    await setTimeout(0);
+    assert.deepEqual(t.pulsadas.splice(0), ["\x1b[45;5u"]);
+
+    t.pulsar(CTRL_K);
+    const y = t.menu()!.render(66).findIndex((l) => l.includes("Send message"));
     t.menu()!.handleMouse({ type: "click", button: "left", y } as TuiMouseEvent);
-    assert.ok(t.menu());
-    assert.match(t.menu()!.render(66)[y]!, /▌/);
+    await setTimeout(0);
+    assert.deepEqual(t.pulsadas, ["\x1b[13;1u"]);
 });
 
 test("al cerrar la sesión, /hotkeys vuelve a ser de Pi", () => {
@@ -115,7 +123,8 @@ test("al cerrar la sesión, /hotkeys vuelve a ser de Pi", () => {
 test("no hace nada con otro menú delante ni fuera de la interfaz", () => {
     const t = preparar();
     t.estado.foco = { render: () => [] };
-    t.f1();
+    assert.equal(t.pulsar(CTRL_K), undefined);
     assert.equal(t.menu(), undefined);
+    assert.equal(preparar().pulsar(CTRL_K_SOLTADA), undefined);
     assert.equal(preparar("print").escucha(), false);
 });

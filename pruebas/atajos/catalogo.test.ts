@@ -70,10 +70,11 @@ test("en cada idioma caben el título y al menos una tecla de cada atajo", () =>
             filtrar: filtrarAtajos,
             teclasDe: ({ teclas }) => teclas,
             textos: { buscar: "", sinResultados: "", ayuda: "" },
-            atajo: "f1",
+            atajos: ["f1"],
             theme: theme as unknown as Theme,
             filasTerminal: () => 200,
             borde: (texto) => texto,
+            alElegir() {},
             cerrar() {},
         }).render(ANCHO_MENU);
         for (const { titulo, teclas } of elementos) {

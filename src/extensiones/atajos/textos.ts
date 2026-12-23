@@ -2,12 +2,11 @@ import { crearTextos } from "../../comun/idioma.ts";
 
 export const textos = crearTextos({
     en: {
-        descripcion: "Show the keyboard shortcuts",
         fallo: (error: string) => `Shortcuts panel failed: ${error}`,
         menu: {
             buscar: "Search shortcuts",
             sinResultados: "No matching shortcuts",
-            ayuda: "↑↓ move · esc close",
+            ayuda: "enter run · esc close",
         },
         grupos: {
             general: "General",
@@ -71,12 +70,11 @@ export const textos = crearTextos({
         },
     },
     es: {
-        descripcion: "Mostrar los atajos de teclado",
         fallo: (error) => `Error en el panel de atajos: ${error}`,
         menu: {
             buscar: "Buscar atajos",
             sinResultados: "Ningún atajo coincide",
-            ayuda: "↑↓ mover · esc cerrar",
+            ayuda: "enter ejecutar · esc cerrar",
         },
         grupos: {
             general: "General",

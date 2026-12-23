@@ -1,13 +1,34 @@
 import { getKeybindings } from "@earendil-works/pi-tui";
-import type { Keybinding, KeyId } from "@earendil-works/pi-tui";
+import type { Keybinding, KeybindingsManager, KeyId } from "@earendil-works/pi-tui";
 import { crearTextos } from "./idioma.ts";
 
 // Abre el menú de comandos (extensión `comandos`); la pantalla de inicio lo
 // anuncia.
 export const ATAJO_COMANDOS = "ctrl+p" satisfies KeyId;
 
-// Abre el panel de atajos (extensión `atajos`); el menú de comandos lo anuncia.
-export const ATAJO_ATAJOS = "f1" satisfies KeyId;
+// Abren el panel de atajos (extensión `atajos`); el menú de comandos los anuncia.
+export const TECLAS_ATAJOS: readonly KeyId[] = ["ctrl+k", "f1"];
+
+// Las acciones de Pi que usan de fábrica una tecla de qode.
+const OCUPADAS: [accion: string, tecla: KeyId][] = [
+    ["app.model.cycleForward", ATAJO_COMANDOS],
+    ["tui.editor.deleteToLineEnd", "ctrl+k"],
+];
+
+// Quita a esas acciones la tecla de qode, para que el panel de atajos no la
+// anuncie dos veces. Solo en memoria: keybindings.json no se toca, y si el
+// usuario puso además otra tecla a la acción, la conserva. Hay que llamarla en
+// cada tecla, antes de leerlas: /reload relee keybindings.json tras
+// session_start.
+export function liberarTeclas(teclas: KeybindingsManager) {
+    for (const [accion, tecla] of OCUPADAS) {
+        const actuales = teclas.getKeys(accion as Keybinding);
+        const libres = actuales.filter((actual) => actual.toLowerCase() !== tecla);
+        if (libres.length < actuales.length) {
+            teclas.setUserBindings({ ...teclas.getUserBindings(), [accion]: libres });
+        }
+    }
+}
 
 const FLECHAS = { up: "↑", down: "↓", left: "←", right: "→", escape: "esc" };
 

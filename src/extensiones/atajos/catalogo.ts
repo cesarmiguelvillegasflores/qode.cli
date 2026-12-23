@@ -1,5 +1,5 @@
 import { fuzzyFilter } from "@earendil-works/pi-tui";
-import { ATAJO_ATAJOS, ATAJO_COMANDOS, nombreDeTecla } from "../../comun/atajos.ts";
+import { ATAJO_COMANDOS, TECLAS_ATAJOS, nombreDeTecla } from "../../comun/atajos.ts";
 import type { Elemento } from "../../comun/filas.ts";
 import { textos } from "./textos.ts";
 import type { IdAtajo, IdGrupo } from "./textos.ts";
@@ -7,21 +7,24 @@ import type { IdAtajo, IdGrupo } from "./textos.ts";
 export interface Atajo extends Elemento {
     // Como las escribe Pi.
     teclas: readonly string[];
+    // No es una tecla, sino un texto con el que empieza el mensaje.
+    escribe?: string;
 }
 
 interface Conocido {
     // Su título está en textos.ts.
     id: IdAtajo;
-    // La acción de Pi, cuyas teclas puede cambiar el usuario, o lo que se
-    // escribe siempre igual.
-    teclas: { accion: string } | { fija: string };
+    // La acción de Pi, cuyas teclas puede cambiar el usuario, las teclas fijas
+    // de qode o el texto con el que empieza el mensaje.
+    teclas: { accion: string } | { fijas: readonly string[] } | { escribe: string };
     // Solo cuando Pi ocupa la pantalla completa: en el otro modo, de
     // desplazarse se encarga la terminal.
     pantallaCompleta?: boolean;
 }
 
 const de = (id: IdAtajo, accion: string): Conocido => ({ id, teclas: { accion } });
-const fijo = (id: IdAtajo, fija: string): Conocido => ({ id, teclas: { fija } });
+const fijo = (id: IdAtajo, ...fijas: string[]): Conocido => ({ id, teclas: { fijas } });
+const alPrincipio = (id: IdAtajo, escribe: string): Conocido => ({ id, teclas: { escribe } });
 const enCompleta = (id: IdAtajo, accion: string): Conocido => ({
     ...de(id, `tui.altScreen.${accion}`),
     pantallaCompleta: true,
@@ -34,7 +37,7 @@ const CONOCIDOS: [grupo: IdGrupo, atajos: Conocido[]][] = [
         "general",
         [
             fijo("comandos", ATAJO_COMANDOS),
-            fijo("atajos", ATAJO_ATAJOS),
+            fijo("atajos", ...TECLAS_ATAJOS),
             de("parar", "app.interrupt"),
             de("limpiar", "app.clear"),
             de("salir", "app.exit"),
@@ -77,9 +80,9 @@ const CONOCIDOS: [grupo: IdGrupo, atajos: Conocido[]][] = [
             de("linea", "tui.input.newLine"),
             de("encolar", "app.message.followUp"),
             de("recuperarCola", "app.message.dequeue"),
-            fijo("comando", "/"),
-            fijo("bash", "!"),
-            fijo("bashSinContexto", "!!"),
+            alPrincipio("comando", "/"),
+            alPrincipio("bash", "!"),
+            alPrincipio("bashSinContexto", "!!"),
             de("completar", "tui.input.tab"),
             de("pegar", "app.clipboard.pasteImage"),
             de("editorExterno", "app.editor.external"),
@@ -122,7 +125,9 @@ export function leerAtajos(
             .map(({ id, teclas }) => ({
                 grupo: grupos[grupo],
                 titulo: titulos[id],
-                teclas: "fija" in teclas ? [teclas.fija] : teclasDe(teclas.accion),
+                ...("escribe" in teclas
+                    ? { teclas: [teclas.escribe], escribe: teclas.escribe }
+                    : { teclas: "fijas" in teclas ? teclas.fijas : teclasDe(teclas.accion) }),
             })),
     ).filter(({ teclas }) => teclas.length > 0);
 }

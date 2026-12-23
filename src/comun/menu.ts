@@ -38,15 +38,14 @@ export interface Opciones<T extends Elemento> {
     // Las teclas que se muestran a la derecha, como las escribe Pi.
     teclasDe: (elemento: T) => readonly string[];
     textos: { buscar: string; sinResultados: string; ayuda: string };
-    // El que abre el menú, que también lo cierra.
-    atajo: KeyId;
+    // Las teclas que abren el menú, que también lo cierran.
+    atajos: readonly KeyId[];
     theme: Theme;
     // Filas de la terminal, que pueden cambiar con el menú abierto.
     filasTerminal: () => number;
     // El del editor.
     borde: (texto: string) => string;
-    // Sin esto el menú es solo de consulta.
-    alElegir?: (elemento: T, accion: Accion) => void;
+    alElegir: (elemento: T, accion: Accion) => void;
     cerrar: () => void;
 }
 
@@ -127,8 +126,8 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
         const teclas = getKeybindings();
         const ultimo = this.elementos.length - 1;
         const pagina = getSelectPageIndex(teclas, datos, this.elegido, this.elementos.length, this.alto);
-        if (matchesKey(datos, this.opciones.atajo)) {
-            // Mantener pulsado el atajo que lo abrió no lo cierra.
+        if (this.opciones.atajos.some((atajo) => matchesKey(datos, atajo))) {
+            // Mantener pulsada la tecla que lo abrió no lo cierra.
             if (!isKeyRepeat(datos)) {
                 this.opciones.cerrar();
             }
@@ -179,7 +178,7 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
     private usar(accion: Accion) {
         const elemento = this.elementos[this.elegido];
         if (elemento) {
-            this.opciones.alElegir?.(elemento, accion);
+            this.opciones.alElegir(elemento, accion);
         }
     }
 
