@@ -66,7 +66,7 @@ test("la guía encuentra los atajos del inicio aunque cambie su texto", () => {
                 mode: "tui",
                 ui: {
                     setHeader: (crear: Function) =>
-                        (cabecera = crear({ terminal: { rows: 50 } }, { fg: plano })),
+                        (cabecera = crear({ terminal: { rows: 50 }, children: [] }, { fg: plano })),
                 },
             }),
         events: { on() {}, emit: (_e: string, datos: unknown) => avisos.push(datos) },

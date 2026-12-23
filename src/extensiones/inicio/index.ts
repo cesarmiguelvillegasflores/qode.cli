@@ -1,6 +1,8 @@
 import { keyText } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { Component, TUI } from "@earendil-works/pi-tui";
 import { ATAJO_COMANDOS } from "../../comun/atajos.ts";
+import { filasAntesDe, filasBajoEditor } from "../../comun/tui.ts";
 import { EVENTO_TARJETA, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoTarjeta, AvisoZonas, EstadoTarjeta, Zona } from "../../comun/zonas.ts";
 import { dibujarTarjeta, zonasDeTarjeta } from "./tarjeta.ts";
@@ -15,9 +17,10 @@ const FILAS_OCUPADAS = 5;
 const FILAS_ANTES = 1;
 
 // El editor de Pi vacío: su línea de arriba, la de texto y la de abajo, sobre
-// el pie. Sus líneas ya hacen de borde, así que el marco va sobre ellas.
-function zonaEditor(filas: number, ancho: number): Zona {
-    return { id: "editor", fila: filas - 4, col: 0, ancho, alto: 3, borde: "dentro" };
+// las `debajo` filas del pie. Sus líneas ya hacen de borde, así que el marco va
+// sobre ellas.
+function zonaEditor(filas: number, ancho: number, debajo: number): Zona {
+    return { id: "editor", fila: filas - debajo - 3, col: 0, ancho, alto: 3, borde: "dentro" };
 }
 
 // Salvo la del menú de comandos, que es de qode, las teclas salen de la
@@ -51,12 +54,17 @@ export function inicio(version: string) {
             let zonasAvisadas = "";
 
             // Dice a la guía dónde están la mascota, cada atajo y el editor,
-            // solo cuando cambia. Valen mientras la cabecera no se desplaza,
-            // es decir, mientras la conversación está vacía.
-            function avisarZonas(datos: Datos, ancho: number, filas: number) {
+            // solo cuando cambia. Salvo la del editor, cuentan desde el
+            // principio de la conversación: la guía les resta lo desplazado.
+            function avisarZonas(tui: TUI, cabecera: Component, datos: Datos, ancho: number) {
+                const filas = tui.terminal.rows;
+                const antes = (filasAntesDe(tui, cabecera, ancho) ?? 0) + FILAS_ANTES;
                 const zonas = [
-                    ...zonasDeTarjeta(datos, ancho, filas - FILAS_OCUPADAS).map((zona) => ({ ...zona, fila: zona.fila + FILAS_ANTES })),
-                    zonaEditor(filas, ancho),
+                    ...zonasDeTarjeta(datos, ancho, filas - FILAS_OCUPADAS).map((zona) => ({
+                        ...zona,
+                        fila: zona.fila + antes,
+                    })),
+                    zonaEditor(filas, ancho, filasBajoEditor(tui, ancho) ?? 1),
                 ];
                 const clave = claveDeZonas(zonas);
                 if (clave !== zonasAvisadas) {
@@ -67,12 +75,12 @@ export function inicio(version: string) {
 
             ctx.ui.setHeader((tui, theme) => {
                 redibujar = () => tui.requestRender();
-                return {
+                const cabecera: Component = {
                     // La primera fila queda bajo la barra superior.
                     render: (ancho: number) => {
                         const datos = { version, atajos: leerAtajos(), mascota };
                         const filas = tui.terminal.rows;
-                        avisarZonas(datos, ancho, filas);
+                        avisarZonas(tui, cabecera, datos, ancho);
                         return [
                             "",
                             ...dibujarTarjeta(datos, ancho, filas - FILAS_OCUPADAS, (color, texto) =>
@@ -82,6 +90,7 @@ export function inicio(version: string) {
                     },
                     invalidate() {},
                 };
+                return cabecera;
             });
         });
     };

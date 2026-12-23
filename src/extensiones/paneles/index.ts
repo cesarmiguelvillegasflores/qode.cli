@@ -11,9 +11,9 @@ import {
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Container } from "@earendil-works/pi-tui";
 import type { Component, EditorComponent } from "@earendil-works/pi-tui";
-import { obtenerTui } from "../../comun/tui.ts";
+import { buscarContenedor, obtenerTui } from "../../comun/tui.ts";
 import { afinarBorde } from "./borde.ts";
-import { buscarContenedor, desviar } from "./contenedor.ts";
+import { desviar } from "./contenedor.ts";
 import { Panel } from "./panel.ts";
 import { textos } from "./textos.ts";
 

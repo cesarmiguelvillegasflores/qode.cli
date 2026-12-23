@@ -3,6 +3,7 @@ import type { Component, OverlayHandle, OverlayOptions, TUI } from "@earendil-wo
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { ANCHO_PET } from "../../comun/pet.ts";
+import { filasDesplazadas } from "../../comun/tui.ts";
 import { EVENTO_TARJETA, EVENTO_ZONAS } from "../../comun/zonas.ts";
 import type { AvisoTarjeta, AvisoZonas, EstadoTarjeta, Zona } from "../../comun/zonas.ts";
 import { dibujarGlobo } from "./globo.ts";
@@ -92,18 +93,30 @@ export function guia(pi: ExtensionAPI) {
         const conConversacion = ctx.sessionManager
             .getEntries()
             .some(({ type }) => type === "message");
-        const buscarZona = (id: string) => {
+        // Las zonas de la cabecera suben con ella cuando lo que hay debajo no
+        // cabe, por ejemplo con los avisos de Pi al arrancar.
+        let desplazadas = 0;
+        const situarZona = (id: string): Zona | undefined => {
             for (const [origen, zonas] of zonasPorOrigen) {
                 if (origen === "inicio" && conConversacion && id !== "editor") {
                     continue;
                 }
                 const zona = zonas.find((z) => z.id === id);
                 if (zona) {
-                    return zona;
+                    return origen === "inicio" && id !== "editor"
+                        ? { ...zona, fila: zona.fila - desplazadas }
+                        : zona;
                 }
             }
             return undefined;
         };
+        // Solo si se ve entera: la primera fila la tapa la barra.
+        const buscarZona = (id: string) => {
+            const zona = situarZona(id);
+            return zona && (zona.fila > 0 || zonaEnBarra(id)) ? zona : undefined;
+        };
+        const zonaEnBarra = (id: string) =>
+            zonasPorOrigen.get("barra")?.some((z) => z.id === id) ?? false;
         const hayZona = (id: string) => buscarZona(id) !== undefined;
 
         // Termina con false si la terminal es demasiado pequeña para mostrarlo.
@@ -115,6 +128,7 @@ export function guia(pi: ExtensionAPI) {
                 }
                 const tema = () => ctx.ui.theme;
                 const comienzo = Date.now();
+                desplazadas = filasDesplazadas(tui);
                 let indice = otroPaso(PASOS, -1, 1, hayZona) ?? 0;
                 let fase: Fase = "recorriendo";
                 // Si la mascota salió de la tarjeta del inicio, adonde vuelve.
@@ -156,7 +170,7 @@ export function guia(pi: ExtensionAPI) {
 
                 // La mascota justo sobre su dibujo en la tarjeta del inicio.
                 function puntoCasa(pantalla: Pantalla) {
-                    const zona = buscarZona("mascota") ?? casa!;
+                    const zona = situarZona("mascota") ?? casa!;
                     return ubicar(zona, true, { ancho: ANCHO_PET, alto: ALTO_MASCOTA }, pantalla);
                 }
 
@@ -175,6 +189,7 @@ export function guia(pi: ExtensionAPI) {
                     if (cerrado) {
                         return;
                     }
+                    desplazadas = filasDesplazadas(tui);
                     const pantalla = { filas: tui.terminal.rows, columnas: tui.terminal.columns };
                     const paso = PASOS[indice]!;
                     const zona = paso.zona ? buscarZona(paso.zona) : undefined;
