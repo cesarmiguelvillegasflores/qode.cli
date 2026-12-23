@@ -84,7 +84,7 @@ const BARRA = [
 ];
 const INICIO = [
     { id: "mascota", fila: 10, col: 29, ancho: 14, alto: 7 },
-    { id: "logo", fila: 10, col: 36, ancho: 38, alto: 8 },
+    { id: "logo", fila: 10, col: 26, ancho: 58, alto: 8 },
     { id: "atajo:commands", fila: 19, col: 32, ancho: 10, alto: 1 },
     { id: "editor", fila: 30, col: 0, ancho: 110, alto: 3, borde: "dentro" },
 ];
@@ -104,17 +104,19 @@ test("sale del inicio, recorre las zonas que hay enmarcándolas y vuelve", async
     // La mascota aparece sobre la del inicio, que deja su hueco.
     assert.deepEqual(guiaAbierta.tarjeta, ["sin-mascota"]);
     esperar();
-    // Al llegar, «qode» queda solo y centrado.
+    // Al llegar, «qode.cli» queda solo y centrado.
     assert.deepEqual(guiaAbierta.tarjeta, ["sin-mascota", "solo-logo"]);
-    assert.match(guiaAbierta.texto(), /I'm qode's pet/);
+    assert.match(guiaAbierta.texto(), /I'm null, qode\.cli's pet/);
     assert.match(guiaAbierta.texto(), /1\/7/);
+    // El logo se señala sin marco: solo están la mascota y el globo.
+    assert.equal(guiaAbierta.abiertos().length, 2);
 
     guiaAbierta.tecla(ENTER);
     // El marco de «qode» en la fila 0: los lados y el fondo del bolsillo.
     assert.match(guiaAbierta.texto(), /╰────╯/);
     // Sin rama ni archivo cambiado, después de «qode» viene la carpeta.
     guiaAbierta.tecla(ENTER);
-    assert.match(guiaAbierta.texto(), /The folder qode works in/);
+    assert.match(guiaAbierta.texto(), /The folder qode\.cli works in/);
     guiaAbierta.tecla("\u001b[D");
     assert.match(guiaAbierta.texto(), /This is the top bar/);
 

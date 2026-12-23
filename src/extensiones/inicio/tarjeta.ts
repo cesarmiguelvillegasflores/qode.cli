@@ -102,7 +102,7 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
     if (anchoDe(ARTE) > ancho || ARTE.length + LINEAS_FIJAS > alto) {
         const contenido = [
             centrar(
-                pintar("accent", recortar(`qode v${datos.version}`, ancho, "final")),
+                pintar("accent", recortar(`qode.cli v${datos.version}`, ancho, "final")),
                 ancho,
             ),
         ];

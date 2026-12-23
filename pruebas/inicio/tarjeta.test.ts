@@ -60,7 +60,7 @@ test("sin sitio muestra solo el nombre", () => {
     assert.ok(contiene(dibujar(120, alto), PET));
     assert.deepEqual(
         dibujar(120, alto - 1).map((l) => l.trim()).filter((l) => l !== ""),
-        ["qode v1.0.0"],
+        ["qode.cli v1.0.0"],
     );
 
     // La mascota, la separación y el logo.
@@ -68,7 +68,7 @@ test("sin sitio muestra solo el nombre", () => {
     assert.ok(contiene(dibujar(ancho, 40), PET));
     assert.deepEqual(
         dibujar(ancho - 1, 40).map((l) => l.trim()).filter((l) => l !== ""),
-        ["qode v1.0.0"],
+        ["qode.cli v1.0.0"],
     );
 });
 
@@ -87,8 +87,9 @@ test("nunca supera el ancho ni el alto", () => {
 });
 
 test("muestra los atajos que quepan enteros", () => {
-    const texto = dibujar(60, 40, { ...DATOS, version: "10.20.30-beta.40" }).join("\n");
-    assert.match(texto, /v10\.20\.30-beta\.40 · \/ commands/);
+    const version = "10.20.30-beta.40+compilacion.1234";
+    const texto = dibujar(80, 40, { ...DATOS, version }).join("\n");
+    assert.match(texto, /v10\.20\.30-beta\.40\+compilacion\.1234 · \/ commands/);
     assert.doesNotMatch(texto, /ctrl\+d/);
 });
 

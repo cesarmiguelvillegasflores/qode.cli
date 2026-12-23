@@ -66,10 +66,10 @@ test("se ancla arriba a la izquierda sin quitar el foco", () => {
 test("muestra la carpeta, el modelo y, cuando git responde, la rama", async () => {
     const { emitir, texto, redibujados } = abrir("tui", enMain);
     emitir("session_start");
-    assert.match(texto() ?? "", /^ qode · ~[\\/]proyecto · modelo-a medium$/);
+    assert.match(texto() ?? "", /^ qode\.cli · ~[\\/]proyecto · modelo-a medium$/);
 
     await setTimeout(0);
-    assert.match(texto() ?? "", /^ qode · ~[\\/]proyecto · main · modelo-a medium$/);
+    assert.match(texto() ?? "", /^ qode\.cli · ~[\\/]proyecto · main · modelo-a medium$/);
     assert.ok(redibujados() > 0);
 });
 
@@ -82,9 +82,9 @@ test("avisa a la guía dónde queda cada segmento, solo cuando cambia", () => {
     assert.deepEqual(avisos[0], {
         origen: "barra",
         zonas: [
-            { id: "qode", fila: 0, col: 1, ancho: 4, alto: 1 },
-            { id: "carpeta", fila: 0, col: 8, ancho: 10, alto: 1 },
-            { id: "modelo", fila: 0, col: 21, ancho: 15, alto: 1 },
+            { id: "qode", fila: 0, col: 1, ancho: 8, alto: 1 },
+            { id: "carpeta", fila: 0, col: 12, ancho: 10, alto: 1 },
+            { id: "modelo", fila: 0, col: 25, ancho: 15, alto: 1 },
         ],
     });
 });
@@ -158,7 +158,7 @@ test("sin git solo falta la rama", async () => {
     });
     emitir("session_start");
     await setTimeout(0);
-    assert.match(texto() ?? "", /^ qode · ~[\\/]proyecto · modelo-a medium$/);
+    assert.match(texto() ?? "", /^ qode\.cli · ~[\\/]proyecto · modelo-a medium$/);
 });
 
 test("no hace nada fuera de la interfaz", () => {

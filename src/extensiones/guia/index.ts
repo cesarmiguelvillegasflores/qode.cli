@@ -256,7 +256,7 @@ export function guia(pi: ExtensionAPI) {
                     // El globo y el marco, solo mientras la mascota explica algo.
                     const explicando = fase === "recorriendo" && !viajando;
                     ponerPiezas(
-                        zona && fase === "recorriendo"
+                        zona && fase === "recorriendo" && !paso.sinMarco
                             ? marco(zona, pantalla.filas, pantalla.columnas)
                             : [],
                     );
@@ -361,7 +361,7 @@ export function guia(pi: ExtensionAPI) {
     pi.on("session_shutdown", () => cerrarActual?.());
 
     pi.registerCommand("tour", {
-        description: "Show the guided tour of qode's screen",
+        description: "Show the guided tour of qode.cli's screen",
         handler: async (_argumentos, ctx) => {
             if (ctx.mode !== "tui") {
                 ctx.ui.notify("/tour requires interactive mode", "error");

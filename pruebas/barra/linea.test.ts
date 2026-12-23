@@ -19,19 +19,19 @@ function dibujar(datos: Datos, ancho: number) {
 test("muestra todos los datos en orden", () => {
     assert.equal(
         dibujar(DATOS, 120),
-        " qode · ~/Projects/qode_cli · main · src/cli.ts +12 -3 · claude-opus-5-5 high",
+        " qode.cli · ~/Projects/qode_cli · main · src/cli.ts +12 -3 · claude-opus-5-5 high",
     );
 });
 
 test("omite lo que no hay", () => {
-    assert.equal(dibujar({ carpeta: "/tmp" }, 80), " qode · /tmp · no model");
+    assert.equal(dibujar({ carpeta: "/tmp" }, 80), " qode.cli · /tmp · no model");
     assert.equal(
         dibujar({ carpeta: "/tmp", modelo: "m", cambio: { ruta: "foto.png" } }, 80),
-        " qode · /tmp · foto.png · m",
+        " qode.cli · /tmp · foto.png · m",
     );
     assert.equal(
         dibujar({ carpeta: "/tmp", modelo: "m", cambio: { ruta: "n.ts", agregadas: 4 } }, 80),
-        " qode · /tmp · n.ts +4 · m",
+        " qode.cli · /tmp · n.ts +4 · m",
     );
 });
 
@@ -39,16 +39,16 @@ test("acorta primero las rutas por el inicio", () => {
     const largos = { ...DATOS, carpeta: `~/${"carpeta/".repeat(10)}final` };
     const linea = dibujar(largos, 80);
     assert.equal(visibleWidth(linea), 80);
-    assert.match(linea, /qode · …\S*final · main · src\/cli\.ts \+12 -3 · claude-opus-5-5 high$/);
+    assert.match(linea, /qode\.cli · …\S*final · main · src\/cli\.ts \+12 -3 · claude-opus-5-5 high$/);
 });
 
 test("quita el archivo, la rama y la carpeta cuando acortar no basta", () => {
     // Sin el archivo la carpeta vuelve a caber entera.
-    assert.equal(dibujar(DATOS, 60), " qode · ~/Projects/qode_cli · main · claude-opus-5-5 high");
-    assert.equal(dibujar(DATOS, 50), " qode · …ts/qode_cli · main · claude-opus-5-5 high");
-    assert.equal(dibujar(DATOS, 45), " qode · …ects/qode_cli · claude-opus-5-5 high");
-    assert.equal(dibujar(DATOS, 40), " qode · claude-opus-5-5 high");
-    assert.equal(dibujar(DATOS, 20), " qode");
+    assert.equal(dibujar(DATOS, 64), " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 high");
+    assert.equal(dibujar(DATOS, 54), " qode.cli · …ts/qode_cli · main · claude-opus-5-5 high");
+    assert.equal(dibujar(DATOS, 49), " qode.cli · …ects/qode_cli · claude-opus-5-5 high");
+    assert.equal(dibujar(DATOS, 44), " qode.cli · claude-opus-5-5 high");
+    assert.equal(dibujar(DATOS, 20), " qode.cli");
     assert.equal(dibujar(DATOS, 3), " q…");
 });
 
