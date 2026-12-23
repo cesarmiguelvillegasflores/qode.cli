@@ -28,6 +28,13 @@ export function esEditor(componente: Component | null | undefined): componente i
     );
 }
 
+// `getFocusedComponent()` existe en las dos TUI de Pi, pero no en el tipo público.
+export function componenteConFoco(tui: TUI) {
+    return (
+        (tui as TUI & { getFocusedComponent?(): Component | null }).getFocusedComponent?.() ?? null
+    );
+}
+
 // Pi usa el mismo contenedor toda la vida del proceso.
 const encontrados = new WeakMap<TUI, Container>();
 
