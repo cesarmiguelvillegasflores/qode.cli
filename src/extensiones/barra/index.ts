@@ -2,8 +2,10 @@ import type {
     ExtensionAPI,
     ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
-import { abreviarCarpeta, modeloReal } from "./sesion.ts";
-import { leerRama, ultimoCambio } from "./git.ts";
+import { modeloReal } from "./sesion.ts";
+import { ultimoCambio } from "./git.ts";
+import { abreviarCarpeta } from "../../comun/carpeta.ts";
+import { leerRama } from "../../comun/git.ts";
 import { idiomaActual } from "../../comun/idioma.ts";
 import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoZonas } from "../../comun/zonas.ts";

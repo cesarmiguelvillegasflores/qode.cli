@@ -18,6 +18,8 @@ function abrir(mode: string) {
 
     inicio("1.2.3")({
         on: (evento: string, funcion: Function) => manejadores.set(evento, funcion),
+        exec: async () => ({ code: 0, stdout: "rama-de-prueba\n" }),
+        getActiveTools: () => ["read", "bash", "edit"],
         events: {
             emit: (_evento: string, datos: unknown) => avisos.push(datos),
             on: (evento: string, funcion: Function) => oyentes.set(evento, funcion),
@@ -26,6 +28,7 @@ function abrir(mode: string) {
 
     const ctx = {
         mode,
+        cwd: "/proyectos/qode",
         ui: {
             setHeader: (crear: Function) => {
                 cabecera = crear(
@@ -53,6 +56,19 @@ test("deja libre la primera fila para la barra superior", () => {
     emitir("session_start");
     assert.equal(lineas()?.[0], "");
     assert.match(lineas()?.join("\n") ?? "", /v1\.2\.3/);
+});
+
+test("resume la versión, la carpeta, la rama y las herramientas", async () => {
+    const { emitir, lineas, redibujados } = abrir("tui");
+    emitir("session_start");
+    assert.match(lineas()!.join("\n"), /GIT +—/);
+    // La rama se lee sin esperar y redibuja al llegar.
+    await new Promise((listo) => setImmediate(listo));
+    assert.equal(redibujados(), 1);
+    const texto = lineas()!.join("\n");
+    for (const fila of [/VERSION +v1\.2\.3/, /PATH +\/proyectos\/qode/, /GIT +rama-de-prueba/, /TOOLS +3 active/]) {
+        assert.match(texto, fila);
+    }
 });
 
 test("se adapta al alto de la terminal", () => {

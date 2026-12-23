@@ -23,10 +23,10 @@ test("un paso marcado con siempre se muestra aunque falte su zona", () => {
     assert.equal(otroPaso(GUION, 0, 1, () => false), 3);
 });
 
-test("empieza y termina presentando el logo, debajo de los atajos", () => {
+test("empieza y termina presentando el logo, debajo del resumen", () => {
     assert.deepEqual(
         [PASOS[0], PASOS.at(-1)].map((paso) => [paso?.zona, paso?.siempre, paso?.debajoDe]),
-        [["logo", true, "atajo:commands"], ["logo", true, "atajo:commands"]],
+        [["logo", true, "resumen"], ["logo", true, "resumen"]],
     );
     const zonas = PASOS.map(({ zona }) => zona);
     for (const id of ["qode", "carpeta", "rama", "cambio", "modelo", "editor"]) {

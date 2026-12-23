@@ -11,7 +11,7 @@ export interface Paso {
     // Se señala sin marco (el logo, que ya destaca solo).
     sinMarco?: boolean;
     // La mascota y el globo van debajo de esta otra zona, para no taparla
-    // (los atajos, justo bajo el logo), aunque tengan que tapar lo de abajo.
+    // (el resumen, justo bajo el logo), aunque tengan que tapar lo de abajo.
     debajoDe?: string;
     texto: ClavePaso;
 }
@@ -21,7 +21,7 @@ export const PASOS: Paso[] = [
         zona: "logo",
         siempre: true,
         sinMarco: true,
-        debajoDe: "atajo:commands",
+        debajoDe: "resumen",
         texto: "saludo",
     },
     { zona: "qode", texto: "barra" },
@@ -38,7 +38,7 @@ export const PASOS: Paso[] = [
         zona: "logo",
         siempre: true,
         sinMarco: true,
-        debajoDe: "atajo:commands",
+        debajoDe: "resumen",
         texto: "despedida",
     },
 ];

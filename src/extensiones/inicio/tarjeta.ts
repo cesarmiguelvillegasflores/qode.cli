@@ -11,8 +11,18 @@ export interface Atajo {
     accion: string;
 }
 
+// Una fila de la columna izquierda del resumen: la versión, la carpeta…
+export interface Dato {
+    etiqueta: string;
+    valor: string;
+    // Por dónde se recorta el valor si no cabe: una ruta, por el principio.
+    recorte?: "inicio" | "final";
+}
+
 export interface Datos {
     version: string;
+    // La columna izquierda del resumen; los atajos van en la derecha.
+    info: Dato[];
     atajos: Atajo[];
     // Mientras la guía la tiene fuera, la mascota no se dibuja (src/comun/zonas.ts).
     mascota?: EstadoTarjeta;
@@ -31,9 +41,15 @@ const ARTE_SIN_MASCOTA = juntar(
     SEPARACION,
 );
 
-// La línea entre el dibujo y el pie, el pie, y una línea de aire arriba y
-// otra abajo: Pi deja una vacía sobre el editor.
-const LINEAS_FIJAS = 4;
+// La línea entre el dibujo y el resumen, y una línea de aire arriba y otra
+// abajo: Pi deja una vacía sobre el editor. Las filas del resumen se suman.
+const LINEAS_FIJAS = 3;
+
+// Espacios tras la etiqueta más larga, tras la tecla más larga y entre las
+// dos columnas del resumen.
+const TRAS_ETIQUETA = 2;
+const TRAS_TECLA = 3;
+const ENTRE_COLUMNAS = 6;
 
 function anchoDe(lineas: string[]) {
     return Math.max(0, ...lineas.map(visibleWidth));
@@ -58,30 +74,70 @@ function juntar(izquierda: string[], derecha: string[], separacion: number) {
     });
 }
 
-// Muestra los atajos que quepan enteros. `zonas` da la columna de cada uno
-// dentro del pie.
-function pie(datos: Datos, ancho: number, pintar: Pintar) {
-    let linea = recortar(`v${datos.version}`, ancho, "final");
-    let pintada = pintar("dim", linea);
+function filasDe(datos: Datos) {
+    return Math.max(datos.info.length, datos.atajos.length);
+}
+
+// El resumen en dos columnas: a la izquierda cada dato con su etiqueta y a la
+// derecha cada atajo con su tecla. Todas las filas miden lo mismo, para que al
+// centrarlas queden alineadas, y nunca más que `ancho`: los valores se
+// recortan, y si ni así cabe, se quitan los atajos. `zonas` da la fila y la
+// columna de cada atajo dentro del bloque.
+function resumen(datos: Datos, ancho: number, pintar: Pintar) {
+    const anchoEtiqueta = anchoDe(datos.info.map(({ etiqueta }) => etiqueta)) + TRAS_ETIQUETA;
+    const anchoTecla = anchoDe(datos.atajos.map(({ tecla }) => tecla)) + TRAS_TECLA;
+    const anchoAtajos = anchoDe(datos.atajos.map(({ accion }) => accion)) + anchoTecla;
+    const conAtajos =
+        datos.atajos.length > 0 && anchoEtiqueta + 1 + ENTRE_COLUMNAS + anchoAtajos <= ancho;
+    const derecha = conAtajos ? ENTRE_COLUMNAS + anchoAtajos : 0;
+
+    const sitio = Math.max(0, ancho - anchoEtiqueta - derecha);
+    const valores = datos.info.map(({ valor, recorte }) => recortar(valor, sitio, recorte ?? "final"));
+    // La tarjeta solo se dibuja con sitio para el dibujo, más ancho que las
+    // etiquetas.
+    const izquierda = anchoEtiqueta + anchoDe(valores);
+
+    const lineas: string[] = [];
+    const pintadas: string[] = [];
     const zonas: Zona[] = [];
-    for (const { id, tecla, accion } of datos.atajos) {
-        const siguiente = `${linea} · ${tecla} ${accion}`;
-        if (visibleWidth(siguiente) > ancho) {
-            break;
+    for (let i = 0; i < filasDe(datos); i++) {
+        const dato = datos.info[i];
+        let linea = "";
+        let pintada = "";
+        if (dato) {
+            const hueco = " ".repeat(anchoEtiqueta - visibleWidth(dato.etiqueta));
+            linea = dato.etiqueta + hueco + valores[i];
+            pintada = pintar("accent", dato.etiqueta) + hueco + pintar("muted", valores[i]!);
         }
-        const col = visibleWidth(linea) + visibleWidth(" · ");
-        zonas.push({
-            id: `atajo:${id}`,
-            fila: 0,
-            col,
-            ancho: visibleWidth(siguiente) - col,
-            alto: 1,
-        });
-        linea = siguiente;
-        pintada +=
-            pintar("muted", " · ") + pintar("dim", tecla) + pintar("muted", ` ${accion}`);
+        const relleno = " ".repeat(izquierda - visibleWidth(linea));
+        linea += relleno;
+        pintada += relleno;
+
+        const atajo = datos.atajos[i];
+        if (conAtajos) {
+            const separacion = " ".repeat(ENTRE_COLUMNAS);
+            const hueco = atajo ? " ".repeat(anchoTecla - visibleWidth(atajo.tecla)) : "";
+            const texto = atajo ? atajo.tecla + hueco + atajo.accion : "";
+            const resto = " ".repeat(anchoAtajos - visibleWidth(texto));
+            if (atajo) {
+                zonas.push({
+                    id: `atajo:${atajo.id}`,
+                    fila: i,
+                    col: izquierda + ENTRE_COLUMNAS,
+                    ancho: visibleWidth(texto),
+                    alto: 1,
+                });
+            }
+            linea += separacion + texto + resto;
+            pintada +=
+                separacion +
+                (atajo ? pintar("accent", atajo.tecla) + hueco + pintar("muted", atajo.accion) : "") +
+                resto;
+        }
+        lineas.push(linea);
+        pintadas.push(pintada);
     }
-    return { linea, pintada, zonas };
+    return { lineas, pintadas, zonas };
 }
 
 function margenCentrado(texto: string, ancho: number) {
@@ -97,11 +153,11 @@ function centrar(texto: string, ancho: number) {
 // Centrado en horizontal y en vertical. Pi falla si una línea supera el ancho
 // de la terminal. `alto` son las líneas libres entre la barra superior y el
 // editor: el resultado no las supera y deja arriba la mitad de las que sobran.
-// Las zonas (la mascota, el logo y cada atajo) tienen la fila dentro de esas
+// Las zonas (la mascota, el logo, el resumen y cada atajo) tienen la fila dentro de esas
 // líneas, y no dependen de si la mascota está o no: si cabe se decide siempre
 // con la tarjeta completa.
 function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
-    if (anchoDe(ARTE) > ancho || ARTE.length + LINEAS_FIJAS > alto) {
+    if (anchoDe(ARTE) > ancho || ARTE.length + LINEAS_FIJAS + filasDe(datos) > alto) {
         const contenido = [
             centrar(
                 pintar("accent", recortar(`qode.cli v${datos.version}`, ancho, "final")),
@@ -111,7 +167,7 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
         return { lineas: conAire(contenido, alto), zonas: [] };
     }
 
-    const { linea, pintada, zonas: atajos } = pie(datos, ancho, pintar);
+    const { lineas, pintadas, zonas: atajos } = resumen(datos, ancho, pintar);
     const estado = datos.mascota ?? "completa";
     // Todas las líneas de cada dibujo miden lo mismo: al centrarlas no se
     // desalinean. Los tres miden lo mismo de alto, así que el pie no se mueve.
@@ -120,11 +176,11 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
     const contenido = [
         ...arte.map((l) => centrar(pintar("accent", l), ancho)),
         "",
-        centrar(pintada, ancho),
+        ...pintadas.map((pintada) => centrar(pintada, ancho)),
     ];
     const arriba = aireArriba(contenido, alto);
-    const izquierdaPie = margenCentrado(linea, ancho);
-    const filaPie = arriba + ARTE.length + 1;
+    const izquierdaResumen = margenCentrado(lineas[0] ?? "", ancho);
+    const filaResumen = arriba + ARTE.length + 1;
     const zonas: Zona[] = [
         // Donde está la mascota en la tarjeta completa: adonde vuelve.
         {
@@ -142,7 +198,19 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
             ancho: anchoDe(LOGO),
             alto: LOGO.length,
         },
-        ...atajos.map((zona) => ({ ...zona, fila: filaPie, col: zona.col + izquierdaPie })),
+        // El resumen entero: la guía pone la mascota debajo, sin taparlo.
+        {
+            id: "resumen",
+            fila: filaResumen,
+            col: izquierdaResumen,
+            ancho: anchoDe(lineas),
+            alto: lineas.length,
+        },
+        ...atajos.map((zona) => ({
+            ...zona,
+            fila: zona.fila + filaResumen,
+            col: zona.col + izquierdaResumen,
+        })),
     ];
     return { lineas: conAire(contenido, alto), zonas };
 }

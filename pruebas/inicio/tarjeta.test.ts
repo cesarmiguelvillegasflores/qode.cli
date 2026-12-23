@@ -8,6 +8,12 @@ import type { Datos } from "../../src/extensiones/inicio/tarjeta.ts";
 
 const DATOS: Datos = {
     version: "1.0.0",
+    info: [
+        { etiqueta: "VERSION", valor: "v1.0.0" },
+        { etiqueta: "PATH", valor: "~/Projects/qode", recorte: "inicio" },
+        { etiqueta: "GIT", valor: "dev" },
+        { etiqueta: "TOOLS", valor: "7 active" },
+    ],
     atajos: [
         { id: "commands", tecla: "/", accion: "commands" },
         { id: "stop", tecla: "escape", accion: "stop" },
@@ -31,16 +37,38 @@ test("muestra la mascota a la izquierda del logo, sin bordes", () => {
     const pet = PET.find((p) => p.trim() !== "" && linea.includes(p))!;
     assert.ok(linea.indexOf(pet) < linea.indexOf(LOGO[2]!));
     assert.doesNotMatch(lineas.join(""), /[│─╭╮╰╯]/);
-    assert.match(lineas.at(-1)!, /v1\.0\.0 · \/ commands · escape stop · ctrl\+l model · ctrl\+d exit/);
 });
 
-test("centra el dibujo y el pie", () => {
-    const lineas = dibujar(120, 40).filter((l) => l.trim() !== "");
-    const antes = Math.min(...lineas.slice(0, -1).map((l) => l.length - l.trimStart().length));
-    const despues = Math.min(...lineas.slice(0, -1).map((l) => l.length - l.trimEnd().length));
+test("debajo, el resumen en dos columnas alineadas", () => {
+    const resumen = dibujar(120, 40).slice(-4).map((l) => l.trim());
+    assert.deepEqual(resumen, [
+        "VERSION  v1.0.0               /        commands",
+        "PATH     ~/Projects/qode      escape   stop",
+        "GIT      dev                  ctrl+l   model",
+        "TOOLS    7 active             ctrl+d   exit",
+    ]);
+    // Todas las filas empiezan en la misma columna.
+    const lineas = dibujar(120, 40).slice(-4);
+    assert.equal(new Set(lineas.map((l) => l.length - l.trimStart().length)).size, 1);
+});
+
+test("recorta la ruta por el principio para que quepa", () => {
+    const ruta = `~/${"carpeta/".repeat(20)}final`;
+    const datos = { ...DATOS, info: DATOS.info.map((d) => (d.etiqueta === "PATH" ? { ...d, valor: ruta } : d)) };
+    const lineas = dibujar(80, 40, datos);
+    const fila = lineas.find((l) => l.includes("PATH"))!;
+    assert.ok(visibleWidth(fila) <= 80);
+    assert.match(fila, /PATH {5}…[a-z/]*final {6}escape {3}stop/);
+});
+
+test("centra el dibujo y el resumen", () => {
+    const lineas = dibujar(120, 40).filter((l) => l.trim() !== "").slice(0, -4);
+    const antes = Math.min(...lineas.map((l) => l.length - l.trimStart().length));
+    const despues = Math.min(...lineas.map((l) => l.length - l.trimEnd().length));
     assert.ok(Math.abs(antes - despues) <= 1, `${antes} frente a ${despues}`);
-    const pie = lineas.at(-1)!;
-    assert.ok(Math.abs((pie.length - pie.trimStart().length) - (pie.length - pie.trimEnd().length)) <= 1);
+    // El resumen, como bloque: sus filas miden lo mismo con el relleno.
+    const resumen = zonasDeTarjeta(DATOS, 120, 40).find(({ id }) => id === "resumen")!;
+    assert.ok(Math.abs(resumen.col - (120 - resumen.col - resumen.ancho)) <= 1);
 });
 
 test("centra en vertical lo que dibuja", () => {
@@ -55,8 +83,9 @@ test("centra en vertical lo que dibuja", () => {
 });
 
 test("sin sitio muestra solo el nombre", () => {
-    // El dibujo, la línea en blanco, el pie y una línea de aire a cada lado.
-    const alto = Math.max(PET.length, LOGO.length) + 4;
+    // El dibujo, la línea en blanco, las 4 filas del resumen y una línea de
+    // aire a cada lado.
+    const alto = Math.max(PET.length, LOGO.length) + 7;
     assert.ok(contiene(dibujar(120, alto), PET));
     assert.deepEqual(
         dibujar(120, alto - 1).map((l) => l.trim()).filter((l) => l !== ""),
@@ -74,7 +103,11 @@ test("sin sitio muestra solo el nombre", () => {
 
 test("nunca supera el ancho ni el alto", () => {
     const pintar = (_color: string, texto: string) => `\u001b[31m${texto}\u001b[39m`;
-    const largos = { version: "10.20.30-beta.40", atajos: DATOS.atajos };
+    const largos = {
+        ...DATOS,
+        version: "10.20.30-beta.40",
+        info: DATOS.info.map((d) => ({ ...d, valor: d.valor.repeat(20) })),
+    };
     for (const datos of [DATOS, largos]) {
         for (let ancho = 1; ancho <= 140; ancho++) {
             for (const alto of [5, 11, 40]) {
@@ -86,15 +119,8 @@ test("nunca supera el ancho ni el alto", () => {
     }
 });
 
-test("muestra los atajos que quepan enteros", () => {
-    const version = "10.20.30-beta.40+compilacion.1234";
-    const texto = dibujar(80, 40, { ...DATOS, version }).join("\n");
-    assert.match(texto, /v10\.20\.30-beta\.40\+compilacion\.1234 · \/ commands/);
-    assert.doesNotMatch(texto, /ctrl\+d/);
-});
-
-test("las zonas señalan la mascota y los atajos que se ven", () => {
-    for (const [ancho, alto] of [[120, 40], [60, 20], [50, 14]] as const) {
+test("las zonas señalan la mascota, el resumen y cada atajo en su fila", () => {
+    for (const [ancho, alto] of [[120, 40], [80, 20], [200, 17]] as const) {
         const lineas = dibujar(ancho, alto);
         for (const { id, fila, col, ancho: medida, alto: filas } of zonasDeTarjeta(DATOS, ancho, alto)) {
             const trozo = lineas[fila]!.slice(col, col + medida);
@@ -105,8 +131,14 @@ test("las zonas señalan la mascota y los atajos que se ven", () => {
                 // El logo solo, centrado: donde estará durante el recorrido.
                 assert.equal(filas, LOGO.length);
                 assert.equal(dibujar(ancho, alto, { ...DATOS, mascota: "solo-logo" })[fila]!.slice(col, col + medida), LOGO[0]);
+            } else if (id === "resumen") {
+                assert.equal(filas, 4);
+                assert.deepEqual(lineas.slice(fila, fila + filas).map((l) => l.slice(col, col + medida).trim()), lineas.slice(-4).map((l) => l.trim()));
             } else {
-                assert.equal(trozo, `${DATOS.atajos.find((a) => id === `atajo:${a.id}`)!.tecla} ${id.slice(6)}`);
+                const i = DATOS.atajos.findIndex((a) => id === `atajo:${a.id}`);
+                const { tecla, accion } = DATOS.atajos[i]!;
+                assert.match(trozo, new RegExp(`^${tecla.replace(/[+/]/g, "\\$&")} +${accion}$`));
+                assert.equal(fila, zonasDeTarjeta(DATOS, ancho, alto).find((z) => z.id === "atajo:commands")!.fila + i);
             }
         }
     }
