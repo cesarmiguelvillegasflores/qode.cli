@@ -77,4 +77,4 @@ SDK documentation is in `node_modules/@earendil-works/pi-coding-agent/docs/` (`e
 
 Identifiers and commit messages are in Spanish; most user-facing CLI text is in English.
 
-Commit each notable change (a finished, verified feature or user-visible change, not every edit) without being asked, and undo or restore through git rather than by hand, following `.claude/skills/historial-de-cambios/SKILL.md`.
+Each feature is developed in its own branch and worktree created from `dev`, so parallel sessions do not step on each other, and is merged into `dev` (then its worktree and branch are deleted) when the user says it is done. Commit each notable change (a finished, verified feature or user-visible change, not every edit) without being asked, and undo or restore through git rather than by hand. All of this follows `.claude/skills/historial-de-cambios/SKILL.md`.
