@@ -8,9 +8,11 @@ function abrir(mode: string) {
     const manejadores = new Map<string, Function>();
     let cabecera: { render(ancho: number): string[] } | undefined;
     const terminal = { rows: 50 };
+    const avisos: any[] = [];
 
     inicio("1.2.3")({
         on: (evento: string, funcion: Function) => manejadores.set(evento, funcion),
+        events: { emit: (_evento: string, datos: unknown) => avisos.push(datos) },
     } as unknown as ExtensionAPI);
 
     const ctx = {
@@ -29,6 +31,7 @@ function abrir(mode: string) {
         emitir: (evento: string) => manejadores.get(evento)?.({}, ctx),
         lineas: () => cabecera?.render(100),
         terminal,
+        avisos,
     };
 }
 
@@ -49,6 +52,31 @@ test("se adapta al alto de la terminal", () => {
         terminal.rows = filas;
         assert.ok((lineas()?.length ?? 0) <= Math.max(2, filas - 5), `${filas} filas`);
     }
+});
+
+test("avisa a la guía dónde están la mascota, los atajos y el editor", () => {
+    const { emitir, lineas, avisos } = abrir("tui");
+    emitir("session_start");
+    const dibujo = lineas()!;
+    lineas();
+    assert.equal(avisos.length, 1);
+    const { origen, zonas } = avisos[0];
+    assert.equal(origen, "inicio");
+    const zona = (id: string) => zonas.find((z: any) => z.id === id);
+
+    const mascota = zona("mascota");
+    PET.forEach((linea, i) =>
+        assert.equal(dibujo[mascota.fila + i]?.slice(mascota.col, mascota.col + mascota.ancho), linea),
+    );
+    // Fuera de Pi algunas teclas no están configuradas y su atajo no se ve.
+    const atajos = zonas.filter((z: any) => z.id.startsWith("atajo:"));
+    assert.ok(atajos.some((z: any) => z.id === "atajo:commands"));
+    for (const { id, fila, col, ancho } of atajos) {
+        assert.match(dibujo[fila]!.slice(col, col + ancho), new RegExp(`^\\S.* ${id.slice(6)}$`));
+    }
+    assert.deepEqual(zona("editor"), {
+        id: "editor", fila: 46, col: 0, ancho: 100, alto: 3, borde: "dentro",
+    });
 });
 
 test("no hace nada fuera de la interfaz", () => {

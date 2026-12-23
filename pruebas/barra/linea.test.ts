@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { dibujarLinea } from "../../src/extensiones/barra/linea.ts";
+import { dibujarLinea, zonasDeLinea } from "../../src/extensiones/barra/linea.ts";
 import type { Datos } from "../../src/extensiones/barra/linea.ts";
 
 const DATOS: Datos = {
@@ -70,4 +70,26 @@ test("ninguna línea supera el ancho", () => {
 test("escapa los caracteres de control", () => {
     const linea = dibujar({ carpeta: "/tmp", rama: "a\u001b[2Kb", modelo: "m" }, 80);
     assert.match(linea, /a\\u001b\[2Kb/);
+});
+
+test("las zonas coinciden con lo dibujado", () => {
+    for (const ancho of [120, 60, 30, 12, 3]) {
+        const linea = dibujar(DATOS, ancho);
+        const zonas = zonasDeLinea(DATOS, ancho);
+        for (const { fila, col, ancho: medida, alto } of zonas) {
+            assert.equal(fila, 0);
+            assert.equal(alto, 1);
+            const trozo = linea.slice(col, col + medida);
+            assert.equal(trozo.trim(), trozo);
+            assert.notEqual(trozo, "");
+            // Los lados del marco caen en espacios o fuera de la línea.
+            assert.match(linea[col - 1] ?? " ", / /);
+            assert.match(linea[col + medida] ?? " ", / /);
+        }
+    }
+    assert.deepEqual(
+        zonasDeLinea(DATOS, 120).map(({ id }) => id),
+        ["qode", "carpeta", "rama", "cambio", "modelo"],
+    );
+    assert.deepEqual(zonasDeLinea(DATOS, 1), []);
 });

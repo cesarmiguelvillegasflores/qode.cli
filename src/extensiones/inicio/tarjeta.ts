@@ -1,7 +1,8 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { recortar } from "../../comun/texto.ts";
 import { LOGO } from "./logo.ts";
-import { PET } from "../../comun/pet.ts";
+import { ANCHO_PET, PET } from "../../comun/pet.ts";
+import type { Zona } from "../../comun/zonas.ts";
 
 export interface Atajo {
     tecla: string;
@@ -47,24 +48,38 @@ function juntar(izquierda: string[], derecha: string[], separacion: number) {
     });
 }
 
-// Muestra los atajos que quepan enteros.
+// Muestra los atajos que quepan enteros. `zonas` da la columna de cada uno
+// dentro del pie.
 function pie(datos: Datos, ancho: number, pintar: Pintar) {
     let linea = recortar(`v${datos.version}`, ancho, "final");
     let pintada = pintar("dim", linea);
+    const zonas: Zona[] = [];
     for (const { tecla, accion } of datos.atajos) {
         const siguiente = `${linea} · ${tecla} ${accion}`;
         if (visibleWidth(siguiente) > ancho) {
             break;
         }
+        const col = visibleWidth(linea) + visibleWidth(" · ");
+        zonas.push({
+            id: `atajo:${accion}`,
+            fila: 0,
+            col,
+            ancho: visibleWidth(siguiente) - col,
+            alto: 1,
+        });
         linea = siguiente;
         pintada +=
             pintar("muted", " · ") + pintar("dim", tecla) + pintar("muted", ` ${accion}`);
     }
-    return { linea, pintada };
+    return { linea, pintada, zonas };
+}
+
+function margenCentrado(texto: string, ancho: number) {
+    return Math.floor((ancho - visibleWidth(texto)) / 2);
 }
 
 function centrar(texto: string, ancho: number) {
-    const izquierda = Math.floor((ancho - visibleWidth(texto)) / 2);
+    const izquierda = margenCentrado(texto, ancho);
     const derecha = ancho - visibleWidth(texto) - izquierda;
     return " ".repeat(izquierda) + texto + " ".repeat(derecha);
 }
@@ -72,27 +87,60 @@ function centrar(texto: string, ancho: number) {
 // Centrado en horizontal y en vertical. Pi falla si una línea supera el ancho
 // de la terminal. `alto` son las líneas libres entre la barra superior y el
 // editor: el resultado no las supera y deja arriba la mitad de las que sobran.
+// Las zonas (la mascota y cada atajo) tienen la fila dentro de esas líneas.
+function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
+    if (anchoDe(ARTE) > ancho || ARTE.length + LINEAS_FIJAS > alto) {
+        const contenido = [
+            centrar(
+                pintar("accent", recortar(`qode v${datos.version}`, ancho, "final")),
+                ancho,
+            ),
+        ];
+        return { lineas: conAire(contenido, alto), zonas: [] };
+    }
+
+    const { linea, pintada, zonas: atajos } = pie(datos, ancho, pintar);
+    const contenido = [
+        // Todas las líneas del dibujo miden lo mismo: al centrarlas no se
+        // desalinean.
+        ...ARTE.map((l) => centrar(pintar("accent", l), ancho)),
+        "",
+        centrar(pintada, ancho),
+    ];
+    const arriba = aireArriba(contenido, alto);
+    const izquierdaArte = margenCentrado(ARTE[0] ?? "", ancho);
+    const izquierdaPie = margenCentrado(linea, ancho);
+    const filaPie = arriba + ARTE.length + 1;
+    const zonas: Zona[] = [
+        {
+            id: "mascota",
+            fila: arriba + Math.floor((ARTE.length - PET.length) / 2),
+            col: izquierdaArte,
+            ancho: ANCHO_PET,
+            alto: PET.length,
+        },
+        ...atajos.map((zona) => ({ ...zona, fila: filaPie, col: zona.col + izquierdaPie })),
+    ];
+    return { lineas: conAire(contenido, alto), zonas };
+}
+
+function aireArriba(contenido: string[], alto: number) {
+    return Math.max(0, Math.floor((alto - contenido.length) / 2));
+}
+
+function conAire(contenido: string[], alto: number) {
+    return [...Array<string>(aireArriba(contenido, alto)).fill(""), ...contenido];
+}
+
 export function dibujarTarjeta(
     datos: Datos,
     ancho: number,
     alto: number,
     pintar: Pintar,
 ) {
-    const contenido =
-        anchoDe(ARTE) <= ancho && ARTE.length + LINEAS_FIJAS <= alto
-            ? [
-                  // Todas las líneas del dibujo miden lo mismo: al centrarlas
-                  // no se desalinean.
-                  ...ARTE.map((linea) => centrar(pintar("accent", linea), ancho)),
-                  "",
-                  centrar(pie(datos, ancho, pintar).pintada, ancho),
-              ]
-            : [
-                  centrar(
-                      pintar("accent", recortar(`qode v${datos.version}`, ancho, "final")),
-                      ancho,
-                  ),
-              ];
-    const arriba = Math.max(0, Math.floor((alto - contenido.length) / 2));
-    return [...Array<string>(arriba).fill(""), ...contenido];
+    return componer(datos, ancho, alto, pintar).lineas;
+}
+
+export function zonasDeTarjeta(datos: Datos, ancho: number, alto: number) {
+    return componer(datos, ancho, alto, (_color, texto) => texto).zonas;
 }

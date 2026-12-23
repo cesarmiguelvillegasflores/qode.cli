@@ -14,11 +14,13 @@ function abrir(mode: string, git: Git) {
     let opciones: any;
     let redibujados = 0;
     let nivel = "medium";
+    const avisos: unknown[] = [];
 
     barra({
         on: (evento: string, funcion: Function) => manejadores.set(evento, funcion),
         exec: (_comando: string, args: string[]) => git(args),
         getThinkingLevel: () => nivel,
+        events: { emit: (_evento: string, datos: unknown) => avisos.push(datos) },
     } as unknown as ExtensionAPI);
 
     const ctx = {
@@ -44,6 +46,7 @@ function abrir(mode: string, git: Git) {
         texto: () => overlay?.render(100).join("\n"),
         opciones: () => opciones,
         redibujados: () => redibujados,
+        avisos,
     };
 }
 
@@ -68,6 +71,22 @@ test("muestra la carpeta, el modelo y, cuando git responde, la rama", async () =
     await setTimeout(0);
     assert.match(texto() ?? "", /^ qode · ~[\\/]proyecto · main · modelo-a medium$/);
     assert.ok(redibujados() > 0);
+});
+
+test("avisa a la guía dónde queda cada segmento, solo cuando cambia", () => {
+    const { emitir, texto, avisos } = abrir("tui", enMain);
+    emitir("session_start");
+    texto();
+    texto();
+    assert.equal(avisos.length, 1);
+    assert.deepEqual(avisos[0], {
+        origen: "barra",
+        zonas: [
+            { id: "qode", fila: 0, col: 1, ancho: 4, alto: 1 },
+            { id: "carpeta", fila: 0, col: 8, ancho: 10, alto: 1 },
+            { id: "modelo", fila: 0, col: 21, ancho: 15, alto: 1 },
+        ],
+    });
 });
 
 test("refleja el cambio de modelo y nivel", () => {

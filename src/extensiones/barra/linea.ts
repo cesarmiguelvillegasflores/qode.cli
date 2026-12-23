@@ -1,5 +1,6 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { escaparLinea, recortar } from "../../comun/texto.ts";
+import type { Zona } from "../../comun/zonas.ts";
 import type { Cambio } from "./git.ts";
 
 export interface Datos {
@@ -22,7 +23,11 @@ export type Pintar = (color: Color, texto: string) => string;
 
 type Parte = [Color, string];
 
+// Nombre de cada segmento en las zonas que la barra publica para la guía.
+export type IdSegmento = "qode" | "carpeta" | "rama" | "cambio" | "modelo";
+
 interface Segmento {
+    id: IdSegmento;
     partes: Parte[];
     // Parte que puede recortarse por el inicio: de una ruta importa el final.
     recortable?: number;
@@ -50,7 +55,7 @@ function segmentoCambio({ ruta, agregadas, borradas }: Cambio): Segmento {
     if (borradas !== undefined) {
         partes.push(["toolDiffRemoved", ` -${borradas}`]);
     }
-    return { partes, recortable: 0, prescindible: 4 };
+    return { id: "cambio", partes, recortable: 0, prescindible: 4 };
 }
 
 function armar(datos: Datos): Segmento[] {
@@ -62,17 +67,24 @@ function armar(datos: Datos): Segmento[] {
     }
 
     return [
-        { partes: [["accent", "qode"]], prescindible: 0 },
+        { id: "qode", partes: [["accent", "qode"]], prescindible: 0 },
         {
+            id: "carpeta",
             partes: [["text", escaparLinea(datos.carpeta)]],
             recortable: 0,
             prescindible: 2,
         },
         ...(datos.rama
-            ? [{ partes: [["muted", escaparLinea(datos.rama)]] as Parte[], prescindible: 3 }]
+            ? [
+                  {
+                      id: "rama",
+                      partes: [["muted", escaparLinea(datos.rama)]],
+                      prescindible: 3,
+                  } satisfies Segmento,
+              ]
             : []),
         ...(datos.cambio ? [segmentoCambio(datos.cambio)] : []),
-        { partes: modelo, prescindible: 1 },
+        { id: "modelo", partes: modelo, prescindible: 1 },
     ];
 }
 
@@ -97,13 +109,9 @@ function acortar(segmentos: Segmento[], disponible: number) {
     return copia;
 }
 
-// Pi falla si una línea supera el ancho de la terminal.
-export function dibujarLinea(datos: Datos, ancho: number, pintar: Pintar) {
-    const disponible = ancho - visibleWidth(MARGEN);
-    if (disponible < 1) {
-        return "";
-    }
-    // Se quitan segmentos solo si acortar las rutas no basta.
+// Los segmentos que caben en `disponible` columnas, o undefined si ni
+// siquiera cabe «qode». Se quitan segmentos solo si acortar las rutas no basta.
+function distribuir(datos: Datos, disponible: number): Segmento[] | undefined {
     let segmentos = armar(datos);
     let acortados = acortar(segmentos, disponible);
     while (medir(acortados) > disponible && segmentos.length > 1) {
@@ -111,15 +119,40 @@ export function dibujarLinea(datos: Datos, ancho: number, pintar: Pintar) {
         segmentos = segmentos.filter((s) => s.prescindible !== peor);
         acortados = acortar(segmentos, disponible);
     }
-    segmentos = acortados;
+    return medir(acortados) > disponible ? undefined : acortados;
+}
 
-    const linea = segmentos
-        .map(({ partes }) =>
-            partes.map(([color, texto]) => pintar(color, texto)).join(""),
-        )
-        .join(pintar("dim", SEPARADOR));
+// Pi falla si una línea supera el ancho de la terminal.
+export function dibujarLinea(datos: Datos, ancho: number, pintar: Pintar) {
+    const disponible = ancho - visibleWidth(MARGEN);
+    if (disponible < 1) {
+        return "";
+    }
+    const segmentos = distribuir(datos, disponible);
     // Solo queda «qode» y ni siquiera cabe.
-    return medir(segmentos) > disponible
-        ? MARGEN + pintar("accent", recortar("qode", disponible, "final"))
-        : MARGEN + linea;
+    if (!segmentos) {
+        return MARGEN + pintar("accent", recortar("qode", disponible, "final"));
+    }
+    return (
+        MARGEN +
+        segmentos
+            .map(({ partes }) =>
+                partes.map(([color, texto]) => pintar(color, texto)).join(""),
+            )
+            .join(pintar("dim", SEPARADOR))
+    );
+}
+
+// Dónde queda cada segmento visible de la línea, en la fila 0.
+export function zonasDeLinea(datos: Datos, ancho: number): Zona[] {
+    const disponible = ancho - visibleWidth(MARGEN);
+    const segmentos = disponible < 1 ? [] : (distribuir(datos, disponible) ?? []);
+    const zonas: Zona[] = [];
+    let col = visibleWidth(MARGEN);
+    for (const segmento of segmentos) {
+        const anchoSegmento = medir([segmento]);
+        zonas.push({ id: segmento.id, fila: 0, col, ancho: anchoSegmento, alto: 1 });
+        col += anchoSegmento + visibleWidth(SEPARADOR);
+    }
+    return zonas;
 }

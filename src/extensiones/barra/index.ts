@@ -4,7 +4,9 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import { abreviarCarpeta, modeloReal } from "./sesion.ts";
 import { leerRama, ultimoCambio } from "./git.ts";
-import { dibujarLinea } from "./linea.ts";
+import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
+import type { AvisoZonas } from "../../comun/zonas.ts";
+import { dibujarLinea, zonasDeLinea } from "./linea.ts";
 import type { Datos } from "./linea.ts";
 
 // Pi no tiene una zona fija arriba: la línea es un overlay sin foco anclado a
@@ -14,6 +16,7 @@ export function barra(pi: ExtensionAPI) {
     // Pi pide el overlay en cada fotograma: se guarda hasta que algo cambie.
     let lineas: string[] | undefined;
     let anchoDibujado = 0;
+    let zonasAvisadas = "";
     let redibujar = () => {};
     let activa = false;
     let leyendo = false;
@@ -22,6 +25,16 @@ export function barra(pi: ExtensionAPI) {
     function cambiar() {
         lineas = undefined;
         redibujar();
+    }
+
+    // Dice a la guía dónde quedó cada segmento, solo cuando cambia.
+    function avisarZonas(ancho: number) {
+        const zonas = zonasDeLinea(datos, ancho);
+        const clave = claveDeZonas(zonas);
+        if (clave !== zonasAvisadas) {
+            zonasAvisadas = clave;
+            pi.events.emit(EVENTO_ZONAS, { origen: "barra", zonas } satisfies AvisoZonas);
+        }
     }
 
     function leerModelo(ctx: ExtensionContext) {
@@ -67,6 +80,7 @@ export function barra(pi: ExtensionAPI) {
         }
 
         activa = true;
+        zonasAvisadas = "";
         datos = { carpeta: abreviarCarpeta(ctx.cwd) };
         leerModelo(ctx);
         // Pi la quita al cambiar de sesión o recargar, sin resolver la promesa.
@@ -82,6 +96,7 @@ export function barra(pi: ExtensionAPI) {
                                     theme.fg(color, texto),
                                 ),
                             ];
+                            avisarZonas(ancho);
                         }
                         return lineas;
                     },

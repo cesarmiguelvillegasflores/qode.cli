@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { LOGO } from "../../src/extensiones/inicio/logo.ts";
 import { PET } from "../../src/comun/pet.ts";
-import { dibujarTarjeta } from "../../src/extensiones/inicio/tarjeta.ts";
+import { dibujarTarjeta, zonasDeTarjeta } from "../../src/extensiones/inicio/tarjeta.ts";
 import type { Datos } from "../../src/extensiones/inicio/tarjeta.ts";
 
 const DATOS: Datos = {
@@ -90,4 +90,20 @@ test("muestra los atajos que quepan enteros", () => {
     const texto = dibujar(60, 40, { ...DATOS, version: "10.20.30-beta.40" }).join("\n");
     assert.match(texto, /v10\.20\.30-beta\.40 · \/ commands/);
     assert.doesNotMatch(texto, /ctrl\+d/);
+});
+
+test("las zonas señalan la mascota y los atajos que se ven", () => {
+    for (const [ancho, alto] of [[120, 40], [60, 20], [50, 14]] as const) {
+        const lineas = dibujar(ancho, alto);
+        for (const { id, fila, col, ancho: medida, alto: filas } of zonasDeTarjeta(DATOS, ancho, alto)) {
+            const trozo = lineas[fila]!.slice(col, col + medida);
+            if (id === "mascota") {
+                assert.equal(filas, PET.length);
+                assert.equal(trozo, PET[0]);
+            } else {
+                assert.equal(trozo, `${DATOS.atajos.find((a) => id === `atajo:${a.accion}`)!.tecla} ${id.slice(6)}`);
+            }
+        }
+    }
+    assert.deepEqual(zonasDeTarjeta(DATOS, 120, 5), []);
 });
