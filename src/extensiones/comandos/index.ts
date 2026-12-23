@@ -1,7 +1,6 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import type { AutocompleteProvider, EditorComponent, OverlayBounds, OverlayHandle } from "@earendil-works/pi-tui";
-import { atenuarDetras } from "../../comun/atenuar.ts";
 import { ATAJO_COMANDOS, liberarTeclas, teclasDeAccion } from "../../comun/atajos.ts";
 import { ANCHO_MENU, Menu } from "../../comun/menu.ts";
 import type { Accion } from "../../comun/menu.ts";
@@ -79,7 +78,7 @@ export function comandos(pi: ExtensionAPI) {
             const eleccion = await ctx.ui.custom<Eleccion | undefined>(
                 (tui, theme, _teclas, terminar) => {
                     redibujar = () => tui.requestRender();
-                    const menu = new Menu({
+                    return new Menu({
                         elementos: lista,
                         filtrar: filtrarComandos,
                         teclasDe: ({ teclas, accion }) =>
@@ -101,8 +100,6 @@ export function comandos(pi: ExtensionAPI) {
                                 }
                             }),
                     });
-                    atenuarDetras(tui, menu, theme);
-                    return menu;
                 },
                 {
                     overlay: true,
