@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout } from "node:timers/promises";
-import { initTheme } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { CombinedAutocompleteProvider, visibleWidth } from "@earendil-works/pi-tui";
+import type { TuiMouseEvent } from "@earendil-works/pi-tui";
 import { comandos } from "../../src/extensiones/comandos/index.ts";
 import type { Menu } from "../../src/extensiones/comandos/menu.ts";
 
@@ -11,13 +11,13 @@ const CTRL_P = "\x10";
 const CTRL_P_REPETIDA = "\x1b[112;5:2u";
 const CTRL_P_SOLTADA = "\x1b[112;5:3u";
 
-initTheme("dark");
-
 function abrir(mode = "tui") {
     let iniciar: Function = () => {};
     let tecla: ((datos: string) => { consume?: boolean } | undefined) | undefined;
     let menu: Menu | undefined;
     let texto = "";
+    let posicion: unknown;
+    const terminal = { rows: 40 };
     let dibujado = "";
     const enviados: string[] = [];
     const editor = {
@@ -27,32 +27,38 @@ function abrir(mode = "tui") {
         onSubmit: (enviado: string) => void enviados.push(enviado),
     };
     const estado = { foco: editor as unknown };
-    const theme = { fg: (_c: string, t: string) => t, bold: (t: string) => t };
+    const theme = { fg: (_c: string, t: string) => t, bg: (_c: string, t: string) => t, bold: (t: string) => t };
     const proveedor = new CombinedAutocompleteProvider(
         [
-            { name: "model", description: "Select model ".repeat(20) },
+            { name: "mia", description: "Mi comando ".repeat(20) },
+            { name: "model", description: "Select model" },
             { name: "new", description: "Start a new session" },
         ],
         "/",
     );
 
-    comandos({ on: (_e: string, f: Function) => (iniciar = f) } as unknown as ExtensionAPI);
+    comandos({
+        on: (_e: string, f: Function) => (iniciar = f),
+        getCommands: () => [{ name: "mia", source: "extension" }],
+    } as unknown as ExtensionAPI);
     iniciar({}, {
         mode,
         ui: {
             notify: (mensaje: string) => assert.fail(mensaje),
             addAutocompleteProvider: (f: Function) => assert.equal(f(proveedor), proveedor),
             onTerminalInput: (f: typeof tecla) => (tecla = f),
-            custom: (crear: Function, opciones?: { overlay?: boolean }) =>
+            custom: (crear: Function, opciones?: { overlay?: boolean; overlayOptions?: unknown }) =>
                 new Promise((resolver) => {
                     const terminar = (valor: unknown) => {
                         menu = undefined;
                         resolver(valor);
                     };
-                    const tui = { getFocusedComponent: () => estado.foco, requestRender: () => (dibujado = texto) };
+                    const tui = { terminal, getFocusedComponent: () => estado.foco, requestRender: () => (dibujado = texto) };
                     const creado = crear(tui, theme, undefined, terminar);
-                    if (!opciones?.overlay) {
+                    // El otro overlay solo consulta el foco y ya ha terminado.
+                    if (opciones?.overlayOptions) {
                         menu = creado;
+                        posicion = opciones.overlayOptions;
                     }
                 }),
         },
@@ -60,6 +66,8 @@ function abrir(mode = "tui") {
 
     return {
         estado,
+        terminal,
+        posicion: () => posicion,
         enviados,
         texto: () => texto,
         dibujado: () => dibujado,
@@ -80,11 +88,12 @@ function abrir(mode = "tui") {
 test("ctrl+p abre el menú; filtrar y enter ejecuta el comando", async () => {
     const t = abrir();
     assert.deepEqual(await t.pulsar(CTRL_P), { consume: true });
-    assert.match(t.menu()!.render(80).join("\n"), /\/model[^]*\/new/);
+    assert.deepEqual(t.posicion(), { anchor: "center", width: 64 });
+    assert.match(t.menu()!.render(80).join("\n"), /Suggested[^]*Switch model[^]*New session[^]*Extensions[^]*\/mia/);
     for (const letra of "new") {
         await t.enMenu(letra);
     }
-    assert.doesNotMatch(t.menu()!.render(80).join("\n"), /\/model/);
+    assert.doesNotMatch(t.menu()!.render(80).join("\n"), /Switch model/);
     await t.enMenu("\r");
     assert.deepEqual(t.enviados, ["/new"]);
     assert.equal(t.menu(), undefined);
@@ -130,14 +139,45 @@ test("deja pasar otras teclas, y ctrl+p fuera del editor o al soltarla", async (
     assert.equal(t.menu(), undefined);
 });
 
-test("ninguna línea supera el ancho de la terminal", async () => {
+test("cada línea mide el ancho del panel, que cabe en la terminal", async () => {
     const t = abrir();
     await t.pulsar(CTRL_P);
-    for (let ancho = 1; ancho <= 120; ancho++) {
-        for (const linea of t.menu()!.render(ancho)) {
-            assert.ok(visibleWidth(linea) <= ancho, `${ancho}: ${linea}`);
+    for (const filas of [7, 10, 24, 60]) {
+        t.terminal.rows = filas;
+        for (let ancho = 1; ancho <= 80; ancho++) {
+            const lineas = t.menu()!.render(ancho);
+            assert.ok(lineas.length <= filas, `${filas} filas`);
+            for (const linea of lineas) {
+                assert.equal(visibleWidth(linea), ancho, `${ancho}: ${linea}`);
+            }
         }
     }
+});
+
+test("el panel no cambia de alto al filtrar", async () => {
+    const t = abrir();
+    await t.pulsar(CTRL_P);
+    const alto = t.menu()!.render(64).length;
+    await t.enMenu("z");
+    assert.equal(t.menu()!.render(64).length, alto);
+    assert.match(t.menu()!.render(64).join("\n"), /No matching commands/);
+});
+
+test("un clic ejecuta el comando de su fila, y no los títulos", async () => {
+    const t = abrir();
+    await t.pulsar(CTRL_P);
+    const lineas = t.menu()!.render(64);
+    const clic = (texto: string) =>
+        t.menu()!.handleMouse({
+            type: "click",
+            button: "left",
+            y: lineas.findIndex((l) => l.includes(texto)),
+        } as TuiMouseEvent);
+    clic("Suggested");
+    assert.ok(t.menu());
+    clic("New session");
+    await setTimeout(0);
+    assert.deepEqual(t.enviados, ["/new"]);
 });
 
 test("no hace nada fuera de la interfaz", () => {

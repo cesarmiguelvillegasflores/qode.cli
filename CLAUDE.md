@@ -62,10 +62,11 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 - The tour is a capturing `ctx.ui.custom()` overlay that draws nothing and takes the keys (Enter/→/Space next, ←/Backspace back, Esc skip). It opens the mascot, balloon and frame overlays with `tui.showOverlay()` and moves them by changing their options, which pi keeps by reference. A 50 ms timer runs only during the tour. It must hide them itself on finishing and on `session_shutdown`.
 - The mascot is never altered: it only moves whole (gliding with ease-out, floating one row up and down). The first and last steps pose it exactly over the start screen's mascot.
 
-**Command menu** (`src/extensiones/comandos/`) opens with Ctrl+P (`ATAJO_COMANDOS` in `src/comun/atajos.ts`) while pi's editor has the focus; in pi's selectors the key keeps its own function. Typing filters, Enter or a click runs the command, and Tab writes it in the editor to add arguments. It relies on pi internals, so check it when updating pi:
+**Command menu** (`src/extensiones/comandos/`) opens with Ctrl+P (`ATAJO_COMANDOS` in `src/comun/atajos.ts`) while pi's editor has the focus; in pi's selectors the key keeps its own function. It is a panel centered over the screen (`menu.ts`), with commands under a title in groups and pi's shortcut for them on the right. Typing filters, Enter or a click runs the command, and Tab writes it in the editor to add arguments. It relies on pi internals, so check it when updating pi:
 
 - Pi reserves Ctrl+P for `app.model.cycleForward` and discards a `registerShortcut()` that uses it, so the key is read with `ctx.ui.onTerminalInput()`. `atajo.ts` also unbinds it from that action, in memory only, so that `/hotkeys` is right; it does so on every key because `/reload` rereads `keybindings.json` after `session_start`.
-- `catalogo.ts` asks the editor's autocomplete provider for what it suggests after `/`, because `pi.getCommands()` leaves out pi's own commands.
+- `catalogo.ts` asks the editor's autocomplete provider for what it suggests after `/`, because `pi.getCommands()` leaves out pi's own commands. The titles, groups and order of pi's and qode's commands are the `CONOCIDOS` table: add new ones there. Without an entry, a command goes under Extensions, Prompts, Skills or Other with its own name.
+- The panel keeps its height while filtering so it does not jump. Pi overlays are opaque, so what is behind cannot be dimmed.
 - `editor.ts` runs a command by calling the editor's `onSubmit()`, the only way to run pi's own commands, and then puts back the draft unless the command left another text.
 - `componenteConFoco()` uses `getFocusedComponent()`, which is missing from pi's public `TUI` type.
 

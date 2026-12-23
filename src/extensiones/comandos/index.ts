@@ -1,11 +1,11 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import type { AutocompleteProvider, Component, EditorComponent, TUI } from "@earendil-works/pi-tui";
+import type { AutocompleteProvider, Component, EditorComponent, Keybinding, TUI } from "@earendil-works/pi-tui";
 import { ATAJO_COMANDOS } from "../../comun/atajos.ts";
 import { liberarAtajo } from "./atajo.ts";
 import { leerComandos } from "./catalogo.ts";
 import { ejecutar, escribir, esEditor } from "./editor.ts";
-import { Menu } from "./menu.ts";
+import { ANCHO_MENU, Menu } from "./menu.ts";
 import type { Eleccion } from "./menu.ts";
 
 type TuiConFoco = TUI & { getFocusedComponent?(): Component | null };
@@ -54,13 +54,24 @@ export function comandos(pi: ExtensionAPI) {
             proveedor: AutocompleteProvider,
             editor: EditorComponent,
         ) {
-            const lista = await leerComandos(proveedor);
+            const lista = await leerComandos(
+                proveedor,
+                new Map(pi.getCommands().map(({ name, source }) => [name, source])),
+            );
             let redibujar = () => {};
             const eleccion = await ctx.ui.custom<Eleccion | undefined>(
                 (tui, theme, _teclas, terminar) => {
                     redibujar = () => tui.requestRender();
-                    return new Menu(lista, theme, terminar);
+                    return new Menu({
+                        comandos: lista,
+                        theme,
+                        filasTerminal: () => tui.terminal.rows,
+                        teclasDe: (accion) =>
+                            getKeybindings().getKeys(accion as Keybinding).join(", "),
+                        terminar,
+                    });
                 },
+                { overlay: true, overlayOptions: { anchor: "center", width: ANCHO_MENU } },
             );
             // El comando puede tardar (/compact): el menú ya se puede reabrir.
             abierto = false;
