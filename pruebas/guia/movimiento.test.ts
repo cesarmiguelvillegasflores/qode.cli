@@ -63,3 +63,11 @@ test("flota una fila sin deformarse", () => {
         assert.equal(new Set(lineas.map((l) => l.length)).size, 1);
     }
 });
+
+test("debajo de un ancla va siempre debajo, sin margen de marco", () => {
+    const atajos = { id: "atajo:commands", fila: 19, col: 40, ancho: 10, alto: 1 };
+    assert.equal(ubicar(atajos, false, BLOQUE, PANTALLA, true).fila, 20);
+    // Aunque no quepa entero: antes tapa lo de abajo que el ancla.
+    const bajo = { ...atajos, fila: 30 };
+    assert.equal(ubicar(bajo, false, BLOQUE, PANTALLA, true).fila, PANTALLA.filas - BLOQUE.alto);
+});

@@ -33,7 +33,7 @@ function pie(paso: number, total: number, ancho: number) {
 }
 
 // El globo de la mascota, con borde redondeado: el texto en un ancho de como
-// mucho `ANCHO_TEXTO` (o lo que dejen `columnas`), una línea en blanco y el
+// mucho `anchoTexto` (o lo que dejen `columnas`), una línea en blanco y el
 // pie. La primera columna es la colita (◀) hacia la mascota, a su izquierda.
 // Ninguna línea supera `columnas`.
 export function dibujarGlobo(
@@ -42,9 +42,10 @@ export function dibujarGlobo(
     total: number,
     columnas: number,
     pintar: Pintar,
+    anchoTexto = ANCHO_TEXTO,
 ): string[] {
     // La colita, los dos bordes y un espacio a cada lado.
-    const disponible = Math.min(ANCHO_TEXTO, columnas - 5);
+    const disponible = Math.min(anchoTexto, columnas - 5);
     if (disponible < 1) {
         return [];
     }

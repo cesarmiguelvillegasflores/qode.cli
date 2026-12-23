@@ -34,3 +34,10 @@ test("nunca supera el ancho disponible ni deja escapar secuencias", () => {
         }
     }
 });
+
+test("con más ancho de texto ocupa menos filas", () => {
+    const estrecho = dibujarGlobo(TEXTO, 1, 2, 120, sinColor);
+    const ancho = dibujarGlobo(TEXTO, 1, 2, 120, sinColor, 80);
+    assert.ok(ancho.length < estrecho.length);
+    assert.ok(ancho.every((linea) => visibleWidth(linea) <= 120));
+});

@@ -45,13 +45,15 @@ function limitar(valor: number, minimo: number, maximo: number) {
 
 // Dónde va el bloque. Si se posa, la mascota queda justo sobre la zona (el
 // dibujo del inicio). Si no hay zona, en el centro. Si no, debajo de la zona y
-// su marco si cabe, si no encima, y si tampoco, donde haya más sitio; en
-// horizontal, centrado con la zona. Siempre dentro de la pantalla.
+// su marco si cabe (o siempre, con `soloDebajo`), si no encima, y si tampoco,
+// donde haya más sitio; en horizontal, centrado con la zona. Siempre dentro de
+// la pantalla.
 export function ubicar(
     zona: Zona | undefined,
     posar: boolean,
     bloque: Medida,
     pantalla: Pantalla,
+    soloDebajo = false,
 ): Punto {
     const dentro = (punto: Punto): Punto => ({
         fila: limitar(punto.fila, 0, pantalla.filas - bloque.alto),
@@ -68,11 +70,13 @@ export function ubicar(
         return dentro({ fila: zona.fila - 1, col: zona.col });
     }
 
-    const margen = zona.borde === "dentro" ? 0 : 1;
+    // Lo que ocupa el marco fuera de la zona. Con `soloDebajo` la zona es
+    // solo un ancla, sin marco.
+    const margen = zona.borde === "dentro" || soloDebajo ? 0 : 1;
     const col = Math.round(zona.col + zona.ancho / 2 - bloque.ancho / 2);
     const abajo = zona.fila + zona.alto + margen;
     const arriba = zona.fila - margen - bloque.alto;
-    if (abajo + bloque.alto <= pantalla.filas) {
+    if (soloDebajo || abajo + bloque.alto <= pantalla.filas) {
         return dentro({ fila: abajo, col });
     }
     if (arriba >= 0) {

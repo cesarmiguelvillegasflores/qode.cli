@@ -4,7 +4,7 @@ import { PASOS, otroPaso } from "../../src/extensiones/guia/pasos.ts";
 import type { Paso } from "../../src/extensiones/guia/pasos.ts";
 
 const GUION: Paso[] = [
-    { zona: "mascota", posar: true, texto: "hola" },
+    { zona: "logo", siempre: true, texto: "hola" },
     { zona: "a", texto: "a" },
     { zona: "b", texto: "b" },
     { texto: "sin zona" },
@@ -19,15 +19,15 @@ test("salta los pasos cuya zona no está en pantalla", () => {
     assert.equal(otroPaso(GUION, 0, -1, hay), undefined);
 });
 
-test("un paso que se posa se muestra aunque falte su zona", () => {
+test("un paso marcado con siempre se muestra aunque falte su zona", () => {
     assert.equal(otroPaso(GUION, -1, 1, () => false), 0);
     assert.equal(otroPaso(GUION, 0, 1, () => false), 3);
 });
 
-test("empieza y termina con la mascota posada en el inicio", () => {
+test("empieza y termina presentando el logo, debajo de los atajos", () => {
     assert.deepEqual(
-        [PASOS[0], PASOS.at(-1)].map((paso) => [paso?.zona, paso?.posar]),
-        [["mascota", true], ["mascota", true]],
+        [PASOS[0], PASOS.at(-1)].map((paso) => [paso?.zona, paso?.siempre, paso?.debajoDe]),
+        [["logo", true, "atajo:commands"], ["logo", true, "atajo:commands"]],
     );
     const zonas = PASOS.map(({ zona }) => zona);
     for (const id of ["qode", "carpeta", "rama", "cambio", "modelo", "editor"]) {

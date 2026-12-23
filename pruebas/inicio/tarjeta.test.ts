@@ -100,10 +100,42 @@ test("las zonas señalan la mascota y los atajos que se ven", () => {
             if (id === "mascota") {
                 assert.equal(filas, PET.length);
                 assert.equal(trozo, PET[0]);
+            } else if (id === "logo") {
+                // El logo solo, centrado: donde estará durante el recorrido.
+                assert.equal(filas, LOGO.length);
+                assert.equal(dibujar(ancho, alto, { ...DATOS, mascota: "solo-logo" })[fila]!.slice(col, col + medida), LOGO[0]);
             } else {
                 assert.equal(trozo, `${DATOS.atajos.find((a) => id === `atajo:${a.accion}`)!.tecla} ${id.slice(6)}`);
             }
         }
     }
     assert.deepEqual(zonasDeTarjeta(DATOS, 120, 5), []);
+});
+
+test("durante el recorrido deja el hueco de la mascota o centra el logo solo", () => {
+    const completa = dibujar(120, 40);
+    const zonas = zonasDeTarjeta(DATOS, 120, 40);
+    const mascota = zonas.find(({ id }) => id === "mascota")!;
+    const logo = zonas.find(({ id }) => id === "logo")!;
+
+    const hueco = dibujar(120, 40, { ...DATOS, mascota: "sin-mascota" });
+    assert.equal(hueco.length, completa.length);
+    hueco.forEach((linea, i) => {
+        // Lo mismo, con espacios donde estaba la mascota.
+        const sinMascota = completa[i]!.slice(0, mascota.col) + " ".repeat(mascota.ancho) + completa[i]!.slice(mascota.col + mascota.ancho);
+        assert.equal(linea, i >= mascota.fila && i < mascota.fila + mascota.alto ? sinMascota : completa[i]);
+    });
+    assert.doesNotMatch(hueco.join("\n"), /▛/);
+
+    const solo = dibujar(120, 40, { ...DATOS, mascota: "solo-logo" });
+    assert.equal(solo.length, completa.length);
+    assert.equal(solo.at(-1), completa.at(-1));
+    LOGO.forEach((linea, i) => assert.equal(solo[logo.fila + i]!.slice(logo.col, logo.col + logo.ancho), linea));
+    assert.ok(Math.abs(logo.col - (120 - logo.col - logo.ancho)) <= 1, "centrado");
+    assert.doesNotMatch(solo.join("\n"), /▛/);
+
+    // Las zonas no dependen del estado: la mascota sabe siempre adonde volver.
+    for (const estado of ["sin-mascota", "solo-logo"] as const) {
+        assert.deepEqual(zonasDeTarjeta({ ...DATOS, mascota: estado }, 120, 40), zonas);
+    }
 });
