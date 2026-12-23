@@ -16,12 +16,19 @@ export async function chatear() {
             : cierre.signal;
 
         try {
-            const respuesta = await terminal.question(pregunta, {
+            const texto = await terminal.question(pregunta, {
                 signal: senal,
             });
-            return respuesta.trim().toLowerCase() === "y";
+            switch (texto.trim().toLowerCase()) {
+                case "y":
+                    return "una-vez";
+                case "a":
+                    return "sesion";
+                default:
+                    return "no";
+            }
         } catch {
-            return false;
+            return "no";
         }
     });
 

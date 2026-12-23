@@ -4,7 +4,7 @@ import {
     getAgentDir,
     SessionManager,
 } from "@earendil-works/pi-coding-agent";
-import { permisos } from "./permisos.ts";
+import { escapar, permisos } from "./permisos.ts";
 import type { Confirmar } from "./permisos.ts";
 
 export async function crearSesion(confirmar: Confirmar) {
@@ -30,7 +30,8 @@ export async function crearSesion(confirmar: Confirmar) {
         }
 
         if (e.type === "tool_execution_start") {
-            console.log(`\n [tool] ${e.toolName} ${e.args.path ?? ""}`);
+            const ruta = escapar(String(e.args.path ?? ""));
+            console.log(`\n [tool] ${e.toolName} ${ruta}`);
         }
 
         if (
@@ -46,7 +47,7 @@ export async function crearSesion(confirmar: Confirmar) {
 }
 
 export async function preguntar(pregunta: string) {
-    const session = await crearSesion(async () => false);
+    const session = await crearSesion(async () => "no");
 
     try {
         await session.prompt(pregunta);
