@@ -3,6 +3,7 @@ import { main } from "@earendil-works/pi-coding-agent";
 import { barra } from "./extensiones/barra/index.ts";
 import { guia } from "./extensiones/guia/index.ts";
 import { comandos } from "./extensiones/comandos/index.ts";
+import { idioma } from "./extensiones/idioma/index.ts";
 import { inicio } from "./extensiones/inicio/index.ts";
 import { paneles } from "./extensiones/paneles/index.ts";
 import { permisos } from "./extensiones/permisos/index.ts";
@@ -16,6 +17,8 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
 } else {
     await main(argumentosConTemas(argumentos), {
         extensionFactories: [
+            // La primera: fija el idioma con el que se registran las demás.
+            idioma,
             permisos,
             temas,
             inicio(paquete.version),

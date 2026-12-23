@@ -5,6 +5,8 @@ import { ANCHO_PET, PET } from "../../comun/pet.ts";
 import type { EstadoTarjeta, Zona } from "../../comun/zonas.ts";
 
 export interface Atajo {
+    // Lo señala en las zonas: la acción que se ve cambia con el idioma.
+    id: string;
     tecla: string;
     accion: string;
 }
@@ -62,14 +64,14 @@ function pie(datos: Datos, ancho: number, pintar: Pintar) {
     let linea = recortar(`v${datos.version}`, ancho, "final");
     let pintada = pintar("dim", linea);
     const zonas: Zona[] = [];
-    for (const { tecla, accion } of datos.atajos) {
+    for (const { id, tecla, accion } of datos.atajos) {
         const siguiente = `${linea} · ${tecla} ${accion}`;
         if (visibleWidth(siguiente) > ancho) {
             break;
         }
         const col = visibleWidth(linea) + visibleWidth(" · ");
         zonas.push({
-            id: `atajo:${accion}`,
+            id: `atajo:${id}`,
             fila: 0,
             col,
             ancho: visibleWidth(siguiente) - col,

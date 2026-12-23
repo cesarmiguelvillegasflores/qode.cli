@@ -8,6 +8,7 @@ import { leerComandos } from "./catalogo.ts";
 import { ejecutar, escribir } from "./editor.ts";
 import { ANCHO_MENU, Menu } from "./menu.ts";
 import type { Eleccion } from "./menu.ts";
+import { textos } from "./textos.ts";
 
 type TuiConFoco = TUI & { getFocusedComponent?(): Component | null };
 
@@ -41,7 +42,7 @@ export function comandos(pi: ExtensionAPI) {
                 abrir(ctx, proveedor, editor)
                     .catch((error: unknown) => {
                         ctx.ui.notify(
-                            `Command menu failed: ${error instanceof Error ? error.message : String(error)}`,
+                            textos().fallo(error instanceof Error ? error.message : String(error)),
                             "error",
                         );
                     })

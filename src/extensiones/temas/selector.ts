@@ -2,6 +2,7 @@ import { getSelectListTheme } from "@earendil-works/pi-coding-agent";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { SelectList, truncateToWidth } from "@earendil-works/pi-tui";
 import type { Component, SelectItem } from "@earendil-works/pi-tui";
+import { textos } from "./textos.ts";
 
 const FILAS_VISIBLES = 12;
 
@@ -31,11 +32,11 @@ export function crearSelector(
         render: (ancho) => {
             const theme = temaActivo();
             return [
-                theme.fg("accent", theme.bold("Theme")),
+                theme.fg("accent", theme.bold(textos().titulo)),
                 "",
                 ...lista.render(ancho),
                 "",
-                theme.fg("dim", "↑↓ preview · enter apply · esc cancel"),
+                theme.fg("dim", textos().ayuda),
             ].map((linea) => truncateToWidth(linea, ancho));
         },
         handleInput: (datos) => lista.handleInput(datos),

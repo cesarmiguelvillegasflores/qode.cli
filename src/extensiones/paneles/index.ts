@@ -15,6 +15,7 @@ import { obtenerTui } from "../../comun/tui.ts";
 import { afinarBorde } from "./borde.ts";
 import { buscarContenedor, desviar } from "./contenedor.ts";
 import { Panel } from "./panel.ts";
+import { textos } from "./textos.ts";
 
 const ANCHO = 78;
 // Para los que muestran conversaciones.
@@ -32,9 +33,9 @@ const esPregunta = (menu: Component) =>
 
 function tituloDe(menu: Component) {
     if (menu instanceof SettingsSelectorComponent) {
-        return "Settings";
+        return textos().ajustes;
     }
-    return menu instanceof ModelSelectorComponent ? "Switch model" : undefined;
+    return menu instanceof ModelSelectorComponent ? textos().cambiarModelo : undefined;
 }
 
 // Los menús de Pi y de las demás extensiones (/settings, /model, /theme…) en

@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { visibleWidth } from "@earendil-works/pi-tui";
+import { IDIOMAS, ponerIdioma } from "../../src/comun/idioma.ts";
+import { dibujarLinea } from "../../src/extensiones/barra/linea.ts";
+import { textos as textosBarra } from "../../src/extensiones/barra/textos.ts";
+import { dibujarGlobo } from "../../src/extensiones/guia/globo.ts";
+import { PASOS } from "../../src/extensiones/guia/pasos.ts";
+import { textos as textosGuia } from "../../src/extensiones/guia/textos.ts";
+import { inicio } from "../../src/extensiones/inicio/index.ts";
+import { permisos } from "../../src/extensiones/permisos/index.ts";
+import { textos as textosPermisos } from "../../src/extensiones/permisos/textos.ts";
+
+// Lo que podría romperse en las demás extensiones al salir del inglés.
+beforeEach(() => ponerIdioma("es"));
+afterEach(() => ponerIdioma("en"));
+
+const plano = (_color: string, texto: string) => texto;
+
+test("los permisos en español: una vez, sesión, bloquear y Esc", async () => {
+    const { unaVez, sesion, bloquear } = textosPermisos();
+    let manejador: Function = () => {};
+    let respuesta: string | undefined;
+    let preguntas = 0;
+    permisos({ on: (_e: string, f: Function) => (manejador = f) } as unknown as ExtensionAPI);
+    const llamar = async (dada: string | undefined) => {
+        respuesta = dada;
+        const r = await manejador({ toolName: "bash", input: { command: "ls" } }, {
+            cwd: process.cwd(),
+            hasUI: true,
+            ui: {
+                select: async (_titulo: string, opciones: string[]) => {
+                    preguntas++;
+                    assert.deepEqual(opciones, [unaVez, sesion, bloquear]);
+                    return respuesta;
+                },
+            },
+        });
+        return r?.block !== true;
+    };
+    assert.equal(await llamar(undefined), false);
+    assert.equal(await llamar(bloquear), false);
+    assert.equal(await llamar(unaVez), true);
+    assert.equal(await llamar(undefined), false);
+    assert.equal(await llamar(sesion), true);
+    // Con permiso de sesión ya no pregunta.
+    assert.equal(await llamar(undefined), true);
+    assert.equal(preguntas, 5);
+});
+
+test("las opciones de un permiso son distintas entre sí en cada idioma", () => {
+    for (const idioma of IDIOMAS) {
+        ponerIdioma(idioma);
+        const { unaVez, sesion, bloquear } = textosPermisos();
+        assert.equal(new Set([unaVez, sesion, bloquear]).size, 3, idioma);
+    }
+});
+
+test("la guía encuentra los atajos del inicio aunque cambie su texto", () => {
+    const avisos: any[] = [];
+    let cabecera: any;
+    inicio("1.0.0")({
+        on: (_e: string, f: Function) =>
+            f({}, {
+                mode: "tui",
+                ui: {
+                    setHeader: (crear: Function) =>
+                        (cabecera = crear({ terminal: { rows: 50 } }, { fg: plano })),
+                },
+            }),
+        events: { on() {}, emit: (_e: string, datos: unknown) => avisos.push(datos) },
+    } as unknown as ExtensionAPI);
+    cabecera.render(120);
+    const zonas = new Set(PASOS.map(({ zona }) => zona));
+    const atajos = avisos[0].zonas.filter((z: any) => z.id.startsWith("atajo:"));
+    assert.ok(atajos.length > 0);
+    for (const { id } of atajos) {
+        assert.ok(zonas.has(id), id);
+    }
+});
+
+test("el globo muestra las teclas en cada idioma y nunca se sale", () => {
+    for (const idioma of IDIOMAS) {
+        ponerIdioma(idioma);
+        const { pasos, ayuda, ayudaFinal } = textosGuia();
+        PASOS.forEach(({ texto }, i) => {
+            const globo = dibujarGlobo(pasos[texto], i + 1, PASOS.length, 90, plano).join("\n");
+            assert.ok(globo.includes(i + 1 === PASOS.length ? ayudaFinal : ayuda), idioma);
+            for (let columnas = 1; columnas <= 90; columnas++) {
+                for (const linea of dibujarGlobo(pasos[texto], i + 1, PASOS.length, columnas, plano)) {
+                    assert.ok(visibleWidth(linea) <= columnas, `${idioma} ${columnas}`);
+                }
+            }
+        });
+    }
+});
+
+test("la barra dice en español que no hay modelo", () => {
+    assert.ok(dibujarLinea({ carpeta: "~" }, 80, plano).includes(textosBarra().sinModelo));
+});

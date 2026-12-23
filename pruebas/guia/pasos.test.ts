@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PASOS, otroPaso } from "../../src/extensiones/guia/pasos.ts";
-import type { Paso } from "../../src/extensiones/guia/pasos.ts";
 
-const GUION: Paso[] = [
-    { zona: "logo", siempre: true, texto: "hola" },
-    { zona: "a", texto: "a" },
-    { zona: "b", texto: "b" },
-    { texto: "sin zona" },
-    { zona: "c", texto: "c" },
+const GUION = [
+    { zona: "logo", siempre: true },
+    { zona: "a" },
+    { zona: "b" },
+    {}, // Sin zona.
+    { zona: "c" },
 ];
 
 test("salta los pasos cuya zona no está en pantalla", () => {

@@ -1,6 +1,7 @@
 import { Key, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { Component, OverlayHandle, OverlayOptions, TUI } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { ANCHO_PET } from "../../comun/pet.ts";
 import { EVENTO_TARJETA, EVENTO_ZONAS } from "../../comun/zonas.ts";
 import type { AvisoTarjeta, AvisoZonas, EstadoTarjeta, Zona } from "../../comun/zonas.ts";
@@ -20,6 +21,7 @@ import {
 import type { Medida, Pantalla, Punto } from "./movimiento.ts";
 import { PASOS, otroPaso } from "./pasos.ts";
 import type { Paso } from "./pasos.ts";
+import { textos } from "./textos.ts";
 
 const FILAS_MINIMAS = 20;
 const COLUMNAS_MINIMAS = 60;
@@ -199,7 +201,7 @@ export function guia(pi: ExtensionAPI) {
                     );
                     const dibujar = (anchoTexto?: number) =>
                         dibujarGlobo(
-                            paso.texto,
+                            textos().pasos[paso.texto],
                             visibles.indexOf(paso) + 1,
                             visibles.length,
                             pantalla.columnas - ANCHO_PET - 1,
@@ -360,19 +362,23 @@ export function guia(pi: ExtensionAPI) {
 
     pi.on("session_shutdown", () => cerrarActual?.());
 
-    pi.registerCommand("tour", {
-        description: "Show the guided tour of qode.cli's screen",
-        handler: async (_argumentos, ctx) => {
-            if (ctx.mode !== "tui") {
-                ctx.ui.notify("/tour requires interactive mode", "error");
-                return;
-            }
-            if (!(await recorrer(ctx))) {
-                ctx.ui.notify(
-                    `The tour needs a terminal of at least ${COLUMNAS_MINIMAS}×${FILAS_MINIMAS}`,
-                    "warning",
-                );
-            }
-        },
-    });
+    function registrar() {
+        pi.registerCommand("tour", {
+            description: textos().descripcion,
+            handler: async (_argumentos, ctx) => {
+                if (ctx.mode !== "tui") {
+                    ctx.ui.notify(textos().soloInteractivo, "error");
+                    return;
+                }
+                if (!(await recorrer(ctx))) {
+                    ctx.ui.notify(
+                        textos().pequena(`${COLUMNAS_MINIMAS}×${FILAS_MINIMAS}`),
+                        "warning",
+                    );
+                }
+            },
+        });
+    }
+    registrar();
+    pi.events.on(EVENTO_IDIOMA, registrar);
 }

@@ -1,5 +1,6 @@
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { escapar } from "../../comun/texto.ts";
+import { textos } from "./textos.ts";
 
 type Color = "borderAccent" | "text" | "dim";
 export type Pintar = (color: Color, texto: string) => string;
@@ -14,7 +15,7 @@ export const FILA_COLITA = 2;
 const HUECO = 2;
 
 function ayuda(ultimo: boolean) {
-    return `enter ${ultimo ? "done" : "next"} · ← back · esc skip`;
+    return ultimo ? textos().ayudaFinal : textos().ayuda;
 }
 
 // El pie, de `ancho` columnas: la ayuda si cabe junto al número de paso; si
@@ -33,7 +34,7 @@ function pie(paso: number, total: number, ancho: number) {
 }
 
 // El globo de la mascota, con borde redondeado: el texto en un ancho de como
-// mucho `anchoTexto` (o lo que dejen `columnas`), una línea en blanco y el
+// mucho `anchoTexto` o el pie (o lo que dejen `columnas`), una línea en blanco y el
 // pie. La primera columna es la colita (◀) hacia la mascota, a su izquierda.
 // Ninguna línea supera `columnas`.
 export function dibujarGlobo(
@@ -44,18 +45,20 @@ export function dibujarGlobo(
     pintar: Pintar,
     anchoTexto = ANCHO_TEXTO,
 ): string[] {
+    // En algunos idiomas el pie no cabe en `ANCHO_TEXTO`: el globo se ensancha.
+    const anchoPie =
+        Math.max(visibleWidth(ayuda(false)), visibleWidth(ayuda(true))) +
+        HUECO +
+        visibleWidth(`${total}/${total}`);
     // La colita, los dos bordes y un espacio a cada lado.
-    const disponible = Math.min(anchoTexto, columnas - 5);
+    const disponible = Math.min(Math.max(anchoTexto, anchoPie), columnas - 5);
     if (disponible < 1) {
         return [];
     }
     const lineas = wrapTextWithAnsi(escapar(texto).replace(/\s+/g, " "), disponible);
     const ancho = Math.min(
         disponible,
-        Math.max(
-            ...lineas.map(visibleWidth),
-            visibleWidth(ayuda(false)) + HUECO + visibleWidth(`${total}/${total}`),
-        ),
+        Math.max(...lineas.map(visibleWidth), anchoPie),
     );
     const final = pie(paso, total, ancho);
 
