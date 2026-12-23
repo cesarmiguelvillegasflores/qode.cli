@@ -24,7 +24,7 @@ There is no build step or linter. Node runs the `.ts` files directly by strippin
 
 ## Architecture
 
-`cli.ts` handles `-v`/`--version` when it is the first argument and passes everything else unchanged to pi's `main()`, with qode's extensions in `extensionFactories`. So every pi flag, subcommand and slash command works in `qode`. Add behavior as another extension in that list.
+`cli.ts` handles `-v`/`--version` when it is the first argument and passes everything else to pi's `main()`, with qode's extensions in `extensionFactories`; the only change to the arguments is the `--theme` that `argumentosConTemas()` adds (see Themes). So every pi flag, subcommand and slash command works in `qode`. Add behavior as another extension in that list.
 
 Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por-extensiones.md`). Only its `index.ts` is imported from outside and registers things in pi; its logic goes in modules that do not use the interface, tested in the matching folder of `pruebas/`. Extensions do not import each other: code that two of them need goes in `src/comun/`.
 
@@ -48,6 +48,12 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 
 - `linea.ts` draws it: when it does not fit, it shortens the folder and file path from the start, then drops the file, branch, folder and model, in that order.
 - `git.ts` finds the branch and the file. The bar reads them again on `tool_result`, `agent_end` and `input`, one read at a time. Files in `.gitignore` are skipped and new files count all their lines as added.
+
+**Themes** (`src/extensiones/temas/`) are pi JSON themes in `paletas/`, listed in order in `catalogo.ts`. `/theme [name]` lists `system` (pi's theme built from the terminal's colors) first, then qode's, then the rest, with a live preview; the choice is saved as pi's `theme` setting, so `/settings → Theme` works too.
+
+- Pi applies the saved theme before extensions can add themes through `resources_discover`, so `argumentosConTemas()` appends `--theme <paletas>` to the arguments, except for pi's subcommands (`install`, `config`, `auth`, `mcp`…), which may reject unknown options.
+- All files share the same `vars` keys and identical `colors` and `export`, which only reference `vars`: a theme is only its palette. `pruebas/temas/paletas.test.ts` checks this, pi's schema and a 4.5:1 contrast of `texto` on the background and panels. Tinted panel backgrounds are the accent mixed into `fondo`, reduced until that contrast holds.
+- Pi themes do not paint the main background, so with a qode theme active the terminal gets the theme's `export.pageBg` (OSC 11) and its own back (OSC 111) on another theme or on quit (`fondo.ts`). Pi has no theme-change event: an invisible non-capturing overlay compares `ctx.ui.theme.name` on every render, which also follows `/settings` and its previews. If qode dies without quitting, the background stays until the terminal is reset.
 
 **External configuration**: pi reads its own agent directory (`~/.pi/agent`, or `PI_CODING_AGENT_DIR`), including credentials, models, settings and the user's other extensions, and saves sessions there unless `--no-session` is given. It also loads context files such as this `CLAUDE.md` when `qode` runs in this repository.
 
