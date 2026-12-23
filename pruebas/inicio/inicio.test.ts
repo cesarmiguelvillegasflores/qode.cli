@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Container, Spacer, Text } from "@earendil-works/pi-tui";
+import type { Component } from "@earendil-works/pi-tui";
 import { inicio } from "../../src/extensiones/inicio/index.ts";
 import { PET } from "../../src/comun/pet.ts";
 import { EVENTO_TARJETA } from "../../src/comun/zonas.ts";
 
 function abrir(mode: string) {
     const manejadores = new Map<string, Function>();
-    let cabecera: { render(ancho: number): string[] } | undefined;
+    let cabecera: Component | undefined;
     const terminal = { rows: 50 };
+    const children: unknown[] = [];
     const avisos: any[] = [];
     const oyentes = new Map<string, Function>();
     let redibujados = 0;
@@ -26,7 +29,7 @@ function abrir(mode: string) {
         ui: {
             setHeader: (crear: Function) => {
                 cabecera = crear(
-                    { requestRender: () => redibujados++, terminal },
+                    { requestRender: () => redibujados++, terminal, children },
                     { fg: (_color: string, texto: string) => texto },
                 );
             },
@@ -36,7 +39,9 @@ function abrir(mode: string) {
     return {
         emitir: (evento: string) => manejadores.get(evento)?.({}, ctx),
         lineas: () => cabecera?.render(100),
+        cabecera: () => cabecera as Component,
         terminal,
+        children,
         avisos,
         tarjeta: (estado: string) => oyentes.get(EVENTO_TARJETA)?.({ estado }),
         redibujados: () => redibujados,
@@ -101,6 +106,33 @@ test("saca la mascota de la tarjeta mientras la guía la tiene fuera", () => {
     tarjeta("sin-mascota");
     emitir("session_start");
     assert.ok(tieneMascota());
+});
+
+test("las zonas cuentan lo que Pi pone encima de la cabecera", () => {
+    const { emitir, lineas, avisos, children, cabecera } = abrir("tui");
+    emitir("session_start");
+    lineas();
+    const documento = new Container();
+    const encima = new Container();
+    encima.addChild(new Spacer(1));
+    encima.addChild(cabecera());
+    documento.addChild(encima);
+    children.push(documento);
+    lineas();
+    const fila = (aviso: any) => aviso.zonas.find((z: any) => z.id === "mascota").fila;
+    assert.equal(fila(avisos[1]), fila(avisos[0]) + 1);
+});
+
+test("la zona del editor deja debajo las filas que ocupe el pie", () => {
+    const { emitir, lineas, avisos, children } = abrir("tui");
+    const editor = new Container();
+    editor.addChild({ actionHandlers: new Map(), onSubmit() {}, render: () => [], invalidate() {} } as Component);
+    const pie = new Container();
+    pie.addChild(new Text("carpeta\nconsumo", 0, 0));
+    children.push(new Container(), editor, pie);
+    emitir("session_start");
+    lineas();
+    assert.equal(avisos[0].zonas.find((z: any) => z.id === "editor").fila, 50 - 2 - 3);
 });
 
 test("no hace nada fuera de la interfaz", () => {

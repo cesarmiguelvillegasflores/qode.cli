@@ -33,6 +33,7 @@ function abrir({ mode = "tui", filas = 34, columnas = 110, mensajes = false } = 
 
     const tui = {
         terminal: { rows: filas, columns: columnas },
+        viewportTop: 0,
         requestRender() {},
         showOverlay(componente: any, opciones: any) {
             let quitado = false;
@@ -74,6 +75,7 @@ function abrir({ mode = "tui", filas = 34, columnas = 110, mensajes = false } = 
         resultado: () => resultado,
         avisos,
         tarjeta,
+        desplazar: (lineas: number) => (tui.viewportTop = lineas),
     };
 }
 
@@ -184,6 +186,30 @@ test("/tour lo repite; con conversación no señala lo que ya se desplazó", asy
     await fin;
     assert.deepEqual(guiaAbierta.avisos, []);
     assert.deepEqual(guiaAbierta.tarjeta, []);
+});
+
+test("si Pi desplaza la cabecera, los marcos la siguen y se salta lo que no se ve", (t) => {
+    const esperar = conReloj(t);
+    const guiaAbierta = abrir();
+    guiaAbierta.iniciar();
+    guiaAbierta.zonas("inicio", INICIO);
+    esperar();
+    guiaAbierta.tecla(ENTER);
+    // El marco más alto: su línea de arriba va una fila sobre los atajos.
+    const arriba = () =>
+        guiaAbierta.abiertos().find((o) => o.render()[0]?.startsWith("╭──────────╮"))?.opciones.row;
+    esperar();
+    assert.equal(arriba(), 18);
+    // Los avisos llegan con la guía abierta.
+    guiaAbierta.desplazar(8);
+    esperar();
+    assert.equal(arriba(), 10);
+
+    // Con los atajos fuera de la pantalla solo quedan los pasos fijos y el chat.
+    guiaAbierta.desplazar(25);
+    guiaAbierta.tecla("\u001b[D");
+    esperar();
+    assert.match(guiaAbierta.texto(), /1\/3/);
 });
 
 test("/tour avisa si la terminal es demasiado pequeña", async () => {
