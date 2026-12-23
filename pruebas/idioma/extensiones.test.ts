@@ -23,7 +23,10 @@ test("los permisos en español: una vez, sesión, bloquear y Esc", async () => {
     let manejador: Function = () => {};
     let respuesta: string | undefined;
     let preguntas = 0;
-    permisos({ on: (_e: string, f: Function) => (manejador = f) } as unknown as ExtensionAPI);
+    permisos({
+        on: (_e: string, f: Function) => (manejador = f),
+        events: { emit() {} },
+    } as unknown as ExtensionAPI);
     const llamar = async (dada: string | undefined) => {
         respuesta = dada;
         const r = await manejador({ toolName: "bash", input: { command: "ls" } }, {

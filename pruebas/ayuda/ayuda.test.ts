@@ -3,12 +3,18 @@ import { afterEach, test } from "node:test";
 import { setTimeout } from "node:timers/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { EVENTO_IDIOMA, ponerIdioma } from "../../src/comun/idioma.ts";
+import { EVENTO_PERMISO } from "../../src/comun/permiso.ts";
+import { EVENTO_ZONAS } from "../../src/comun/zonas.ts";
 import { ayuda } from "../../src/extensiones/ayuda/index.ts";
 import type { Charla } from "../../src/extensiones/ayuda/charla.ts";
 
 const CTRL_H = "\x1b[104;5u";
 const CTRL_H_REPETIDA = "\x1b[104;5:2u";
 const CTRL_H_ANTIGUA = "\x08";
+const ENTER = "\r";
+const ESC = "\x1b";
+// Un poco más que un fotograma de la escena (50 ms).
+const FOTOGRAMA = 70;
 
 afterEach(() => ponerIdioma("en"));
 
@@ -18,22 +24,38 @@ interface Comando {
     getArgumentCompletions: (prefijo: string) => { value: string }[] | null;
 }
 
-function preparar({ modelo = "anthropic" as string | undefined, ocupado = false, mode = "tui" } = {}) {
+function preparar({ modelo = "anthropic" as string | undefined, mode = "tui", skills = ["skill:pdf"] } = {}) {
     const eventos = new Map<string, Function>();
     const deQode = new Map<string, Function>();
     const comandos = new Map<string, Comando>();
     const enviados: { mensaje: { content: string; details: unknown }; opciones: unknown }[] = [];
     const avisos: string[] = [];
+    const overlays: { abierto: () => boolean; render: () => string[] }[] = [];
     let tecla: Function | undefined;
     let charla: Charla | undefined;
     let texto = "";
+    let ocupado = false;
     const editor = { actionHandlers: new Map(), getText: () => texto, onSubmit() {} };
     const estado = { foco: editor as unknown };
     const theme = { fg: (_c: string, t: string) => t, bg: (_c: string, t: string) => t, bold: (t: string) => t };
+    const tui = {
+        terminal: { rows: 40, columns: 110 },
+        getFocusedComponent: () => estado.foco,
+        requestRender() {},
+        showOverlay(componente: { render: (ancho: number) => string[] }) {
+            let quitado = false;
+            overlays.push({ abierto: () => !quitado, render: () => componente.render(110) });
+            return { hide: () => (quitado = true), setHidden() {} };
+        },
+    };
 
     ayuda({
         on: (evento: string, f: Function) => eventos.set(evento, f),
-        events: { on: (evento: string, f: Function) => deQode.set(evento, f) },
+        events: {
+            on: (evento: string, f: Function) => deQode.set(evento, f),
+            emit() {},
+        },
+        getCommands: () => skills.map((name) => ({ name, source: "skill" })),
         registerCommand: (nombre: string, opciones: Comando) => comandos.set(nombre, opciones),
         registerMessageRenderer() {},
         sendMessage: (mensaje: never, opciones: unknown) => void enviados.push({ mensaje, opciones }),
@@ -41,9 +63,11 @@ function preparar({ modelo = "anthropic" as string | undefined, ocupado = false,
 
     const ctx = {
         mode,
-        model: modelo === undefined ? undefined : { provider: modelo },
+        model: modelo === undefined ? undefined : { provider: modelo, id: "sonnet" },
         isIdle: () => !ocupado,
+        sessionManager: { getEntries: () => [] },
         ui: {
+            theme,
             notify: (mensaje: string) => void avisos.push(mensaje),
             onTerminalInput: (f: Function) => (tecla = f),
             custom: (crear: Function, opciones?: { overlayOptions?: unknown }) =>
@@ -56,7 +80,6 @@ function preparar({ modelo = "anthropic" as string | undefined, ocupado = false,
                         }
                         resolver(valor);
                     };
-                    const tui = { terminal: { rows: 40 }, getFocusedComponent: () => estado.foco, requestRender() {} };
                     creado = crear(tui, theme, undefined, terminar);
                     if (opciones?.overlayOptions) {
                         charla = creado;
@@ -66,50 +89,179 @@ function preparar({ modelo = "anthropic" as string | undefined, ocupado = false,
     };
     eventos.get("session_start")?.({}, ctx);
 
+    const zonas = (origen: string, lista: unknown[]) => deQode.get(EVENTO_ZONAS)?.({ origen, zonas: lista });
+    zonas("barra", [{ id: "modelo", fila: 0, col: 60, ancho: 20, alto: 1 }]);
+    zonas("inicio", [{ id: "editor", fila: 35, col: 0, ancho: 110, alto: 3, borde: "dentro" }]);
+
+    const abiertos = () => overlays.filter((o) => o.abierto());
     return {
         ctx,
         estado,
+        editor,
         enviados,
         avisos,
         comandos,
         deQode,
+        zonas,
+        evento: (nombre: string, datos: object = {}) => eventos.get(nombre)?.(datos, ctx),
         escribir: (nuevo: string) => void (texto = nuevo),
+        ocupar: (valor: boolean) => void (ocupado = valor),
         charla: () => charla,
+        // Lo que dice null, o "" si no está en pantalla.
+        escena: () => abiertos().flatMap((o) => o.render()).join("\n").replace(/[│╭╮╰╯─◀]/g, " ").replace(/\s+/g, " "),
+        abiertos,
         pulsar: async (datos: string) => {
             const resultado = tecla?.(datos);
-            await setTimeout(0);
+            await setTimeout(FOTOGRAMA);
             return resultado;
         },
         enCharla: async (...teclas: string[]) => {
             for (const datos of teclas) {
                 charla?.handleInput(datos);
             }
-            await setTimeout(0);
+            await setTimeout(FOTOGRAMA);
         },
+        esperar: () => setTimeout(FOTOGRAMA),
     };
 }
 
-test("ctrl+h abre la charla y elegir un tema envía la lección", async () => {
+test("la lección de skills sigue lo que hace el usuario: menú, Tab, envío y respuesta", async () => {
     const t = preparar();
     assert.deepEqual(await t.pulsar(CTRL_H), { consume: true });
-    assert.ok(t.charla());
     // La repetición no abre otra.
     assert.deepEqual(await t.pulsar(CTRL_H_REPETIDA), { consume: true });
-    await t.enCharla(..."mcp", "\r");
+    await t.enCharla(..."skill", ENTER);
     assert.equal(t.charla(), undefined);
-    assert.equal(t.enviados.length, 1);
-    const [{ mensaje, opciones }] = t.enviados as [(typeof t.enviados)[number]];
-    assert.deepEqual(mensaje.details, { tipo: "tema", texto: "What is an MCP server?" });
-    assert.match(mensaje.content, /qode mcp add filesystem/);
-    assert.deepEqual(opciones, { triggerTurn: true, deliverAs: "steer" });
+    assert.match(t.escena(), /A skill is a recipe/);
+    assert.match(t.escena(), /1\/6/);
+
+    // Enter con el chat vacío sigue.
+    assert.deepEqual(await t.pulsar(ENTER), { consume: true });
+    assert.match(t.escena(), /Press Ctrl\+P and type «skill»/);
+    // En un paso de esperar, Enter no hace nada.
+    assert.equal(await t.pulsar(ENTER), undefined);
+
+    // Se abre el menú: el foco ya no está en el editor.
+    t.estado.foco = {};
+    t.zonas("menu", [
+        { id: "menu", fila: 5, col: 20, ancho: 66, alto: 25 },
+        { id: "comando:skill:pdf", fila: 9, col: 21, ancho: 64, alto: 1, borde: "flechas" },
+    ]);
+    await t.esperar();
+    assert.match(t.escena(), /These are your skills/);
+    assert.match(t.escena(), /▶/);
+
+    // Tab cierra el menú y escribe la skill: cuenta lo escrito, no el cierre.
+    t.escribir("/skill:pdf ");
+    t.estado.foco = t.editor;
+    t.zonas("menu", []);
+    await t.esperar();
+    assert.match(t.escena(), /That's it! Now write after it/);
+
+    // Enter con texto es del chat; al vaciarse, se envió.
+    t.escribir("/skill:pdf extract report.pdf");
+    assert.equal(await t.pulsar(ENTER), undefined);
+    t.escribir("");
+    await t.esperar();
+    assert.match(t.escena(), /reading the skill's instructions/);
+    assert.match(t.escena(), /the agent is working/);
+
+    t.evento("agent_end");
+    await t.esperar();
+    assert.match(t.escena(), /Done! Press Ctrl\+H/);
+    assert.match(t.escena(), /enter done/);
+    await t.pulsar(ENTER);
+    assert.equal(t.abiertos().length, 0);
 });
 
-test("con el agente trabajando la lección llega al terminar", async () => {
-    const t = preparar({ ocupado: true });
+test("si se cierra el menú sin elegir, vuelve a pedir que se abra", async () => {
+    const t = preparar();
     await t.pulsar(CTRL_H);
-    await t.enCharla("\x1b[A", "\r", ..."qué es git", "\r");
+    await t.enCharla(..."skill", ENTER);
+    await t.pulsar(ENTER);
+    t.estado.foco = {};
+    await t.esperar();
+    assert.match(t.escena(), /These are your skills/);
+    t.estado.foco = t.editor;
+    await t.esperar();
+    assert.match(t.escena(), /Press Ctrl\+P/);
+});
+
+test("Esc con el chat vacío termina; con el agente trabajando es del agente", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("modelo", t.ctx);
+    await t.esperar();
+    assert.match(t.escena(), /The model is the AI brain/);
+    t.ocupar(true);
+    assert.equal(await t.pulsar(ESC), undefined);
+    t.ocupar(false);
+    t.escribir("hola");
+    assert.equal(await t.pulsar(ESC), undefined);
+    t.escribir("");
+    assert.deepEqual(await t.pulsar(ESC), { consume: true });
+    assert.equal(t.abiertos().length, 0);
+    // Sin lección, Esc es de Pi.
+    assert.equal(await t.pulsar(ESC), undefined);
+});
+
+test("→ salta un paso de esperar y los eventos de Pi lo cumplen", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("razonamiento", t.ctx);
+    await t.pulsar(ENTER);
+    await t.pulsar(ENTER);
+    assert.match(t.escena(), /to change it/);
+    t.evento("thinking_level_select", { level: "high" });
+    await t.esperar();
+    assert.match(t.escena(), /border of the chat changes color/);
+    // ← vuelve atrás en los pasos de seguir.
+    await t.pulsar("\x1b[D");
+    assert.match(t.escena(), /to change it/);
+    await t.pulsar("\x1b[C");
+    assert.match(t.escena(), /border of the chat/);
+});
+
+test("el modelo cambiado aparece en lo que dice null", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("modelo", t.ctx);
+    await t.pulsar(ENTER);
+    assert.match(t.escena(), /Right now sonnet is answering you/);
+    t.evento("model_select", { model: { id: "opus", provider: "anthropic" } });
+    await t.esperar();
+    assert.match(t.escena(), /Right now opus/);
+});
+
+test("sin modelo, las lecciones que usan al agente avisan; las demás empiezan", async () => {
+    const t = preparar({ modelo: "unknown" });
+    await t.comandos.get("help")!.handler("agente", t.ctx);
+    assert.match(t.avisos[0]!, /\/login/);
+    assert.equal(t.abiertos().length, 0);
+    await t.comandos.get("help")!.handler("proveedor", t.ctx);
+    await t.esperar();
+    assert.match(t.escena(), /The provider is the company/);
+    // Sin skills, la lección no necesita al agente.
+    const sinSkills = preparar({ modelo: "unknown", skills: [] });
+    await sinSkills.comandos.get("help")!.handler("skills", sinSkills.ctx);
+    await sinSkills.esperar();
+    assert.match(sinSkills.escena(), /A skill is a recipe/);
+});
+
+test("cerrar la sesión quita la lección", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("sesiones", t.ctx);
+    await t.esperar();
+    assert.ok(t.abiertos().length > 0);
+    t.evento("session_shutdown");
+    assert.equal(t.abiertos().length, 0);
+});
+
+test("preguntar otra cosa envía la pregunta al modelo", async () => {
+    const t = preparar();
+    t.ocupar(true);
+    await t.pulsar(CTRL_H);
+    await t.enCharla("\x1b[A", ENTER, ..."qué es git", ENTER);
     assert.deepEqual(t.enviados[0]?.opciones, { triggerTurn: true, deliverAs: "followUp" });
     assert.deepEqual(t.enviados[0]?.mensaje.details, { tipo: "pregunta", texto: "qué es git" });
+    assert.match(t.enviados[0]!.mensaje.content, /asks: qué es git/);
 });
 
 test("el 0x08 con el editor escrito es retroceso", async () => {
@@ -129,20 +281,13 @@ test("fuera del editor la tecla sigue su camino", async () => {
     assert.equal(await t.pulsar("\x10"), undefined);
 });
 
-test("/help con un tema lo envía, y sin modelo avisa", async () => {
+test("/help completa los temas y avisa de los desconocidos", async () => {
     const t = preparar();
     const help = t.comandos.get("help")!;
     assert.deepEqual(help.getArgumentCompletions("s")?.map(({ value }) => value), ["sesiones", "skills"]);
     assert.equal(help.getArgumentCompletions("skills"), null);
-    await help.handler(" Skills ", t.ctx);
-    assert.deepEqual(t.enviados[0]?.mensaje.details, { tipo: "tema", texto: "What is a skill?" });
     await help.handler("nada", t.ctx);
     assert.match(t.avisos[0]!, /Unknown topic "nada"/);
-
-    const sin = preparar({ modelo: "unknown" });
-    await sin.comandos.get("help")!.handler("mcp", sin.ctx);
-    assert.equal(sin.enviados.length, 0);
-    assert.match(sin.avisos[0]!, /\/login/);
 });
 
 test("/help sin interfaz avisa y el comando cambia de idioma", async () => {
@@ -151,6 +296,26 @@ test("/help sin interfaz avisa y el comando cambia de idioma", async () => {
     assert.match(t.avisos[0]!, /interactive mode/);
     ponerIdioma("es");
     t.deQode.get(EVENTO_IDIOMA)!("es");
-    assert.match(t.comandos.get("help")!.description, /null/);
     assert.match(t.comandos.get("help")!.description, /^Pedir/);
+});
+
+test("en la lección de herramientas, null explica el permiso y se aparta arriba", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("herramientas", t.ctx);
+    await t.pulsar(ENTER);
+    await t.pulsar(ENTER);
+    t.escribir("create prueba.txt");
+    await t.pulsar(ENTER);
+    t.escribir("");
+    await t.esperar();
+    assert.match(t.escena(), /it has to write to your disk/);
+    // La pregunta de permisos se abre abajo, con el foco.
+    t.deQode.get(EVENTO_PERMISO)!({ estado: "pregunta", herramienta: "write" });
+    t.estado.foco = {};
+    await t.esperar();
+    assert.match(t.escena(), /This is a permission request for write/);
+    t.deQode.get(EVENTO_PERMISO)!({ estado: "respondida", herramienta: "write" });
+    t.estado.foco = t.editor;
+    await t.esperar();
+    assert.match(t.escena(), /That's how you stay in control/);
 });

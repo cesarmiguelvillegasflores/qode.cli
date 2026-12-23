@@ -1,0 +1,302 @@
+import { crearTextos } from "../../comun/idioma.ts";
+import type { Info } from "./lecciones.ts";
+
+// Lo que dice null en cada paso de cada lección, escrito de antemano. Las
+// funciones reciben lo que se sabe del usuario (modelo, skills, teclas…).
+type Texto = string | ((info: Info) => string);
+
+export const textosLecciones = crearTextos({
+    en: {
+        pieSeguir: "enter next · ← back · esc exit",
+        pieFinal: "enter done · ← back",
+        pieEsperar: "your turn · → skip · esc exit",
+        pieAgente: "the agent is working · → skip",
+        cierre: "Done! Press Ctrl+H whenever you want to learn something else or ask me anything.",
+        agente: {
+            que:
+                "An agent is an AI that doesn't just answer: it acts. It reads your files, runs " +
+                "commands and edits code with tools, step by step, until the task is done. " +
+                "qode.cli is one.",
+            chat: "This is the chat. Try it: type something like «what files are in this folder?» and press Enter.",
+            mira: (i: Info) =>
+                i.herramienta
+                    ? `Look: it's using the ${i.herramienta} tool to find out. It thinks, acts, looks ` +
+                      "at the result and keeps going until it can answer you."
+                    : "Look: it's deciding what to do. When it needs to, it uses a tool, looks at the " +
+                      "result and keeps going until it can answer you.",
+        },
+        modelo: {
+            que:
+                "The model is the AI brain that reads your messages and writes the answers. " +
+                "qode.cli is the body around it: the chat, the tools, the permissions.",
+            barra: (i: Info) =>
+                i.modelo
+                    ? `Right now ${i.modelo} is answering you. You can always see it up here.`
+                    : "Up here you'll see which model answers you once you connect one.",
+            cambiar: (i: Info) =>
+                `Press ${i.teclas.modelo} (or type /model and Enter) to see the models you can use.`,
+            elegir: "This is the model list. Pick one with Enter, or press Esc to keep yours.",
+            cambiado: (i: Info) =>
+                `${i.modelo ?? "Your model"} answers you now. Models differ in quality, speed and ` +
+                "price: try a few!",
+        },
+        proveedor: {
+            que:
+                "The provider is the company or server that runs the model: Anthropic, OpenAI, " +
+                "Google, OpenRouter… or Ollama on your own computer.",
+            barra: (i: Info) =>
+                i.proveedor
+                    ? `You're using ${i.proveedor}. You connect to it with an account or an API key.`
+                    : "You haven't connected a provider yet: that's the first step to use qode.cli.",
+            login: "Type /login and press Enter to see the providers you can connect.",
+            menu: "Each provider asks you to sign in or paste an API key. Close the list with Esc when you're done looking.",
+            claves: "Your keys are saved in ~/.pi/agent/auth.json. Never share or commit that file.",
+        },
+        contexto: {
+            que:
+                "Models read text in tokens, small pieces of words. The context window is how many " +
+                "tokens they can keep in mind at once: your messages, the answers, the files they read…",
+            pie: "Down here you see how much context this conversation uses, and what percentage of the window that is.",
+            session: "Type /session and press Enter to see the details of this conversation.",
+            consejo:
+                "When it fills up, qode.cli summarizes the oldest messages. For a new task, /new " +
+                "starts with an empty context.",
+        },
+        razonamiento: {
+            que:
+                "The thinking level is how much the model reasons before answering. More helps with " +
+                "hard problems, but it's slower and uses more tokens.",
+            barra: "Up here, next to the model, you see the current level.",
+            cambiar: (i: Info) => `Press ${i.teclas.razonamiento} to change it. Try it now.`,
+            borde: "See? The border of the chat changes color with the level. Change it whenever you want.",
+        },
+        herramientas: {
+            que: "Tools are the agent's hands: reading files, searching, running commands, editing and writing.",
+            carpeta:
+                "qode.cli works in this folder. It reads and searches freely, but asks you before " +
+                "changing anything or running a command.",
+            pedir: "Let's see it: type «create a file prueba.txt with a greeting» and press Enter. You'll be able to say no.",
+            espera: "Watch: to create the file it has to write to your disk, and that asks you first…",
+            permiso: (i: Info) =>
+                `This is a permission request for ${i.herramienta ?? "a tool"}: allow once, allow for ` +
+                "the whole session, or block. You decide.",
+            fin:
+                "That's how you stay in control. Dangerous commands and files outside this folder " +
+                "always ask, even if you allowed the session.",
+        },
+        sesiones: {
+            que: "Each conversation is saved as a session, so you can come back to it later.",
+            session: "Type /session and press Enter to see this one.",
+            mas:
+                "/resume brings back an older one, /tree goes back to an earlier message to try " +
+                "another path, and /new starts from scratch. I'll leave when you switch sessions.",
+        },
+        compactar: {
+            que:
+                "When the conversation gets very long, qode.cli summarizes the oldest messages to " +
+                "make room. That's compacting.",
+            pie: "It happens on its own when this percentage gets close to the limit.",
+            manual:
+                "You can also do it yourself with /compact, and say what to keep: «/compact keep " +
+                "the decisions about the database».",
+        },
+        comandos: {
+            que: "Commands are shortcuts that start with /. They change settings or do things without asking the model.",
+            barra: "Try it: type / in the chat.",
+            menu: "Those are the suggestions. Now press Ctrl+P to see every command, by group.",
+            elegir: "Type to search: Enter runs a command and Tab writes it in the chat. Try «theme» and Enter.",
+            atajos: "Ctrl+K shows every keyboard shortcut. And Ctrl+H brings me back!",
+        },
+        skills: {
+            que:
+                "A skill is a recipe for one kind of job: instructions the agent reads only when a " +
+                "task needs them, so they don't fill up its context.",
+            abrir: "Let's use one. Press Ctrl+P and type «skill».",
+            aqui: "These are your skills. Move to one and press Tab: it's written in the chat for you.",
+            escribir: "That's it! Now write after it what you want it to do and press Enter.",
+            trabaja: "The agent is reading the skill's instructions and following them for your request.",
+            sin:
+                "You don't have skills yet. Each one is a folder with a SKILL.md in " +
+                "~/.pi/agent/skills/. You can ask the agent to write one for you!",
+        },
+        mcp: {
+            que:
+                "MCP connects the agent to other programs, called servers, that give it new tools: " +
+                "a database, a browser, your docs…",
+            ver: "Type /mcp and press Enter to see your servers.",
+            menu: "From here you can sign in, reconnect or turn servers on and off. Close it with Esc.",
+            anadir:
+                "To add one, in another terminal: qode mcp add filesystem -- npx -y " +
+                "@modelcontextprotocol/server-filesystem .",
+        },
+        plantillas: {
+            que: "A prompt template is a message you reuse, saved in a file, that becomes its own /command.",
+            ver: (i: Info) => `You have ${i.plantillas.length}. Type / in the chat and look for /${i.plantillas[0] ?? ""}.`,
+            crear:
+                "Create ~/.pi/agent/prompts/review.md with a prompt inside, type /reload, and " +
+                "/review will send it for you.",
+        },
+        extensiones: {
+            que: "Extensions add features to the agent: commands, shortcuts, tools, whole screens.",
+            barra: "This bar is an extension of qode.cli. So are the start screen, the menus… and me.",
+            donde:
+                "Yours go in ~/.pi/agent/extensions/. They run with full access to your computer, " +
+                "so only install ones you trust.",
+        },
+        "archivos-contexto": {
+            que:
+                "AGENTS.md and CLAUDE.md are notes for the agent about your project: how to test it, " +
+                "the style, what not to touch.",
+            lee: "The agent reads them at the start of every conversation, from this folder and the ones above it.",
+            crear: "Want one? Ask the agent: «create a short AGENTS.md for this project».",
+        },
+    } satisfies Record<string, Texto | Record<string, Texto>>,
+    es: {
+        pieSeguir: "enter seguir · ← volver · esc salir",
+        pieFinal: "enter terminar · ← volver",
+        pieEsperar: "te toca · → saltar · esc salir",
+        pieAgente: "el agente trabaja · → saltar",
+        cierre: "¡Listo! Pulsa Ctrl+H cuando quieras aprender otra cosa o preguntarme lo que sea.",
+        agente: {
+            que:
+                "Un agente es una IA que no solo responde: actúa. Lee tus archivos, ejecuta " +
+                "comandos y edita código con herramientas, paso a paso, hasta terminar la tarea. " +
+                "qode.cli es uno.",
+            chat: "Este es el chat. Pruébalo: escribe algo como «¿qué archivos hay en esta carpeta?» y pulsa Enter.",
+            mira: (i) =>
+                i.herramienta
+                    ? `Mira: está usando la herramienta ${i.herramienta} para averiguarlo. Piensa, ` +
+                      "actúa, mira el resultado y sigue hasta poder responderte."
+                    : "Mira: está decidiendo qué hacer. Cuando lo necesita, usa una herramienta, mira " +
+                      "el resultado y sigue hasta poder responderte.",
+        },
+        modelo: {
+            que:
+                "El modelo es el cerebro de IA que lee tus mensajes y escribe las respuestas. " +
+                "qode.cli es el cuerpo que lo rodea: el chat, las herramientas, los permisos.",
+            barra: (i) =>
+                i.modelo
+                    ? `Ahora mismo te responde ${i.modelo}. Siempre lo verás aquí arriba.`
+                    : "Aquí arriba verás qué modelo te responde cuando conectes uno.",
+            cambiar: (i) =>
+                `Pulsa ${i.teclas.modelo} (o escribe /model y Enter) para ver los modelos que puedes usar.`,
+            elegir: "Esta es la lista de modelos. Elige uno con Enter, o pulsa Esc para quedarte con el tuyo.",
+            cambiado: (i) =>
+                `Ahora te responde ${i.modelo ?? "tu modelo"}. Los modelos cambian en calidad, ` +
+                "velocidad y precio: ¡prueba varios!",
+        },
+        proveedor: {
+            que:
+                "El proveedor es la empresa o el servidor que ejecuta el modelo: Anthropic, OpenAI, " +
+                "Google, OpenRouter… u Ollama en tu propio equipo.",
+            barra: (i) =>
+                i.proveedor
+                    ? `Usas ${i.proveedor}. Te conectas a él con una cuenta o una clave de API.`
+                    : "Aún no has conectado ningún proveedor: es el primer paso para usar qode.cli.",
+            login: "Escribe /login y pulsa Enter para ver los proveedores que puedes conectar.",
+            menu: "Cada proveedor te pide iniciar sesión o pegar una clave de API. Cierra la lista con Esc cuando termines de mirar.",
+            claves: "Tus claves se guardan en ~/.pi/agent/auth.json. Nunca compartas ni subas ese archivo.",
+        },
+        contexto: {
+            que:
+                "Los modelos leen el texto en tokens, trocitos de palabras. La ventana de contexto es " +
+                "cuántos tokens pueden tener en mente a la vez: tus mensajes, las respuestas, los " +
+                "archivos que leen…",
+            pie: "Aquí abajo ves cuánto contexto usa esta conversación y qué porcentaje de la ventana es.",
+            session: "Escribe /session y pulsa Enter para ver los detalles de esta conversación.",
+            consejo:
+                "Cuando se llena, qode.cli resume los mensajes más antiguos. Para una tarea nueva, " +
+                "/new empieza con el contexto vacío.",
+        },
+        razonamiento: {
+            que:
+                "El nivel de razonamiento es cuánto piensa el modelo antes de responder. Más ayuda " +
+                "con problemas difíciles, pero tarda más y gasta más tokens.",
+            barra: "Aquí arriba, junto al modelo, ves el nivel actual.",
+            cambiar: (i) => `Pulsa ${i.teclas.razonamiento} para cambiarlo. Pruébalo ahora.`,
+            borde: "¿Ves? El borde del chat cambia de color con el nivel. Cámbialo cuando quieras.",
+        },
+        herramientas: {
+            que:
+                "Las herramientas son las manos del agente: leer archivos, buscar, ejecutar " +
+                "comandos, editar y escribir.",
+            carpeta:
+                "qode.cli trabaja en esta carpeta. Lee y busca sin pedir permiso, pero te pregunta " +
+                "antes de cambiar algo o de ejecutar un comando.",
+            pedir: "Veámoslo: escribe «crea un archivo prueba.txt con un saludo» y pulsa Enter. Podrás decir que no.",
+            espera: "Mira: para crear el archivo tiene que escribir en tu disco, y eso te lo pregunta antes…",
+            permiso: (i) =>
+                `Esto es una petición de permiso para ${i.herramienta ?? "una herramienta"}: permitir ` +
+                "una vez, permitir toda la sesión o bloquear. Tú decides.",
+            fin:
+                "Así mantienes el control. Los comandos peligrosos y los archivos fuera de esta " +
+                "carpeta preguntan siempre, aunque hayas permitido la sesión.",
+        },
+        sesiones: {
+            que: "Cada conversación se guarda como una sesión, para que puedas volver a ella más tarde.",
+            session: "Escribe /session y pulsa Enter para ver esta.",
+            mas:
+                "/resume recupera una anterior, /tree vuelve a un mensaje anterior para probar otro " +
+                "camino y /new empieza de cero. Yo me iré cuando cambies de sesión.",
+        },
+        compactar: {
+            que:
+                "Cuando la conversación es muy larga, qode.cli resume los mensajes más antiguos para " +
+                "hacer sitio. Eso es compactar.",
+            pie: "Pasa solo cuando este porcentaje se acerca al límite.",
+            manual:
+                "También puedes hacerlo tú con /compact y decir qué conservar: «/compact conserva " +
+                "las decisiones sobre la base de datos».",
+        },
+        comandos: {
+            que: "Los comandos son atajos que empiezan por /. Cambian ajustes o hacen cosas sin preguntar al modelo.",
+            barra: "Pruébalo: escribe / en el chat.",
+            menu: "Esas son las sugerencias. Ahora pulsa Ctrl+P para ver todos los comandos, por grupos.",
+            elegir: "Escribe para buscar: Enter ejecuta un comando y Tab lo escribe en el chat. Prueba «theme» y Enter.",
+            atajos: "Ctrl+K te enseña todos los atajos de teclado. ¡Y Ctrl+H me trae de vuelta!",
+        },
+        skills: {
+            que:
+                "Una skill es una receta para un tipo de trabajo: instrucciones que el agente solo " +
+                "lee cuando una tarea las necesita, para no llenar su contexto.",
+            abrir: "Usemos una. Pulsa Ctrl+P y escribe «skill».",
+            aqui: "Estas son tus skills. Ponte sobre una y pulsa Tab: se escribe sola en el chat.",
+            escribir: "¡Eso es! Ahora escribe detrás qué quieres que haga y pulsa Enter.",
+            trabaja: "El agente está leyendo las instrucciones de la skill y siguiéndolas para tu petición.",
+            sin:
+                "Aún no tienes skills. Cada una es una carpeta con un SKILL.md en " +
+                "~/.pi/agent/skills/. ¡Puedes pedirle al agente que te escriba una!",
+        },
+        mcp: {
+            que:
+                "MCP conecta el agente con otros programas, llamados servidores, que le dan " +
+                "herramientas nuevas: una base de datos, un navegador, tu documentación…",
+            ver: "Escribe /mcp y pulsa Enter para ver tus servidores.",
+            menu: "Desde aquí puedes iniciar sesión, reconectar o activar y desactivar servidores. Ciérralo con Esc.",
+            anadir:
+                "Para añadir uno, en otra terminal: qode mcp add filesystem -- npx -y " +
+                "@modelcontextprotocol/server-filesystem .",
+        },
+        plantillas: {
+            que: "Una plantilla de prompt es un mensaje que reutilizas, guardado en un archivo, que se convierte en su propio /comando.",
+            ver: (i) => `Tienes ${i.plantillas.length}. Escribe / en el chat y busca /${i.plantillas[0] ?? ""}.`,
+            crear:
+                "Crea ~/.pi/agent/prompts/revisar.md con un prompt dentro, escribe /reload y " +
+                "/revisar lo enviará por ti.",
+        },
+        extensiones: {
+            que: "Las extensiones añaden funciones al agente: comandos, atajos, herramientas, pantallas enteras.",
+            barra: "Esta barra es una extensión de qode.cli. También lo son el inicio, los menús… y yo.",
+            donde:
+                "Las tuyas van en ~/.pi/agent/extensions/. Tienen acceso total a tu equipo, así que " +
+                "instala solo las que sean de confianza.",
+        },
+        "archivos-contexto": {
+            que:
+                "AGENTS.md y CLAUDE.md son notas para el agente sobre tu proyecto: cómo probarlo, el " +
+                "estilo, qué no tocar.",
+            lee: "El agente los lee al empezar cada conversación, en esta carpeta y en las de arriba.",
+            crear: "¿Quieres uno? Pídeselo al agente: «crea un AGENTS.md corto para este proyecto».",
+        },
+    },
+});

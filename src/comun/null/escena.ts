@@ -33,6 +33,10 @@ export interface Escenario {
     // null y el globo van debajo de esta otra zona, para no taparla, aunque
     // tengan que tapar lo de abajo; en horizontal, centrados con `zona`.
     debajoDe?: Zona;
+    // null se pone junto a esta zona en vez de junto a `zona`, que sigue
+    // enmarcada: por ejemplo, junto a un menú abierto mientras señala una de
+    // sus filas.
+    junto?: Zona;
     // Sin zona, dónde se pone: en el centro (por defecto), arriba a la
     // derecha o abajo en el centro.
     lugar?: "centro" | "arriba" | "abajo";
@@ -256,7 +260,9 @@ export class Escena {
         if (this.cerrada || this.fase === "volviendo") {
             return;
         }
-        if (!this.casa) {
+        // Si la tarjeta ya no se ve (la conversación la desplazó), no hay
+        // adónde volver.
+        if (!this.casa || (this.o.casa && !this.o.casa())) {
             this.cerrar();
             return;
         }
@@ -316,7 +322,10 @@ function limitar(valor: number, maximo: number) {
 
 // Dónde va el bloque de null y el globo.
 export function ubicarEscenario(escenario: Escenario, bloque: Medida, pantalla: Pantalla): Punto {
-    const { zona, debajoDe, lugar = "centro" } = escenario;
+    const { zona, debajoDe, junto, lugar = "centro" } = escenario;
+    if (junto) {
+        return ubicar(junto, false, bloque, pantalla);
+    }
     if (zona) {
         const junto = ubicar(zona, false, bloque, pantalla);
         if (!debajoDe) {

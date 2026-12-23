@@ -10,15 +10,17 @@ export interface Zona {
     ancho: number;
     alto: number;
     // «fuera» rodea la zona con el marco; «dentro» lo dibuja sobre su
-    // contorno, para lo que ya tiene bordes propios (el editor).
-    borde?: "fuera" | "dentro";
+    // contorno, para lo que ya tiene bordes propios (el editor); «flechas»
+    // pone solo ▶ y ◀ a sus lados, para una fila de una lista, sin tapar las
+    // de alrededor.
+    borde?: "fuera" | "dentro" | "flechas";
 }
 
 export const EVENTO_ZONAS = "qode:zonas";
 
 // Cada aviso reemplaza todas las zonas anteriores del mismo origen.
 export interface AvisoZonas {
-    origen: "barra" | "inicio";
+    origen: "barra" | "inicio" | "menu";
     zonas: Zona[];
 }
 

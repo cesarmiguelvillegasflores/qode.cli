@@ -56,3 +56,11 @@ test("«dentro» pone solo esquinas y lados sobre el contorno", () => {
         "......",
     ]);
 });
+
+test("con flechas solo señala los lados de la fila, sin tapar las de alrededor", () => {
+    const piezas = marco({ id: "comando:x", fila: 5, col: 10, ancho: 20, alto: 1, borde: "flechas" }, 40, 100);
+    assert.deepEqual(piezas, [
+        { fila: 5, col: 9, lineas: ["▶"] },
+        { fila: 5, col: 30, lineas: ["◀"] },
+    ]);
+});

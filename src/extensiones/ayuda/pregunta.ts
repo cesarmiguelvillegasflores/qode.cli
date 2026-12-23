@@ -1,8 +1,10 @@
 import type { Idioma } from "../../comun/idioma.ts";
 import { TEMAS } from "./temas.ts";
-import type { Tema } from "./temas.ts";
 
 const NOMBRES: Record<Idioma, string> = { en: "English", es: "Spanish" };
+
+// Las lecciones de los temas las da null sin modelo (lecciones.ts); el modelo
+// solo responde las preguntas libres.
 
 // Los modelos pequeños tomaban la ayuda por una tarea sobre el proyecto abierto
 // y se ponían a investigar el código (y a la mascota): por eso se dice primero
@@ -12,7 +14,7 @@ const NO_ES_UNA_TAREA =
     "current folder, and do not investigate qode.cli's own code or its mascot, null (null is only " +
     "the character that opened this help). Just teach.";
 
-// Cómo enseña el modelo, para un tema o una pregunta libre. Va en inglés,
+// Cómo enseña el modelo al responder una pregunta libre. Va en inglés,
 // como el resto del prompt de Pi.
 function comoEnsenar(idioma: Idioma) {
     return [
@@ -26,18 +28,6 @@ function comoEnsenar(idioma: Idioma) {
         "Keep it short: a few short paragraphs or a list. If you are not sure about a command or path, " +
             "say so instead of guessing.",
         `Write to the user in ${NOMBRES[idioma]}.`,
-    ].join("\n");
-}
-
-// Lo que se le pide al modelo para enseñar un tema.
-export function crearLeccion(tema: Tema, titulo: string, idioma: Idioma) {
-    return [
-        `The user opened qode.cli's help and wants to learn: ${titulo}`,
-        NO_ES_UNA_TAREA,
-        "",
-        `Facts about qode.cli and pi (use these, do not guess): ${tema.datos}`,
-        "",
-        comoEnsenar(idioma),
     ].join("\n");
 }
 

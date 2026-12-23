@@ -1,11 +1,13 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import type { AutocompleteProvider, EditorComponent } from "@earendil-works/pi-tui";
+import type { AutocompleteProvider, EditorComponent, OverlayBounds, OverlayHandle } from "@earendil-works/pi-tui";
 import { atenuarDetras } from "../../comun/atenuar.ts";
 import { ATAJO_COMANDOS, liberarTeclas, teclasDeAccion } from "../../comun/atajos.ts";
 import { ANCHO_MENU, Menu } from "../../comun/menu.ts";
 import type { Accion } from "../../comun/menu.ts";
 import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
+import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
+import type { AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { filtrarComandos, leerComandos } from "./catalogo.ts";
 import type { Comando } from "./catalogo.ts";
 import { ejecutar, escribir } from "./editor.ts";
@@ -64,6 +66,16 @@ export function comandos(pi: ExtensionAPI) {
                 new Map(pi.getCommands().map(({ name, source }) => [name, source])),
             );
             let redibujar = () => {};
+            let handle: OverlayHandle | undefined;
+            let cerrado = false;
+            let avisadas = "";
+            const avisar = (zonas: Zona[]) => {
+                const clave = claveDeZonas(zonas);
+                if (clave !== avisadas) {
+                    avisadas = clave;
+                    pi.events.emit(EVENTO_ZONAS, { origen: "menu", zonas } satisfies AvisoZonas);
+                }
+            };
             const eleccion = await ctx.ui.custom<Eleccion | undefined>(
                 (tui, theme, _teclas, terminar) => {
                     redibujar = () => tui.requestRender();
@@ -79,12 +91,27 @@ export function comandos(pi: ExtensionAPI) {
                         borde: (texto) => editor.borderColor?.(texto) ?? texto,
                         alElegir: (comando, accion) => terminar({ comando, accion }),
                         cerrar: () => terminar(undefined),
+                        // Dónde está el panel y cada comando, para la ayuda. Pi
+                        // calcula dónde queda el panel después de dibujarlo.
+                        alDibujar: (filas) =>
+                            queueMicrotask(() => {
+                                const caja = handle?.getBounds();
+                                if (caja && !cerrado) {
+                                    avisar(zonasDelMenu(caja, filas));
+                                }
+                            }),
                     });
                     atenuarDetras(tui, menu, theme);
                     return menu;
                 },
-                { overlay: true, overlayOptions: { anchor: "center", width: ANCHO_MENU } },
+                {
+                    overlay: true,
+                    overlayOptions: { anchor: "center", width: ANCHO_MENU },
+                    onHandle: (nuevo) => (handle = nuevo),
+                },
             );
+            cerrado = true;
+            avisar([]);
             // El comando puede tardar (/compact): el menú ya se puede reabrir.
             abierto = false;
             // Cambiar el texto del editor no lo redibuja.
@@ -99,4 +126,27 @@ export function comandos(pi: ExtensionAPI) {
             }
         }
     });
+}
+
+// El panel entero y una zona por cada comando visible, que la ayuda puede
+// señalar. `fila` cuenta desde el borde de arriba del panel. El elegido va
+// primero: quien busca «el primer comando que empieza por…» señala ese si
+// coincide.
+export function zonasDelMenu(
+    caja: OverlayBounds,
+    filas: { fila: number; elemento: Comando; elegido: boolean }[],
+): Zona[] {
+    const ordenadas = [...filas.filter(({ elegido }) => elegido), ...filas.filter(({ elegido }) => !elegido)];
+    return [
+        { id: "menu", fila: caja.row, col: caja.col, ancho: caja.width, alto: caja.height },
+        ...ordenadas.map(({ fila, elemento }) => ({
+            id: `comando:${elemento.nombre}`,
+            fila: caja.row + fila,
+            col: caja.col + 1,
+            ancho: caja.width - 2,
+            alto: 1,
+            // Sobre los lados del panel, sin tapar las filas de alrededor.
+            borde: "flechas" as const,
+        })),
+    ];
 }

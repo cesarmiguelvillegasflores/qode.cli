@@ -14,8 +14,9 @@ export const textos = crearTextos({
         saludo: "Hi! I'm null. What would you like to learn? Pick a topic and I'll teach you by doing.",
         preguntaLibre: "What do you want to know? Write your question and press Enter.",
         sinModelo:
-            "To teach you I need a model, and you haven't connected one yet. Close this with Esc, " +
-            "type /login to connect a provider and /model to pick a model.",
+            "For this I need the agent, and you haven't connected a model yet. Close this with Esc, " +
+            "type /login to connect a provider and /model to pick a model. Or pick «What is a " +
+            "provider?»: that one works without a model.",
         buscar: "Search topics",
         escribir: "Your question",
         sinResultados: "No matching topics",
@@ -124,8 +125,9 @@ export const textos = crearTextos({
             "¡Hola! Soy null. ¿Qué quieres aprender? Elige un tema y te lo enseño con la práctica.",
         preguntaLibre: "¿Qué quieres saber? Escribe tu pregunta y pulsa Enter.",
         sinModelo:
-            "Para enseñarte necesito un modelo, y aún no has conectado ninguno. Cierra esto con " +
-            "Esc, escribe /login para conectar un proveedor y /model para elegir un modelo.",
+            "Para esto necesito al agente, y aún no has conectado ningún modelo. Cierra esto con " +
+            "Esc, escribe /login para conectar un proveedor y /model para elegir un modelo. O elige " +
+            "«¿Qué es un proveedor?»: esa funciona sin modelo.",
         buscar: "Buscar temas",
         escribir: "Tu pregunta",
         sinResultados: "Ningún tema coincide",

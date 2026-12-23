@@ -20,6 +20,7 @@ function abrir(mode = "tui") {
     const terminal = { rows: 40 };
     let dibujado = "";
     const enviados: string[] = [];
+    const zonas: { origen: string; zonas: { id: string; fila: number }[] }[] = [];
     const editor = {
         actionHandlers: new Map(),
         getText: () => texto,
@@ -40,6 +41,7 @@ function abrir(mode = "tui") {
     comandos({
         on: (_e: string, f: Function) => (iniciar = f),
         getCommands: () => [{ name: "mia", source: "extension" }],
+        events: { emit: (_e: string, datos: (typeof zonas)[number]) => void zonas.push(datos) },
     } as unknown as ExtensionAPI);
     iniciar({}, {
         mode,
@@ -47,13 +49,17 @@ function abrir(mode = "tui") {
             notify: (mensaje: string) => assert.fail(mensaje),
             addAutocompleteProvider: (f: Function) => assert.equal(f(proveedor), proveedor),
             onTerminalInput: (f: typeof tecla) => (tecla = f),
-            custom: (crear: Function, opciones?: { overlay?: boolean; overlayOptions?: unknown }) =>
+            custom: (
+                crear: Function,
+                opciones?: { overlay?: boolean; overlayOptions?: unknown; onHandle?: Function },
+            ) =>
                 new Promise((resolver) => {
                     const terminar = (valor: unknown) => {
                         menu = undefined;
                         resolver(valor);
                     };
                     const tui = { terminal, getFocusedComponent: () => estado.foco, requestRender: () => (dibujado = texto) };
+                    opciones?.onHandle?.({ getBounds: () => ({ row: 5, col: 7, width: 66, height: 20 }) });
                     const creado = crear(tui, theme, undefined, terminar);
                     // El otro overlay solo consulta el foco y ya ha terminado.
                     if (opciones?.overlayOptions) {
@@ -69,6 +75,7 @@ function abrir(mode = "tui") {
         terminal,
         posicion: () => posicion,
         enviados,
+        zonas,
         texto: () => texto,
         dibujado: () => dibujado,
         escucha: () => tecla !== undefined,
@@ -184,4 +191,21 @@ test("no hace nada fuera de la interfaz", () => {
     for (const modo of ["rpc", "json", "print"]) {
         assert.equal(abrir(modo).escucha(), false);
     }
+});
+
+test("dice dónde están el panel y cada comando visible, y nada al cerrarse", async () => {
+    const t = abrir();
+    await t.pulsar(CTRL_P);
+    t.menu()!.render(66);
+    // Pi sabe dónde quedó el panel después de dibujarlo.
+    await setTimeout(0);
+    const ultimas = t.zonas.at(-1)!;
+    assert.equal(ultimas.origen, "menu");
+    assert.deepEqual(ultimas.zonas[0], { id: "menu", fila: 5, col: 7, ancho: 66, alto: 20 });
+    // La fila 0 del panel es su borde: «Switch model» va bajo el título del grupo.
+    const modelo = ultimas.zonas.find(({ id }) => id === "comando:model")!;
+    const dibujo = t.menu()!.render(66);
+    assert.match(dibujo[modelo.fila - 5]!, /Switch model/);
+    await t.enMenu("\x1b");
+    assert.deepEqual(t.zonas.at(-1), { origen: "menu", zonas: [] });
 });

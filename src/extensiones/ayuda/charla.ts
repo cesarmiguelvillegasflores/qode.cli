@@ -43,8 +43,10 @@ export interface OpcionesCharla {
     filasTerminal: () => number;
     // El del editor.
     borde: (texto: string) => string;
-    // Sin modelo, null avisa en vez de enviar la lección.
+    // Sin modelo, null avisa en vez de empezar lo que necesita al agente: la
+    // pregunta libre y las lecciones en las que el agente trabaja.
     hayModelo: () => boolean;
+    necesitaModelo: (tema: IdTema) => boolean;
     entorno: NodeJS.ProcessEnv;
     alElegir: (eleccion: Eleccion) => void;
     cerrar: () => void;
@@ -261,7 +263,7 @@ export class Charla implements Component, Focusable {
                 this.pregunta.setValue(buscado);
             }
             this.cambiarModo("pregunta");
-        } else if (this.o.hayModelo()) {
+        } else if (!this.o.necesitaModelo(opcion.id) || this.o.hayModelo()) {
             this.o.alElegir({ tipo: "tema", id: opcion.id });
         } else {
             this.aviso = textos().sinModelo;

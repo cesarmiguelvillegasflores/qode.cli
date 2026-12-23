@@ -1,4 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { EVENTO_PERMISO } from "../../comun/permiso.ts";
+import type { AvisoPermiso } from "../../comun/permiso.ts";
 import { crearSolicitud } from "./solicitud.ts";
 import { textos } from "./textos.ts";
 
@@ -37,14 +39,22 @@ export function permisos(pi: ExtensionAPI) {
 
         // Los mismos para preguntar y para reconocer la respuesta.
         const { unaVez, sesion, bloquear, rechazado } = textos();
-        const respuesta = await ctx.ui.select(
-            `${pregunta}\n\n${detalle}`,
-            siempre ? [unaVez, bloquear] : [unaVez, sesion, bloquear],
-            {
-                blockedKind: "permission",
-                ...(ctx.signal && { signal: ctx.signal }),
-            },
-        );
+        const avisar = (estado: AvisoPermiso["estado"]) =>
+            pi.events.emit(EVENTO_PERMISO, { estado, herramienta: e.toolName } satisfies AvisoPermiso);
+        avisar("pregunta");
+        let respuesta: string | undefined;
+        try {
+            respuesta = await ctx.ui.select(
+                `${pregunta}\n\n${detalle}`,
+                siempre ? [unaVez, bloquear] : [unaVez, sesion, bloquear],
+                {
+                    blockedKind: "permission",
+                    ...(ctx.signal && { signal: ctx.signal }),
+                },
+            );
+        } finally {
+            avisar("respondida");
+        }
 
         if (respuesta === sesion) {
             permitidos.add(grupo);

@@ -42,7 +42,12 @@ function recortar(pieza: Pieza, filas: number, columnas: number): Pieza | undefi
 export function marco(zona: Zona, filas: number, columnas: number): Pieza[] {
     const { fila, col, ancho, alto } = zona;
     let piezas: Pieza[];
-    if (zona.borde === "dentro") {
+    if (zona.borde === "flechas") {
+        piezas = [
+            vertical(fila, col - 1, Array<string>(alto).fill("▶")),
+            vertical(fila, col + ancho, Array<string>(alto).fill("◀")),
+        ];
+    } else if (zona.borde === "dentro") {
         const lado = (arriba: string, abajo: string) => [
             arriba,
             ...Array<string>(Math.max(0, alto - 2)).fill("│"),

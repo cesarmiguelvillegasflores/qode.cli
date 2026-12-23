@@ -47,6 +47,9 @@ export interface Opciones<T extends Elemento> {
     borde: (texto: string) => string;
     alElegir: (elemento: T, accion: Accion) => void;
     cerrar: () => void;
+    // Tras cada dibujo, la fila de cada elemento visible, contando desde el
+    // borde de arriba (la fila 0): para que la ayuda pueda señalarlos.
+    alDibujar?: (filas: { fila: number; elemento: T; elegido: boolean }[]) => void;
 }
 
 // Lista por grupos con búsqueda, en un panel para `ctx.ui.custom()` como
@@ -110,6 +113,19 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
         }
         const total = this.elementos.length;
         const aire = this.aire ? [this.linea(ancho)] : [];
+        this.opciones.alDibujar?.(
+            visibles.flatMap((fila, i) =>
+                fila.tipo === "elemento"
+                    ? [
+                          {
+                              fila: FILAS_ARRIBA + this.aire + i,
+                              elemento: fila.elemento,
+                              elegido: fila.indice === this.elegido,
+                          },
+                      ]
+                    : [],
+            ),
+        );
         const lineas = [
             ...aire,
             this.dibujarBusqueda(ancho),

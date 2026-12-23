@@ -94,3 +94,12 @@ test("sin zona va arriba a la derecha, abajo o en el centro", () => {
     // Nunca fuera de una pantalla pequeña.
     assert.deepEqual(ubicarEscenario({ ...base, lugar: "arriba" }, bloque, { filas: 5, columnas: 30 }), { fila: 0, col: 0 });
 });
+
+test("junto a otra zona: se pone a su lado y sigue enmarcando la suya", () => {
+    const bloque = { ancho: 40, alto: 8 };
+    const pantalla = { filas: 40, columnas: 100 };
+    const menu = { id: "menu", fila: 10, col: 17, ancho: 66, alto: 20 };
+    const fila = { id: "comando:skill:x", fila: 15, col: 18, ancho: 64, alto: 1 };
+    // Debajo del menú, no de la fila.
+    assert.equal(ubicarEscenario({ texto: "", pie: PIE, zona: fila, junto: menu }, bloque, pantalla).fila, 31);
+});

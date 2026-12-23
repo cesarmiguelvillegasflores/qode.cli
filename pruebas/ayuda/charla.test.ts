@@ -31,6 +31,8 @@ function crear({ filas = 40, modelo = true } = {}) {
         filasTerminal: () => filas,
         borde: (t) => t,
         hayModelo: () => modelo,
+        // Como «agente»: las demás lecciones no lo necesitan.
+        necesitaModelo: (tema) => tema === "agente",
         entorno: {},
         alElegir: (e) => void elegidas.push(e),
         cerrar: () => (cerrada = true),

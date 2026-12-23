@@ -1,64 +1,162 @@
+import { keyText } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Box, Text, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import type { EditorComponent } from "@earendil-works/pi-tui";
-import { ATAJO_AYUDA } from "../../comun/atajos.ts";
+import type { EditorComponent, TUI } from "@earendil-works/pi-tui";
+import { ATAJO_AYUDA, nombreDeTecla } from "../../comun/atajos.ts";
 import { EVENTO_IDIOMA, idiomaActual } from "../../comun/idioma.ts";
 import { ANCHO_MENU } from "../../comun/menu.ts";
 import { escapar, escaparLinea } from "../../comun/texto.ts";
-import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
+import { componenteConFoco, esEditor, filasDesplazadas, obtenerTui } from "../../comun/tui.ts";
+import { EVENTO_PERMISO } from "../../comun/permiso.ts";
+import type { AvisoPermiso } from "../../comun/permiso.ts";
+import { EVENTO_TARJETA, EVENTO_ZONAS } from "../../comun/zonas.ts";
+import type { AvisoTarjeta, AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { Charla } from "./charla.ts";
 import type { Eleccion } from "./charla.ts";
-import { crearLeccion, crearPregunta } from "./leccion.ts";
+import { Clase } from "./clase.ts";
+import type { Senal } from "./guion.ts";
+import { crearLeccion } from "./lecciones.ts";
+import type { Info } from "./lecciones.ts";
+import { crearPregunta } from "./pregunta.ts";
 import { esTeclaAyuda } from "./tecla.ts";
 import { TEMAS, buscarTema, opciones } from "./temas.ts";
 import { textos } from "./textos.ts";
+import type { IdTema } from "./textos.ts";
 
 // El tipo de los mensajes que la ayuda envía al modelo.
 export const TIPO_MENSAJE = "qode-ayuda";
 
-// Lo que se guarda con el mensaje para dibujarlo sin el prompt.
+// Lo que se guarda con el mensaje para dibujarlo sin el prompt. Las sesiones
+// antiguas pueden tener lecciones («tema») enviadas al modelo.
 export interface Detalles {
     tipo: "tema" | "pregunta";
-    // El título del tema o la pregunta, en el idioma de cuando se envió.
+    // La pregunta (o el título del tema), en el idioma de cuando se envió.
     texto: string;
 }
+
+// Las zonas que no se desplazan con la conversación: la barra, el menú de
+// comandos y, del inicio, el editor y el pie, que Pi mantiene abajo.
+const ZONAS_FIJAS_DEL_INICIO = new Set(["editor", "pie"]);
 
 // Sin sesión iniciada Pi pone un modelo de relleno con proveedor «unknown».
 export function hayModelo(ctx: Pick<ExtensionContext, "model">) {
     return ctx.model !== undefined && ctx.model.provider !== "unknown";
 }
 
-// Ayuda con null: Ctrl+H o /help abren una charla en la que se elige un tema o
-// se escribe una pregunta, y el modelo del usuario da la lección.
+// Ayuda con null: Ctrl+H o /help abren una charla. Al elegir un tema, null da
+// la lección en persona sobre la pantalla (clase.ts); una pregunta libre la
+// responde el modelo del usuario.
 export function ayuda(pi: ExtensionAPI) {
-    function enviar(eleccion: Eleccion, ctx: ExtensionContext) {
-        const t = textos();
-        const idioma = idiomaActual();
-        let contenido: string;
-        let detalles: Detalles;
-        if (eleccion.tipo === "tema") {
-            const tema = buscarTema(eleccion.id)!;
-            const titulo = t.temas[tema.id].titulo;
-            contenido = crearLeccion(tema, titulo, idioma);
-            detalles = { tipo: "tema", texto: titulo };
-        } else {
-            contenido = crearPregunta(eleccion.texto, idioma);
-            detalles = { tipo: "pregunta", texto: eleccion.texto };
+    const zonasPorOrigen = new Map<string, Zona[]>();
+    let clase: Clase | undefined;
+    let info: Info | undefined;
+    let abierta = false;
+
+    pi.events.on(EVENTO_ZONAS, (datos) => {
+        const { origen, zonas } = datos as AvisoZonas;
+        zonasPorOrigen.set(origen, zonas);
+    });
+
+    function leerInfo(ctx: ExtensionContext): Info {
+        const comandos = pi.getCommands();
+        const modelo = hayModelo(ctx) ? ctx.model : undefined;
+        const tecla = (accion: Parameters<typeof keyText>[0], comando: string) => {
+            const texto = keyText(accion);
+            return texto === "" ? comando : nombreDeTecla(texto);
+        };
+        return {
+            ...(modelo && { modelo: modelo.id, proveedor: modelo.provider }),
+            skills: comandos.filter(({ source }) => source === "skill").map(({ name }) => name),
+            plantillas: comandos.filter(({ source }) => source === "prompt").map(({ name }) => name),
+            teclas: {
+                modelo: tecla("app.model.select", "/model"),
+                razonamiento: tecla("app.thinking.cycle", "/thinking"),
+            },
+        };
+    }
+
+    function necesitaModelo(ctx: ExtensionContext, tema: IdTema) {
+        return crearLeccion(tema, leerInfo(ctx)).necesitaModelo;
+    }
+
+    // Una zona por su id, o la primera que empieza por él si termina en «:».
+    function buscarZona(id: string): Zona | undefined {
+        const coincide = (zona: Zona) => (id.endsWith(":") ? zona.id.startsWith(id) : zona.id === id);
+        for (const [origen, zonas] of zonasPorOrigen) {
+            if (origen === "inicio" && !ZONAS_FIJAS_DEL_INICIO.has(id)) {
+                continue;
+            }
+            const zona = zonas.find(coincide);
+            if (zona) {
+                return zona;
+            }
         }
+        return undefined;
+    }
+
+    // La mascota de la tarjeta del inicio, si se ve entera: solo antes del
+    // primer mensaje, y descontando lo que Pi haya desplazado la cabecera.
+    function buscarCasa(ctx: ExtensionContext, tui: TUI): Zona | undefined {
+        const conversacion = ctx.sessionManager.getEntries().some(({ type }) => type === "message");
+        const zona = zonasPorOrigen.get("inicio")?.find(({ id }) => id === "mascota");
+        if (conversacion || !zona) {
+            return undefined;
+        }
+        const fila = zona.fila - filasDesplazadas(tui);
+        return fila > 0 ? { ...zona, fila } : undefined;
+    }
+
+    function empezarLeccion(ctx: ExtensionContext, tema: IdTema) {
+        clase?.cerrar();
+        const tui = obtenerTui(ctx);
+        info = leerInfo(ctx);
+        const nueva: Clase = new Clase({
+            tui,
+            tema: () => ctx.ui.theme,
+            leccion: crearLeccion(tema, info),
+            info,
+            zona: buscarZona,
+            casa: () => buscarCasa(ctx, tui),
+            avisarTarjeta: (estado) => pi.events.emit(EVENTO_TARJETA, { estado } satisfies AvisoTarjeta),
+            agenteParado: () => ctx.isIdle(),
+            alTerminar: () => {
+                if (clase === nueva) {
+                    clase = undefined;
+                    info = undefined;
+                }
+            },
+        });
+        clase = nueva;
+    }
+
+    function preguntar(texto: string, ctx: ExtensionContext) {
         pi.sendMessage<Detalles>(
-            { customType: TIPO_MENSAJE, content: contenido, display: true, details: detalles },
+            {
+                customType: TIPO_MENSAJE,
+                content: crearPregunta(texto, idiomaActual()),
+                display: true,
+                details: { tipo: "pregunta", texto },
+            },
             // Con el agente trabajando, llega cuando termine.
             { triggerTurn: true, deliverAs: ctx.isIdle() ? "steer" : "followUp" },
         );
     }
 
-    let abierta = false;
+    function atender(eleccion: Eleccion, ctx: ExtensionContext) {
+        if (eleccion.tipo === "tema") {
+            empezarLeccion(ctx, eleccion.id);
+        } else {
+            preguntar(eleccion.texto, ctx);
+        }
+    }
 
     async function abrir(ctx: ExtensionContext, editor: EditorComponent | undefined) {
         if (abierta) {
             return;
         }
         abierta = true;
+        // La charla sustituye a la lección en marcha.
+        clase?.cerrar();
         try {
             const eleccion = await ctx.ui.custom<Eleccion | undefined>(
                 (tui, theme, _teclas, terminar) =>
@@ -68,6 +166,7 @@ export function ayuda(pi: ExtensionAPI) {
                         filasTerminal: () => tui.terminal.rows,
                         borde: (texto) => editor?.borderColor?.(texto) ?? theme.fg("border", texto),
                         hayModelo: () => hayModelo(ctx),
+                        necesitaModelo: (tema) => necesitaModelo(ctx, tema),
                         entorno: process.env,
                         alElegir: terminar,
                         cerrar: () => terminar(undefined),
@@ -79,7 +178,7 @@ export function ayuda(pi: ExtensionAPI) {
                 },
             );
             if (eleccion) {
-                enviar(eleccion, ctx);
+                atender(eleccion, ctx);
             }
         } finally {
             abierta = false;
@@ -99,24 +198,26 @@ export function ayuda(pi: ExtensionAPI) {
                 return temas.length > 0 ? temas : null;
             },
             handler: async (argumentos, ctx) => {
-                const escrito = argumentos.trim().toLowerCase();
-                if (escrito !== "") {
-                    const tema = buscarTema(escrito);
-                    if (!tema) {
-                        ctx.ui.notify(
-                            textos().desconocido(escaparLinea(escrito), TEMAS.map(({ id }) => id).join(", ")),
-                            "error",
-                        );
-                    } else if (!hayModelo(ctx)) {
-                        ctx.ui.notify(textos().sinModelo, "warning");
-                    } else {
-                        enviar({ tipo: "tema", id: tema.id }, ctx);
-                    }
-                } else if (ctx.mode !== "tui") {
+                if (ctx.mode !== "tui") {
                     ctx.ui.notify(textos().soloInteractivo, "error");
-                } else {
+                    return;
+                }
+                const escrito = argumentos.trim().toLowerCase();
+                if (escrito === "") {
                     const editor = componenteConFoco(obtenerTui(ctx));
                     await abrir(ctx, esEditor(editor) ? editor : undefined);
+                    return;
+                }
+                const tema = buscarTema(escrito);
+                if (!tema) {
+                    ctx.ui.notify(
+                        textos().desconocido(escaparLinea(escrito), TEMAS.map(({ id }) => id).join(", ")),
+                        "error",
+                    );
+                } else if (necesitaModelo(ctx, tema.id) && !hayModelo(ctx)) {
+                    ctx.ui.notify(textos().sinModelo, "warning");
+                } else {
+                    empezarLeccion(ctx, tema.id);
                 }
             },
         });
@@ -130,7 +231,7 @@ export function ayuda(pi: ExtensionAPI) {
     pi.registerMessageRenderer<Detalles>(TIPO_MENSAJE, (mensaje, { expanded }, theme) => {
         const t = textos();
         const detalles = mensaje.details;
-        const etiqueta = detalles?.tipo === "pregunta" ? t.pregunta : t.leccion;
+        const etiqueta = detalles?.tipo === "tema" ? t.leccion : t.pregunta;
         const caja = new Box(1, 1, (texto) => theme.bg("customMessageBg", texto));
         caja.addChild(
             new Text(
@@ -146,11 +247,41 @@ export function ayuda(pi: ExtensionAPI) {
         return caja;
     });
 
+    // Lo que hace el usuario fuera del chat también mueve la lección.
+    const avisar = (senal: Senal) => clase?.senal(senal);
+    pi.on("model_select", (evento) => {
+        if (info) {
+            info.modelo = evento.model.id;
+            info.proveedor = evento.model.provider;
+        }
+        avisar({ tipo: "evento", nombre: "modelo" });
+    });
+    pi.on("thinking_level_select", () => avisar({ tipo: "evento", nombre: "razonamiento" }));
+    pi.events.on(EVENTO_PERMISO, (datos) => {
+        const { estado, herramienta } = datos as AvisoPermiso;
+        if (info && estado === "pregunta") {
+            info.herramienta = herramienta;
+        }
+        avisar({ tipo: "evento", nombre: estado === "pregunta" ? "permiso" : "permiso-resuelto" });
+    });
+    pi.on("tool_execution_start", (evento) => {
+        if (info) {
+            info.herramienta = evento.toolName;
+        }
+    });
+    pi.on("agent_end", () => avisar({ tipo: "evento", nombre: "respuesta" }));
+    // /new, /resume, /fork y /reload quitan los overlays: la lección termina.
+    pi.on("session_shutdown", () => clase?.cerrar());
+
     pi.on("session_start", (_e, ctx) => {
         if (ctx.mode !== "tui") {
             return;
         }
         ctx.ui.onTerminalInput((datos) => {
+            const deLaLeccion = clase?.tecla(datos);
+            if (deLaLeccion) {
+                return deLaLeccion;
+            }
             if (isKeyRelease(datos) || !matchesKey(datos, ATAJO_AYUDA)) {
                 return undefined;
             }
