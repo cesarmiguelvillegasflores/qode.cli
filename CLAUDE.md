@@ -40,12 +40,11 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 
 **Start screen** (`src/extensiones/inicio/`) replaces pi's header through `ctx.ui.setHeader()`, in the TUI only. Pi runs qode's extensions after the user's, so it also wins over a header set by one of those.
 
-- `tarjeta.ts` draws the box from plain data and a paint function. No line may be wider than the terminal: pi fails if one is.
-- `pet.ts` is the mascot, computed from the pixels of the original sprite. Never retouch, crop or scale it by eye: `pruebas/inicio/pet.test.ts` compares it with the sprite. Colors always come from the active theme.
-- Without a login pi sets a placeholder model whose provider, id and api are `unknown`, not `undefined`.
+- `tarjeta.ts` draws, centered and without a border, the mascot to the left of "qode" in pixel art (`logo.ts`), and the version and shortcuts below. When it does not fit the width or the terminal height minus the rows pi and the top bar take (`FILAS_OCUPADAS`), it shows only `qode v…`. No line may be wider than the terminal: pi fails if one is.
+- The logo is drawn from a `#`/`.` map with half blocks (`pixeles.ts`), one pixel per column and two rows per line, so pixels are square. `pet.ts` holds the original sprite and `PET`, a hand-fitted half-size version that `pruebas/inicio/pet.test.ts` compares with it. Never retouch, crop or scale the mascot by eye. Colors always come from the active theme.
 - The header starts with an empty row, which the top bar covers.
 
-**Top bar** (`src/extensiones/barra/`) is one line in the first row: qode, folder, branch, the most recently modified file with uncommitted changes and its added/removed lines, and the model with its thinking level. Pi has no fixed area at the top, so it is a non-capturing overlay opened with `ctx.ui.custom()` that never resolves; pi removes it on `/new`, `/resume`, `/fork` and `/reload`. It covers the transcript row beneath it, and while it is visible pi disables dragging the scrollbar and selecting transcript text with the mouse in fullscreen mode.
+**Top bar** (`src/extensiones/barra/`) is one line in the first row: qode, folder, branch, the most recently modified file with uncommitted changes and its added/removed lines, and the model with its thinking level (without a login pi sets a placeholder model whose provider, id and api are `unknown`, not `undefined`). Pi has no fixed area at the top, so it is a non-capturing overlay opened with `ctx.ui.custom()` that never resolves; pi removes it on `/new`, `/resume`, `/fork` and `/reload`. It covers the transcript row beneath it, and while it is visible pi disables dragging the scrollbar and selecting transcript text with the mouse in fullscreen mode.
 
 - `linea.ts` draws it: when it does not fit, it shortens the folder and file path from the start, then drops the file, branch, folder and model, in that order.
 - `git.ts` finds the branch and the file. The bar reads them again on `tool_result`, `agent_end` and `input`, one read at a time. Files in `.gitignore` are skipped and new files count all their lines as added.

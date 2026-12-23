@@ -2,7 +2,7 @@ import type {
     ExtensionAPI,
     ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
-import { abreviarCarpeta, modeloReal } from "../../comun/sesion.ts";
+import { abreviarCarpeta, modeloReal } from "./sesion.ts";
 import { leerRama, ultimoCambio } from "./git.ts";
 import { dibujarLinea } from "./linea.ts";
 import type { Datos } from "./linea.ts";

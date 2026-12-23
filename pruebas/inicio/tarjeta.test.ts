@@ -1,16 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
+import { LOGO } from "../../src/extensiones/inicio/logo.ts";
 import { PET } from "../../src/extensiones/inicio/pet.ts";
 import { dibujarTarjeta } from "../../src/extensiones/inicio/tarjeta.ts";
 import type { Datos } from "../../src/extensiones/inicio/tarjeta.ts";
 
 const DATOS: Datos = {
     version: "1.0.0",
-    proveedor: "Anthropic",
-    modelo: "claude-opus-5-5 · medium",
-    carpeta: "~/Projects/qode_cli",
-    rama: "main",
     atajos: [
         { tecla: "/", accion: "commands" },
         { tecla: "escape", accion: "stop" },
@@ -19,70 +16,60 @@ const DATOS: Datos = {
     ],
 };
 
-const LARGOS: Datos = {
-    ...DATOS,
-    version: "10.20.30-beta.40",
-    proveedor: "proveedor ".repeat(20),
-    modelo: "模型👍".repeat(20),
-    carpeta: `~/${"日本語/".repeat(30)}final`,
-    rama: "rama-".repeat(40),
-};
-
-function dibujar(datos: Datos, ancho: number) {
-    return dibujarTarjeta(datos, ancho, (_color, texto) => texto);
+function dibujar(ancho: number, alto: number, datos = DATOS) {
+    return dibujarTarjeta(datos, ancho, alto, (_color, texto) => texto);
 }
 
-test("muestra la mascota y todos los datos", () => {
-    const lineas = dibujar(DATOS, 80);
-    assert.equal(lineas.length, PET.length + 2);
-    PET.forEach((linea, i) => assert.ok(lineas[i + 1]?.includes(linea)));
-    assert.match(lineas[1] ?? "", /qode v1\.0\.0/);
-    assert.match(lineas[2] ?? "", /Provider {2}Anthropic/);
-    assert.match(lineas[3] ?? "", /Model {5}claude-opus-5-5 · medium/);
-    assert.match(lineas[4] ?? "", /Folder {4}~\/Projects\/qode_cli/);
-    assert.match(lineas[5] ?? "", /Branch {4}main/);
-    assert.match(
-        lineas[7] ?? "",
-        /\/ commands · escape stop · ctrl\+l model · ctrl\+d exit/,
-    );
+const contiene = (lineas: string[], bloque: string[]) =>
+    bloque.every((linea) => lineas.some((l) => l.includes(linea)));
+
+test("muestra la mascota a la izquierda del logo, sin bordes", () => {
+    const lineas = dibujar(120, 40);
+    assert.ok(contiene(lineas, LOGO));
+    assert.ok(contiene(lineas, PET));
+    const linea = lineas.find((l) => l.includes(LOGO[2]!))!;
+    const pet = PET.find((p) => p.trim() !== "" && linea.includes(p))!;
+    assert.ok(linea.indexOf(pet) < linea.indexOf(LOGO[2]!));
+    assert.doesNotMatch(lineas.join(""), /[│─╭╮╰╯]/);
+    assert.match(lineas.at(-1)!, /v1\.0\.0 · \/ commands · escape stop · ctrl\+l model · ctrl\+d exit/);
 });
 
-test("nunca supera el ancho y mantiene alineado el marco", () => {
+test("centra el dibujo y el pie", () => {
+    const lineas = dibujar(120, 40).filter((l) => l.trim() !== "");
+    const antes = Math.min(...lineas.slice(0, -1).map((l) => l.length - l.trimStart().length));
+    const despues = Math.min(...lineas.slice(0, -1).map((l) => l.length - l.trimEnd().length));
+    assert.ok(Math.abs(antes - despues) <= 1, `${antes} frente a ${despues}`);
+    const pie = lineas.at(-1)!;
+    assert.ok(Math.abs((pie.length - pie.trimStart().length) - (pie.length - pie.trimEnd().length)) <= 1);
+});
+
+test("sin sitio muestra solo el nombre", () => {
+    const completa = dibujar(120, 40);
+    assert.equal(dibujar(120, completa.length).length, completa.length);
+    assert.deepEqual(dibujar(120, completa.length - 1).map((l) => l.trim()), ["qode v1.0.0"]);
+
+    // La mascota, la separación y el logo.
+    const ancho = visibleWidth(PET[0]!) + 4 + visibleWidth(LOGO[0]!);
+    assert.ok(contiene(dibujar(ancho, 40), PET));
+    assert.deepEqual(dibujar(ancho - 1, 40).map((l) => l.trim()), ["qode v1.0.0"]);
+});
+
+test("nunca supera el ancho ni el alto", () => {
     const pintar = (_color: string, texto: string) => `\u001b[31m${texto}\u001b[39m`;
-    for (const datos of [DATOS, LARGOS]) {
-        for (let ancho = 1; ancho <= 120; ancho++) {
-            const lineas = dibujarTarjeta(datos, ancho, pintar);
-            const anchos = new Set(lineas.map(visibleWidth));
-            assert.equal(anchos.size, 1, `marco desalineado con ancho ${ancho}`);
-            assert.ok(Math.max(...anchos) <= ancho, `se sale con ancho ${ancho}`);
+    const largos = { version: "10.20.30-beta.40", atajos: DATOS.atajos };
+    for (const datos of [DATOS, largos]) {
+        for (let ancho = 1; ancho <= 140; ancho++) {
+            for (const alto of [5, 11, 40]) {
+                const lineas = dibujarTarjeta(datos, ancho, alto, pintar);
+                assert.ok(lineas.length <= alto || lineas.length === 1, `${ancho}×${alto}: demasiado alto`);
+                assert.ok(Math.max(...lineas.map(visibleWidth)) <= ancho, `${ancho}×${alto}: se sale`);
+            }
         }
     }
 });
 
-test("la mascota sale entera o no sale", () => {
-    for (let ancho = 1; ancho <= 120; ancho++) {
-        const texto = dibujar(LARGOS, ancho).join("\n");
-        const visibles = PET.filter((linea) => texto.includes(linea)).length;
-        assert.equal(visibles, ancho >= 50 ? PET.length : 0, `ancho ${ancho}`);
-    }
-});
-
-test("sin modelo ni rama omite esas filas y conserva la mascota", () => {
-    const lineas = dibujar({ version: "1.0.0", carpeta: "/x", atajos: [] }, 80);
-    const texto = lineas.join("\n");
-    assert.equal(lineas.length, PET.length + 2);
-    assert.match(texto, /Model {5}none · use \/login/);
-    assert.doesNotMatch(texto, /Provider|Branch/);
-});
-
-test("de una carpeta larga conserva el final", () => {
-    assert.match(dibujar(LARGOS, 60).join("\n"), /Folder {4}….*\/final/);
-});
-
-test("escapa los caracteres de control de los datos", () => {
-    const malo = "a\u001b[2K\n\u202eb";
-    const datos = { ...DATOS, proveedor: malo, modelo: malo, carpeta: malo, rama: malo };
-    const lineas = dibujar(datos, 80);
-    assert.equal(lineas.length, PET.length + 2);
-    assert.doesNotMatch(lineas.join(""), /[\u001b\n\u202e]/);
+test("muestra los atajos que quepan enteros", () => {
+    const texto = dibujar(60, 40, { ...DATOS, version: "10.20.30-beta.40" }).join("\n");
+    assert.match(texto, /v10\.20\.30-beta\.40 · \/ commands/);
+    assert.doesNotMatch(texto, /ctrl\+d/);
 });

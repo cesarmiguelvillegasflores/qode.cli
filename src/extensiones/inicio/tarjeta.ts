@@ -1,6 +1,7 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { escaparLinea, recortar } from "../../comun/texto.ts";
-import { ANCHO_PET, PET } from "./pet.ts";
+import { recortar } from "../../comun/texto.ts";
+import { LOGO } from "./logo.ts";
+import { PET } from "./pet.ts";
 
 export interface Atajo {
     tecla: string;
@@ -9,99 +10,82 @@ export interface Atajo {
 
 export interface Datos {
     version: string;
-    proveedor?: string | undefined;
-    modelo?: string | undefined;
-    carpeta: string;
-    rama?: string | undefined;
     atajos: Atajo[];
 }
 
-type Color = "accent" | "borderMuted" | "dim" | "muted" | "text";
+type Color = "accent" | "dim" | "muted";
 export type Pintar = (color: Color, texto: string) => string;
 
-const MARCO = 6; // Bordes y dos espacios a cada lado.
-const SEPARACION = 3;
-const ANCHO_ETIQUETA = 10;
-const MINIMO_CON_PET = 50;
-const MINIMO_CON_MARCO = 24;
+// La mascota a la izquierda del logo.
+const SEPARACION = 4;
+const ARTE = juntar(PET, LOGO, SEPARACION);
 
-function titulo(version: string, ancho: number, pintar: Pintar) {
-    const nombre = recortar("qode", ancho, "final");
-    const resto = recortar(` v${version}`, ancho - visibleWidth(nombre), "final");
-    return pintar("accent", nombre) + pintar("dim", resto);
+// Una línea de aire arriba y otra entre el dibujo y el pie.
+const LINEAS_FIJAS = 3;
+
+function anchoDe(lineas: string[]) {
+    return Math.max(0, ...lineas.map(visibleWidth));
 }
 
-function fila(
-    etiqueta: string,
-    valor: string,
-    ancho: number,
-    pintar: Pintar,
-    desde: "inicio" | "final" = "final",
-) {
-    return (
-        pintar("muted", etiqueta.padEnd(ANCHO_ETIQUETA)) +
-        pintar("text", recortar(escaparLinea(valor), ancho - ANCHO_ETIQUETA, desde))
-    );
+// Pone un bloque al lado del otro, centrados en vertical entre sí.
+function juntar(izquierda: string[], derecha: string[], separacion: number) {
+    const alto = Math.max(izquierda.length, derecha.length);
+    const anchoIzquierda = anchoDe(izquierda);
+    const anchoDerecha = anchoDe(derecha);
+    const fila = (bloque: string[], i: number) =>
+        bloque[i - Math.floor((alto - bloque.length) / 2)] ?? "";
+    return Array.from({ length: alto }, (_, i) => {
+        const a = fila(izquierda, i);
+        const b = fila(derecha, i);
+        return (
+            a +
+            " ".repeat(anchoIzquierda - visibleWidth(a) + separacion) +
+            b +
+            " ".repeat(anchoDerecha - visibleWidth(b))
+        );
+    });
 }
 
 // Muestra los atajos que quepan enteros.
-function lineaAtajos(atajos: Atajo[], ancho: number, pintar: Pintar) {
-    let linea = "";
-    for (const { tecla, accion } of atajos) {
-        const siguiente =
-            (linea && linea + pintar("muted", " · ")) +
-            pintar("dim", tecla) +
-            pintar("muted", ` ${accion}`);
+function pie(datos: Datos, ancho: number, pintar: Pintar) {
+    let linea = recortar(`v${datos.version}`, ancho, "final");
+    let pintada = pintar("dim", linea);
+    for (const { tecla, accion } of datos.atajos) {
+        const siguiente = `${linea} · ${tecla} ${accion}`;
         if (visibleWidth(siguiente) > ancho) {
             break;
         }
         linea = siguiente;
+        pintada +=
+            pintar("muted", " · ") + pintar("dim", tecla) + pintar("muted", ` ${accion}`);
     }
-    return linea;
+    return { linea, pintada };
 }
 
-// Pi falla si una línea supera el ancho de la terminal.
-export function dibujarTarjeta(datos: Datos, ancho: number, pintar: Pintar) {
-    if (ancho < MINIMO_CON_MARCO) {
-        return [titulo(datos.version, ancho, pintar)];
+function centrar(texto: string, ancho: number) {
+    const izquierda = Math.floor((ancho - visibleWidth(texto)) / 2);
+    const derecha = ancho - visibleWidth(texto) - izquierda;
+    return " ".repeat(izquierda) + texto + " ".repeat(derecha);
+}
+
+// Pi falla si una línea supera el ancho de la terminal. `alto` son las líneas
+// de las que dispone la pantalla de inicio.
+export function dibujarTarjeta(
+    datos: Datos,
+    ancho: number,
+    alto: number,
+    pintar: Pintar,
+) {
+    if (anchoDe(ARTE) > ancho || ARTE.length + LINEAS_FIJAS > alto) {
+        const titulo = recortar(`qode v${datos.version}`, ancho, "final");
+        return [centrar(pintar("accent", titulo), ancho)];
     }
 
-    const conPet = ancho >= MINIMO_CON_PET;
-    const hueco = ancho - MARCO - (conPet ? ANCHO_PET + SEPARACION : 0);
-
-    const lineas = [titulo(datos.version, hueco, pintar)];
-    if (datos.proveedor) {
-        lineas.push(fila("Provider", datos.proveedor, hueco, pintar));
-    }
-    lineas.push(fila("Model", datos.modelo ?? "none · use /login", hueco, pintar));
-    // De una carpeta larga importa más el final.
-    lineas.push(fila("Folder", datos.carpeta, hueco, pintar, "inicio"));
-    if (datos.rama) {
-        lineas.push(fila("Branch", datos.rama, hueco, pintar));
-    }
-    do {
-        lineas.push("");
-    } while (conPet && lineas.length < PET.length - 1);
-    lineas.push(lineaAtajos(datos.atajos, hueco, pintar));
-
-    const contenido = conPet
-        ? lineas.map(
-              (linea, i) =>
-                  pintar("accent", PET[i] ?? " ".repeat(ANCHO_PET)) +
-                  " ".repeat(SEPARACION) +
-                  linea,
-          )
-        : lineas;
-    const interior = Math.max(...contenido.map(visibleWidth));
-    const borde = "─".repeat(interior + MARCO - 2);
-    const lado = pintar("borderMuted", "│");
-
+    // Todas las líneas del dibujo miden lo mismo: al centrarlas no se desalinean.
     return [
-        pintar("borderMuted", `╭${borde}╮`),
-        ...contenido.map(
-            (linea) =>
-                `${lado}  ${linea}${" ".repeat(interior - visibleWidth(linea))}  ${lado}`,
-        ),
-        pintar("borderMuted", `╰${borde}╯`),
+        "",
+        ...ARTE.map((linea) => centrar(pintar("accent", linea), ancho)),
+        "",
+        centrar(pie(datos, ancho, pintar).pintada, ancho),
     ];
 }
