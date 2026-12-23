@@ -2,6 +2,7 @@
 import { main } from "@earendil-works/pi-coding-agent";
 import { barra } from "./extensiones/barra/index.ts";
 import { guia } from "./extensiones/guia/index.ts";
+import { comandos } from "./extensiones/comandos/index.ts";
 import { inicio } from "./extensiones/inicio/index.ts";
 import { permisos } from "./extensiones/permisos/index.ts";
 import { argumentosConTemas, temas } from "./extensiones/temas/index.ts";
@@ -13,6 +14,13 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
     console.log(`${paquete.name} - ${paquete.version}`);
 } else {
     await main(argumentosConTemas(argumentos), {
-        extensionFactories: [permisos, temas, inicio(paquete.version), barra, guia],
+        extensionFactories: [
+            permisos,
+            temas,
+            inicio(paquete.version),
+            barra,
+            guia,
+            comandos,
+        ],
     });
 }

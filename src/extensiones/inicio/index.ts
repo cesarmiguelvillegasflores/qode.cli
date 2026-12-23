@@ -1,5 +1,6 @@
 import { keyText } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { ATAJO_COMANDOS } from "../../comun/atajos.ts";
 import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { dibujarTarjeta, zonasDeTarjeta } from "./tarjeta.ts";
@@ -18,10 +19,11 @@ function zonaEditor(filas: number, ancho: number): Zona {
     return { id: "editor", fila: filas - 4, col: 0, ancho, alto: 3, borde: "dentro" };
 }
 
-// Las teclas salen de la configuración de Pi, que el usuario puede cambiar.
+// Salvo la del menú de comandos, que es de qode, las teclas salen de la
+// configuración de Pi, que el usuario puede cambiar.
 function leerAtajos(): Atajo[] {
     return [
-        { tecla: "/", accion: "commands" },
+        { tecla: ATAJO_COMANDOS, accion: "commands" },
         { tecla: keyText("app.interrupt"), accion: "stop" },
         { tecla: keyText("app.model.select"), accion: "model" },
         { tecla: keyText("app.exit"), accion: "exit" },

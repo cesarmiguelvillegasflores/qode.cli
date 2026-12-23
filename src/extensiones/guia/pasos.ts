@@ -42,7 +42,7 @@ export const PASOS: Paso[] = [
     },
     {
         zona: "atajo:commands",
-        texto: "Type / in the chat to see every command, like /theme or /tour.",
+        texto: "Press Ctrl+P, or type / in the chat, to see every command, like /theme or /tour.",
     },
     {
         zona: "atajo:stop",

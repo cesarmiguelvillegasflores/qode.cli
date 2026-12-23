@@ -62,6 +62,13 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 - The tour is a capturing `ctx.ui.custom()` overlay that draws nothing and takes the keys (Enter/→/Space next, ←/Backspace back, Esc skip). It opens the mascot, balloon and frame overlays with `tui.showOverlay()` and moves them by changing their options, which pi keeps by reference. A 50 ms timer runs only during the tour. It must hide them itself on finishing and on `session_shutdown`.
 - The mascot is never altered: it only moves whole (gliding with ease-out, floating one row up and down). The first and last steps pose it exactly over the start screen's mascot.
 
+**Command menu** (`src/extensiones/comandos/`) opens with Ctrl+P (`ATAJO_COMANDOS` in `src/comun/atajos.ts`) while pi's editor has the focus; in pi's selectors the key keeps its own function. Typing filters, Enter or a click runs the command, and Tab writes it in the editor to add arguments. It relies on pi internals, so check it when updating pi:
+
+- Pi reserves Ctrl+P for `app.model.cycleForward` and discards a `registerShortcut()` that uses it, so the key is read with `ctx.ui.onTerminalInput()`. `atajo.ts` also unbinds it from that action, in memory only, so that `/hotkeys` is right; it does so on every key because `/reload` rereads `keybindings.json` after `session_start`.
+- `catalogo.ts` asks the editor's autocomplete provider for what it suggests after `/`, because `pi.getCommands()` leaves out pi's own commands.
+- `editor.ts` runs a command by calling the editor's `onSubmit()`, the only way to run pi's own commands, and then puts back the draft unless the command left another text.
+- `componenteConFoco()` uses `getFocusedComponent()`, which is missing from pi's public `TUI` type.
+
 **External configuration**: pi reads its own agent directory (`~/.pi/agent`, or `PI_CODING_AGENT_DIR`), including credentials, models, settings and the user's other extensions, and saves sessions there unless `--no-session` is given. It also loads context files such as this `CLAUDE.md` when `qode` runs in this repository.
 
 SDK documentation is in `node_modules/@earendil-works/pi-coding-agent/docs/` (`extensions.md` and `cli.md` are the most relevant).
