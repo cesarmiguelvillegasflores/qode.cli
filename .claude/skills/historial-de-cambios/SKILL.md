@@ -20,7 +20,10 @@ cambiarían los archivos a las demás a mitad de trabajo. Por eso cada
 funcionalidad vive en su propia rama y en su propia carpeta (un *worktree*:
 otra carpeta del mismo repositorio, con otra rama abierta y el historial
 compartido), y todas se combinan en la rama `dev`, que el usuario prueba en
-`~/Projects/qode_cli-dev`.
+`~/Projects/qode_cli-dev` para ver que todo funciona integrado. `dev` está
+también en GitHub (`origin/dev`); `main` no se toca salvo que el usuario lo
+pida. La carpeta principal (`~/Projects/qode_cli`) se queda en `main`: no
+trabajes en ella.
 
 Git no deja abrir la misma rama en dos carpetas. Por eso nunca cambies de rama
 en una carpeta que no sea la tuya, ni toques worktrees o ramas de otras
@@ -43,7 +46,9 @@ Antes de la primera edición de código de la sesión:
 
    Cada worktree necesita su propio `node_modules`.
 3. Trabaja, verifica y haz commit solo en esa carpeta. Díselo al usuario: la
-   carpeta y la rama, para que sepa dónde probarla.
+   carpeta y la rama, para que sepa dónde probarla. Mientras la funcionalidad
+   no esté terminada, el usuario la revisa ahí (ejecuta `node src/cli.ts` en
+   ese worktree); solo cuando la da por buena se integra en `dev`.
 
 Si `dev` no existe, créala desde `main` (`git branch dev main`) y avisa.
 
