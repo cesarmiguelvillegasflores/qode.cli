@@ -17,16 +17,16 @@ export const textos = crearTextos({
     },
     es: {
         unaVez: "Permitir una vez",
-        sesion: "Permitir para esta sesión",
+        sesion: "Permitir durante esta sesión",
         bloquear: "Bloquear",
         sinInterfaz: (herramienta) =>
-            `${herramienta} necesita el permiso del usuario y no hay ninguna interfaz para solicitarlo`,
+            `${herramienta} necesita el permiso del usuario y no hay una interfaz para pedirlo`,
         rechazado: "El usuario no lo permitió",
         permitir: (herramienta) => `¿Permitir ${herramienta}?`,
         fuera: (herramienta) =>
             `¿Permitir ${herramienta} fuera del proyecto? (siempre pregunta)`,
         incierta: (herramienta) =>
-            `¿Permitir ${herramienta}? No se ha podido verificar que permanezca en el proyecto (siempre pregunta)`,
-        peligroso: "¿Permitir comando peligroso? (siempre pregunta)",
+            `¿Permitir ${herramienta}? No se pudo comprobar que quede dentro del proyecto (siempre pregunta)`,
+        peligroso: "¿Permitir este comando peligroso? (siempre pregunta)",
     },
 });

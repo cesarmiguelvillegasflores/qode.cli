@@ -15,10 +15,10 @@ export const textos = crearTextos({
         sinGuardar: (error: string) => `The language could not be saved: ${error}`,
     },
     es: {
-        descripcion: "Elegir idioma",
+        descripcion: "Elegir el idioma",
         titulo: "Idioma",
-        desconocido: (valor, opciones) => `Idioma desconocido: ${valor}. Utilizar ${opciones}.`,
-        cambiado: "Se ha cambiado el idioma al español",
-        sinGuardar: (error) => `No se ha podido guardar el idioma: ${error}`,
+        desconocido: (valor, opciones) => `Idioma desconocido: ${valor}. Usa ${opciones}.`,
+        cambiado: "Idioma cambiado a español",
+        sinGuardar: (error) => `No se pudo guardar el idioma: ${error}`,
     },
 });

@@ -11,12 +11,12 @@ export const textos = crearTextos({
         desconocido: "unknown theme",
     },
     es: {
-        descripcion: "Elige el tema de color",
+        descripcion: "Elegir el tema de colores",
         titulo: "Tema",
         ayuda: "↑↓ vista previa · enter aplicar · esc cancelar",
-        sistema: "Sistema (colores del terminal)",
-        soloInteractivo: "/theme requiere el modo interactivo",
-        noAplicado: (tema, error) => `No se ha podido aplicar ${tema}: ${error}`,
+        sistema: "Sistema (colores de la terminal)",
+        soloInteractivo: "/theme solo funciona en modo interactivo",
+        noAplicado: (tema, error) => `No se pudo aplicar ${tema}: ${error}`,
         desconocido: "tema desconocido",
     },
 });
