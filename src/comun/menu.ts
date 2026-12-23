@@ -7,15 +7,12 @@ import {
     matchesKey,
     visibleWidth,
 } from "@earendil-works/pi-tui";
-import type { Component, Focusable, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { ATAJO_COMANDOS } from "../../comun/atajos.ts";
-import { enmarcar, ladoDelMarco } from "../../comun/marco.ts";
-import { recortar } from "../../comun/texto.ts";
-import { filtrarComandos } from "./catalogo.ts";
-import type { Comando } from "./catalogo.ts";
+import type { Component, Focusable, KeyId, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
+import { nombreDeTecla } from "./atajos.ts";
 import { crearFilas, desplazar } from "./filas.ts";
-import type { Fila } from "./filas.ts";
-import { textos } from "./textos.ts";
+import type { Elemento, Fila } from "./filas.ts";
+import { enmarcar, ladoDelMarco } from "./marco.ts";
+import { recortar } from "./texto.ts";
 
 export const ANCHO_MENU = 66;
 
@@ -31,45 +28,48 @@ const ALTO_MAXIMO = 0.65;
 
 const CERRAR = "esc";
 
-export interface Eleccion {
-    nombre: string;
-    // «escribir» lo deja en el editor para añadirle argumentos.
-    accion: "ejecutar" | "escribir";
-}
+// «completar» es Tab; «confirmar», Enter o un clic.
+export type Accion = "confirmar" | "completar";
 
-export interface Opciones {
-    comandos: Comando[];
+export interface Opciones<T extends Elemento> {
+    elementos: T[];
+    // Sin nada escrito debe devolver la misma lista, que se muestra por grupos.
+    filtrar: (elementos: T[], busqueda: string) => T[];
+    // Las teclas que se muestran a la derecha, como las escribe Pi.
+    teclasDe: (elemento: T) => readonly string[];
+    textos: { buscar: string; sinResultados: string; ayuda: string };
+    // Las teclas que abren el menú, que también lo cierran.
+    atajos: readonly KeyId[];
     theme: Theme;
     // Filas de la terminal, que pueden cambiar con el menú abierto.
     filasTerminal: () => number;
-    // Las teclas que hacen lo mismo que un comando, ya escritas.
-    teclasDe: (accion: string) => string;
     // El del editor.
     borde: (texto: string) => string;
-    terminar: (eleccion: Eleccion | undefined) => void;
+    alElegir: (elemento: T, accion: Accion) => void;
+    cerrar: () => void;
 }
 
-// Panel para `ctx.ui.custom()` como overlay: termina con lo elegido o
-// undefined si se cierra.
-export class Menu implements Component, Focusable {
-    private readonly opciones: Opciones;
+// Lista por grupos con búsqueda, en un panel para `ctx.ui.custom()` como
+// overlay. La comparten el menú de comandos y el de atajos.
+export class Menu<T extends Elemento = Elemento> implements Component, Focusable {
+    private readonly opciones: Opciones<T>;
     private readonly busqueda: Input;
-    private comandos: Comando[];
-    private filas: Fila[];
+    private elementos: T[];
+    private filas: Fila<T>[];
     private elegido = 0;
     private inicio = 0;
     private aire = 1;
     private alto = 1;
 
-    constructor(opciones: Opciones) {
+    constructor(opciones: Opciones<T>) {
         this.opciones = opciones;
         this.busqueda = new Input({
             prompt: "",
-            placeholder: textos().buscar,
+            placeholder: opciones.textos.buscar,
             placeholderStyle: (texto) => opciones.theme.fg("muted", texto),
         });
-        this.comandos = opciones.comandos;
-        this.filas = crearFilas(this.comandos, true);
+        this.elementos = opciones.elementos;
+        this.filas = crearFilas(this.elementos, true);
     }
 
     // El cursor se dibuja en la búsqueda.
@@ -85,7 +85,7 @@ export class Menu implements Component, Focusable {
 
     // El alto sale de la lista completa: al filtrar, el panel no se mueve.
     render(anchoTotal: number) {
-        const { comandos, filasTerminal, borde } = this.opciones;
+        const { elementos, filasTerminal, borde } = this.opciones;
         const ancho = anchoTotal - 2 * ladoDelMarco(anchoTotal);
         const terminal = filasTerminal();
         this.aire = terminal < FILAS_CON_AIRE ? 0 : 1;
@@ -93,7 +93,7 @@ export class Menu implements Component, Focusable {
         this.alto = Math.max(
             1,
             Math.min(
-                crearFilas(comandos, true).length,
+                crearFilas(elementos, true).length,
                 Math.max(Math.floor(terminal * ALTO_MAXIMO), 12) - fijas,
                 terminal - fijas,
             ),
@@ -103,12 +103,12 @@ export class Menu implements Component, Focusable {
         const visibles = this.filas.slice(this.inicio, this.inicio + this.alto);
         const lista = visibles.map((fila) => this.dibujarFila(fila, ancho));
         if (visibles.length === 0) {
-            lista.push(this.linea(ancho, textos().sinResultados, "", "muted"));
+            lista.push(this.linea(ancho, this.opciones.textos.sinResultados, "", "muted"));
         }
         while (lista.length < this.alto) {
             lista.push(this.linea(ancho));
         }
-        const total = this.comandos.length;
+        const total = this.elementos.length;
         const aire = this.aire ? [this.linea(ancho)] : [];
         const lineas = [
             ...aire,
@@ -116,7 +116,7 @@ export class Menu implements Component, Focusable {
             this.linea(ancho),
             ...lista,
             this.linea(ancho),
-            this.linea(ancho, textos().ayuda, total === 0 ? "" : `${this.elegido + 1}/${total}`, "dim"),
+            this.linea(ancho, this.opciones.textos.ayuda, total === 0 ? "" : `${this.elegido + 1}/${total}`, "dim"),
             ...aire,
         ];
         return enmarcar(lineas, anchoTotal, borde);
@@ -124,19 +124,19 @@ export class Menu implements Component, Focusable {
 
     handleInput(datos: string) {
         const teclas = getKeybindings();
-        const ultimo = this.comandos.length - 1;
-        const pagina = getSelectPageIndex(teclas, datos, this.elegido, this.comandos.length, this.alto);
-        if (matchesKey(datos, ATAJO_COMANDOS)) {
-            // Mantener pulsado el atajo que lo abrió no lo cierra.
+        const ultimo = this.elementos.length - 1;
+        const pagina = getSelectPageIndex(teclas, datos, this.elegido, this.elementos.length, this.alto);
+        if (this.opciones.atajos.some((atajo) => matchesKey(datos, atajo))) {
+            // Mantener pulsada la tecla que lo abrió no lo cierra.
             if (!isKeyRepeat(datos)) {
-                this.opciones.terminar(undefined);
+                this.opciones.cerrar();
             }
         } else if (teclas.matches(datos, "tui.select.cancel")) {
-            this.opciones.terminar(undefined);
+            this.opciones.cerrar();
         } else if (matchesKey(datos, "tab")) {
-            this.terminarCon("escribir");
+            this.usar("completar");
         } else if (teclas.matches(datos, "tui.select.confirm")) {
-            this.terminarCon("ejecutar");
+            this.usar("confirmar");
         } else if (teclas.matches(datos, "tui.select.up")) {
             this.elegir(this.elegido === 0 ? ultimo : this.elegido - 1);
         } else if (teclas.matches(datos, "tui.select.down")) {
@@ -162,30 +162,30 @@ export class Menu implements Component, Focusable {
         }
         const y = evento.y - FILAS_ARRIBA - this.aire;
         const fila = y >= 0 && y < this.alto ? this.filas[this.inicio + y] : undefined;
-        if (fila?.tipo === "comando") {
+        if (fila?.tipo === "elemento") {
             this.elegir(fila.indice);
             if (evento.type === "click") {
-                this.terminarCon("ejecutar");
+                this.usar("confirmar");
             }
         }
         return { handled: true };
     }
 
     private elegir(indice: number) {
-        this.elegido = Math.max(0, Math.min(indice, this.comandos.length - 1));
+        this.elegido = Math.max(0, Math.min(indice, this.elementos.length - 1));
     }
 
-    private terminarCon(accion: Eleccion["accion"]) {
-        const comando = this.comandos[this.elegido];
-        if (comando) {
-            this.opciones.terminar({ nombre: comando.nombre, accion });
+    private usar(accion: Accion) {
+        const elemento = this.elementos[this.elegido];
+        if (elemento) {
+            this.opciones.alElegir(elemento, accion);
         }
     }
 
     private filtrar() {
         const texto = this.busqueda.getValue();
-        this.comandos = filtrarComandos(this.opciones.comandos, texto);
-        this.filas = crearFilas(this.comandos, this.comandos === this.opciones.comandos);
+        this.elementos = this.opciones.filtrar(this.opciones.elementos, texto);
+        this.filas = crearFilas(this.elementos, this.elementos === this.opciones.elementos);
         this.elegido = 0;
         this.inicio = 0;
     }
@@ -206,7 +206,7 @@ export class Menu implements Component, Focusable {
         );
     }
 
-    private dibujarFila(fila: Fila, ancho: number) {
+    private dibujarFila(fila: Fila<T>, ancho: number) {
         const { theme, teclasDe } = this.opciones;
         if (fila.tipo === "vacia") {
             return this.linea(ancho);
@@ -214,15 +214,14 @@ export class Menu implements Component, Focusable {
         if (fila.tipo === "grupo") {
             return theme.bold(this.linea(ancho, fila.texto, "", "accent"));
         }
-        const { titulo, detalle, accion } = fila.comando;
+        const { titulo, detalle = "" } = fila.elemento;
         const elegida = fila.indice === this.elegido;
         const interior = Math.max(0, ancho - 2 * MARGEN);
-        // Se recorta antes de pintar. La tecla solo sale si cabe entera, y el
+        // Se recorta antes de pintar. Salen las teclas que quepan enteras, y el
         // texto secundario ocupa lo que queda.
         const izquierda = recortar(titulo, interior, "final");
         let libre = interior - visibleWidth(izquierda);
-        const teclas = accion ? teclasDe(accion) : "";
-        const derecha = visibleWidth(teclas) + 2 <= libre ? teclas : "";
+        const derecha = lasQueQuepan(teclasDe(fila.elemento), libre - 2);
         libre -= derecha === "" ? 0 : visibleWidth(derecha) + 2;
         const secundario = libre > 4 ? recortar(detalle, libre - 2, "final") : "";
         const medio = secundario === "" ? "" : `  ${secundario}`;
@@ -259,4 +258,17 @@ export class Menu implements Component, Focusable {
             margen
         );
     }
+}
+
+// Las primeras teclas que caben en `ancho`, separadas por comas.
+function lasQueQuepan(teclas: readonly string[], ancho: number) {
+    let texto = "";
+    for (const tecla of teclas) {
+        const siguiente = (texto === "" ? "" : `${texto}, `) + nombreDeTecla(tecla);
+        if (visibleWidth(siguiente) > ancho) {
+            break;
+        }
+        texto = siguiente;
+    }
+    return texto;
 }

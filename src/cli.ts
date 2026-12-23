@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { main } from "@earendil-works/pi-coding-agent";
+import { atajos } from "./extensiones/atajos/index.ts";
 import { barra } from "./extensiones/barra/index.ts";
 import { guia } from "./extensiones/guia/index.ts";
 import { comandos } from "./extensiones/comandos/index.ts";
@@ -24,6 +25,9 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             inicio(paquete.version),
             barra,
             guia,
+            // Antes que el menú de comandos, que también ejecuta /hotkeys: debe
+            // ver la tecla que lo abre.
+            atajos,
             comandos,
             paneles,
         ],

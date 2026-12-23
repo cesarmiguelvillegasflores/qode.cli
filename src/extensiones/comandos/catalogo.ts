@@ -1,26 +1,28 @@
 import { fuzzyFilter } from "@earendil-works/pi-tui";
 import type { AutocompleteProvider } from "@earendil-works/pi-tui";
+import { TECLAS_ATAJOS } from "../../comun/atajos.ts";
+import type { Elemento } from "../../comun/filas.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { textos } from "./textos.ts";
 import type { ComandoConocido, IdGrupo } from "./textos.ts";
 
 export type Origen = "extension" | "prompt" | "skill";
 
-export interface Comando {
+// El detalle es el comando escrito o su descripción.
+export interface Comando extends Elemento {
     // Sin la barra inicial, tal como se ejecuta.
     nombre: string;
-    grupo: string;
-    titulo: string;
-    // Texto secundario: el comando escrito o su descripción.
-    detalle: string;
     // La acción de Pi que hace lo mismo con una tecla.
     accion?: string;
+    // Las teclas fijas de qode que hacen lo mismo.
+    teclas?: readonly string[];
 }
 
 interface Conocido {
     // Su título está en textos.ts.
     nombre: ComandoConocido;
     accion?: string;
+    teclas?: readonly string[];
 }
 
 // Los comandos de Pi y de qode, en el orden en que se muestran.
@@ -64,7 +66,7 @@ const CONOCIDOS: [grupo: IdGrupo, comandos: Conocido[]][] = [
         "sistema",
         [
             { nombre: "tour" },
-            { nombre: "hotkeys" },
+            { nombre: "hotkeys", teclas: TECLAS_ATAJOS },
             { nombre: "changelog" },
             { nombre: "trust" },
             { nombre: "bug" },
@@ -112,6 +114,7 @@ export async function leerComandos(
                   titulo: titulos[ficha.nombre],
                   detalle: `/${value}`,
                   ...(ficha.accion !== undefined && { accion: ficha.accion }),
+                  ...(ficha.teclas !== undefined && { teclas: ficha.teclas }),
               }
             : {
                   nombre: value,

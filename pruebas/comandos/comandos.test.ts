@@ -5,7 +5,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { CombinedAutocompleteProvider, visibleWidth } from "@earendil-works/pi-tui";
 import type { TuiMouseEvent } from "@earendil-works/pi-tui";
 import { comandos } from "../../src/extensiones/comandos/index.ts";
-import type { Menu } from "../../src/extensiones/comandos/menu.ts";
+import type { Menu } from "../../src/comun/menu.ts";
 
 const CTRL_P = "\x10";
 const CTRL_P_REPETIDA = "\x1b[112;5:2u";

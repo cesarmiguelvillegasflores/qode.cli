@@ -1,16 +1,19 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import type { AutocompleteProvider, Component, EditorComponent, Keybinding, TUI } from "@earendil-works/pi-tui";
-import { ATAJO_COMANDOS } from "../../comun/atajos.ts";
-import { esEditor, obtenerTui } from "../../comun/tui.ts";
-import { liberarAtajo } from "./atajo.ts";
-import { leerComandos } from "./catalogo.ts";
+import type { AutocompleteProvider, EditorComponent } from "@earendil-works/pi-tui";
+import { ATAJO_COMANDOS, liberarTeclas, teclasDeAccion } from "../../comun/atajos.ts";
+import { ANCHO_MENU, Menu } from "../../comun/menu.ts";
+import type { Accion } from "../../comun/menu.ts";
+import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
+import { filtrarComandos, leerComandos } from "./catalogo.ts";
+import type { Comando } from "./catalogo.ts";
 import { ejecutar, escribir } from "./editor.ts";
-import { ANCHO_MENU, Menu } from "./menu.ts";
-import type { Eleccion } from "./menu.ts";
 import { textos } from "./textos.ts";
 
-type TuiConFoco = TUI & { getFocusedComponent?(): Component | null };
+interface Eleccion {
+    comando: Comando;
+    accion: Accion;
+}
 
 // Menú de comandos con Ctrl+P. Pi reserva esa tecla para cambiar de modelo y
 // descarta los `registerShortcut()` que la usan, así que se lee antes de que
@@ -27,13 +30,12 @@ export function comandos(pi: ExtensionAPI) {
         ctx.ui.addAutocompleteProvider((actual) => (proveedor = actual));
 
         ctx.ui.onTerminalInput((datos) => {
-            // En cada tecla: /reload relee keybindings.json tras session_start.
-            liberarAtajo(getKeybindings());
+            liberarTeclas(getKeybindings());
             if (isKeyRelease(datos) || !matchesKey(datos, ATAJO_COMANDOS)) {
                 return undefined;
             }
             // En los selectores de Pi la tecla conserva su función.
-            const editor = componenteConFoco(ctx);
+            const editor = componenteConFoco(obtenerTui(ctx));
             if (!esEditor(editor)) {
                 return undefined;
             }
@@ -65,13 +67,17 @@ export function comandos(pi: ExtensionAPI) {
                 (tui, theme, _teclas, terminar) => {
                     redibujar = () => tui.requestRender();
                     return new Menu({
-                        comandos: lista,
+                        elementos: lista,
+                        filtrar: filtrarComandos,
+                        teclasDe: ({ teclas, accion }) =>
+                            teclas ?? (accion ? teclasDeAccion(accion) : []),
+                        textos: textos(),
+                        atajos: [ATAJO_COMANDOS],
                         theme,
                         filasTerminal: () => tui.terminal.rows,
-                        teclasDe: (accion) =>
-                            getKeybindings().getKeys(accion as Keybinding).join(", "),
                         borde: (texto) => editor.borderColor?.(texto) ?? texto,
-                        terminar,
+                        alElegir: (comando, accion) => terminar({ comando, accion }),
+                        cerrar: () => terminar(undefined),
                     });
                 },
                 { overlay: true, overlayOptions: { anchor: "center", width: ANCHO_MENU } },
@@ -80,19 +86,14 @@ export function comandos(pi: ExtensionAPI) {
             abierto = false;
             // Cambiar el texto del editor no lo redibuja.
             try {
-                if (eleccion?.accion === "ejecutar") {
-                    await ejecutar(editor, eleccion.nombre);
+                if (eleccion?.accion === "confirmar") {
+                    await ejecutar(editor, eleccion.comando.nombre);
                 } else if (eleccion) {
-                    escribir(editor, eleccion.nombre);
+                    escribir(editor, eleccion.comando.nombre);
                 }
             } finally {
                 redibujar();
             }
         }
     });
-}
-
-// `getFocusedComponent()` existe en las dos TUI de Pi, pero no en el tipo público.
-function componenteConFoco(ctx: ExtensionContext) {
-    return (obtenerTui(ctx) as TuiConFoco).getFocusedComponent?.() ?? null;
 }
