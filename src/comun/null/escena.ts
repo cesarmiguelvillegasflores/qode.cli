@@ -22,6 +22,11 @@ import type { Pieza } from "./piezas.ts";
 // Unos 20 fotogramas por segundo, solo mientras null está en escena.
 export const FOTOGRAMA = 50;
 
+// Columnas que necesita null con su globo para ponerse al lado de un panel:
+// como mínimo (con un globo estrecho) y lo que conviene reservarle.
+export const MINIMO_AL_LADO = ANCHO_PET + 1 + 21;
+export const RESERVA_AL_LADO = ANCHO_PET + 1 + 33;
+
 // Lo que null explica en un momento dado.
 export interface Escenario {
     texto: string;
@@ -34,9 +39,12 @@ export interface Escenario {
     // tengan que tapar lo de abajo; en horizontal, centrados con `zona`.
     debajoDe?: Zona;
     // null se pone junto a esta zona en vez de junto a `zona`, que sigue
-    // enmarcada: por ejemplo, junto a un menú abierto mientras señala una de
-    // sus filas.
+    // enmarcada: por ejemplo, debajo de un menú abierto.
     junto?: Zona;
+    // null se pone al lado de esta zona (un panel abierto), a su izquierda o
+    // a su derecha, con el globo estrecho si hace falta. Si no cabe, va
+    // debajo o encima, como con `junto`.
+    alLado?: Zona;
     // Sin zona, dónde se pone: en el centro (por defecto), arriba a la
     // derecha o abajo en el centro.
     lugar?: "centro" | "arriba" | "abajo";
@@ -179,11 +187,12 @@ export class Escena {
         }
 
         const tema = this.o.tema();
+        const lado = escenario.alLado ? ladoLibre(escenario.alLado, pantalla) : undefined;
         const dibujar = (anchoTexto?: number) =>
             dibujarGlobo(
                 escenario.texto,
                 escenario.pie,
-                pantalla.columnas - ANCHO_PET - 1,
+                (lado?.columnas ?? pantalla.columnas) - ANCHO_PET - 1,
                 (color, texto) => tema.fg(color, texto),
                 anchoTexto,
             );
@@ -322,7 +331,20 @@ function limitar(valor: number, maximo: number) {
 
 // Dónde va el bloque de null y el globo.
 export function ubicarEscenario(escenario: Escenario, bloque: Medida, pantalla: Pantalla): Punto {
-    const { zona, debajoDe, junto, lugar = "centro" } = escenario;
+    const { zona, debajoDe, junto, alLado, lugar = "centro" } = escenario;
+    if (alLado) {
+        const lado = ladoLibre(alLado, pantalla);
+        if (!lado) {
+            return ubicar(alLado, false, bloque, pantalla);
+        }
+        // A la altura de la parte de arriba del panel, donde se busca.
+        const fila = limitar(alLado.fila, pantalla.filas - bloque.alto);
+        const col =
+            lado.lado === "izquierda"
+                ? Math.max(0, alLado.col - 1 - bloque.ancho)
+                : alLado.col + alLado.ancho + 1;
+        return { fila, col };
+    }
     if (junto) {
         return ubicar(junto, false, bloque, pantalla);
     }
@@ -349,4 +371,21 @@ export function ubicarEscenario(escenario: Escenario, bloque: Medida, pantalla: 
         };
     }
     return ubicar(undefined, false, bloque, pantalla);
+}
+
+// El lado de una zona donde cabe null con su globo, y cuántas columnas tiene:
+// la izquierda si cabe, si no la derecha.
+export function ladoLibre(
+    zona: Zona,
+    pantalla: Pantalla,
+): { lado: "izquierda" | "derecha"; columnas: number } | undefined {
+    const izquierda = zona.col - 1;
+    const derecha = pantalla.columnas - (zona.col + zona.ancho) - 1;
+    if (izquierda >= MINIMO_AL_LADO) {
+        return { lado: "izquierda", columnas: izquierda };
+    }
+    if (derecha >= MINIMO_AL_LADO) {
+        return { lado: "derecha", columnas: derecha };
+    }
+    return undefined;
 }

@@ -2,6 +2,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import type { AutocompleteProvider, EditorComponent, OverlayBounds, OverlayHandle } from "@earendil-works/pi-tui";
 import { ATAJO_COMANDOS, liberarTeclas, teclasDeAccion } from "../../comun/atajos.ts";
+import { desplazamientoX } from "../../comun/lado.ts";
 import { ANCHO_MENU, Menu } from "../../comun/menu.ts";
 import type { Accion } from "../../comun/menu.ts";
 import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
@@ -103,7 +104,12 @@ export function comandos(pi: ExtensionAPI) {
                 },
                 {
                     overlay: true,
-                    overlayOptions: { anchor: "center", width: ANCHO_MENU },
+                    overlayOptions: {
+                        anchor: "center",
+                        width: ANCHO_MENU,
+                        // Durante una lección de la ayuda, null va a su izquierda.
+                        offsetX: desplazamientoX(ANCHO_MENU, obtenerTui(ctx).terminal.columns),
+                    },
                     onHandle: (nuevo) => (handle = nuevo),
                 },
             );

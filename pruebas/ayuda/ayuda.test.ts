@@ -3,6 +3,7 @@ import { afterEach, test } from "node:test";
 import { setTimeout } from "node:timers/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { EVENTO_IDIOMA, ponerIdioma } from "../../src/comun/idioma.ts";
+import { desplazamientoX, reservarIzquierda } from "../../src/comun/lado.ts";
 import { EVENTO_PERMISO } from "../../src/comun/permiso.ts";
 import { EVENTO_ZONAS } from "../../src/comun/zonas.ts";
 import { ayuda } from "../../src/extensiones/ayuda/index.ts";
@@ -15,8 +16,14 @@ const ENTER = "\r";
 const ESC = "\x1b";
 // Un poco más que un fotograma de la escena (50 ms).
 const FOTOGRAMA = 70;
+// Lo que tarda null en volver a su sitio (450 ms) y un fotograma más.
+const VIAJE = 600;
 
-afterEach(() => ponerIdioma("en"));
+afterEach(() => {
+    ponerIdioma("en");
+    // La reserva es del proceso: una lección que quedó abierta no cuenta.
+    reservarIzquierda(0);
+});
 
 interface Comando {
     description: string;
@@ -90,7 +97,10 @@ function preparar({ modelo = "anthropic" as string | undefined, mode = "tui", sk
     eventos.get("session_start")?.({}, ctx);
 
     const zonas = (origen: string, lista: unknown[]) => deQode.get(EVENTO_ZONAS)?.({ origen, zonas: lista });
-    zonas("barra", [{ id: "modelo", fila: 0, col: 60, ancho: 20, alto: 1 }]);
+    zonas("barra", [
+        { id: "qode", fila: 0, col: 1, ancho: 8, alto: 1 },
+        { id: "modelo", fila: 0, col: 60, ancho: 20, alto: 1 },
+    ]);
     zonas("inicio", [{ id: "editor", fila: 35, col: 0, ancho: 110, alto: 3, borde: "dentro" }]);
 
     const abiertos = () => overlays.filter((o) => o.abierto());
@@ -132,6 +142,8 @@ test("la lección de skills sigue lo que hace el usuario: menú, Tab, envío y r
     assert.deepEqual(await t.pulsar(CTRL_H_REPETIDA), { consume: true });
     await t.enCharla(..."skill", ENTER);
     assert.equal(t.charla(), undefined);
+    // null sale del título de la barra hasta su sitio.
+    await setTimeout(VIAJE);
     assert.match(t.escena(), /A skill is a recipe/);
     assert.match(t.escena(), /1\/6/);
 
@@ -171,6 +183,8 @@ test("la lección de skills sigue lo que hace el usuario: menú, Tab, envío y r
     assert.match(t.escena(), /Done! Press Ctrl\+H/);
     assert.match(t.escena(), /enter done/);
     await t.pulsar(ENTER);
+    // Vuelve al título de la barra y se va.
+    await setTimeout(VIAJE);
     assert.equal(t.abiertos().length, 0);
 });
 
@@ -199,6 +213,7 @@ test("Esc con el chat vacío termina; con el agente trabajando es del agente", a
     assert.equal(await t.pulsar(ESC), undefined);
     t.escribir("");
     assert.deepEqual(await t.pulsar(ESC), { consume: true });
+    await setTimeout(VIAJE);
     assert.equal(t.abiertos().length, 0);
     // Sin lección, Esc es de Pi.
     assert.equal(await t.pulsar(ESC), undefined);
@@ -318,4 +333,29 @@ test("en la lección de herramientas, null explica el permiso y se aparta arriba
     t.estado.foco = t.editor;
     await t.esperar();
     assert.match(t.escena(), /That's how you stay in control/);
+});
+
+test("durante la lección los menús se corren para dejar sitio a null", async () => {
+    const t = preparar();
+    assert.equal(desplazamientoX(66, 110), 0);
+    await t.comandos.get("help")!.handler("comandos", t.ctx);
+    await t.esperar();
+    assert.ok(desplazamientoX(66, 110) > 0);
+    await t.pulsar(ESC);
+    await setTimeout(VIAJE);
+    assert.equal(desplazamientoX(66, 110), 0);
+});
+
+test("sin la tarjeta del inicio, null sale del título de la barra y vuelve a él", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("modelo", t.ctx);
+    // Aparece sobre el título, arriba a la izquierda, y de ahí viaja.
+    const nullAlEmpezar = t.abiertos().find((o) => o.render().some((l) => l.includes("██▄")));
+    assert.ok(nullAlEmpezar);
+    await t.esperar();
+    await t.pulsar(ESC);
+    // Vuelve al título antes de irse.
+    assert.ok(t.abiertos().length > 0);
+    await setTimeout(VIAJE);
+    assert.equal(t.abiertos().length, 0);
 });

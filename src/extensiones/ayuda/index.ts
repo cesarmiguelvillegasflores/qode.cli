@@ -4,7 +4,9 @@ import { Box, Text, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-work
 import type { EditorComponent, TUI } from "@earendil-works/pi-tui";
 import { ATAJO_AYUDA, nombreDeTecla } from "../../comun/atajos.ts";
 import { EVENTO_IDIOMA, idiomaActual } from "../../comun/idioma.ts";
+import { reservarIzquierda } from "../../comun/lado.ts";
 import { ANCHO_MENU } from "../../comun/menu.ts";
+import { RESERVA_AL_LADO } from "../../comun/null/escena.ts";
 import { escapar, escaparLinea } from "../../comun/texto.ts";
 import { componenteConFoco, esEditor, filasDesplazadas, obtenerTui } from "../../comun/tui.ts";
 import { EVENTO_PERMISO } from "../../comun/permiso.ts";
@@ -96,7 +98,7 @@ export function ayuda(pi: ExtensionAPI) {
 
     // La mascota de la tarjeta del inicio, si se ve entera: solo antes del
     // primer mensaje, y descontando lo que Pi haya desplazado la cabecera.
-    function buscarCasa(ctx: ExtensionContext, tui: TUI): Zona | undefined {
+    function buscarTarjeta(ctx: ExtensionContext, tui: TUI): Zona | undefined {
         const conversacion = ctx.sessionManager.getEntries().some(({ type }) => type === "message");
         const zona = zonasPorOrigen.get("inicio")?.find(({ id }) => id === "mascota");
         if (conversacion || !zona) {
@@ -110,19 +112,31 @@ export function ayuda(pi: ExtensionAPI) {
         clase?.cerrar();
         const tui = obtenerTui(ctx);
         info = leerInfo(ctx);
+        // null sale de su dibujo junto al título de la tarjeta del inicio y
+        // vuelve a él; sin la tarjeta (o si se desplaza durante la lección),
+        // sale del título de la barra superior y vuelve allí.
+        const deTarjeta = buscarTarjeta(ctx, tui) !== undefined;
+        const titulo = () => zonasPorOrigen.get("barra")?.find(({ id }) => id === "qode");
+        // Los menús se corren a la derecha para que null quepa a su lado.
+        reservarIzquierda(RESERVA_AL_LADO);
         const nueva: Clase = new Clase({
             tui,
             tema: () => ctx.ui.theme,
             leccion: crearLeccion(tema, info),
             info,
             zona: buscarZona,
-            casa: () => buscarCasa(ctx, tui),
-            avisarTarjeta: (estado) => pi.events.emit(EVENTO_TARJETA, { estado } satisfies AvisoTarjeta),
+            casa: () => (deTarjeta ? buscarTarjeta(ctx, tui) : undefined) ?? titulo(),
+            avisarTarjeta: (estado) => {
+                if (deTarjeta) {
+                    pi.events.emit(EVENTO_TARJETA, { estado } satisfies AvisoTarjeta);
+                }
+            },
             agenteParado: () => ctx.isIdle(),
             alTerminar: () => {
                 if (clase === nueva) {
                     clase = undefined;
                     info = undefined;
+                    reservarIzquierda(0);
                 }
             },
         });

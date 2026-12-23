@@ -201,10 +201,14 @@ export class Clase {
         }
         const zona = paso.zona ? this.o.zona(paso.zona) : undefined;
         if (this.menuAbierto) {
-            // Junto al menú (debajo, o encima si no cabe), sin taparlo.
+            // Al lado del menú, sin taparlo; los menús se corren a la derecha
+            // para dejarle sitio. Si no se sabe dónde está, abajo.
+            const menu = this.o.zona("menu");
+            if (menu) {
+                return { ...base, ...(zona && { zona }), alLado: menu };
+            }
             const { rows, columns } = this.o.tui.terminal;
-            const junto = this.o.zona("menu") ?? { id: "abajo", fila: rows, col: 0, ancho: columns, alto: 0 };
-            return { ...base, ...(zona && { zona }), junto };
+            return { ...base, ...(zona && { zona }), junto: { id: "abajo", fila: rows, col: 0, ancho: columns, alto: 0 } };
         }
         return zona ? { ...base, zona } : { ...base, lugar: "arriba" };
     }

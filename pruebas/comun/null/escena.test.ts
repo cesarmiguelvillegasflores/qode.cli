@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
-import { Escena, ubicarEscenario } from "../../../src/comun/null/escena.ts";
+import { Escena, ladoLibre, ubicarEscenario } from "../../../src/comun/null/escena.ts";
+import { ubicar } from "../../../src/comun/null/movimiento.ts";
 import type { Escenario } from "../../../src/comun/null/escena.ts";
 
 const PIE = { ayuda: "enter next", cuenta: "1/2" };
@@ -102,4 +103,45 @@ test("junto a otra zona: se pone a su lado y sigue enmarcando la suya", () => {
     const fila = { id: "comando:skill:x", fila: 15, col: 18, ancho: 64, alto: 1 };
     // Debajo del menú, no de la fila.
     assert.equal(ubicarEscenario({ texto: "", pie: PIE, zona: fila, junto: menu }, bloque, pantalla).fila, 31);
+});
+
+test("al lado de un panel: a su izquierda si cabe, si no a su derecha, y si no debajo", () => {
+    const bloque = { ancho: 44, alto: 9 };
+    const pantalla = { filas: 40, columnas: 110 };
+    const base = { texto: "", pie: PIE };
+    const corrido = { id: "menu", fila: 7, col: 44, ancho: 66, alto: 27 };
+    assert.deepEqual(ubicarEscenario({ ...base, alLado: corrido }, bloque, pantalla), { fila: 7, col: 0 });
+    assert.deepEqual(ladoLibre(corrido, pantalla), { lado: "izquierda", columnas: 43 });
+    const aLaIzquierda = { ...corrido, col: 0 };
+    assert.deepEqual(ladoLibre(aLaIzquierda, pantalla), { lado: "derecha", columnas: 43 });
+    assert.deepEqual(ladoLibre(aLaIzquierda, { filas: 40, columnas: 140 }), { lado: "derecha", columnas: 73 });
+    assert.deepEqual(ubicarEscenario({ ...base, alLado: aLaIzquierda }, bloque, { filas: 40, columnas: 140 }), {
+        fila: 7,
+        col: 67,
+    });
+    // Centrado en 110 columnas no cabe a ningún lado: va debajo o encima.
+    const centrado = { ...corrido, col: 22 };
+    assert.equal(ladoLibre(centrado, pantalla), undefined);
+    assert.deepEqual(
+        ubicarEscenario({ ...base, alLado: centrado }, bloque, pantalla),
+        ubicar(centrado, false, bloque, pantalla),
+    );
+});
+
+test("al lado de un panel el globo se estrecha para caber", () => {
+    const { tui, abiertos } = tuiFalsa(40, 110);
+    const escena = new Escena({
+        tui,
+        tema: () => tema,
+        escenario: () => ({
+            texto: "These are your skills. Move to one and press Tab: it's written in the chat for you.",
+            pie: { ayuda: "your turn · → skip · esc exit", cuenta: "3/6", ancho: 50 },
+            alLado: { id: "menu", fila: 7, col: 44, ancho: 66, alto: 27 },
+        }),
+    });
+    escena.actualizar(Date.now() + 1000);
+    const globo = abiertos().find((o) => o.render().some((l) => l.includes("skills")))!;
+    // Null (14) y el globo caben en las 43 columnas libres.
+    assert.ok(globo.opciones.col + globo.opciones.width <= 43);
+    escena.cerrar();
 });
