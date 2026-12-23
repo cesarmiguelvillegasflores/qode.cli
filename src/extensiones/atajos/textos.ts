@@ -18,6 +18,7 @@ export const textos = crearTextos({
         titulos: {
             comandos: "Command menu",
             atajos: "Keyboard shortcuts",
+            ayuda: "Learn with null",
             parar: "Stop qode.cli",
             limpiar: "Clear the chat box (twice: exit)",
             salir: "Exit, with the chat box empty",
@@ -86,6 +87,7 @@ export const textos = crearTextos({
         titulos: {
             comandos: "Menú de comandos",
             atajos: "Atajos de teclado",
+            ayuda: "Aprender con null",
             parar: "Detener a qode.cli",
             limpiar: "Vaciar el chat (dos veces: salir)",
             salir: "Salir, con el chat vacío",

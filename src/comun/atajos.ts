@@ -9,6 +9,10 @@ export const ATAJO_COMANDOS = "ctrl+p" satisfies KeyId;
 // Abren el panel de atajos (extensión `atajos`); el menú de comandos los anuncia.
 export const TECLAS_ATAJOS: readonly KeyId[] = ["ctrl+k", "f1"];
 
+// Abre la ayuda con null (extensión `ayuda`). Pi no la usa, pero en las
+// terminales antiguas llega igual que Retroceso: ver ayuda/tecla.ts.
+export const ATAJO_AYUDA = "ctrl+h" satisfies KeyId;
+
 // Las acciones de Pi que usan de fábrica una tecla de qode.
 const OCUPADAS: [accion: string, tecla: KeyId][] = [
     ["app.model.cycleForward", ATAJO_COMANDOS],

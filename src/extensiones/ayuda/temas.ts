@@ -1,0 +1,226 @@
+import { fuzzyFilter } from "@earendil-works/pi-tui";
+import type { Elemento } from "../../comun/filas.ts";
+import { textos } from "./textos.ts";
+import type { IdGrupo, IdTema } from "./textos.ts";
+
+export interface Tema {
+    id: IdTema;
+    grupo: IdGrupo;
+    // Lo que el modelo debe saber de Pi y de qode para dar la lección sin
+    // inventar. Sale de la documentación de Pi (node_modules/@earendil-works/
+    // pi-coding-agent/docs/) y de CLAUDE.md: revísalo al actualizar Pi.
+    datos: string;
+}
+
+// Los temas, en el orden en que se muestran.
+export const TEMAS: readonly Tema[] = [
+    {
+        id: "agente",
+        grupo: "basicos",
+        datos:
+            "qode.cli is a coding agent built on pi. An agent is a loop: the user's message goes to " +
+            "a model, the model answers with text and tool calls (read files, run bash commands, " +
+            "edit or write files), qode.cli runs the tools and sends the results back, turn after " +
+            "turn, until the model has nothing left to do. The model can only act through its " +
+            "tools. Esc stops the agent while it is working. In qode.cli every tool except read, " +
+            "grep, find and ls asks the user for permission first.",
+    },
+    {
+        id: "modelo",
+        grupo: "basicos",
+        datos:
+            "The model (an LLM) is the AI that reads the conversation and writes the answers; the " +
+            "agent is the program around it. /model or Ctrl+L opens the model selector; " +
+            "/scoped-models chooses which models to cycle through. qode.cli's top bar shows the " +
+            "current model and its thinking level on the right. Models differ in quality, speed, " +
+            "price and context window size, and a model is only available once its provider is " +
+            "connected (/login).",
+    },
+    {
+        id: "proveedor",
+        grupo: "basicos",
+        datos:
+            "A provider is the company or server that runs the model: Anthropic, OpenAI, Google " +
+            "Gemini, OpenRouter, GitHub Copilot, Mistral, Groq… or a local server such as Ollama, " +
+            "LM Studio or vLLM. /login [provider] signs in through the browser (to use a " +
+            "subscription the user already pays for) or stores an API key; credentials are saved " +
+            "in auth.json in pi's agent directory (~/.pi/agent by default), which must never be " +
+            "shared or committed. /logout removes them. An environment variable also works, e.g. " +
+            "ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY. Local or compatible endpoints are " +
+            "added in models.json in the agent directory. After /login, pick a model with /model.",
+    },
+    {
+        id: "contexto",
+        grupo: "basicos",
+        datos:
+            "Models read and write text as tokens, pieces of words (in English roughly four " +
+            "characters each). Providers charge per token. The context window is the maximum number " +
+            "of tokens a model can take in one request: the system prompt, context files " +
+            "(AGENTS.md/CLAUDE.md), tool definitions, skill descriptions and the active " +
+            "conversation, including every tool result. pi's footer shows the context usage and " +
+            "the accumulated usage and cost. Large tool outputs (big files, long logs) fill the " +
+            "context fast. Near the limit pi compacts the conversation automatically; /new starts " +
+            "with an empty context.",
+    },
+    {
+        id: "razonamiento",
+        grupo: "basicos",
+        datos:
+            "The thinking level sets how much the model reasons before answering: off, minimal, " +
+            "low, medium, high, and on some models xhigh or max. More thinking helps with hard " +
+            "problems but is slower and uses more tokens. /thinking selects the level and " +
+            "Shift+Tab cycles through the levels the model supports; Ctrl+T shows or hides the " +
+            "thinking blocks. The color of the chat box border shows the current level, and " +
+            "qode.cli's top bar shows it next to the model. Models without reasoning have no levels.",
+    },
+    {
+        id: "herramientas",
+        grupo: "usar",
+        datos:
+            "Tools are the actions the model can request. pi enables read, bash, edit and write by " +
+            "default; extensions and MCP servers can add more. qode.cli's permissions: read, grep, " +
+            "find and ls run freely; any other tool shows what it will do (the path and diff, the " +
+            "command or the input) and asks: Allow once, Allow for this session, or Block. Esc " +
+            "blocks too. write and edit share the session permission, and bash has its own, so " +
+            "allowing files never allows commands. Writing or editing outside the project folder, " +
+            "and commands that look destructive (deleting files, discarding git changes, force " +
+            "pushes…), always ask, without the session option; this is a safety net, not a " +
+            "sandbox. Session permissions reset with /new, /resume, /fork and /reload. With -p " +
+            "(print mode, no interface) only reading is allowed. Ctrl+O expands or collapses tool " +
+            "output.",
+    },
+    {
+        id: "sesiones",
+        grupo: "usar",
+        datos:
+            "A session is a saved conversation (a JSONL file under ~/.pi/agent/sessions/, grouped by " +
+            "folder). /new starts an empty session; /resume opens a picker of earlier ones; " +
+            "`qode --continue` reopens the latest one in the current folder. A session is a tree: " +
+            "/tree lets the user go back to an earlier message and continue from there, creating a " +
+            "branch, without losing the other path. /fork copies the history up to an earlier user " +
+            "message into a new session; /clone duplicates the session; /name names it; /session " +
+            "shows its info and stats; /export saves it as HTML or JSONL. Starting a new session " +
+            "for an unrelated task keeps the context small and focused.",
+    },
+    {
+        id: "compactar",
+        grupo: "usar",
+        datos:
+            "Compaction summarizes older messages to free context: pi adds a summary and keeps the " +
+            "recent messages, and the original entries stay in the session file. It happens " +
+            "automatically when the context approaches the model's limit, or manually with " +
+            "/compact, which accepts instructions, e.g. `/compact keep the decisions about the " +
+            "database`. A summary loses details, so for a new unrelated task /new is often better.",
+    },
+    {
+        id: "comandos",
+        grupo: "usar",
+        datos:
+            "Slash commands are typed in the chat starting with /. In qode.cli: Ctrl+P opens the " +
+            "command menu (type to filter, Enter runs, Tab writes the command to add arguments); " +
+            "Ctrl+K or F1, or /hotkeys, opens the keyboard shortcuts panel; Ctrl+H or /help opens " +
+            "this help with null; /tour repeats the guided tour; /theme changes the colors; " +
+            "/language switches qode.cli between English and Spanish; /settings opens pi's " +
+            "settings. Prompt templates and skills become commands too (/name, /skill:name). " +
+            "Starting a message with `!` runs a shell command and sends its output to the model; " +
+            "`!!` runs it without sending the output.",
+    },
+    {
+        id: "skills",
+        grupo: "ampliar",
+        datos:
+            "A skill is a folder with a SKILL.md file: frontmatter with `name` and `description`, " +
+            "then instructions; it can bundle scripts, references and assets. pi lists only each " +
+            "skill's name and description in the system prompt and the model reads the full " +
+            "SKILL.md when a task matches, so the description must say what it does and when to " +
+            "use it. `/skill:name [request]` forces it. User skills go in ~/.pi/agent/skills/ " +
+            "(also ~/.agents/skills/), project skills in .pi/skills/ or .agents/skills/. Run " +
+            "/reload after adding one. Project skills load only after the project is trusted; " +
+            "review unfamiliar skills, since they can tell the model to run scripts.",
+    },
+    {
+        id: "mcp",
+        grupo: "ampliar",
+        datos:
+            "MCP (Model Context Protocol) is a standard way to connect an agent to external " +
+            "programs (servers) that provide tools and resources: databases, browsers, issue " +
+            "trackers, documentation… Servers run locally over stdio or remotely over HTTP; a server " +
+            "is a specific program that speaks MCP, not any command. Add one from a terminal, " +
+            "outside qode.cli (`qode mcp` is the same as `pi mcp`): for example `qode mcp add " +
+            "filesystem -- npx -y @modelcontextprotocol/server-filesystem .` adds the official " +
+            "file system server (it needs Node.js), and `qode mcp add <name> --url <url>` adds a " +
+            "remote one; add `-l` to save it in the project, and check it with `qode mcp list`. " +
+            "Configuration lives in " +
+            "~/.pi/agent/mcp.json (user) or .pi/mcp.json (project, read only after trusting the " +
+            "project), in the usual `mcpServers` format. Inside qode.cli, /mcp shows the " +
+            "connections and lets the user sign in, reconnect, or enable and disable servers; run " +
+            "/reload after changing the configuration. qode.cli asks permission before each MCP " +
+            "tool call.",
+    },
+    {
+        id: "plantillas",
+        grupo: "ampliar",
+        datos:
+            "A prompt template is a Markdown file whose name becomes a command: " +
+            "~/.pi/agent/prompts/review.md is /review (project templates go in .pi/prompts/). " +
+            "Optional frontmatter has `description` and `argument-hint`. The body can use " +
+            "arguments: $1, $2…, $@ for all of them, ${1:-default}. Example body: `Review the " +
+            "staged changes. Focus on ${1:-correctness}.`, used as `/review security`. Run /reload " +
+            "after adding or changing one. Templates are for reusing a prompt; skills are for " +
+            "longer instructions with supporting files.",
+    },
+    {
+        id: "extensiones",
+        grupo: "ampliar",
+        datos:
+            "Extensions are TypeScript modules that add behavior to pi: commands, keyboard " +
+            "shortcuts, tools, interface elements and reactions to events. qode.cli itself is pi " +
+            "plus its own extensions (permissions, start screen, top bar, themes, tour, command " +
+            "menu, shortcuts panel, language, this help…). User extensions go in " +
+            "~/.pi/agent/extensions/ (a .ts file or a folder with index.ts), project extensions in " +
+            ".pi/extensions/; /reload reloads them and `qode -e ./file.ts` tries one once. An " +
+            "extension runs with full access to the computer: install only ones you trust. " +
+            "Project extensions load only after the project is trusted (/trust).",
+    },
+    {
+        id: "archivos-contexto",
+        grupo: "ampliar",
+        datos:
+            "Context files are Markdown instructions added to every request: AGENTS.md or " +
+            "CLAUDE.md in the working folder and in its parent folders, plus AGENTS.md in " +
+            "~/.pi/agent/ for every project. They are the place for project conventions: how to " +
+            "build and test, code style, folders not to touch. Keep them short, since they use " +
+            "context in every request. Run /reload after editing one. The start of the " +
+            "conversation lists the files pi loaded. Advanced: .pi/APPEND_SYSTEM.md adds to the " +
+            "system prompt and .pi/SYSTEM.md replaces it.",
+    },
+];
+
+export function buscarTema(id: string) {
+    return TEMAS.find((tema) => tema.id === id);
+}
+
+// Lo que se elige en la charla: un tema o escribir una pregunta.
+export interface Opcion extends Elemento {
+    id: IdTema | "otra";
+}
+
+export function opciones(): Opcion[] {
+    const t = textos();
+    return [
+        ...TEMAS.map(({ id, grupo }) => ({ id, grupo: t.grupos[grupo], titulo: t.temas[id].titulo })),
+        { id: "otra", grupo: t.grupos.otra, titulo: t.otra },
+    ];
+}
+
+// Busca por el título y por el id. «Preguntar otra cosa» sale siempre, al
+// final: lo buscado puede no ser un tema.
+export function filtrarOpciones(lista: Opcion[], busqueda: string) {
+    const texto = busqueda.trim();
+    if (texto === "") {
+        return lista;
+    }
+    const temas = lista.filter(({ id }) => id !== "otra");
+    const otra = lista.filter(({ id }) => id === "otra");
+    return [...fuzzyFilter(temas, texto, ({ id, titulo }) => `${titulo} ${id}`), ...otra];
+}
