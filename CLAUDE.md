@@ -56,3 +56,5 @@ SDK documentation is in `node_modules/@earendil-works/pi-coding-agent/docs/` (`e
 ## Conventions
 
 Identifiers and commit messages are in Spanish; most user-facing CLI text is in English.
+
+Commit each notable change (a finished, verified feature or user-visible change, not every edit) without being asked, and undo or restore through git rather than by hand, following `.claude/skills/historial-de-cambios/SKILL.md`.
