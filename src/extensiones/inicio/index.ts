@@ -5,6 +5,7 @@ import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { dibujarTarjeta, zonasDeTarjeta } from "./tarjeta.ts";
 import type { Atajo, Datos } from "./tarjeta.ts";
+import { textos } from "./textos.ts";
 
 // Filas que ocupan la barra superior y, abajo, el editor (3) y el pie (1) de
 // Pi: la pantalla de inicio se centra en las demás.
@@ -22,11 +23,12 @@ function zonaEditor(filas: number, ancho: number): Zona {
 // Salvo la del menú de comandos, que es de qode, las teclas salen de la
 // configuración de Pi, que el usuario puede cambiar.
 function leerAtajos(): Atajo[] {
+    const { comandos, parar, modelo, salir } = textos();
     return [
-        { tecla: ATAJO_COMANDOS, accion: "commands" },
-        { tecla: keyText("app.interrupt"), accion: "stop" },
-        { tecla: keyText("app.model.select"), accion: "model" },
-        { tecla: keyText("app.exit"), accion: "exit" },
+        { id: "commands", tecla: ATAJO_COMANDOS, accion: comandos },
+        { id: "stop", tecla: keyText("app.interrupt"), accion: parar },
+        { id: "model", tecla: keyText("app.model.select"), accion: modelo },
+        { id: "exit", tecla: keyText("app.exit"), accion: salir },
     ].filter(({ tecla }) => tecla !== "");
 }
 

@@ -2,6 +2,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { escaparLinea, recortar } from "../../comun/texto.ts";
 import type { Zona } from "../../comun/zonas.ts";
 import type { Cambio } from "./git.ts";
+import { textos } from "./textos.ts";
 
 export interface Datos {
     carpeta: string;
@@ -61,7 +62,7 @@ function segmentoCambio({ ruta, agregadas, borradas }: Cambio): Segmento {
 function armar(datos: Datos): Segmento[] {
     const modelo: Parte[] = datos.modelo
         ? [["text", escaparLinea(datos.modelo)]]
-        : [["dim", "no model"]];
+        : [["dim", textos().sinModelo]];
     if (datos.modelo && datos.nivel) {
         modelo.push(["muted", ` ${escaparLinea(datos.nivel)}`]);
     }

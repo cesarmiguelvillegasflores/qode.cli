@@ -9,10 +9,10 @@ import type { Datos } from "../../src/extensiones/inicio/tarjeta.ts";
 const DATOS: Datos = {
     version: "1.0.0",
     atajos: [
-        { tecla: "/", accion: "commands" },
-        { tecla: "escape", accion: "stop" },
-        { tecla: "ctrl+l", accion: "model" },
-        { tecla: "ctrl+d", accion: "exit" },
+        { id: "commands", tecla: "/", accion: "commands" },
+        { id: "stop", tecla: "escape", accion: "stop" },
+        { id: "model", tecla: "ctrl+l", accion: "model" },
+        { id: "exit", tecla: "ctrl+d", accion: "exit" },
     ],
 };
 
@@ -101,7 +101,7 @@ test("las zonas señalan la mascota y los atajos que se ven", () => {
                 assert.equal(filas, PET.length);
                 assert.equal(trozo, PET[0]);
             } else {
-                assert.equal(trozo, `${DATOS.atajos.find((a) => id === `atajo:${a.accion}`)!.tecla} ${id.slice(6)}`);
+                assert.equal(trozo, `${DATOS.atajos.find((a) => id === `atajo:${a.id}`)!.tecla} ${id.slice(6)}`);
             }
         }
     }

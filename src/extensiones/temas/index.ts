@@ -3,6 +3,7 @@ import type {
     ExtensionCommandContext,
     Theme,
 } from "@earendil-works/pi-coding-agent";
+import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import {
     SISTEMA,
     TEMAS,
@@ -17,6 +18,7 @@ import {
 } from "./fondo.ts";
 import type { FondoPuesto } from "./fondo.ts";
 import { crearSelector } from "./selector.ts";
+import { textos } from "./textos.ts";
 
 export { argumentosConTemas } from "./argumentos.ts";
 
@@ -89,36 +91,40 @@ export function temas(pi: ExtensionAPI) {
         }
     });
 
-    pi.registerCommand("theme", {
-        description: "Choose the color theme",
-        getArgumentCompletions: (prefijo) => {
-            const opciones = disponibles
-                .filter((nombre) => nombre.startsWith(prefijo.trim()))
-                .map((nombre) => ({ value: nombre, label: nombre, description: tituloDe(nombre) }));
-            return opciones.length > 0 ? opciones : null;
-        },
-        handler: async (argumentos, ctx) => {
-            if (ctx.mode !== "tui") {
-                ctx.ui.notify("/theme requires interactive mode", "error");
-                return;
-            }
-            eligiendo = true;
-            try {
-                const nombre = argumentos.trim() || (await elegir(ctx));
-                if (!nombre) {
+    function registrar() {
+        pi.registerCommand("theme", {
+            description: textos().descripcion,
+            getArgumentCompletions: (prefijo) => {
+                const opciones = disponibles
+                    .filter((nombre) => nombre.startsWith(prefijo.trim()))
+                    .map((nombre) => ({ value: nombre, label: nombre, description: tituloDe(nombre) }));
+                return opciones.length > 0 ? opciones : null;
+            },
+            handler: async (argumentos, ctx) => {
+                if (ctx.mode !== "tui") {
+                    ctx.ui.notify(textos().soloInteractivo, "error");
                     return;
                 }
-                const resultado = ctx.ui.setTheme(nombre);
-                if (!resultado.success) {
-                    ctx.ui.notify(`Could not apply ${nombre}: ${resultado.error ?? "unknown theme"}`, "error");
+                eligiendo = true;
+                try {
+                    const nombre = argumentos.trim() || (await elegir(ctx));
+                    if (!nombre) {
+                        return;
+                    }
+                    const resultado = ctx.ui.setTheme(nombre);
+                    if (!resultado.success) {
+                        ctx.ui.notify(textos().noAplicado(nombre, resultado.error ?? textos().desconocido), "error");
+                    }
+                } finally {
+                    // El tema ya está guardado o repuesto: el fondo sigue al ajuste.
+                    eligiendo = false;
+                    revisar();
                 }
-            } finally {
-                // El tema ya está guardado o repuesto: el fondo sigue al ajuste.
-                eligiendo = false;
-                revisar();
-            }
-        },
-    });
+            },
+        });
+    }
+    registrar();
+    pi.events.on(EVENTO_IDIOMA, registrar);
 
     // Abre la lista con vista previa. Al cancelar, vuelve al tema de antes.
     async function elegir(ctx: ExtensionCommandContext): Promise<string | undefined> {

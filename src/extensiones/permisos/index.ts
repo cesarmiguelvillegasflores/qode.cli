@@ -1,9 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { crearSolicitud } from "./solicitud.ts";
-
-const UNA_VEZ = "Allow once";
-const SESION = "Allow for this session";
-const BLOQUEAR = "Block";
+import { textos } from "./textos.ts";
 
 const SIN_CONFIRMACION = new Set(["read", "grep", "find", "ls"]);
 
@@ -27,7 +24,7 @@ export function permisos(pi: ExtensionAPI) {
         if (!ctx.hasUI) {
             return {
                 block: true,
-                reason: `${e.toolName} needs the user's permission and there is no interface to ask for it`,
+                reason: textos().sinInterfaz(e.toolName),
             };
         }
 
@@ -38,20 +35,22 @@ export function permisos(pi: ExtensionAPI) {
             return;
         }
 
+        // Los mismos para preguntar y para reconocer la respuesta.
+        const { unaVez, sesion, bloquear, rechazado } = textos();
         const respuesta = await ctx.ui.select(
             `${pregunta}\n\n${detalle}`,
-            siempre ? [UNA_VEZ, BLOQUEAR] : [UNA_VEZ, SESION, BLOQUEAR],
+            siempre ? [unaVez, bloquear] : [unaVez, sesion, bloquear],
             {
                 blockedKind: "permission",
                 ...(ctx.signal && { signal: ctx.signal }),
             },
         );
 
-        if (respuesta === SESION) {
+        if (respuesta === sesion) {
             permitidos.add(grupo);
-        } else if (respuesta !== UNA_VEZ) {
+        } else if (respuesta !== unaVez) {
             // Incluye Esc y la cancelación de la petición.
-            return { block: true, reason: "The user did not allow it" };
+            return { block: true, reason: rechazado };
         }
     });
 }

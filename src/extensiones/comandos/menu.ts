@@ -15,6 +15,7 @@ import { filtrarComandos } from "./catalogo.ts";
 import type { Comando } from "./catalogo.ts";
 import { crearFilas, desplazar } from "./filas.ts";
 import type { Fila } from "./filas.ts";
+import { textos } from "./textos.ts";
 
 export const ANCHO_MENU = 66;
 
@@ -29,7 +30,6 @@ const FILAS_CON_AIRE = 16;
 const ALTO_MAXIMO = 0.65;
 
 const CERRAR = "esc";
-const AYUDA = "enter run · tab add arguments";
 
 export interface Eleccion {
     nombre: string;
@@ -65,7 +65,7 @@ export class Menu implements Component, Focusable {
         this.opciones = opciones;
         this.busqueda = new Input({
             prompt: "",
-            placeholder: "Search commands",
+            placeholder: textos().buscar,
             placeholderStyle: (texto) => opciones.theme.fg("muted", texto),
         });
         this.comandos = opciones.comandos;
@@ -103,7 +103,7 @@ export class Menu implements Component, Focusable {
         const visibles = this.filas.slice(this.inicio, this.inicio + this.alto);
         const lista = visibles.map((fila) => this.dibujarFila(fila, ancho));
         if (visibles.length === 0) {
-            lista.push(this.linea(ancho, "No matching commands", "", "muted"));
+            lista.push(this.linea(ancho, textos().sinResultados, "", "muted"));
         }
         while (lista.length < this.alto) {
             lista.push(this.linea(ancho));
@@ -116,7 +116,7 @@ export class Menu implements Component, Focusable {
             this.linea(ancho),
             ...lista,
             this.linea(ancho),
-            this.linea(ancho, AYUDA, total === 0 ? "" : `${this.elegido + 1}/${total}`, "dim"),
+            this.linea(ancho, textos().ayuda, total === 0 ? "" : `${this.elegido + 1}/${total}`, "dim"),
             ...aire,
         ];
         return enmarcar(lineas, anchoTotal, borde);

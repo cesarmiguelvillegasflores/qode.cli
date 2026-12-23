@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { textos } from "./textos.ts";
 
 // Carpeta con un JSON de Pi por tema; Pi la carga desde `resources_discover`.
 export const CARPETA_PALETAS = join(import.meta.dirname, "paletas");
@@ -31,7 +32,7 @@ const TITULOS = new Map(TEMAS.map(({ nombre, titulo }) => [nombre, titulo]));
 
 export function tituloDe(nombre: string): string {
     if (nombre === SISTEMA) {
-        return "System (terminal colors)";
+        return textos().sistema;
     }
     return TITULOS.get(nombre) ?? nombre;
 }

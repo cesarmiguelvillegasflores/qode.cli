@@ -4,6 +4,7 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import { abreviarCarpeta, modeloReal } from "./sesion.ts";
 import { leerRama, ultimoCambio } from "./git.ts";
+import { idiomaActual } from "../../comun/idioma.ts";
 import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoZonas } from "../../comun/zonas.ts";
 import { dibujarLinea, zonasDeLinea } from "./linea.ts";
@@ -16,6 +17,7 @@ export function barra(pi: ExtensionAPI) {
     // Pi pide el overlay en cada fotograma: se guarda hasta que algo cambie.
     let lineas: string[] | undefined;
     let anchoDibujado = 0;
+    let idiomaDibujado = idiomaActual();
     let zonasAvisadas = "";
     let redibujar = () => {};
     let activa = false;
@@ -89,8 +91,10 @@ export function barra(pi: ExtensionAPI) {
                 redibujar = () => tui.requestRender();
                 return {
                     render(ancho) {
-                        if (!lineas || ancho !== anchoDibujado) {
+                        const idioma = idiomaActual();
+                        if (!lineas || ancho !== anchoDibujado || idioma !== idiomaDibujado) {
                             anchoDibujado = ancho;
+                            idiomaDibujado = idioma;
                             lineas = [
                                 dibujarLinea(datos, ancho, (color, texto) =>
                                     theme.fg(color, texto),

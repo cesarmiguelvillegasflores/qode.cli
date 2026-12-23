@@ -3,6 +3,7 @@ import type { ToolCallEvent } from "@earendil-works/pi-coding-agent";
 import { escapar } from "../../comun/texto.ts";
 import { esPeligroso } from "./peligrosos.ts";
 import { ubicar } from "./rutas.ts";
+import { textos } from "./textos.ts";
 
 export interface Solicitud {
     pregunta: string;
@@ -26,10 +27,10 @@ function solicitarArchivo(
 
     switch (ubicacion.tipo) {
         case "dentro":
-            return { pregunta: `Allow ${herramienta}?`, detalle, siempre: false };
+            return { pregunta: textos().permitir(herramienta), detalle, siempre: false };
         case "fuera":
             return {
-                pregunta: `Allow ${herramienta} outside the project? (always asks)`,
+                pregunta: textos().fuera(herramienta),
                 detalle:
                     ubicacion.destino === ruta
                         ? detalle
@@ -38,7 +39,7 @@ function solicitarArchivo(
             };
         case "incierta":
             return {
-                pregunta: `Allow ${herramienta}? Could not verify that it stays in the project (always asks)`,
+                pregunta: textos().incierta(herramienta),
                 detalle,
                 siempre: true,
             };
@@ -55,15 +56,13 @@ export function crearSolicitud(e: ToolCallEvent, proyecto: string): Solicitud {
     if (isToolCallEventType("bash", e)) {
         const siempre = esPeligroso(e.input.command);
         return {
-            pregunta: siempre
-                ? "Allow dangerous command? (always asks)"
-                : "Allow bash?",
+            pregunta: siempre ? textos().peligroso : textos().permitir("bash"),
             detalle: `$ ${escapar(e.input.command)}`,
             siempre,
         };
     }
     return {
-        pregunta: `Allow ${escapar(e.toolName)}?`,
+        pregunta: textos().permitir(escapar(e.toolName)),
         detalle: escapar(JSON.stringify(e.input, null, 2)),
         siempre: false,
     };

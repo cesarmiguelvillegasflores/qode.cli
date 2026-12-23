@@ -4,6 +4,7 @@ import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-wo
 import { enmarcar, ladoDelMarco } from "../../comun/marco.ts";
 import { adaptar, ventana } from "./contenido.ts";
 import type { Fila } from "./contenido.ts";
+import { textos } from "./textos.ts";
 
 // Espacio entre el borde y el menú a cada lado.
 const MARGEN = 2;
@@ -76,9 +77,9 @@ export class Panel implements Component {
         const { filas, antes, despues } = ventana(contenido, this.alto);
         const aviso = (texto: string): Fila => ({ texto: theme.fg("dim", texto) });
         this.filas = [
-            ...(antes ? [aviso(`↑ ${antes} more`)] : []),
+            ...(antes ? [aviso(`↑ ${textos().mas(antes)}`)] : []),
             ...filas,
-            ...(despues ? [aviso(`↓ ${despues} more`)] : []),
+            ...(despues ? [aviso(`↓ ${textos().mas(despues)}`)] : []),
         ];
         const vacia: Fila = { texto: "" };
         const dentro = ancho - 2 * ladoDelMarco(ancho);
