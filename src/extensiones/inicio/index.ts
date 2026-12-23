@@ -2,11 +2,14 @@ import { keyText } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Component, TUI } from "@earendil-works/pi-tui";
 import { ATAJO_COMANDOS } from "../../comun/atajos.ts";
+import { abreviarCarpeta } from "../../comun/carpeta.ts";
+import { leerRama } from "../../comun/git.ts";
+import { escaparLinea } from "../../comun/texto.ts";
 import { filasAntesDe, filasBajoEditor } from "../../comun/tui.ts";
 import { EVENTO_TARJETA, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoTarjeta, AvisoZonas, EstadoTarjeta, Zona } from "../../comun/zonas.ts";
 import { dibujarTarjeta, zonasDeTarjeta } from "./tarjeta.ts";
-import type { Atajo, Datos } from "./tarjeta.ts";
+import type { Atajo, Dato, Datos } from "./tarjeta.ts";
 import { textos } from "./textos.ts";
 
 // Filas que ocupan la barra superior y, abajo, el editor (3) y el pie (1) de
@@ -35,6 +38,17 @@ function leerAtajos(): Atajo[] {
     ].filter(({ tecla }) => tecla !== "");
 }
 
+// La columna izquierda del resumen.
+function leerInfo(version: string, carpeta: string, rama: string | undefined, herramientas: number): Dato[] {
+    const t = textos();
+    return [
+        { etiqueta: t.version, valor: `v${version}` },
+        { etiqueta: t.ruta, valor: escaparLinea(carpeta), recorte: "inicio" },
+        { etiqueta: t.git, valor: rama === undefined ? t.sinRama : escaparLinea(rama) },
+        { etiqueta: t.herramientas, valor: t.activas(herramientas) },
+    ];
+}
+
 export function inicio(version: string) {
     return (pi: ExtensionAPI) => {
         // La guía saca a la mascota de la tarjeta durante el recorrido.
@@ -52,6 +66,13 @@ export function inicio(version: string) {
                 return;
             }
             let zonasAvisadas = "";
+            const carpeta = abreviarCarpeta(ctx.cwd);
+            // Basta leerla una vez: la tarjeta se va con el primer mensaje.
+            let rama: string | undefined;
+            void leerRama(pi.exec.bind(pi), ctx.cwd).then((leida) => {
+                rama = leida;
+                redibujar();
+            });
 
             // Dice a la guía dónde están la mascota, cada atajo y el editor,
             // solo cuando cambia. Salvo la del editor, cuentan desde el
@@ -78,7 +99,12 @@ export function inicio(version: string) {
                 const cabecera: Component = {
                     // La primera fila queda bajo la barra superior.
                     render: (ancho: number) => {
-                        const datos = { version, atajos: leerAtajos(), mascota };
+                        const datos: Datos = {
+                            version,
+                            info: leerInfo(version, carpeta, rama, pi.getActiveTools().length),
+                            atajos: leerAtajos(),
+                            mascota,
+                        };
                         const filas = tui.terminal.rows;
                         avisarZonas(tui, cabecera, datos, ancho);
                         return [

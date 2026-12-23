@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CARPETA_PALETAS, SISTEMA, TEMAS } from "./catalogo.ts";
+import { fondoDeTema } from "../../comun/tema.ts";
 
 // Los temas de Pi no pintan el fondo general: es el de la terminal. Con un
 // tema de qode activo se le pide a la terminal el fondo del tema (OSC 11), y
@@ -10,27 +11,6 @@ export const RESTAURAR_FONDO = "\x1b]111\x1b\\";
 
 export function secuenciaFondo(color: string): string {
     return `\x1b]11;${color}\x1b\\`;
-}
-
-interface TemaJson {
-    vars?: Record<string, string | number>;
-    export?: { pageBg?: string | number };
-}
-
-const HEX = /^#[0-9a-f]{6}$/i;
-
-// El fondo del tema es `export.pageBg`, directo o como nombre de una variable.
-export function fondoDeTema(tema: TemaJson): string | undefined {
-    let valor = tema.export?.pageBg;
-    const vistos = new Set<string>();
-    while (typeof valor === "string" && !HEX.test(valor)) {
-        if (vistos.has(valor)) {
-            return undefined;
-        }
-        vistos.add(valor);
-        valor = tema.vars?.[valor];
-    }
-    return typeof valor === "string" ? valor.toLowerCase() : undefined;
 }
 
 export function leerFondos(): Map<string, string> {

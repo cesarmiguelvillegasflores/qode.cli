@@ -1,11 +1,7 @@
 import { open, realpath, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
-
-export type Ejecutar = (
-    comando: string,
-    args: string[],
-    opciones: { cwd: string; timeout: number },
-) => Promise<{ code: number; stdout: string }>;
+import { git } from "../../comun/git.ts";
+import type { Ejecutar } from "../../comun/git.ts";
 
 export interface Cambio {
     ruta: string;
@@ -14,28 +10,9 @@ export interface Cambio {
     borradas?: number | undefined;
 }
 
-const ESPERA = 3000;
 // El árbol vacío de git, para comparar en un repositorio sin commits.
 const ARBOL_VACIO = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const MAXIMO_A_CONTAR = 1024 * 1024;
-
-async function git(ejecutar: Ejecutar, carpeta: string, args: string[]) {
-    try {
-        const { code, stdout } = await ejecutar("git", args, {
-            cwd: carpeta,
-            timeout: ESPERA,
-        });
-        return code === 0 ? stdout : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-export async function leerRama(ejecutar: Ejecutar, carpeta: string) {
-    const salida = await git(ejecutar, carpeta, ["branch", "--show-current"]);
-    // Vacía con HEAD separado.
-    return salida?.trim() || undefined;
-}
 
 // Salida de `git diff --numstat -z --no-renames`: «agregadas\tborradas\truta\0»,
 // con «-» en vez de números para los binarios.

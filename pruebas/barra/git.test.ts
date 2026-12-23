@@ -6,13 +6,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { promisify } from "node:util";
-import {
-    contarLineas,
-    leerNumstat,
-    leerRama,
-    ultimoCambio,
-} from "../../src/extensiones/barra/git.ts";
-import type { Ejecutar } from "../../src/extensiones/barra/git.ts";
+import { contarLineas, leerNumstat, ultimoCambio } from "../../src/extensiones/barra/git.ts";
+import { leerRama } from "../../src/comun/git.ts";
+import type { Ejecutar } from "../../src/comun/git.ts";
 
 const ejecutarArchivo = promisify(execFile);
 

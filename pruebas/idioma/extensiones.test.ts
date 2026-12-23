@@ -64,11 +64,14 @@ test("la guía encuentra los atajos del inicio aunque cambie su texto", () => {
         on: (_e: string, f: Function) =>
             f({}, {
                 mode: "tui",
+                cwd: "/proyecto",
                 ui: {
                     setHeader: (crear: Function) =>
-                        (cabecera = crear({ terminal: { rows: 50 }, children: [] }, { fg: plano })),
+                        (cabecera = crear({ terminal: { rows: 50 }, children: [], requestRender() {} }, { fg: plano })),
                 },
             }),
+        exec: async () => ({ code: 1, stdout: "" }),
+        getActiveTools: () => [],
         events: { on() {}, emit: (_e: string, datos: unknown) => avisos.push(datos) },
     } as unknown as ExtensionAPI);
     cabecera.render(120);
