@@ -1,5 +1,6 @@
 import { keyText } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { ATAJO_COMANDOS } from "../../comun/atajos.ts";
 import { dibujarTarjeta } from "./tarjeta.ts";
 import type { Atajo } from "./tarjeta.ts";
 
@@ -7,10 +8,11 @@ import type { Atajo } from "./tarjeta.ts";
 // Pi: la pantalla de inicio se centra en las demás.
 const FILAS_OCUPADAS = 5;
 
-// Las teclas salen de la configuración de Pi, que el usuario puede cambiar.
+// Salvo la del menú de comandos, que es de qode, las teclas salen de la
+// configuración de Pi, que el usuario puede cambiar.
 function leerAtajos(): Atajo[] {
     return [
-        { tecla: "/", accion: "commands" },
+        { tecla: ATAJO_COMANDOS, accion: "commands" },
         { tecla: keyText("app.interrupt"), accion: "stop" },
         { tecla: keyText("app.model.select"), accion: "model" },
         { tecla: keyText("app.exit"), accion: "exit" },

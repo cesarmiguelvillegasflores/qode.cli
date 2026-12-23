@@ -1,0 +1,147 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { setTimeout } from "node:timers/promises";
+import { initTheme } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { CombinedAutocompleteProvider, visibleWidth } from "@earendil-works/pi-tui";
+import { comandos } from "../../src/extensiones/comandos/index.ts";
+import type { Menu } from "../../src/extensiones/comandos/menu.ts";
+
+const CTRL_P = "\x10";
+const CTRL_P_REPETIDA = "\x1b[112;5:2u";
+const CTRL_P_SOLTADA = "\x1b[112;5:3u";
+
+initTheme("dark");
+
+function abrir(mode = "tui") {
+    let iniciar: Function = () => {};
+    let tecla: ((datos: string) => { consume?: boolean } | undefined) | undefined;
+    let menu: Menu | undefined;
+    let texto = "";
+    let dibujado = "";
+    const enviados: string[] = [];
+    const editor = {
+        actionHandlers: new Map(),
+        getText: () => texto,
+        setText: (nuevo: string) => void (texto = nuevo),
+        onSubmit: (enviado: string) => void enviados.push(enviado),
+    };
+    const estado = { foco: editor as unknown };
+    const theme = { fg: (_c: string, t: string) => t, bold: (t: string) => t };
+    const proveedor = new CombinedAutocompleteProvider(
+        [
+            { name: "model", description: "Select model ".repeat(20) },
+            { name: "new", description: "Start a new session" },
+        ],
+        "/",
+    );
+
+    comandos({ on: (_e: string, f: Function) => (iniciar = f) } as unknown as ExtensionAPI);
+    iniciar({}, {
+        mode,
+        ui: {
+            notify: (mensaje: string) => assert.fail(mensaje),
+            addAutocompleteProvider: (f: Function) => assert.equal(f(proveedor), proveedor),
+            onTerminalInput: (f: typeof tecla) => (tecla = f),
+            custom: (crear: Function, opciones?: { overlay?: boolean }) =>
+                new Promise((resolver) => {
+                    const terminar = (valor: unknown) => {
+                        menu = undefined;
+                        resolver(valor);
+                    };
+                    const tui = { getFocusedComponent: () => estado.foco, requestRender: () => (dibujado = texto) };
+                    const creado = crear(tui, theme, undefined, terminar);
+                    if (!opciones?.overlay) {
+                        menu = creado;
+                    }
+                }),
+        },
+    });
+
+    return {
+        estado,
+        enviados,
+        texto: () => texto,
+        dibujado: () => dibujado,
+        escucha: () => tecla !== undefined,
+        menu: () => menu,
+        pulsar: async (datos: string) => {
+            const resultado = tecla?.(datos);
+            await setTimeout(0);
+            return resultado;
+        },
+        enMenu: async (datos: string) => {
+            menu?.handleInput(datos);
+            await setTimeout(0);
+        },
+    };
+}
+
+test("ctrl+p abre el menú; filtrar y enter ejecuta el comando", async () => {
+    const t = abrir();
+    assert.deepEqual(await t.pulsar(CTRL_P), { consume: true });
+    assert.match(t.menu()!.render(80).join("\n"), /\/model[^]*\/new/);
+    for (const letra of "new") {
+        await t.enMenu(letra);
+    }
+    assert.doesNotMatch(t.menu()!.render(80).join("\n"), /\/model/);
+    await t.enMenu("\r");
+    assert.deepEqual(t.enviados, ["/new"]);
+    assert.equal(t.menu(), undefined);
+});
+
+test("las flechas mueven y tab deja el comando en el editor", async () => {
+    const t = abrir();
+    await t.pulsar(CTRL_P);
+    await t.enMenu("\x1b[B");
+    await t.enMenu("\t");
+    assert.equal(t.texto(), "/new ");
+    assert.equal(t.dibujado(), "/new ");
+    assert.deepEqual(t.enviados, []);
+});
+
+test("escape y ctrl+p lo cierran sin ejecutar, y se puede reabrir", async () => {
+    const t = abrir();
+    for (const cerrar of ["\x1b", CTRL_P]) {
+        await t.pulsar(CTRL_P);
+        await t.enMenu(CTRL_P_REPETIDA);
+        assert.ok(t.menu());
+        await t.enMenu(cerrar);
+        assert.equal(t.menu(), undefined);
+    }
+    assert.deepEqual(t.enviados, []);
+});
+
+test("sin resultados, enter y tab no hacen nada", async () => {
+    const t = abrir();
+    await t.pulsar(CTRL_P);
+    await t.enMenu("z");
+    await t.enMenu("\r");
+    await t.enMenu("\t");
+    assert.ok(t.menu());
+});
+
+test("deja pasar otras teclas, y ctrl+p fuera del editor o al soltarla", async () => {
+    const t = abrir();
+    assert.equal(await t.pulsar("a"), undefined);
+    assert.equal(await t.pulsar(CTRL_P_SOLTADA), undefined);
+    t.estado.foco = { render: () => [] };
+    assert.equal(await t.pulsar(CTRL_P), undefined);
+    assert.equal(t.menu(), undefined);
+});
+
+test("ninguna línea supera el ancho de la terminal", async () => {
+    const t = abrir();
+    await t.pulsar(CTRL_P);
+    for (let ancho = 1; ancho <= 120; ancho++) {
+        for (const linea of t.menu()!.render(ancho)) {
+            assert.ok(visibleWidth(linea) <= ancho, `${ancho}: ${linea}`);
+        }
+    }
+});
+
+test("no hace nada fuera de la interfaz", () => {
+    for (const modo of ["rpc", "json", "print"]) {
+        assert.equal(abrir(modo).escucha(), false);
+    }
+});
