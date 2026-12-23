@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { marco } from "../../src/extensiones/guia/marco.ts";
-import type { Pieza } from "../../src/extensiones/guia/marco.ts";
+import { marco } from "../../../src/comun/null/piezas.ts";
+import type { Pieza } from "../../../src/comun/null/piezas.ts";
 
 // Dibuja las piezas en una pantalla de texto para comparar el resultado.
 function pantalla(piezas: Pieza[], filas: number, columnas: number) {

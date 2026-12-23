@@ -5,7 +5,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { IDIOMAS, ponerIdioma } from "../../src/comun/idioma.ts";
 import { dibujarLinea } from "../../src/extensiones/barra/linea.ts";
 import { textos as textosBarra } from "../../src/extensiones/barra/textos.ts";
-import { dibujarGlobo } from "../../src/extensiones/guia/globo.ts";
+import { dibujarGlobo } from "../../src/comun/null/globo.ts";
 import { PASOS } from "../../src/extensiones/guia/pasos.ts";
 import { textos as textosGuia } from "../../src/extensiones/guia/textos.ts";
 import { inicio } from "../../src/extensiones/inicio/index.ts";
@@ -88,10 +88,11 @@ test("el globo muestra las teclas en cada idioma y nunca se sale", () => {
         ponerIdioma(idioma);
         const { pasos, ayuda, ayudaFinal } = textosGuia();
         PASOS.forEach(({ texto }, i) => {
-            const globo = dibujarGlobo(pasos[texto], i + 1, PASOS.length, 90, plano).join("\n");
+            const pie = { ayuda: i + 1 === PASOS.length ? ayudaFinal : ayuda, cuenta: `${i + 1}/${PASOS.length}` };
+            const globo = dibujarGlobo(pasos[texto], pie, 90, plano).join("\n");
             assert.ok(globo.includes(i + 1 === PASOS.length ? ayudaFinal : ayuda), idioma);
             for (let columnas = 1; columnas <= 90; columnas++) {
-                for (const linea of dibujarGlobo(pasos[texto], i + 1, PASOS.length, columnas, plano)) {
+                for (const linea of dibujarGlobo(pasos[texto], pie, columnas, plano)) {
                     assert.ok(visibleWidth(linea) <= columnas, `${idioma} ${columnas}`);
                 }
             }

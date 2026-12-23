@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ANCHO_PET, PET } from "../../src/comun/pet.ts";
+import { ANCHO_PET, PET } from "../../../src/comun/pet.ts";
 import {
     ALTO_MASCOTA,
     PERIODO_FLOTACION,
@@ -9,7 +9,7 @@ import {
     lineasMascota,
     medidaBloque,
     ubicar,
-} from "../../src/extensiones/guia/movimiento.ts";
+} from "../../../src/comun/null/movimiento.ts";
 
 const PANTALLA = { filas: 34, columnas: 110 };
 const BLOQUE = medidaBloque({ ancho: 40, alto: 7 });

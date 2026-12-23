@@ -1,6 +1,5 @@
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { escapar } from "../../comun/texto.ts";
-import { textos } from "./textos.ts";
+import { escapar } from "../texto.ts";
 
 type Color = "borderAccent" | "text" | "dim";
 export type Pintar = (color: Color, texto: string) => string;
@@ -11,26 +10,27 @@ export const ANCHO_TEXTO = 40;
 // La fila del globo donde va la colita que apunta a la mascota.
 export const FILA_COLITA = 2;
 
-// Columnas mínimas entre la ayuda y el número de paso.
-const HUECO = 2;
+// Columnas mínimas entre la ayuda y la cuenta.
+export const HUECO = 2;
 
-function ayuda(ultimo: boolean) {
-    return ultimo ? textos().ayudaFinal : textos().ayuda;
+// El pie del globo: la ayuda de teclas a la izquierda y la cuenta (p. ej. el
+// número de paso) a la derecha. `ancho` es lo que mide como mínimo, para que
+// el globo no cambie de tamaño entre pasos con pies distintos.
+export interface Pie {
+    ayuda: string;
+    cuenta: string;
+    ancho?: number;
 }
 
-// El pie, de `ancho` columnas: la ayuda si cabe junto al número de paso; si
-// no, solo el número, o nada.
-function pie(paso: number, total: number, ancho: number) {
-    const texto = ayuda(paso === total);
-    let cuenta = `${paso}/${total}`;
-    const espacio = ancho - visibleWidth(texto) - visibleWidth(cuenta);
+// El pie, de `ancho` columnas: la ayuda si cabe junto a la cuenta; si no, solo
+// la cuenta, o nada.
+function ajustarPie({ ayuda, cuenta }: Pie, ancho: number) {
+    const espacio = ancho - visibleWidth(ayuda) - visibleWidth(cuenta);
     if (espacio >= HUECO) {
-        return { ayuda: texto, hueco: espacio, cuenta };
+        return { ayuda, hueco: espacio, cuenta };
     }
-    if (visibleWidth(cuenta) > ancho) {
-        cuenta = "";
-    }
-    return { ayuda: "", hueco: ancho - visibleWidth(cuenta), cuenta };
+    const sola = visibleWidth(cuenta) > ancho ? "" : cuenta;
+    return { ayuda: "", hueco: ancho - visibleWidth(sola), cuenta: sola };
 }
 
 // El globo de la mascota, con borde redondeado: el texto en un ancho de como
@@ -39,28 +39,24 @@ function pie(paso: number, total: number, ancho: number) {
 // Ninguna línea supera `columnas`.
 export function dibujarGlobo(
     texto: string,
-    paso: number,
-    total: number,
+    pie: Pie,
     columnas: number,
     pintar: Pintar,
     anchoTexto = ANCHO_TEXTO,
 ): string[] {
     // En algunos idiomas el pie no cabe en `ANCHO_TEXTO`: el globo se ensancha.
-    const anchoPie =
-        Math.max(visibleWidth(ayuda(false)), visibleWidth(ayuda(true))) +
-        HUECO +
-        visibleWidth(`${total}/${total}`);
+    const anchoPie = Math.max(
+        pie.ancho ?? 0,
+        visibleWidth(pie.ayuda) + HUECO + visibleWidth(pie.cuenta),
+    );
     // La colita, los dos bordes y un espacio a cada lado.
     const disponible = Math.min(Math.max(anchoTexto, anchoPie), columnas - 5);
     if (disponible < 1) {
         return [];
     }
     const lineas = wrapTextWithAnsi(escapar(texto).replace(/\s+/g, " "), disponible);
-    const ancho = Math.min(
-        disponible,
-        Math.max(...lineas.map(visibleWidth), anchoPie),
-    );
-    const final = pie(paso, total, ancho);
+    const ancho = Math.min(disponible, Math.max(...lineas.map(visibleWidth), anchoPie));
+    const final = ajustarPie(pie, ancho);
 
     const borde = (texto: string) => pintar("borderAccent", texto);
     const fila = (contenido: string, medida: number) =>

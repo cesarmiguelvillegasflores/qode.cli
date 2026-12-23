@@ -1,4 +1,4 @@
-import type { Zona } from "../../comun/zonas.ts";
+import type { Zona } from "../zonas.ts";
 
 // Pi no tiene overlays transparentes: el marco son piezas finas (líneas
 // horizontales y columnas de un carácter), cada una en su overlay.
