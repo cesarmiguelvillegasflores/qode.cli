@@ -1,20 +1,17 @@
 import { isToolCallEventType } from "@earendil-works/pi-coding-agent";
 import type {
-    ExtensionFactory,
+    ExtensionAPI,
     ToolCallEvent,
 } from "@earendil-works/pi-coding-agent";
 import { esPeligroso } from "./peligrosos.ts";
 
-export type Respuesta = "una-vez" | "sesion" | "no";
-
-export type Confirmar = (
-    pregunta: string,
-    signal?: AbortSignal,
-) => Promise<Respuesta>;
+const UNA_VEZ = "Allow once";
+const SESION = "Allow for this session";
+const BLOQUEAR = "Block";
 
 const SIN_CONFIRMACION = new Set(["read", "grep", "find", "ls"]);
 
-// Las herramientas de un mismo grupo comparten la respuesta "a"; las que no
+// Las herramientas de un mismo grupo comparten el permiso de sesión; las que no
 // aparecen aquí forman cada una su propio grupo.
 const GRUPOS = new Map([
     ["write", "archivos"],
@@ -23,7 +20,7 @@ const GRUPOS = new Map([
 
 // Evita que secuencias ANSI o caracteres bidireccionales oculten o falseen
 // en la terminal lo que el usuario está aprobando.
-export function escapar(texto: string) {
+function escapar(texto: string) {
     return texto.replace(/[\p{Cc}\p{Bidi_Control}]/gu, (c) =>
         c === "\n" || c === "\t"
             ? c
@@ -31,60 +28,63 @@ export function escapar(texto: string) {
     );
 }
 
-function conPrefijo(prefijo: string, texto: string) {
-    return escapar(texto)
-        .split("\n")
-        .map((linea) => prefijo + linea)
-        .join("\n");
-}
-
-function mostrar(e: ToolCallEvent) {
-    if (isToolCallEventType("write", e)) {
-        console.log(`write ${escapar(e.input.path)}`);
-        console.log(escapar(e.input.content));
-    } else if (isToolCallEventType("edit", e)) {
-        console.log(`edit ${escapar(e.input.path)}`);
-        for (const { oldText, newText } of e.input.edits) {
-            console.log(conPrefijo("- ", oldText));
-            console.log(conPrefijo("+ ", newText));
-        }
-    } else if (isToolCallEventType("bash", e)) {
-        console.log(`$ ${escapar(e.input.command)}`);
-    } else {
-        console.log(escapar(JSON.stringify(e.input, null, 2)));
+// Pi ya dibuja el contenido de write y el diff de edit encima del diálogo.
+function describir(e: ToolCallEvent) {
+    if (isToolCallEventType("write", e) || isToolCallEventType("edit", e)) {
+        return escapar(e.input.path);
     }
+    if (isToolCallEventType("bash", e)) {
+        return `$ ${escapar(e.input.command)}`;
+    }
+    return escapar(JSON.stringify(e.input, null, 2));
 }
 
-export function permisos(confirmar: Confirmar): ExtensionFactory {
+export function permisos(pi: ExtensionAPI) {
+    // Pi vuelve a ejecutar esta función con /new, /resume, /fork y /reload, así
+    // que los permisos de sesión no pasan de una sesión a otra.
     const permitidos = new Set<string>();
 
-    return (pi) => {
-        pi.on("tool_call", async (e, ctx) => {
-            if (SIN_CONFIRMACION.has(e.toolName)) {
-                return;
-            }
+    pi.on("tool_call", async (e, ctx) => {
+        if (SIN_CONFIRMACION.has(e.toolName)) {
+            return;
+        }
 
-            mostrar(e);
+        if (!ctx.hasUI) {
+            return {
+                block: true,
+                reason: `${e.toolName} needs the user's permission and there is no interface to ask for it`,
+            };
+        }
 
-            const grupo = GRUPOS.get(e.toolName) ?? e.toolName;
-            const peligroso =
-                isToolCallEventType("bash", e) && esPeligroso(e.input.command);
+        const grupo = GRUPOS.get(e.toolName) ?? e.toolName;
+        const peligroso =
+            isToolCallEventType("bash", e) && esPeligroso(e.input.command);
 
-            if (peligroso) {
-                console.log("Dangerous command: always asks, even after (a)");
-            } else if (permitidos.has(grupo)) {
-                return;
-            }
+        if (!peligroso && permitidos.has(grupo)) {
+            return;
+        }
 
-            const respuesta = await confirmar("Allow? (y/n/a) ", ctx.signal);
+        const pregunta = peligroso
+            ? "Allow dangerous command? (always asks)"
+            : `Allow ${escapar(e.toolName)}?`;
+        const opciones = peligroso
+            ? [UNA_VEZ, BLOQUEAR]
+            : [UNA_VEZ, SESION, BLOQUEAR];
 
-            if (respuesta === "no") {
-                return { block: true, reason: "The user did not allow it" };
-            }
+        const respuesta = await ctx.ui.select(
+            `${pregunta}\n\n${describir(e)}`,
+            opciones,
+            {
+                blockedKind: "permission",
+                ...(ctx.signal && { signal: ctx.signal }),
+            },
+        );
 
-            if (respuesta === "sesion") {
-                permitidos.add(grupo);
-            }
-        });
-    };
+        if (respuesta === SESION) {
+            permitidos.add(grupo);
+        } else if (respuesta !== UNA_VEZ) {
+            // Incluye Esc y la cancelación de la petición.
+            return { block: true, reason: "The user did not allow it" };
+        }
+    });
 }

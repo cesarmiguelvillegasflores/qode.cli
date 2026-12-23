@@ -2,15 +2,16 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-`qode` is a terminal coding agent: a thin CLI over the `@earendil-works/pi-coding-agent` SDK, which provides the agent loop, model access and tools.
+`qode` is a terminal coding agent: it opens the interface of pi (`@earendil-works/pi-coding-agent`) with its own permissions extension. Pi provides the interface, agent loop, model access, tools and sessions.
 
 ## Commands
 
 ```bash
 npm run typecheck              # tsc (noEmit); the only automated check
-node src/cli.ts                # interactive chat
-node src/cli.ts "a question"   # one-shot mode
-node src/cli.ts --version
+node src/cli.ts                # pi's interface
+node src/cli.ts "a question"   # the same, with the message already sent
+node src/cli.ts -p "a question" # print the answer and exit
+node src/cli.ts -v             # qode's version, from package.json
 ```
 
 There is no build step, linter or test suite (`npm test` is the failing npm placeholder). Node runs the `.ts` files directly by stripping types, and the `qode` bin points at `src/cli.ts`. Consequently:
@@ -21,22 +22,19 @@ There is no build step, linter or test suite (`npm test` is the failing npm plac
 
 ## Architecture
 
-`cli.ts` picks one of two modes, both of which get their session from `crearSesion(confirmar)` in `sesion.ts`:
+`cli.ts` handles `-v`/`--version` when it is the first argument and passes everything else unchanged to pi's `main()`, with `permisos` in `extensionFactories`. So every pi flag, subcommand and slash command works in `qode`. Add behavior as another extension in that list.
 
-- **Chat** (`chatear` in `chat.ts`): no arguments. Runs the readline loop and slash commands.
-- **One-shot** (`preguntar` in `sesion.ts`): the arguments joined as a prompt.
+**Permissions** (`permisos.ts`) are an extension that intercepts `tool_call`. Tools in `SIN_CONFIRMACION` run freely. Any other tool, including those of other extensions and MCP servers, shows its path, command or input and asks through `ctx.ui.select`: allow once, allow for this session or block. Escape and aborting also block.
 
-`crearSesion` configures the SDK session (in memory, never persisted) and subscribes to its events. All model output, tool notices and model errors are printed by that subscription, not by the callers of `session.prompt()`.
+- Without an interface (`ctx.hasUI` false: `-p`, JSON mode or piped input or output) they are always blocked, so those modes are effectively read-only.
+- `write` and `edit` share the session permission (`GRUPOS`); any other tool is its own group, so accepting files never authorizes `bash`.
+- Session permissions live inside the extension function, which pi runs again on `/new`, `/resume`, `/fork` and `/reload`: all of them reset the permissions.
+- Commands matched by `esPeligroso()` (`peligrosos.ts`; a heuristic, not a sandbox) always ask, without the session option.
+- Pass tool input through `escapar()` before showing it, so that control sequences in it cannot disguise what is being approved. Never use `console.log` in an extension: it corrupts pi's interface.
 
-**Permissions** (`permisos.ts`) are an SDK extension that intercepts `tool_call`. Tools in `SIN_CONFIRMACION` run freely; any other tool has its path and content printed, then calls the injected `Confirmar` callback, which answers `"una-vez"`, `"sesion"` or `"no"` (blocked). `"sesion"` stops the asking, but not the printing, for that tool's group until the process exits: `write` and `edit` share a group (`GRUPOS`), any other tool is its own, so accepting files never authorizes `bash`. Commands matched by `esPeligroso()` (`peligrosos.ts`; a heuristic, not a sandbox) always ask. Each mode supplies its own callback: chat asks y/n/a, one-shot always answers `"no"`, so it is effectively read-only. Print tool input through `escapar()`, so that control sequences in it cannot disguise what is being approved. Enabling a tool means adding it to the `tools` allowlist in `crearSesion`; it then requires confirmation unless also added to `SIN_CONFIRMACION`.
+**External configuration**: pi reads its own agent directory (`~/.pi/agent`, or `PI_CODING_AGENT_DIR`), including credentials, models, settings and the user's other extensions, and saves sessions there unless `--no-session` is given. It also loads context files such as this `CLAUDE.md` when `qode` runs in this repository.
 
-**Readline and cancellation** (`chat.ts`): the permission prompt shares the chat's single readline interface. Ctrl+C aborts the whole request (response, running command or permission prompt) while `session.prompt()` is pending and otherwise closes the terminal. Closing it aborts the `cierre` signal, which ends the pending `question()` and makes a pending permission prompt resolve to a denial.
-
-**Slash commands**: the output functions live in `comandos.ts`, but dispatch is the `if` chain in `chat.ts`. A new command needs both, plus a line in `help()`.
-
-**External configuration**: `DefaultResourceLoader` reads pi's own agent directory (`~/.pi/agent`, or `PI_CODING_AGENT_DIR`), including credentials, models and settings. It also loads context files such as this `CLAUDE.md` when `qode` runs in this repository.
-
-SDK documentation is in `node_modules/@earendil-works/pi-coding-agent/docs/` (`sdk.md` and `extensions.md` are the most relevant).
+SDK documentation is in `node_modules/@earendil-works/pi-coding-agent/docs/` (`extensions.md` and `cli.md` are the most relevant).
 
 ## Conventions
 
