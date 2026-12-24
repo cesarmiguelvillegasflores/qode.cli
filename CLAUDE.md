@@ -111,6 +111,8 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 - Panels, the command menu, the help and null's balloon have a thin border hugging their content (`src/comun/marco.ts`: `▁ ▕ ▏ ▔`, the side of each cell facing inside, with empty corners) in the editor's `borderColor`, read on every frame because pi changes it with the thinking level. A box-drawing line (`│ ─ ╭`) runs through the middle of its cell, and a cell cannot be half the color outside and half the panel's: over a colored transcript it left a dark ring. `enmarcar()` marks its lines for transparency, and whoever opens a panel calls `transparentar(tui)`: the corners show what is beneath, the lines take its background and the inside stays opaque. `borde.ts` makes the editor's border look thinner by dimming that color (SGR 2), except for the already soft colors of the `off` and `minimal` levels. Panels have no background of their own.
 - `tituloDe()` gives a title to pi's menus that show none.
 
+**Clear** (`src/extensiones/limpiar/`) adds `/clear`, which calls `ctx.newSession()` like pi's `/new`: the chat is emptied, the previous session stays saved and `/resume` returns to it. Like `/new`, it resets the session permissions. It is listed under Suggested in the command menu.
+
 **Language** (`src/extensiones/idioma/`) switches qode's own text between English and Spanish with `/language [en|es]`. Pi has no translations, so its menus, notices and command descriptions stay in English.
 
 - The choice is saved as `language` in `qode.json`, in pi's agent directory. Without one, qode uses the system's language (`LC_ALL`, `LC_MESSAGES`, `LANG`), or English if it is not Spanish. A damaged `qode.json` is never overwritten: the change then lasts until qode closes.

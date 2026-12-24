@@ -20,6 +20,7 @@ export const textos = crearTextos({
         titulos: {
             model: "Switch model",
             new: "New session",
+            clear: "Clear chat",
             resume: "Resume session",
             theme: "Switch theme",
             language: "Switch language",
@@ -66,6 +67,7 @@ export const textos = crearTextos({
         titulos: {
             model: "Cambiar modelo",
             new: "Nueva sesión",
+            clear: "Limpiar el chat",
             resume: "Reanudar sesión",
             theme: "Cambiar tema",
             language: "Cambiar idioma",
