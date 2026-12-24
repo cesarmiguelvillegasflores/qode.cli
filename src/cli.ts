@@ -7,6 +7,7 @@ import { guia } from "./extensiones/guia/index.ts";
 import { comandos } from "./extensiones/comandos/index.ts";
 import { idioma } from "./extensiones/idioma/index.ts";
 import { inicio } from "./extensiones/inicio/index.ts";
+import { limpiar } from "./extensiones/limpiar/index.ts";
 import { paneles } from "./extensiones/paneles/index.ts";
 import { permisos } from "./extensiones/permisos/index.ts";
 import { argumentosConTemas, temas } from "./extensiones/temas/index.ts";
@@ -32,6 +33,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             comandos,
             ayuda,
             paneles,
+            limpiar,
         ],
     });
 }

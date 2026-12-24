@@ -32,6 +32,7 @@ const CONOCIDOS: [grupo: IdGrupo, comandos: Conocido[]][] = [
         [
             { nombre: "model", accion: "app.model.select" },
             { nombre: "new", accion: "app.session.new" },
+            { nombre: "clear" },
             { nombre: "resume", accion: "app.session.resume" },
             { nombre: "theme" },
             { nombre: "language" },
