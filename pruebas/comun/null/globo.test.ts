@@ -51,3 +51,16 @@ test("el ancho mínimo del pie mantiene el globo igual entre pasos", () => {
     const corto = dibujarGlobo("Hi.", { ayuda: "a", cuenta: "1/2", ancho: 30 }, 120, sinColor);
     assert.equal(visibleWidth(corto[0]!), 30 + 5);
 });
+
+test("si el pie no cabe, la ayuda se parte en líneas y la cuenta va al final", async () => {
+    const { lineasDelPie } = await import("../../../src/comun/null/globo.ts");
+    const pie = { ayuda: "→ skip · ← back · esc exit · ctrl+h back to qode.cli", cuenta: "4/6" };
+    const lineas = lineasDelPie(pie, 24);
+    assert.ok(lineas.length > 1);
+    // La fila del globo rellena las que no llegan; la última lleva la cuenta al borde.
+    assert.ok(lineas.every((linea) => visibleWidth(linea) <= 24));
+    assert.equal(visibleWidth(lineas.at(-1)!), 24);
+    assert.match(lineas.at(-1)!, /4\/6$/);
+    assert.equal(lineas.join(" ").replace(/\s+/g, " ").replace(" 4/6", "").trim(), pie.ayuda);
+    assert.deepEqual(lineasDelPie({ ayuda: "corta", cuenta: "1/2" }, 12), ["corta    1/2"]);
+});

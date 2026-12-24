@@ -52,6 +52,8 @@ export class Clase {
     private pendiente: string | undefined;
     // Pi está preguntando algo abajo (un permiso).
     private preguntando = false;
+    // null tiene el teclado.
+    private control = false;
     // El último comando ejecutado que abre una pantalla conocida, y la
     // pantalla que se le atribuye a un selector genérico mientras dura.
     private ultimoComando: { pantalla: Pantalla; cuando: number } | undefined;
@@ -75,10 +77,30 @@ export class Clase {
         return this.escena.abierta;
     }
 
+    // Si null tiene el teclado (Ctrl+H): las teclas son de la lección aunque
+    // haya un menú abierto.
+    get controlando() {
+        return this.control;
+    }
+
+    // En el último paso, que invita a pulsar Ctrl+H para aprender otra cosa.
+    get enCierre() {
+        return this.guion.numero >= this.guion.pasos.length - 1;
+    }
+
+    // Ctrl+H: pasa el teclado de qode.cli a null, o se lo devuelve.
+    alternarControl() {
+        this.control = !this.control;
+        this.cambiar(() => {});
+    }
+
     // Las teclas, antes que Pi. Solo consume las que son de la lección.
     tecla(datos: string): Consumo {
         if (isKeyRelease(datos) || this.escena.volviendo) {
             return undefined;
+        }
+        if (this.control) {
+            return this.teclaConControl(datos);
         }
         const editor = componenteConFoco(this.o.tui);
         if (!esEditor(editor)) {
@@ -115,6 +137,23 @@ export class Clase {
         return undefined;
     }
 
+    // Con el teclado, null atiende Enter o → (siguiente), ← (atrás) y Esc
+    // (salir), y se queda el resto para que no llegue al menú o al chat sin
+    // querer. Ctrl+H, que lo devuelve, lo atiende index.ts.
+    private teclaConControl(datos: string): { consume: true } {
+        if (matchesKey(datos, Key.escape)) {
+            this.terminar();
+            return { consume: true };
+        }
+        if (matchesKey(datos, Key.enter) || matchesKey(datos, Key.right)) {
+            return this.cambiar(() => (this.guion.esManual ? this.guion.seguir() : this.guion.saltar()));
+        }
+        if (matchesKey(datos, Key.left)) {
+            return this.cambiar(() => this.guion.atras());
+        }
+        return { consume: true };
+    }
+
     // Lo que avisa Pi: cambios de modelo, el fin de una respuesta…
     apuntar(hecho: Hecho) {
         this.historial.agregar(hecho);
@@ -132,8 +171,9 @@ export class Clase {
         this.cambiar(() => {});
     }
 
-    // Termina: null vuelve a su sitio.
+    // Termina: null vuelve a su sitio y devuelve el teclado.
     terminar() {
+        this.control = false;
         this.escena.volver();
     }
 
@@ -259,8 +299,15 @@ export class Clase {
         const validos = pasos.filter((otro, i) => i === indice || otro.si?.(estado) !== false);
         const numero = validos.indexOf(paso) + 1;
         const total = `${validos.length}/${validos.length}`;
-        const comentario = reaccion(paso, this.o.info, estado);
-        const ayuda = comentario
+        // Con el teclado, el usuario lleva la lección: null dice el paso, no
+        // comenta la pantalla (que invita a cerrarla con Esc, que ahora sale).
+        const comentario = this.control ? undefined : reaccion(paso, this.o.info, estado);
+        const ayuda = this.control
+            ? t.pieControl
+            : // En un menú las teclas son suyas: Ctrl+H las pasa a null.
+              this.pantalla !== "chat"
+              ? t.pieEnMenu
+              : comentario
             ? t.pieEsperar
             : this.guion.esManual
               ? // Con algo escrito, Enter lo envía en vez de seguir.
@@ -272,8 +319,11 @@ export class Clase {
               : estado.trabajando
                 ? t.pieAgente
                 : t.pieEsperar;
+        // Los largos (en un menú, con el teclado) se parten en dos líneas si no
+        // caben: no cuentan para el ancho, para no ensanchar todos los globos.
         const pies = [t.pieSeguir, t.pieFinal, t.pieEsperar, t.pieAgente, t.pieChatEscrito];
         const base: Escenario = {
+            ...(this.control && { destacado: true }),
             texto: comentario ?? paso.texto(this.o.info, estado),
             pie: {
                 ayuda,

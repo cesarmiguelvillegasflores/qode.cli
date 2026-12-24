@@ -481,3 +481,50 @@ test("un selector genérico sin comando reciente es otra pantalla", async () => 
     await t.esperar();
     assert.match(t.escena(), /I'll wait here until you close this/);
 });
+
+test("con un menú abierto, Ctrl+H pasa el teclado a null para saltar o salir, y lo devuelve", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("proveedor", t.ctx);
+    await setTimeout(VIAJE);
+    await t.pulsar(ENTER);
+    await t.pulsar(ENTER);
+    t.abrirPantalla(LOGIN);
+    await t.esperar();
+    assert.match(t.escena(), /This is where you connect a provider/);
+    assert.match(t.escena(), /ctrl\+h to skip or exit the lesson/);
+    // Sin el teclado, las flechas y Esc son del menú.
+    assert.equal(await t.pulsar("\x1b[C"), undefined);
+    assert.equal(await t.pulsar(ESC), undefined);
+    // Ctrl+H se lo da a null: el globo lo dice.
+    assert.deepEqual(await t.pulsar(CTRL_H), { consume: true });
+    assert.match(t.escena(), /esc exit · ctrl\+h back to qode\.cli/);
+    // Lo demás no llega al menú.
+    assert.deepEqual(await t.pulsar("x"), { consume: true });
+    // → salta el paso, aunque la lista siga abierta.
+    assert.deepEqual(await t.pulsar("\x1b[C"), { consume: true });
+    assert.match(t.escena(), /Your keys are saved/);
+    // Ctrl+H lo devuelve.
+    await t.pulsar(CTRL_H);
+    assert.match(t.escena(), /ctrl\+h to skip or exit the lesson/);
+    assert.equal(await t.pulsar("x"), undefined);
+    // Y otra vez, para salir con Esc.
+    await t.pulsar(CTRL_H);
+    assert.deepEqual(await t.pulsar(ESC), { consume: true });
+    await setTimeout(VIAJE);
+    assert.equal(t.abiertos().length, 0);
+    // Sin lección, Esc vuelve a ser del menú.
+    assert.equal(await t.pulsar(ESC), undefined);
+});
+
+test("en el último paso, Ctrl+H abre los temas para aprender otra cosa", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("compactar", t.ctx);
+    await setTimeout(VIAJE);
+    await t.pulsar(ENTER);
+    await t.pulsar(ENTER);
+    await t.pulsar(ENTER);
+    assert.match(t.escena(), /Done!/);
+    assert.equal(t.charla(), undefined);
+    await t.pulsar(CTRL_H);
+    assert.ok(t.charla());
+});

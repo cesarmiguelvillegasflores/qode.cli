@@ -296,6 +296,25 @@ export function ayuda(pi: ExtensionAPI) {
             return;
         }
         ctx.ui.onTerminalInput((datos) => {
+            if (clase?.abierta && !isKeyRelease(datos) && matchesKey(datos, ATAJO_AYUDA)) {
+                const foco = componenteConFoco(obtenerTui(ctx));
+                // Un 0x08 de una terminal antigua es Retroceso salvo con el
+                // teclado en null o el chat vacío: en un menú no se sabe.
+                const libre = clase.controlando || (esEditor(foco) && foco.getText() === "");
+                if (esTeclaAyuda(datos, libre, process.env)) {
+                    if (!isKeyRepeat(datos)) {
+                        if (clase.enCierre) {
+                            // «Pulsa Ctrl+H para aprender otra cosa».
+                            void abrir(ctx, esEditor(foco) ? foco : undefined);
+                        } else {
+                            // Durante la lección, pasa el teclado de qode.cli
+                            // a null o se lo devuelve, también con un menú abierto.
+                            clase.alternarControl();
+                        }
+                    }
+                    return { consume: true };
+                }
+            }
             const deLaLeccion = clase?.tecla(datos);
             if (deLaLeccion) {
                 return deLaLeccion;

@@ -48,6 +48,8 @@ export interface Escenario {
     // Sin zona, dónde se pone: en el centro (por defecto), arriba a la
     // derecha o abajo en el centro.
     lugar?: "centro" | "arriba" | "abajo";
+    // El globo resalta: null tiene el teclado.
+    destacado?: boolean;
 }
 
 export interface OpcionesEscena {
@@ -195,6 +197,7 @@ export class Escena {
                 (lado?.columnas ?? pantalla.columnas) - ANCHO_PET - 1,
                 (color, texto) => tema.fg(color, texto),
                 anchoTexto,
+                escenario.destacado,
             );
         const medir = (lineas: string[]) =>
             medidaBloque({ ancho: Math.max(0, ...lineas.map(visibleWidth)), alto: lineas.length });

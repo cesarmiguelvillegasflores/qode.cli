@@ -1,7 +1,7 @@
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { escapar } from "../texto.ts";
 
-type Color = "borderAccent" | "text" | "dim";
+type Color = "borderAccent" | "accent" | "text" | "dim";
 export type Pintar = (color: Color, texto: string) => string;
 
 // Lo que mide el texto como mucho, para que el globo se lea de un vistazo.
@@ -22,15 +22,25 @@ export interface Pie {
     ancho?: number;
 }
 
-// El pie, de `ancho` columnas: la ayuda si cabe junto a la cuenta; si no, solo
-// la cuenta, o nada.
-function ajustarPie({ ayuda, cuenta }: Pie, ancho: number) {
-    const espacio = ancho - visibleWidth(ayuda) - visibleWidth(cuenta);
-    if (espacio >= HUECO) {
-        return { ayuda, hueco: espacio, cuenta };
+// Las líneas del pie, de `ancho` columnas: la ayuda con la cuenta a la
+// derecha. Si no caben en una línea, la ayuda se parte en varias (en un globo
+// estrecho es cuando más falta hace) y la cuenta va en la última si cabe.
+export function lineasDelPie({ ayuda, cuenta }: Pie, ancho: number): string[] {
+    const junto = (izquierda: string) => {
+        const espacio = ancho - visibleWidth(izquierda) - visibleWidth(cuenta);
+        return espacio >= (izquierda === "" ? 0 : HUECO) ? izquierda + " ".repeat(espacio) + cuenta : undefined;
+    };
+    const enUna = junto(ayuda);
+    if (enUna !== undefined) {
+        return [enUna];
     }
-    const sola = visibleWidth(cuenta) > ancho ? "" : cuenta;
-    return { ayuda: "", hueco: ancho - visibleWidth(sola), cuenta: sola };
+    const partes = ayuda === "" ? [] : wrapTextWithAnsi(ayuda, ancho);
+    const ultima = partes.length > 0 ? junto(partes.at(-1)!) : undefined;
+    if (ultima !== undefined) {
+        return [...partes.slice(0, -1), ultima];
+    }
+    const sola = visibleWidth(cuenta) <= ancho ? junto("") : undefined;
+    return sola === undefined ? partes : [...partes, sola];
 }
 
 // El globo de la mascota, con borde redondeado: el texto en un ancho de como
@@ -43,6 +53,8 @@ export function dibujarGlobo(
     columnas: number,
     pintar: Pintar,
     anchoTexto = ANCHO_TEXTO,
+    // null tiene el teclado: el borde y el pie resaltan.
+    destacado = false,
 ): string[] {
     // En algunos idiomas el pie no cabe en `ANCHO_TEXTO`: el globo se ensancha.
     const anchoPie = Math.max(
@@ -56,19 +68,16 @@ export function dibujarGlobo(
     }
     const lineas = wrapTextWithAnsi(escapar(texto).replace(/\s+/g, " "), disponible);
     const ancho = Math.min(disponible, Math.max(...lineas.map(visibleWidth), anchoPie));
-    const final = ajustarPie(pie, ancho);
+    const colorPie: Color = destacado ? "accent" : "dim";
 
-    const borde = (texto: string) => pintar("borderAccent", texto);
+    const borde = (texto: string) => pintar(destacado ? "accent" : "borderAccent", texto);
     const fila = (contenido: string, medida: number) =>
         borde("│ ") + contenido + " ".repeat(Math.max(0, ancho - medida)) + borde(" │");
     const cuerpo = [
         borde(`╭${"─".repeat(ancho + 2)}╮`),
         ...lineas.map((linea) => fila(pintar("text", linea), visibleWidth(linea))),
         fila("", 0),
-        fila(
-            pintar("dim", final.ayuda) + " ".repeat(final.hueco) + pintar("dim", final.cuenta),
-            ancho,
-        ),
+        ...lineasDelPie(pie, ancho).map((linea) => fila(pintar(colorPie, linea), visibleWidth(linea))),
         borde(`╰${"─".repeat(ancho + 2)}╯`),
     ];
     return cuerpo.map((linea, i) => (i === FILA_COLITA ? borde("◀") : " ") + linea);
