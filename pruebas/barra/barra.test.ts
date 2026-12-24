@@ -86,7 +86,7 @@ test("muestra la carpeta, el modelo y, cuando git responde, la rama", async () =
     assert.ok(redibujados() > 0);
 });
 
-test("avisa a la guía dónde queda cada segmento, solo cuando cambia", () => {
+test("avisa a la bienvenida dónde queda cada segmento, solo cuando cambia", () => {
     const { emitir, texto, avisos } = abrir("tui", enMain);
     emitir("session_start");
     texto();

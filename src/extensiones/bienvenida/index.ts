@@ -2,21 +2,24 @@ import { Key, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { guardarAjuste, leerAjuste, rutaDeAjustes } from "../../comun/ajustes.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
+import { modeloReal } from "../../comun/modelo.ts";
 import { Escena } from "../../comun/null/escena.ts";
 import type { Escenario } from "../../comun/null/escena.ts";
 import { HUECO } from "../../comun/null/globo.ts";
 import { filasDesplazadas } from "../../comun/tui.ts";
 import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS } from "../../comun/zonas.ts";
 import type { AvisoChat, AvisoNull, AvisoZonas, Zona } from "../../comun/zonas.ts";
-import { PASOS, otroPaso } from "./pasos.ts";
+import { PASOS, otroPaso, seMuestra } from "./pasos.ts";
+import type { Situacion } from "./pasos.ts";
 import { textos } from "./textos.ts";
 
 const FILAS_MINIMAS = 20;
 const COLUMNAS_MINIMAS = 60;
-// El ajuste de qode.json que recuerda que el recorrido ya se vio.
+// El ajuste de qode.json que recuerda que la bienvenida ya se vio. Conserva el
+// nombre que tenía, para no repetírsela a quien ya la vio.
 const VISTO = "tourSeen";
 
-// El recorrido empieza solo la primera vez que se usa qode.
+// La bienvenida empieza sola únicamente la primera vez que se usa qode.
 function debeMostrarse() {
     return leerAjuste(rutaDeAjustes(), VISTO) !== true;
 }
@@ -29,11 +32,11 @@ function recordarVisto() {
     }
 }
 
-// La guía: la mascota recorre la pantalla flotando, enmarca cada elemento y
-// lo explica en un globo (src/comun/null/escena.ts). Sabe dónde está cada
+// La bienvenida: null recorre la pantalla flotando, enmarca cada elemento y lo
+// explica en un globo (src/comun/null/escena.ts). Sabe dónde está cada
 // cosa por las zonas que publican la barra, el inicio y el chat
 // (src/comun/zonas.ts).
-export function guia(pi: ExtensionAPI) {
+export function bienvenida(pi: ExtensionAPI) {
     const zonasPorOrigen = new Map<string, Zona[]>();
     let alCambiarZonas = () => {};
     let cerrarActual: (() => void) | undefined;
@@ -46,7 +49,7 @@ export function guia(pi: ExtensionAPI) {
 
     function recorrer(ctx: ExtensionContext) {
         cerrarActual?.();
-        // Con mensajes, la guía no explica la tarjeta del inicio.
+        // Con mensajes, null no explica la tarjeta del inicio.
         const conConversacion = ctx.sessionManager
             .getEntries()
             .some(({ type }) => type === "message");
@@ -72,7 +75,12 @@ export function guia(pi: ExtensionAPI) {
         };
         const zonaEnBarra = (id: string) =>
             zonasPorOrigen.get("barra")?.some((z) => z.id === id) ?? false;
-        const hayZona = (id: string) => buscarZona(id) !== undefined;
+        // Cambia sobre la marcha: el uso del plan llega cuando responde el
+        // proveedor.
+        const situacion = (): Situacion => ({
+            hayZona: (id) => buscarZona(id) !== undefined,
+            hayModelo: modeloReal(ctx) !== undefined,
+        });
 
         // Termina con false si la terminal es demasiado pequeña para mostrarlo.
         return ctx.ui.custom<boolean>(
@@ -82,16 +90,20 @@ export function guia(pi: ExtensionAPI) {
                     return { render: () => [], invalidate() {} };
                 }
                 desplazadas = filasDesplazadas(tui);
-                let indice = otroPaso(PASOS, -1, 1, hayZona) ?? 0;
+                let indice = otroPaso(PASOS, -1, 1, situacion()) ?? 0;
 
-                // Lo que dice la mascota en el paso actual.
+                // Lo que dice null en el paso actual.
                 function escenario(): Escenario {
                     desplazadas = filasDesplazadas(tui);
+                    const ahora = situacion();
+                    // Lo que explicaba ya no está en pantalla, o apareció lo que
+                    // decía que faltaba: sigue con lo más cercano.
+                    if (!seMuestra(PASOS[indice]!, ahora)) {
+                        indice = otroPaso(PASOS, indice, 1, ahora) ?? indice;
+                    }
                     const paso = PASOS[indice]!;
-                    const zona = paso.zona ? buscarZona(paso.zona) : undefined;
-                    const visibles = PASOS.filter(
-                        (otro) => otro.zona === undefined || otro.siempre || hayZona(otro.zona),
-                    );
+                    const zona = buscarZona(paso.zona);
+                    const visibles = PASOS.filter((otro) => seMuestra(otro, ahora));
                     const numero = visibles.indexOf(paso) + 1;
                     const t = textos();
                     const debajoDe = paso.debajoDe ? buscarZona(paso.debajoDe) : undefined;
@@ -132,7 +144,7 @@ export function guia(pi: ExtensionAPI) {
                 }
 
                 function avanzar(direccion: 1 | -1) {
-                    const otro = otroPaso(PASOS, indice, direccion, hayZona);
+                    const otro = otroPaso(PASOS, indice, direccion, situacion());
                     if (otro === undefined) {
                         if (direccion === 1) {
                             acabar();
@@ -195,7 +207,7 @@ export function guia(pi: ExtensionAPI) {
     });
 
     function registrar() {
-        pi.registerCommand("tour", {
+        pi.registerCommand("welcome", {
             description: textos().descripcion,
             handler: async (_argumentos, ctx) => {
                 if (ctx.mode !== "tui") {

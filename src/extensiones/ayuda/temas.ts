@@ -58,8 +58,9 @@ export const TEMAS: readonly Tema[] = [
             "of tokens a model can take in one request: the system prompt, context files " +
             "(AGENTS.md/CLAUDE.md), tool definitions, skill descriptions and the active " +
             "conversation, including every tool result. pi's footer shows the context usage and " +
-            "the accumulated usage and cost. Large tool outputs (big files, long logs) fill the " +
-            "context fast. Near the limit pi compacts the conversation automatically; /new starts " +
+            "the accumulated usage and cost, and so does the right side of qode.cli's top bar, with " +
+            "the plan's usage when the provider reports it. Large tool outputs (big files, long " +
+            "logs) fill the context fast. Near the limit pi compacts the conversation automatically; /new starts " +
             "with an empty context.",
     },
     {
@@ -121,7 +122,8 @@ export const TEMAS: readonly Tema[] = [
             "Slash commands are typed in the chat starting with /. In qode.cli: Ctrl+P opens the " +
             "command menu (type to filter, Enter runs, Tab writes the command to add arguments); " +
             "Ctrl+K or F1, or /hotkeys, opens the keyboard shortcuts panel; Ctrl+H or /help opens " +
-            "this help with null; /tour repeats the guided tour; /theme changes the colors; " +
+            "this help with null; /welcome repeats the welcome, in which null explains the whole " +
+            "screen; /theme changes the colors; " +
             "/language switches qode.cli between English and Spanish; /settings opens pi's " +
             "settings. Prompt templates and skills become commands too (/name, /skill:name). " +
             "Starting a message with `!` runs a shell command and sends its output to the model; " +
@@ -177,7 +179,7 @@ export const TEMAS: readonly Tema[] = [
         datos:
             "Extensions are TypeScript modules that add behavior to pi: commands, keyboard " +
             "shortcuts, tools, interface elements and reactions to events. qode.cli itself is pi " +
-            "plus its own extensions (permissions, start screen, top bar, themes, tour, command " +
+            "plus its own extensions (permissions, start screen, top bar, themes, welcome, command " +
             "menu, shortcuts panel, language, this help…). User extensions go in " +
             "~/.pi/agent/extensions/ (a .ts file or a folder with index.ts), project extensions in " +
             ".pi/extensions/; /reload reloads them and `qode -e ./file.ts` tries one once. An " +

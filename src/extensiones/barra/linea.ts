@@ -37,7 +37,7 @@ export type Pintar = (color: Color, texto: string) => string;
 
 type Parte = [Color, string];
 
-// Nombre de cada segmento en las zonas que la barra publica para la guía.
+// Nombre de cada segmento en las zonas que la barra publica para la bienvenida.
 export type IdSegmento =
     | "qode"
     | "carpeta"

@@ -16,7 +16,7 @@ qode.cli is built on [pi](https://github.com/earendil-works/pi) (`@earendil-work
 - **Search without interruptions.** pi ships `grep`, `find` and `ls` turned off, so the model searches with `bash`, which asks every time. qode.cli turns them on and tells the model to prefer them. To choose the tools yourself, use pi's `defaultTools` setting (`["-grep"]` removes one, a list of names replaces them all) or `--tools` and `--exclude-tools`.
 - **Start screen** with null, qode.cli's pet, and a summary of the version, folder, git branch and active tools. Press Enter and the chat appears, with null always by its side.
 - **Top bar** with the folder, branch, model and thinking level, plus what you have consumed: context, cost and your plan's usage windows (Anthropic, ChatGPT/Codex and OpenRouter) with when each resets.
-- **Guided tour** the first time you use it, in which null shows you around (`/tour` to see it again).
+- **Welcome** the first time you use it, in which null explains the whole screen: the folder, branch and model, the context, cost and plan usage, the shortcuts and the chat (`/welcome` to see it again).
 - **Help with null** (`Ctrl+H` or `/help`): null opens a speech balloon right where it is; pick a topic and it teaches it in person while you keep using qode.cli, or ask your model a free question about pi and qode.cli.
 - **Command menu** (`Ctrl+P`): every command grouped and searchable, with its shortcut.
 - **Shortcuts panel** (`Ctrl+K`, `F1` or `/hotkeys`): every keyboard shortcut, searchable, and runnable from the list.
@@ -96,7 +96,7 @@ qode --help                                    # every option (pi's)
 | `/language [en\|es]`   | Change qode.cli's language                            |
 | `/clear`               | New, empty chat (the previous one stays saved)        |
 | `/resume`              | Go back to a previous session                         |
-| `/tour`                | Repeat the guided tour                                |
+| `/welcome`             | See the welcome again                                 |
 | `/settings`            | pi's settings                                         |
 
 Pi's own shortcuts and commands also work; the shortcuts panel and the command menu list them.

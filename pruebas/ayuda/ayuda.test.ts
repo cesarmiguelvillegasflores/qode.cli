@@ -544,7 +544,7 @@ test("en el último paso, cerrar el globo o preguntar manda a null a su sitio", 
     }
 });
 
-test("desde la bienvenida, el globo espera a que null llegue junto al chat", async () => {
+test("desde la portada, el globo espera a que null llegue junto al chat", async () => {
     const t = preparar();
     t.deQode.get(EVENTO_CHAT)!({ estado: "abriendo" });
     assert.deepEqual(await t.pulsar(CTRL_H), { consume: true });

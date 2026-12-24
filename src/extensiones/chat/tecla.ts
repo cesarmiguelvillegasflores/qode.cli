@@ -1,7 +1,7 @@
 import { Key, isKeyRelease, matchesKey, parseKey } from "@earendil-works/pi-tui";
 import { teclasDeAccion } from "../../comun/atajos.ts";
 
-// Lo que hace una tecla en la bienvenida: «empezar» muestra el chat y se queda
+// Lo que hace una tecla en la portada: «empezar» muestra el chat y se queda
 // la tecla; «abrir» lo muestra y la deja seguir, para que se escriba o haga lo
 // suyo; con «pasar» el chat sigue escondido.
 export type Efecto = "empezar" | "abrir" | "pasar";

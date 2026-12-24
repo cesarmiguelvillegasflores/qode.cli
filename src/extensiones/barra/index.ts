@@ -61,7 +61,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
         redibujar();
     }
 
-    // Dice a la guía dónde quedó cada segmento, solo cuando cambia.
+    // Dice a la bienvenida dónde quedó cada segmento, solo cuando cambia.
     function avisarZonas(ancho: number) {
         const zonas = zonasDeLinea(datos, ancho);
         const clave = claveDeZonas(zonas);

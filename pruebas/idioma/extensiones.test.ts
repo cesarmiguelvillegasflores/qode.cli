@@ -6,8 +6,8 @@ import { IDIOMAS, ponerIdioma } from "../../src/comun/idioma.ts";
 import { dibujarLinea } from "../../src/extensiones/barra/linea.ts";
 import { textos as textosBarra } from "../../src/extensiones/barra/textos.ts";
 import { dibujarGlobo } from "../../src/comun/null/globo.ts";
-import { PASOS } from "../../src/extensiones/guia/pasos.ts";
-import { textos as textosGuia } from "../../src/extensiones/guia/textos.ts";
+import { PASOS } from "../../src/extensiones/bienvenida/pasos.ts";
+import { textos as textosBienvenida } from "../../src/extensiones/bienvenida/textos.ts";
 import { inicio } from "../../src/extensiones/inicio/index.ts";
 import { permisos } from "../../src/extensiones/permisos/index.ts";
 import { textos as textosPermisos } from "../../src/extensiones/permisos/textos.ts";
@@ -60,7 +60,7 @@ test("las opciones de un permiso son distintas entre sí en cada idioma", () => 
     }
 });
 
-test("la guía encuentra los atajos del inicio aunque cambie su texto", () => {
+test("la bienvenida encuentra los atajos del inicio aunque cambie su texto", () => {
     const avisos: any[] = [];
     let cabecera: any;
     inicio("1.0.0")({
@@ -89,7 +89,7 @@ test("la guía encuentra los atajos del inicio aunque cambie su texto", () => {
 test("el globo muestra las teclas en cada idioma y nunca se sale", () => {
     for (const idioma of IDIOMAS) {
         ponerIdioma(idioma);
-        const { pasos, ayuda, ayudaFinal } = textosGuia();
+        const { pasos, ayuda, ayudaFinal } = textosBienvenida();
         PASOS.forEach(({ texto }, i) => {
             const pie = { ayuda: i + 1 === PASOS.length ? ayudaFinal : ayuda, cuenta: `${i + 1}/${PASOS.length}` };
             const globo = dibujarGlobo(pasos[texto], pie, 90, plano).join("\n");

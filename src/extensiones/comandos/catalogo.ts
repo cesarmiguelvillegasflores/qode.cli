@@ -67,7 +67,7 @@ const CONOCIDOS: [grupo: IdGrupo, comandos: Conocido[]][] = [
         "sistema",
         [
             { nombre: "help", teclas: [ATAJO_AYUDA] },
-            { nombre: "tour" },
+            { nombre: "welcome" },
             { nombre: "hotkeys", teclas: TECLAS_ATAJOS },
             { nombre: "changelog" },
             { nombre: "trust" },

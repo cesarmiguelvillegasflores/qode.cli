@@ -74,7 +74,7 @@ test("resume la versión, la carpeta, la rama y las herramientas", async () => {
 test("se adapta al alto de la terminal", () => {
     const { emitir, lineas, terminal, chat } = abrir("tui");
     emitir("session_start");
-    chat("bienvenida");
+    chat("portada");
     assert.ok(lineas()?.some((l) => l.includes(PET[1]!)));
     // Nunca empuja el editor de Pi fuera de la vista: debajo quedan su línea
     // vacía, el editor y el pie.
@@ -84,10 +84,10 @@ test("se adapta al alto de la terminal", () => {
     }
 });
 
-test("avisa a la guía dónde están la mascota y los atajos", () => {
+test("avisa a la bienvenida dónde están la mascota y los atajos", () => {
     const { emitir, lineas, avisos, chat } = abrir("tui");
     emitir("session_start");
-    chat("bienvenida");
+    chat("portada");
     const dibujo = lineas()!;
     lineas();
     assert.equal(avisos.length, 1);
@@ -107,9 +107,9 @@ test("avisa a la guía dónde están la mascota y los atajos", () => {
     }
 });
 
-test("en la bienvenida está null con la invitación; al abrir el chat se va sin mover la tarjeta", () => {
+test("en la portada está null con la invitación; al abrir el chat se va sin mover la tarjeta", () => {
     const { emitir, lineas, chat, redibujados } = abrir("tui");
-    chat("bienvenida");
+    chat("portada");
     emitir("session_start");
     const contiene = (texto: string) => lineas()!.some((l) => l.includes(texto));
     const fila = (texto: string) => lineas()!.findIndex((l) => l.includes(texto));

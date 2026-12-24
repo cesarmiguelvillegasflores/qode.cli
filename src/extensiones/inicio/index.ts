@@ -20,10 +20,10 @@ const FILAS_OCUPADAS = 5;
 // La cabecera empieza con una fila vacía, que tapa la barra superior.
 const FILAS_ANTES = 1;
 
-// null está en la tarjeta en la bienvenida; al aparecer el chat sale de ella y,
+// null está en la tarjeta en la portada; al aparecer el chat sale de ella y,
 // cuando llega a su lado, «qode.cli» queda solo y centrado.
 const TARJETAS: Record<EstadoChat, EstadoTarjeta> = {
-    bienvenida: "completa",
+    portada: "completa",
     abriendo: "sin-mascota",
     abierto: "solo-logo",
 };
@@ -101,7 +101,7 @@ export function inicio(version: string) {
                             info: leerInfo(version, carpeta, rama, pi.getActiveTools().length),
                             atajos: leerAtajos(),
                             mascota: TARJETAS[chat],
-                            ...(chat === "bienvenida" && { invitacion: textos().empezar }),
+                            ...(chat === "portada" && { invitacion: textos().empezar }),
                         };
                         const filas = tui.terminal.rows;
                         avisarZonas(tui, cabecera, datos, ancho);

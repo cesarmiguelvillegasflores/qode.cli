@@ -200,7 +200,7 @@ export function ayuda(pi: ExtensionAPI) {
         }
         abierta = true;
         try {
-            // Desde la bienvenida, null aún viaja hasta el chat.
+            // Desde la portada, null aún viaja hasta el chat.
             if (chat !== "abierto") {
                 await new Promise<void>((seguir) => alAbrirse.push(seguir));
             }
