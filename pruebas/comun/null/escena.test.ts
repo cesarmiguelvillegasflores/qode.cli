@@ -85,6 +85,37 @@ test("sale de su sitio, vuelve a él y avisa dónde está", () => {
     assert.equal(t.cerrada(), 1);
 });
 
+test("al salir crece y al volver encoge, por todos los tamaños", (t) => {
+    t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 1_000_000 });
+    const { tui, overlays } = tuiFalsa();
+    const escena = new Escena({
+        tui,
+        tema: () => tema,
+        escenario: () => ({ texto: "Hi.", pie: PIE }),
+        casa: () => ({ id: "null", fila: 20, col: 1, ancho: 7, alto: 4 }),
+    });
+    const anchos: number[] = [];
+    const seguir = () => {
+        anchos.length = 0;
+        for (let i = 0; i < 100 && escena.abierta; i++) {
+            anchos.push(overlays[0]!.opciones.width);
+            t.mock.timers.tick(16);
+        }
+    };
+    escena.actualizar();
+    seguir();
+    assert.equal(anchos[0], 7);
+    // Entero, con la columna que lo separa del globo.
+    assert.equal(anchos.at(-1), 15);
+    assert.ok(new Set(anchos).size >= 8);
+    escena.volver();
+    seguir();
+    assert.equal(anchos[0], 15);
+    assert.equal(anchos.at(-1), 7);
+    assert.ok(new Set(anchos).size >= 8);
+    assert.ok(!escena.abierta);
+});
+
 test("sin zona va arriba a la derecha, abajo o en el centro", () => {
     const bloque = { ancho: 40, alto: 8 };
     const pantalla = { filas: 30, columnas: 100 };

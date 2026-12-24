@@ -4,23 +4,24 @@ import type { OverlayHandle, TUI, TuiMouseEvent, TuiMouseEventResult } from "@ea
 import { ANCHO_PET } from "../pet.ts";
 import { marcar, transparentar } from "../transparencia.ts";
 import type { LugarNull, Zona } from "../zonas.ts";
-import { FOTOGRAMA, abrirCapa, mover } from "./capa.ts";
+import { FOTOGRAMA, FOTOGRAMA_VIAJE, abrirCapa, mover } from "./capa.ts";
 import type { Capa } from "./capa.ts";
 import { dibujarGlobo } from "./globo.ts";
 import type { BotonGlobo, Pie } from "./globo.ts";
 import {
-    DURACION_VIAJE,
+    dibujarPose,
+    duracionDe,
+    enCamino,
     flotacion,
-    interpolar,
-    lineasMascota,
     medidaBloque,
-    posarEn,
+    poseEn,
     posicionGlobo,
     ubicar,
 } from "./movimiento.ts";
-import type { Medida, Pantalla, Punto } from "./movimiento.ts";
+import type { Medida, Pantalla, Pose, Punto } from "./movimiento.ts";
 import { marco } from "./piezas.ts";
 import type { Pieza } from "./piezas.ts";
+import { TAMANO_ENTERO, trazoDe } from "./tamano.ts";
 
 // Columnas que necesita null con su globo para ponerse al lado de un panel:
 // como mínimo (con un globo estrecho) y lo que conviene reservarle.
@@ -71,10 +72,11 @@ export interface OpcionesEscena {
     alPulsar?: (accion: string) => void;
 }
 
-const iguales = (a: Punto, b: Punto) => a.fila === b.fila && a.col === b.col;
+const iguales = (a: Pose, b: Pose) => a.fila === b.fila && a.col === b.col && a.tamano === b.tamano;
 
 // Si tiene casa, null sale de ella al empezar («saliendo»), explica y vuelve a
-// ella al terminar («volviendo»).
+// ella al terminar («volviendo»). Si su casa es la miniatura, crece al salir y
+// encoge al volver.
 type Fase = "saliendo" | "explicando" | "volviendo";
 
 // null en escena: flota sobre la pantalla, viaja junto a lo que explica, lo
@@ -82,13 +84,16 @@ type Fase = "saliendo" | "explicando" | "volviendo";
 // teclas: quien la usa decide cuándo cambia el escenario.
 export class Escena {
     private readonly o: OpcionesEscena;
-    private readonly comienzo = Date.now();
-    private readonly reloj: ReturnType<typeof setInterval>;
+    private readonly trazo = trazoDe(process.env);
+    // Desde cuándo flota.
+    private comienzo = Date.now();
+    private reloj: ReturnType<typeof setInterval> | undefined;
+    private ritmo = 0;
     private fase: Fase = "explicando";
     private casa: Zona | undefined;
     private preparada = false;
-    private desde: Punto | undefined;
-    private hasta: Punto | undefined;
+    private desde: Pose | undefined;
+    private hasta: Pose | undefined;
     private inicioViaje = 0;
     private dibujado = "";
     private clavePiezas = "";
@@ -109,8 +114,7 @@ export class Escena {
         this.globo = abrirCapa(opciones.tui, true, (evento) => this.ratonEnGlobo(evento));
         // El primer fotograma lo pide quien la crea, cuando ya puede dar su
         // escenario.
-        this.reloj = setInterval(() => this.actualizar(), FOTOGRAMA);
-        this.reloj.unref();
+        this.ponerRitmo(FOTOGRAMA);
     }
 
     get abierta() {
@@ -163,8 +167,7 @@ export class Escena {
             this.casa = this.o.casa?.();
             if (this.casa) {
                 this.fase = "saliendo";
-                this.desde = this.hasta = this.puntoCasa(pantalla);
-                this.inicioViaje = ahora - DURACION_VIAJE;
+                this.desde = this.hasta = this.poseCasa(pantalla);
             }
             this.o.avisar?.(this.casa ? "saliendo" : "fuera");
         }
@@ -192,20 +195,20 @@ export class Escena {
             lineasGlobo = dibujar(pantalla.columnas);
             bloque = medir(lineasGlobo);
         }
-        const destino =
+        const destino: Pose =
             this.fase === "volviendo"
-                ? this.puntoCasa(pantalla)
-                : ubicarEscenario(escenario, bloque, pantalla);
+                ? this.poseCasa(pantalla)
+                : { ...ubicarEscenario(escenario, bloque, pantalla), tamano: TAMANO_ENTERO };
         if (!this.hasta || !this.desde) {
             this.desde = this.hasta = destino;
-            this.inicioViaje = ahora - DURACION_VIAJE;
         } else if (!iguales(destino, this.hasta)) {
-            this.desde = interpolar(this.desde, this.hasta, (ahora - this.inicioViaje) / DURACION_VIAJE);
+            this.desde = enCamino(this.desde, this.hasta, ahora - this.inicioViaje);
             this.hasta = destino;
             this.inicioViaje = ahora;
         }
-        const viajando = ahora - this.inicioViaje < DURACION_VIAJE;
-        const posicion = interpolar(this.desde, this.hasta, (ahora - this.inicioViaje) / DURACION_VIAJE);
+        const viajando = ahora - this.inicioViaje < duracionDe(this.desde, this.hasta);
+        const pose = enCamino(this.desde, this.hasta, ahora - this.inicioViaje);
+        this.ponerRitmo(viajando ? FOTOGRAMA_VIAJE : FOTOGRAMA);
 
         if (!viajando && this.fase === "volviendo") {
             // Ya está en su sitio, donde se vuelve a dibujar.
@@ -214,15 +217,17 @@ export class Escena {
         }
         if (!viajando && this.fase === "saliendo") {
             this.fase = "explicando";
+            this.comienzo = ahora;
             this.o.avisar?.("fuera");
         }
 
-        // Al volver se posa en reposo, como en su sitio.
-        const subida = this.fase === "volviendo" ? 0 : flotacion(ahora - this.comienzo);
+        // Solo flota cuando ya está fuera: sale y vuelve a su sitio en reposo.
+        const subida = this.fase === "explicando" ? flotacion(ahora - this.comienzo) : 0;
+        const { punto, lineas } = dibujarPose(pose, subida, this.trazo);
         mover(
             this.mascota,
-            posicion,
-            lineasMascota(subida).map((l) => tema.fg("accent", l)),
+            punto,
+            lineas.map((l) => tema.fg("accent", l)),
         );
         mover(this.globo, posicionGlobo(this.hasta), lineasGlobo);
         marcar(this.mascota.lineas);
@@ -320,8 +325,19 @@ export class Escena {
         });
     }
 
-    private puntoCasa(pantalla: Pantalla) {
-        return posarEn(this.o.casa?.() ?? this.casa!, pantalla);
+    // Cada cuánto se dibuja: más a menudo mientras viaja.
+    private ponerRitmo(ms: number) {
+        if (ms === this.ritmo) {
+            return;
+        }
+        this.ritmo = ms;
+        clearInterval(this.reloj);
+        this.reloj = setInterval(() => this.actualizar(), ms);
+        this.reloj.unref();
+    }
+
+    private poseCasa(pantalla: Pantalla) {
+        return poseEn(this.o.casa?.() ?? this.casa!, pantalla);
     }
 }
 

@@ -2,8 +2,9 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
 import { marcar, transparentar } from "../transparencia.ts";
 import type { Zona } from "../zonas.ts";
-import { FOTOGRAMA, abrirCapa, mover } from "./capa.ts";
-import { DURACION_VIAJE, interpolar, lineasMascota, posarEn } from "./movimiento.ts";
+import { FOTOGRAMA_VIAJE, abrirCapa, mover } from "./capa.ts";
+import { dibujarPose, duracionDe, enCamino, poseEn } from "./movimiento.ts";
+import { trazoDe } from "./tamano.ts";
 
 export interface OpcionesViaje {
     tui: TUI;
@@ -14,25 +15,29 @@ export interface OpcionesViaje {
     alLlegar: () => void;
 }
 
-// null se desliza, sin hablar, de un dibujo suyo a otro sitio. Devuelve cómo
-// interrumpirlo: entonces no llega.
+// null se desliza, sin hablar, de un dibujo suyo a otro, cambiando de tamaño
+// por el camino. Devuelve cómo interrumpirlo: entonces no llega.
 export function viajar({ tui, tema, desde, hasta, alLlegar }: OpcionesViaje): () => void {
     transparentar(tui);
     const capa = abrirCapa(tui);
+    const trazo = trazoDe(process.env);
     const comienzo = Date.now();
 
     function dibujar() {
         const pantalla = { filas: tui.terminal.rows, columnas: tui.terminal.columns };
-        const progreso = (Date.now() - comienzo) / DURACION_VIAJE;
-        if (progreso >= 1) {
+        const salida = poseEn(desde, pantalla);
+        const llegada = poseEn(hasta(), pantalla);
+        const ms = Date.now() - comienzo;
+        if (ms >= duracionDe(salida, llegada)) {
             interrumpir();
             alLlegar();
             return;
         }
+        const { punto, lineas } = dibujarPose(enCamino(salida, llegada, ms), 0, trazo);
         mover(
             capa,
-            interpolar(posarEn(desde, pantalla), posarEn(hasta(), pantalla), progreso),
-            lineasMascota(0).map((linea) => tema().fg("accent", linea)),
+            punto,
+            lineas.map((linea) => tema().fg("accent", linea)),
         );
         marcar(capa.lineas);
         tui.requestRender();
@@ -42,7 +47,7 @@ export function viajar({ tui, tema, desde, hasta, alLlegar }: OpcionesViaje): ()
         capa.handle.hide();
     }
 
-    const reloj = setInterval(dibujar, FOTOGRAMA);
+    const reloj = setInterval(dibujar, FOTOGRAMA_VIAJE);
     reloj.unref();
     dibujar();
     return interrumpir;

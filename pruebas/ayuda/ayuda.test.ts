@@ -26,7 +26,7 @@ const ESC = "\x1b";
 // Un poco más que un fotograma de la escena (50 ms).
 const FOTOGRAMA = 70;
 // Lo que tarda null en volver a su sitio (450 ms) y un fotograma más.
-const VIAJE = 600;
+const VIAJE = 900;
 
 // Pantallas de mentira: la ayuda solo mira su clase.
 const pantalla = <T extends object>(clase: { prototype: T }, datos: object = {}) =>

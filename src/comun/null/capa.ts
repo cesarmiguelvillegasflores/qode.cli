@@ -11,6 +11,8 @@ import type { Punto } from "./movimiento.ts";
 
 // Unos 20 fotogramas por segundo, solo mientras null está en escena.
 export const FOTOGRAMA = 50;
+// Y unos 60 mientras viaja, lo más que Pi dibuja.
+export const FOTOGRAMA_VIAJE = 16;
 
 // Un overlay sin foco cuyas líneas y posición cambian en cada fotograma: Pi
 // guarda las opciones por referencia, así que basta con cambiarlas.

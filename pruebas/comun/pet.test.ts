@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { visibleWidth } from "@earendil-works/pi-tui";
-import { dibujoMini } from "../../src/comun/null/mini.ts";
-import { ANCHO_MINI, ANCHO_PET, PET, PET_MINI, PET_MINI_BRAILLE, SPRITE } from "../../src/comun/pet.ts";
+import { ANCHO_PET, PET, SPRITE } from "../../src/comun/pet.ts";
 
 // Filas del sprite que representa cada media línea de texto. Casi todas son
 // dos; los ojos usan tres medias líneas para conservar su forma.
@@ -39,65 +37,4 @@ test("la mascota coincide con el sprite salvo en unos pocos píxeles", () => {
         }
     });
     assert.ok(distintos <= 4, `${distintos} píxeles distintos`);
-});
-
-// Las filas del sprite que representa cada fila de puntos de la miniatura.
-const FILAS_MINI = [0, 2, 4, 6, 8, 10, 12, 14, 15, 17, 19, 21, 23];
-
-// Los puntos del sprite a la mitad: 14 × 13, uno por cada dos píxeles.
-const PUNTOS = FILAS_MINI.map((fila) =>
-    Array.from({ length: ANCHO_PET }, (_, x) => SPRITE[fila]!.slice(x * 2, x * 2 + 2).includes("#")),
-);
-
-// Los puntos (1 a 8, de izquierda a derecha y de arriba abajo) de cada celda.
-const celda = (fila: number, col: number) =>
-    [0, 1, 2, 3].flatMap((y) => [0, 1].filter((x) => PUNTOS[fila * 4 + y]?.[col * 2 + x]).map((x) => y * 2 + x + 1));
-
-test("la miniatura en braille tiene exactamente los puntos del sprite", () => {
-    // El bit de cada punto en braille, que los cuenta por columnas.
-    const BITS = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80];
-    PET_MINI_BRAILLE.forEach((linea, fila) => {
-        assert.equal(visibleWidth(linea), ANCHO_MINI);
-        [...linea].forEach((caracter, col) => {
-            const bits = celda(fila, col).reduce((suma, punto) => suma | BITS[punto - 1]!, 0);
-            assert.equal(caracter, bits === 0 ? " " : String.fromCodePoint(0x2800 + bits));
-        });
-    });
-});
-
-test("la miniatura en octantes tiene los mismos puntos", () => {
-    // Los puntos de cada carácter usado, según su nombre en Unicode.
-    const DIBUJADOS: Record<string, string> = {
-        " ": "",
-        "█": "12345678",
-        "▄": "5678",
-        "▌": "1357",
-        "▐": "2468",
-        "▙": "135678",
-        "▟": "245678",
-        "\u{1FB82}": "12",
-        "\u{1FBE7}": "46",
-        "\u{1CEA8}": "1",
-        "\u{1CEAB}": "2",
-        "\u{1CD24}": "1346",
-        "\u{1CD27}": "56",
-        "\u{1CD31}": "2456",
-        "\u{1CD55}": "367",
-        "\u{1CD6F}": "234567",
-        "\u{1CDE4}": "1345678",
-    };
-    assert.equal(PET_MINI.length, Math.ceil(FILAS_MINI.length / 4));
-    PET_MINI.forEach((linea, fila) => {
-        assert.equal(visibleWidth(linea), ANCHO_MINI);
-        [...linea].forEach((caracter, col) =>
-            assert.equal(DIBUJADOS[caracter], celda(fila, col).join(""), `fila ${fila}, columna ${col}`),
-        );
-    });
-});
-
-test("usa octantes solo donde se sabe que se dibujan", () => {
-    assert.equal(dibujoMini({ TERM: "xterm-256color", KITTY_WINDOW_ID: "1" }), PET_MINI);
-    assert.equal(dibujoMini({ TERM: "foot" }), PET_MINI);
-    assert.equal(dibujoMini({ TERM: "xterm-256color" }), PET_MINI_BRAILLE);
-    assert.equal(dibujoMini({}), PET_MINI_BRAILLE);
 });

@@ -2,7 +2,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { Container } from "@earendil-works/pi-tui";
 import type { Component, EditorComponent, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
 import { envolver } from "../../comun/envolver.ts";
-import { dibujoMini } from "../../comun/null/mini.ts";
+import { dibujoMini } from "../../comun/null/tamano.ts";
 import { viajar } from "../../comun/null/viaje.ts";
 import { ANCHO_MINI } from "../../comun/pet.ts";
 import {
