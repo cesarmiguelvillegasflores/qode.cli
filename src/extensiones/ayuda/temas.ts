@@ -57,9 +57,9 @@ export const TEMAS: readonly Tema[] = [
             "characters each). Providers charge per token. The context window is the maximum number " +
             "of tokens a model can take in one request: the system prompt, context files " +
             "(AGENTS.md/CLAUDE.md), tool definitions, skill descriptions and the active " +
-            "conversation, including every tool result. pi's footer shows the context usage and " +
-            "the accumulated usage and cost, and so does the right side of qode.cli's top bar, with " +
-            "the plan's usage when the provider reports it. Large tool outputs (big files, long " +
+            "conversation, including every tool result. The right side of qode.cli's top bar " +
+            "shows the context usage, the accumulated cost and the plan's usage when the provider " +
+            "reports it; /session shows the tokens. Large tool outputs (big files, long " +
             "logs) fill the context fast. Near the limit pi compacts the conversation automatically; /new starts " +
             "with an empty context.",
     },

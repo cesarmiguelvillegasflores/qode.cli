@@ -55,9 +55,6 @@ export const textos = crearTextos({
             atajosOcultos:
                 "The keys to remember here: Ctrl+P shows every command, Ctrl+K all the shortcuts, " +
                 "Ctrl+H asks me for help, Esc stops qode.cli while it works and Ctrl+D closes it.",
-            pie:
-                "The details, below the chat: the folder, the tokens sent (↑) and received (↓), " +
-                "the context with its maximum size, and the model.",
             despedida:
                 "That's the whole screen! I'll be right here, next to the chat. If you want to see " +
                 "this welcome again, type /welcome.",
@@ -120,9 +117,6 @@ export const textos = crearTextos({
                 "Las teclas que conviene recordar aquí: Ctrl+P muestra todos los comandos, Ctrl+K " +
                 "todos los atajos, Ctrl+H me pide ayuda, Esc detiene a qode.cli mientras trabaja y " +
                 "Ctrl+D lo cierra.",
-            pie:
-                "Los detalles, debajo del chat: la carpeta, los tokens enviados (↑) y recibidos " +
-                "(↓), el contexto con su tamaño máximo y el modelo.",
             despedida:
                 "¡Esa es toda la pantalla! Me quedo aquí, junto al chat. Si quieres volver a ver " +
                 "esta bienvenida, escribe /welcome.",

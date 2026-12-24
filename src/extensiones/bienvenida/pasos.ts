@@ -60,7 +60,6 @@ export const PASOS: Paso[] = [
     // Sin la tarjeta a la vista (terminal pequeña, o con conversación), los
     // atajos se cuentan desde el chat, que es donde se pulsan.
     { zona: "editor", falta: "atajo:commands", texto: "atajosOcultos" },
-    { zona: "pie", texto: "pie" },
     {
         zona: "logo",
         siempre: true,

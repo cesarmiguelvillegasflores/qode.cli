@@ -42,7 +42,7 @@ test("con todo en pantalla explica cada parte de la interfaz", () => {
         "saludo",
         "barra", "carpeta", "rama", "modelo", "contexto", "costo", "uso",
         "datos", "comandos", "parar", "ayuda", "salir",
-        "editor", "pie",
+        "editor",
         "despedida",
     ]);
 });
@@ -57,7 +57,7 @@ test("explica lo consumido aunque no se vea todo, o sin modelo cómo verlo", () 
 
 test("sin la tarjeta a la vista, cuenta los atajos desde el chat", () => {
     const textos = textosDe(con((id) => id !== "datos" && !id.startsWith("atajo:")));
-    assert.deepEqual(textos.slice(-4), ["editor", "atajosOcultos", "pie", "despedida"]);
+    assert.deepEqual(textos.slice(-3), ["editor", "atajosOcultos", "despedida"]);
 });
 
 test("empieza y termina presentando el logo, debajo del resumen", () => {

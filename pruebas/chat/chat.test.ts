@@ -75,6 +75,7 @@ function preparar({ mensajes = false, escrito = "", conTarjeta = true, columnas 
         sessionManager: { getEntries: () => (mensajes ? [{ type: "message" }] : []) },
         ui: {
             theme,
+            setFooter() {},
             onTerminalInput: (f: Function) => void teclas.push(f),
             custom: (f: Function) => void f(tui, theme, {}, () => {}),
         },
@@ -212,7 +213,7 @@ test("el ratón llega al editor en su columna", () => {
     assert.equal(p.clics.length, 1);
 });
 
-test("dice dónde están el chat, el pie y null", () => {
+test("dice dónde están el chat y null", () => {
     const p = preparar();
     p.iniciar("new");
     p.abajo();
@@ -220,7 +221,6 @@ test("dice dónde están el chat, el pie y null", () => {
         origen: "chat",
         zonas: [
             { id: "editor", fila: 36, col: 10, ancho: 90, alto: 3, borde: "dentro" },
-            { id: "pie", fila: 39, col: 10, ancho: 90, alto: 1 },
             { id: "null", fila: 36, col: 1, ancho: 7, alto: 4 },
         ],
     });

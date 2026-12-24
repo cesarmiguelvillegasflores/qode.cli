@@ -18,11 +18,12 @@ import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS, claveDeZonas } from "../../comu
 import type { AvisoChat, AvisoNull, AvisoZonas, EstadoChat, Zona } from "../../comun/zonas.ts";
 import { afinarBorde } from "./borde.ts";
 import { ponerCaja } from "./caja.ts";
+import { ponerPie, quitarCarpetaDelBorde } from "./pie.ts";
 import { efectoDe } from "./tecla.ts";
 import { COL_MINI, FILAS_JUNTO_AL_CHAT, conNull, sangriaPara } from "./zona.ts";
 
-// La zona de abajo: el chat, con bordes completos, y el pie de Pi, con null en
-// miniatura a su izquierda. Al abrir qode sin conversación está escondida (la
+// La zona de abajo: el chat, con bordes completos, y debajo una línea para los
+// estados de otras extensiones, con null en miniatura a su izquierda. Al abrir qode sin conversación está escondida (la
 // portada) hasta que el usuario pulsa Enter; entonces null viaja desde la
 // tarjeta del inicio hasta su sitio.
 export function chat(pi: ExtensionAPI) {
@@ -62,6 +63,7 @@ export function chat(pi: ExtensionAPI) {
             return;
         }
         redibujar = () => tui.requestRender();
+        ponerPie(ctx);
         const quitarZona = montar(tui, contenedor, ctx);
         let interrumpirViaje = () => {};
         deshacer = () => {
@@ -143,7 +145,6 @@ export function chat(pi: ExtensionAPI) {
             const comun = { col: sangria, ancho: ancho - sangria };
             const zonas: Zona[] = [
                 { id: "editor", fila: filas - debajo - alto, ...comun, alto, borde: "dentro" },
-                { id: "pie", fila: filas - debajo, ...comun, alto: debajo },
                 ...(sangria > 0 ? [zonaNull(tui)] : []),
             ];
             const clave = claveDeZonas(zonas);
@@ -219,7 +220,9 @@ export function chat(pi: ExtensionAPI) {
             if (esEditor(componente) && !vestidos.has(componente)) {
                 const quitarBorde = afinarBorde(componente, () => ctx.ui.theme);
                 const quitarCaja = ponerCaja(componente);
+                const devolverCarpeta = quitarCarpetaDelBorde(componente, ctx.cwd);
                 vestidos.set(componente, () => {
+                    devolverCarpeta();
                     quitarCaja();
                     quitarBorde();
                 });
