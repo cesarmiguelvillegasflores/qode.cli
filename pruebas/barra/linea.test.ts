@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { celdasLlenas, dibujarLinea, formatearCosto, formatearRestante, zonasDeLinea } from "../../src/extensiones/barra/linea.ts";
+import { celdasLlenas, dibujarLinea, zonasDeLinea } from "../../src/extensiones/barra/linea.ts";
 import type { Datos } from "../../src/extensiones/barra/linea.ts";
 
 const DATOS: Datos = {
@@ -161,11 +161,6 @@ test("con consumo, ninguna línea supera el ancho y las zonas coinciden", () => 
     assert.equal(uso && uso.col + uso.ancho, 199);
 });
 
-test("las celdas redondean entre 0 y 8, el costo sus decimales y el reinicio se acorta", () => {
+test("las celdas redondean entre 0 y 8", () => {
     assert.deepEqual([0, 6, 10, 50, 100, 140, -5].map(celdasLlenas), [0, 0, 1, 4, 8, 8, 0]);
-    assert.deepEqual([0, 1.23456, 12.5].map(formatearCosto), ["$0.000", "$1.235", "$12.50"]);
-    assert.deepEqual(
-        [30_000, 45 * 60_000, 2 * 3_600_000 + 5 * 60_000, 3 * 86_400_000 + 4 * 3_600_000].map(formatearRestante),
-        ["1m", "45m", "2h05m", "3d4h"],
-    );
 });

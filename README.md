@@ -23,6 +23,7 @@ qode.cli is built on [pi](https://github.com/earendil-works/pi) (`@earendil-work
 - **Themes** (`/theme`): qode.cli's own Qode Theme Dark and Qode Theme Light, and Catppuccin (Latte, Frappé, Macchiato, Mocha), Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine and Tokyo Night, with live preview, plus pi's `system` theme that follows your terminal.
 - **Languages** (`/language en|es`): qode.cli's own text in English or Spanish. By default it follows your system's language.
 - **`/clear`** to start a clean chat; the previous session stays saved and `/resume` brings it back.
+- **Session summary** when you close it: null says goodbye next to what you did (time, messages, tools, model, cost and tokens) and the command to resume the session. The conversation is no longer dumped into your terminal; to get that back, set the fullscreen exit output to `transcript` in `/settings`.
 
 ## Requirements
 
