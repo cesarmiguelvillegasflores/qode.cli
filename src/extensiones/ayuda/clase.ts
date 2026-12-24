@@ -25,6 +25,9 @@ export interface OpcionesClase {
     zona: (id: string) => Zona | undefined;
     // De dónde sale null y adonde vuelve.
     casa: () => Zona | undefined;
+    // Desde dónde habla sin moverse, junto al chat, si cabe ahí: él con el chat
+    // que tiene al lado (Escenario.enCasa).
+    alLadoDelChat: () => Zona | undefined;
     // Si null ya está fuera (por la lección anterior), desde dónde empieza.
     desde?: Pose;
     avisar: (lugar: LugarNull) => void;
@@ -119,9 +122,15 @@ export class Clase {
         return this.guion.numero >= this.guion.pasos.length - 1;
     }
 
-    // Dónde flota null, para que la charla salga de él; nada si ya se va.
+    // Dónde flota null, para que la charla salga de él; nada si está en su
+    // sitio.
     get pose() {
-        return this.escena.volviendo ? undefined : this.escena.pose;
+        return this.escena.pose;
+    }
+
+    // La lección terminó y null va hacia su sitio.
+    get volviendo() {
+        return this.escena.volviendo;
     }
 
     callar() {
@@ -424,6 +433,11 @@ export class Clase {
             const { rows, columns } = this.o.tui.terminal;
             return { ...base, ...(zona && { zona }), junto: { id: "abajo", fila: rows, col: 0, ancho: columns, alto: 0 } };
         }
-        return zona ? { ...base, zona } : { ...base, lugar: "arriba" };
+        if (zona) {
+            return { ...base, zona };
+        }
+        // Sin nada que señalar, habla desde su sitio; si no cabe, arriba.
+        const enCasa = this.o.alLadoDelChat();
+        return enCasa ? { ...base, enCasa } : { ...base, lugar: "arriba" };
     }
 }

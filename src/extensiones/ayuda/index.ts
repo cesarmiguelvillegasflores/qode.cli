@@ -118,9 +118,20 @@ export function ayuda(pi: ExtensionAPI) {
     // Su sitio junto al chat o, si no cabe, el título de la barra.
     const casa = () => buscarZona("null") ?? buscarZona("qode");
 
+    // null en miniatura y, si el chat es más alto que él, también esas filas:
+    // un globo que salga de ahí no tapa lo que se escribe.
+    function alLadoDelChat(): Zona | undefined {
+        const mini = buscarZona("null");
+        if (!mini) {
+            return undefined;
+        }
+        const fila = Math.min(mini.fila, buscarZona("editor")?.fila ?? mini.fila);
+        return { ...mini, fila, alto: mini.fila + mini.alto - fila };
+    }
+
     function empezarLeccion(ctx: ExtensionContext, tema: IdTema) {
         // Si null está fuera por la anterior, sigue desde donde está.
-        const desde: Pose | undefined = clase?.pose;
+        const desde: Pose | undefined = clase?.volviendo ? undefined : clase?.pose;
         clase?.cerrar();
         const tui = obtenerTui(ctx);
         info = leerInfo(ctx);
@@ -133,6 +144,7 @@ export function ayuda(pi: ExtensionAPI) {
             info,
             zona: buscarZona,
             casa,
+            alLadoDelChat,
             ...(desde && { desde }),
             avisar,
             agenteParado: () => ctx.isIdle(),
@@ -179,7 +191,7 @@ export function ayuda(pi: ExtensionAPI) {
     // De dónde sale el globo: de null, junto al chat o flotando en una lección.
     function nulo() {
         const pose = clase?.pose;
-        return pose ? zonaDePose(pose) : (casa() ?? SIN_NULL);
+        return pose ? zonaDePose(pose) : (alLadoDelChat() ?? casa() ?? SIN_NULL);
     }
 
     async function abrir(ctx: ExtensionContext) {
@@ -192,10 +204,10 @@ export function ayuda(pi: ExtensionAPI) {
             if (chat !== "abierto") {
                 await new Promise<void>((seguir) => alAbrirse.push(seguir));
             }
-            if (clase?.pose) {
-                clase.callar();
+            if (clase?.volviendo) {
+                clase.cerrar();
             } else {
-                clase?.cerrar();
+                clase?.callar();
             }
             let globo: Bocadillo;
             const eleccion = await ctx.ui.custom<Eleccion | undefined>(

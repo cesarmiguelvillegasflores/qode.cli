@@ -40,6 +40,18 @@ export interface Colita {
     col: number;
 }
 
+// Las rayas de arriba y de abajo de un bloque de `ancho` columnas.
+export function rayasDelMarco(ancho: number, borde: (texto: string) => string, colita?: Colita) {
+    const raya = (lado: Colita["lado"], trazo: string, punta: string) => {
+        if (colita?.lado !== lado) {
+            return ` ${borde(trazo.repeat(ancho - 2))} `;
+        }
+        const antes = Math.max(0, Math.min(colita.col - 1, ancho - 3));
+        return ` ${borde(trazo.repeat(antes) + punta + trazo.repeat(ancho - 3 - antes))} `;
+    };
+    return { arriba: raya("arriba", RAYA_ARRIBA, "▲"), abajo: raya("abajo", RAYA_ABAJO, "▼") };
+}
+
 // Rodea las líneas con un borde fino pegado a ellas. Cada una debe medir
 // `ancho - 2 * ladoDelMarco(ancho)`. Siempre añade una fila arriba y otra
 // abajo, vacías si no hay sitio para el borde. Las marca para que, fuera de
@@ -55,17 +67,11 @@ export function enmarcar(
         const vacia = " ".repeat(ancho);
         return [vacia, ...lineas, vacia];
     }
-    const raya = (lado: Colita["lado"], trazo: string, punta: string) => {
-        if (colita?.lado !== lado) {
-            return ` ${borde(trazo.repeat(ancho - 2))} `;
-        }
-        const antes = Math.max(0, Math.min(colita.col - 1, ancho - 3));
-        return ` ${borde(trazo.repeat(antes) + punta + trazo.repeat(ancho - 3 - antes))} `;
-    };
+    const { arriba, abajo } = rayasDelMarco(ancho, borde, colita);
     const enmarcadas = [
-        raya("arriba", RAYA_ARRIBA, "▲"),
+        arriba,
         ...lineas.map((linea) => borde(RAYA_IZQUIERDA) + linea + borde(RAYA_DERECHA)),
-        raya("abajo", RAYA_ABAJO, "▼"),
+        abajo,
     ];
     marcar(enmarcadas, celdasDelMarco(enmarcadas.length, ancho));
     return enmarcadas;

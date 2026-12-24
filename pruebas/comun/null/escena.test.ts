@@ -85,6 +85,36 @@ test("sale de su sitio, vuelve a él y avisa dónde está", () => {
     assert.equal(t.cerrada(), 1);
 });
 
+test("habla desde su casa sin salir, sale para señalar y vuelve a hablar", () => {
+    const casa = { id: "null", fila: 20, col: 1, ancho: 7, alto: 4 };
+    const enCasa = { texto: "Hi.", pie: PIE, enCasa: casa };
+    const t = crear(enCasa, { casa: true });
+    const globo = () => t.abiertos().find((o) => o.render().some((l) => l.includes("enter next")))!;
+    assert.deepEqual(t.avisos, []);
+    // Pegado encima de null, con la colita sobre él.
+    assert.equal(globo().opciones.row + globo().render().length, 20);
+    assert.equal(globo().opciones.col + globo().render().at(-1)!.indexOf("▼"), 4);
+    // El chat crece: el globo sube y null no viaja.
+    t.cambiar({ ...enCasa, enCasa: { ...casa, fila: 17, alto: 7 } });
+    t.escena.actualizar(Date.now() + 1100);
+    assert.equal(globo().opciones.row + globo().render().length, 17);
+    assert.deepEqual(t.avisos, []);
+
+    t.cambiar({ texto: "Look.", pie: PIE, zona: { id: "x", fila: 0, col: 40, ancho: 5, alto: 1 } });
+    t.escena.actualizar(Date.now() + 2000);
+    assert.deepEqual(t.avisos, ["saliendo"]);
+    t.escena.actualizar(Date.now() + 4000);
+    assert.match(globo().render().join(""), /◀/);
+    t.cambiar(enCasa);
+    t.escena.actualizar(Date.now() + 5000);
+    t.escena.actualizar(Date.now() + 7000);
+    assert.deepEqual(t.avisos, ["saliendo", "fuera", "volviendo", "en-casa"]);
+    // Ya está en su sitio: termina en el acto, sin otro viaje.
+    t.escena.volver();
+    assert.equal(t.cerrada(), 1);
+    assert.equal(t.avisos.length, 4);
+});
+
 test("al salir crece y al volver encoge, por todos los tamaños", (t) => {
     t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 1_000_000 });
     const { tui, overlays } = tuiFalsa();

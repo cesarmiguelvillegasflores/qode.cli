@@ -67,7 +67,7 @@ function preparar({
     const avisos: string[] = [];
     // Dónde dice la ayuda que está null, en orden.
     const lugares: string[] = [];
-    const overlays: { abierto: () => boolean; render: () => string[]; componente: any }[] = [];
+    const overlays: { abierto: () => boolean; render: () => string[]; componente: any; opciones: any }[] = [];
     let tecla: Function | undefined;
     let charla: Bocadillo | undefined;
     let texto = "";
@@ -84,9 +84,9 @@ function preparar({
         terminal: { rows: 40, columns: 110 },
         getFocusedComponent: () => estado.foco,
         requestRender() {},
-        showOverlay(componente: { render: (ancho: number) => string[] }) {
+        showOverlay(componente: { render: (ancho: number) => string[] }, opciones: unknown) {
             let quitado = false;
-            overlays.push({ abierto: () => !quitado, render: () => componente.render(110), componente });
+            overlays.push({ abierto: () => !quitado, render: () => componente.render(110), componente, opciones });
             return { hide: () => (quitado = true), setHidden() {} };
         },
     };
@@ -432,6 +432,12 @@ test("null sale de su sitio junto al chat y vuelve a él, sin verse dos veces", 
         { id: "editor", fila: 35, col: 10, ancho: 100, alto: 3, borde: "dentro" },
     ]);
     await t.comandos.get("help")!.handler("modelo", t.ctx);
+    // Lo primero lo dice desde su sitio, sin moverse.
+    await t.esperar();
+    assert.deepEqual(t.lugares, []);
+    assert.match(t.escena(), /The model is the AI brain/);
+    // Para señalar el modelo en la barra, sale.
+    await t.pulsar(ENTER);
     assert.deepEqual(t.lugares, ["saliendo"]);
     await setTimeout(VIAJE);
     await t.pulsar(ESC);
@@ -442,9 +448,9 @@ test("null sale de su sitio junto al chat y vuelve a él, sin verse dos veces", 
 
 const JUNTO_AL_CHAT = { id: "null", fila: 35, col: 1, ancho: 7, alto: 4 };
 
-test("el globo sale de null, que sigue junto al chat, y al elegir viaja desde ahí", async () => {
+test("el globo sale de null, que sigue junto al chat, y al elegir habla desde ahí", async () => {
     const t = preparar();
-    t.zonas("chat", [JUNTO_AL_CHAT]);
+    t.zonas("chat", [JUNTO_AL_CHAT, { id: "editor", fila: 35, col: 10, ancho: 100, alto: 3, borde: "dentro" }]);
     await t.pulsar(CTRL_H);
     await setTimeout(BROTE);
     const globo = t.charla()!;
@@ -455,6 +461,10 @@ test("el globo sale de null, que sigue junto al chat, y al elegir viaja desde ah
     // null no se ha movido.
     assert.deepEqual(t.lugares, []);
     await t.enCharla(..."mcp", ENTER);
+    assert.match(t.escena(), /MCP/);
+    assert.deepEqual(t.lugares, []);
+    // Hacia el chat, que es lo que señala el siguiente paso.
+    await t.pulsar(ENTER);
     assert.equal(t.lugares[0], "saliendo");
 });
 
@@ -471,21 +481,39 @@ test("en una lección, el globo sale de donde flota null y la siguiente empieza 
     const t = preparar();
     t.zonas("chat", [JUNTO_AL_CHAT]);
     await t.comandos.get("help")!.handler("modelo", t.ctx);
+    await t.pulsar(ENTER);
     await setTimeout(VIAJE);
     const antes = t.lugares.length;
     void t.comandos.get("help")!.handler("", t.ctx);
     await setTimeout(BROTE);
-    // null flota arriba: el globo le cuelga, con la colita hacia él.
+    // null señala el modelo, en la barra: el globo le cuelga, con la colita hacia él.
     const globo = t.charla()!;
     assert.match(globo.render(globo.opciones.width as number)[0]!, /▲/);
     assert.ok((globo.opciones.row as number) < 20);
     // Calla: su otro globo ya no dice nada de la lección.
-    assert.doesNotMatch(t.escena(), /The model is the AI brain/);
+    assert.doesNotMatch(t.escena(), /Right now sonnet/);
+    // El primer paso no señala nada: null vuelve a su sitio y habla desde ahí.
     await t.enCharla(..."mcp", ENTER);
-    // No pasa por su sitio: sigue fuera.
-    assert.deepEqual(t.lugares.slice(antes), ["en-casa", "fuera"]);
-    assert.ok(!t.lugares.slice(antes).includes("saliendo"));
+    assert.deepEqual(t.lugares.slice(antes), ["en-casa", "volviendo"]);
+    await setTimeout(VIAJE);
+    assert.equal(t.lugares.at(-1), "en-casa");
     assert.match(t.escena(), /MCP/);
+});
+
+test("en el sitio de null, el globo no tapa un chat de varias líneas ni un permiso", async () => {
+    const t = preparar();
+    t.zonas("chat", [JUNTO_AL_CHAT, { id: "editor", fila: 30, col: 10, ancho: 100, alto: 8, borde: "dentro" }]);
+    await t.comandos.get("help")!.handler("modelo", t.ctx);
+    await t.esperar();
+    const globo = t.abiertos().find((o) => o.render().some((l) => l.includes("AI brain")))!;
+    assert.equal(globo.opciones.row + globo.render().length, 30);
+    // La pregunta de permisos sale abajo: null se aparta arriba.
+    t.deQode.get(EVENTO_PERMISO)!({ estado: "pregunta", herramienta: "write" });
+    await setTimeout(VIAJE);
+    assert.equal(t.lugares.at(-1), "fuera");
+    t.deQode.get(EVENTO_PERMISO)!({ estado: "respondida", herramienta: "write" });
+    await setTimeout(VIAJE);
+    assert.equal(t.lugares.at(-1), "en-casa");
 });
 
 test("cerrar el globo a mitad de una lección la continúa", async () => {
