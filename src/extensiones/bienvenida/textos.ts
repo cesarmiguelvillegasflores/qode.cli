@@ -19,8 +19,11 @@ export const textos = crearTextos({
                 "them or running commands.",
             rama: "The git branch you are on.",
             modelo:
-                "The AI model that answers you and, if it can reason, how much it thinks first. " +
-                "Change the model with /model and the thinking with Shift+Tab.",
+                "The AI model that answers you. Some are smarter and others faster or cheaper: " +
+                "change it whenever you want with /model.",
+            razonamiento:
+                "How much the model thinks before answering. More helps with hard problems, but it's " +
+                "slower and uses more tokens. Shift+↑ raises it and Shift+↓ lowers it; its color changes with the level.",
             sinModelo:
                 "There's no AI model yet. Type /login to connect one and /model to choose it. " +
                 "Then the right side of this bar will show the context, the cost, the speed and your plan's usage.",
@@ -85,8 +88,11 @@ export const textos = crearTextos({
                 "pero te pregunta antes de cambiarlos o de ejecutar comandos.",
             rama: "La rama de Git en la que estás.",
             modelo:
-                "El modelo de IA que te responde y, si sabe razonar, cuánto piensa antes. Cambia " +
-                "el modelo con /model y cuánto piensa con Shift+Tab.",
+                "El modelo de IA que te responde. Unos son más listos y otros más rápidos o " +
+                "baratos: cámbialo cuando quieras con /model.",
+            razonamiento:
+                "Cuánto piensa el modelo antes de responder. Más ayuda con problemas difíciles, pero " +
+                "tarda más y gasta más tokens. Shift+↑ lo sube y Shift+↓ lo baja; su color cambia con el nivel.",
             sinModelo:
                 "Todavía no hay un modelo de IA. Escribe /login para conectar uno y /model para " +
                 "elegirlo. Entonces verás a la derecha de esta barra el contexto, el costo, la velocidad y el " +

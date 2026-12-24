@@ -12,7 +12,7 @@ import { textosLecciones } from "../../src/extensiones/ayuda/textos-lecciones.ts
 
 afterEach(() => ponerIdioma("en"));
 
-const CONOCIDAS = new Set(["qode", "carpeta", "modelo", "editor", "contexto", "menu"]);
+const CONOCIDAS = new Set(["qode", "carpeta", "modelo", "razonamiento", "editor", "contexto", "menu"]);
 
 const conTodo: Info = {
     modelo: "sonnet",
@@ -21,12 +21,12 @@ const conTodo: Info = {
     skills: ["skill:pdf"],
     plantillas: ["review"],
     herramienta: "read",
-    teclas: { modelo: "ctrl+l", razonamiento: "shift+tab" },
+    teclas: { modelo: "ctrl+l" },
 };
 const enEl = (pantalla: Pantalla): Estado => ({ pantalla, chat: "", trabajando: false, historial: new Historial() });
 const chat = enEl("chat");
 
-const sinNada: Info = { razona: false, skills: [], plantillas: [], teclas: { modelo: "/model", razonamiento: "/thinking" } };
+const sinNada: Info = { razona: false, skills: [], plantillas: [], teclas: { modelo: "/model" } };
 
 test("cada tema tiene lección, con textos en cada idioma, y termina en el cierre", () => {
     for (const idioma of IDIOMAS) {

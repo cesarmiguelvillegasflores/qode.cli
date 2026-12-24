@@ -285,16 +285,16 @@ test("los eventos de Pi cumplen los pasos; ← vuelve a la explicación anterior
     await t.comandos.get("help")!.handler("razonamiento", t.ctx);
     await t.pulsar(ENTER);
     await t.pulsar(ENTER);
-    assert.match(t.escena(), /to change it/);
+    assert.match(t.escena(), /Press Shift\+↑/);
     t.evento("thinking_level_select", { level: "high" });
     await t.esperar();
-    assert.match(t.escena(), /border of the chat changes color/);
+    assert.match(t.escena(), /The level changes color up here/);
     // ← vuelve a la explicación anterior; el paso de cambiarlo ya está hecho
     // y se salta solo.
     await t.pulsar("\x1b[D");
     assert.match(t.escena(), /Up here, next to the model/);
     await t.pulsar(ENTER);
-    assert.match(t.escena(), /border of the chat/);
+    assert.match(t.escena(), /The level changes color/);
     // → salta un paso aunque no esté hecho.
     await t.pulsar("\x1b[C");
     assert.match(t.escena(), /Done!/);

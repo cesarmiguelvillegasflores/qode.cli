@@ -6,7 +6,7 @@ import { buscarContenedor, esEditor } from "./tui.ts";
 // Pi no los distinguen, y una paleta sola los pintaría iguales.
 export interface Papeles {
     // El principal: «qode.cli» y null, en cualquier parte. «borde» es el del
-    // chat, que cambia con el nivel de razonamiento y el modo bash.
+    // chat, que cambia con el modo bash.
     logo: ThemeColor | "borde";
     // El resumen de la pantalla de inicio.
     etiqueta: ThemeColor;

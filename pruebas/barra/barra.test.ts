@@ -79,10 +79,10 @@ test("se ancla arriba a la izquierda sin quitar el foco", () => {
 test("muestra la carpeta, el modelo y, cuando git responde, la rama", async () => {
     const { emitir, texto, redibujados } = abrir("tui", enMain);
     emitir("session_start");
-    assert.match(texto() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]proyecto · modelo-a medium` + CONSUMO));
+    assert.match(texto() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]proyecto · modelo-a · medium` + CONSUMO));
 
     await setTimeout(0);
-    assert.match(texto() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]proyecto · main · modelo-a medium` + CONSUMO));
+    assert.match(texto() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]proyecto · main · modelo-a · medium` + CONSUMO));
     assert.ok(redibujados() > 0);
 });
 
@@ -97,7 +97,8 @@ test("avisa a la bienvenida dónde queda cada segmento, solo cuando cambia", () 
         zonas: [
             { id: "qode", fila: 0, col: 1, ancho: 8, alto: 1 },
             { id: "carpeta", fila: 0, col: 12, ancho: 10, alto: 1 },
-            { id: "modelo", fila: 0, col: 25, ancho: 15, alto: 1 },
+            { id: "modelo", fila: 0, col: 25, ancho: 8, alto: 1 },
+            { id: "razonamiento", fila: 0, col: 36, ancho: 6, alto: 1 },
             { id: "contexto", fila: 0, col: 65, ancho: 15, alto: 1 },
             { id: "costo", fila: 0, col: 83, ancho: 6, alto: 1 },
             { id: "velocidad", fila: 0, col: 92, ancho: 7, alto: 1 },
@@ -111,7 +112,7 @@ test("refleja el cambio de modelo y nivel", () => {
 
     cambiarNivel("high");
     emitir("thinking_level_select");
-    assert.match(texto() ?? "", new RegExp(String.raw`modelo-a high` + CONSUMO));
+    assert.match(texto() ?? "", new RegExp(String.raw`modelo-a · high` + CONSUMO));
 
     ctx.model = { id: "modelo-b", provider: "b", api: "b", reasoning: false };
     emitir("model_select");
@@ -174,7 +175,7 @@ test("sin git solo falta la rama", async () => {
     });
     emitir("session_start");
     await setTimeout(0);
-    assert.match(texto() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]proyecto · modelo-a medium` + CONSUMO));
+    assert.match(texto() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]proyecto · modelo-a · medium` + CONSUMO));
 });
 
 test("no hace nada fuera de la interfaz", () => {

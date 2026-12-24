@@ -13,23 +13,33 @@ export const TECLAS_ATAJOS: readonly KeyId[] = ["ctrl+k", "f1"];
 // terminales antiguas llega igual que Retroceso: ver ayuda/tecla.ts.
 export const ATAJO_AYUDA = "ctrl+h" satisfies KeyId;
 
-// Las acciones de Pi que usan de fábrica una tecla de qode.
-const OCUPADAS: [accion: string, tecla: KeyId][] = [
-    ["app.model.cycleForward", ATAJO_COMANDOS],
-    ["tui.editor.deleteToLineEnd", "ctrl+k"],
+// Suben y bajan el nivel de razonamiento (extensión `razonamiento`).
+export const TECLA_MAS_RAZONAMIENTO = "shift+up" satisfies KeyId;
+export const TECLA_MENOS_RAZONAMIENTO = "shift+down" satisfies KeyId;
+export const TECLAS_RAZONAMIENTO: readonly KeyId[] = [
+    TECLA_MAS_RAZONAMIENTO,
+    TECLA_MENOS_RAZONAMIENTO,
 ];
 
-// Quita a esas acciones la tecla de qode, para que el panel de atajos no la
-// anuncie dos veces. Solo en memoria: keybindings.json no se toca, y si el
-// usuario puso además otra tecla a la acción, la conserva. Hay que llamarla en
-// cada tecla, antes de leerlas: /reload relee keybindings.json tras
+// Las teclas de fábrica de Pi que qode quita a sus acciones: porque las usa él
+// o porque las cambia por otras, que Pi anuncia entonces en sus menús.
+const CAMBIADAS: [accion: string, tecla: KeyId, nuevas: readonly KeyId[]][] = [
+    ["app.model.cycleForward", ATAJO_COMANDOS, []],
+    ["tui.editor.deleteToLineEnd", "ctrl+k", []],
+    ["app.thinking.cycle", "shift+tab", TECLAS_RAZONAMIENTO],
+];
+
+// Aplica esos cambios, para que el panel de atajos no anuncie una tecla dos
+// veces ni una que ya no sirve. Solo en memoria: keybindings.json no se toca, y
+// si el usuario puso además otra tecla a la acción, la conserva. Hay que
+// llamarla en cada tecla, antes de leerlas: /reload relee keybindings.json tras
 // session_start.
 export function liberarTeclas(teclas: KeybindingsManager) {
-    for (const [accion, tecla] of OCUPADAS) {
+    for (const [accion, tecla, nuevas] of CAMBIADAS) {
         const actuales = teclas.getKeys(accion as Keybinding);
         const libres = actuales.filter((actual) => actual.toLowerCase() !== tecla);
         if (libres.length < actuales.length) {
-            teclas.setUserBindings({ ...teclas.getUserBindings(), [accion]: libres });
+            teclas.setUserBindings({ ...teclas.getUserBindings(), [accion]: [...libres, ...nuevas] });
         }
     }
 }

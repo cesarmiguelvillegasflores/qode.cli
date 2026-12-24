@@ -14,7 +14,7 @@ export interface Info {
     // La última herramienta que usó el agente (o que pide permiso).
     herramienta?: string;
     // Las teclas de Pi, que el usuario puede cambiar.
-    teclas: { modelo: string; razonamiento: string };
+    teclas: { modelo: string };
 }
 
 export interface PasoLeccion {
@@ -113,12 +113,12 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
             }
             return sin([
                 paso((t) => t.razonamiento.que),
-                paso((t) => t.razonamiento.barra, { zona: "modelo" }),
+                paso((t) => t.razonamiento.barra, { zona: "razonamiento" }),
                 paso((t) => t.razonamiento.cambiar, {
-                    zona: "modelo",
+                    zona: "razonamiento",
                     hecho: (e) => e.historial.hubo("razonamiento") && e.pantalla === "chat",
                 }),
-                paso((t) => t.razonamiento.borde, { zona: "editor" }),
+                paso((t) => t.razonamiento.color, { zona: "razonamiento" }),
             ]);
         case "herramientas":
             return con([

@@ -40,7 +40,7 @@ test("un paso marcado con siempre se muestra aunque falte su zona", () => {
 test("con todo en pantalla explica cada parte de la interfaz", () => {
     assert.deepEqual(textosDe(con(() => true)), [
         "saludo",
-        "barra", "carpeta", "rama", "modelo", "contexto", "costo", "velocidad", "uso",
+        "barra", "carpeta", "rama", "modelo", "razonamiento", "contexto", "costo", "velocidad", "uso",
         "datos", "comandos", "parar", "ayuda", "salir",
         "editor",
         "despedida",
@@ -49,8 +49,8 @@ test("con todo en pantalla explica cada parte de la interfaz", () => {
 
 test("explica lo consumido aunque no se vea todo, o sin modelo cómo verlo", () => {
     const estrecha = textosDe(con((id) => !["costo", "velocidad", "uso"].includes(id)));
-    assert.deepEqual(estrecha.slice(5, 9), ["contexto", "costoOculto", "velocidadOculta", "usoOculto"]);
-    const consumo = ["contexto", "costo", "velocidad", "uso"];
+    assert.deepEqual(estrecha.slice(6, 10), ["contexto", "costoOculto", "velocidadOculta", "usoOculto"]);
+    const consumo = ["razonamiento", "contexto", "costo", "velocidad", "uso"];
     const sinModelo = textosDe(con((id) => !consumo.includes(id), false));
     assert.deepEqual(sinModelo.slice(4, 6), ["sinModelo", "datos"]);
 });

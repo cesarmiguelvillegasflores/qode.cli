@@ -29,7 +29,7 @@ function preparar(mode = "tui") {
     };
     const estado = { foco: editor as unknown };
     const theme = { fg: (_c: string, t: string) => t, bg: (_c: string, t: string) => t, bold: (t: string) => t };
-    const tui = { mode: "fullscreen", terminal: { rows: 40 }, getFocusedComponent: () => estado.foco, handleTerminalInput: (d: string) => pulsadas.push(d) };
+    const tui = { mode: "fullscreen", terminal: { rows: 50 }, getFocusedComponent: () => estado.foco, handleTerminalInput: (d: string) => pulsadas.push(d) };
     const ctx = {
         mode,
         ui: {
