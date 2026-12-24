@@ -25,6 +25,7 @@ import {
 import type { Medida, Pantalla, Punto } from "./movimiento.ts";
 import { marco } from "./piezas.ts";
 import type { Pieza } from "./piezas.ts";
+import { desmarcar, marcar } from "./transparencia.ts";
 
 // Unos 20 fotogramas por segundo, solo mientras null está en escena.
 export const FOTOGRAMA = 50;
@@ -138,6 +139,8 @@ export class Escena {
     // Los botones del globo tal como se dibujó por última vez, y si se ve.
     private botones: BotonGlobo[] = [];
     private globoVisible = false;
+    // Las líneas de null y del globo que se componen con transparencia.
+    private marcadas: string[] = [];
 
     constructor(opciones: OpcionesEscena) {
         this.o = opciones;
@@ -261,6 +264,9 @@ export class Escena {
             lineasMascota(subida).map((l) => tema.fg("accent", l)),
         );
         mover(this.globo, posicionGlobo(this.hasta), lineasGlobo);
+        // Fuera de la silueta de null y del borde del globo se ve lo de debajo.
+        desmarcar(tui, this.marcadas);
+        this.marcadas = [...marcar(tui, this.mascota.lineas), ...marcar(tui, lineasGlobo)];
         this.botones = botones;
         // El globo y el marco, solo mientras null explica algo.
         const explicando = this.fase === "explicando" && !viajando;
@@ -313,6 +319,8 @@ export class Escena {
         for (const handle of [this.mascota.handle, this.globo.handle, ...this.piezas]) {
             handle.hide();
         }
+        desmarcar(this.o.tui, this.marcadas);
+        this.marcadas = [];
         if (this.casa) {
             this.o.avisarTarjeta?.("completa");
         }
