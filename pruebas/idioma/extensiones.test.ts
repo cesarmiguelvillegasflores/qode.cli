@@ -16,7 +16,7 @@ import { textos as textosPermisos } from "../../src/extensiones/permisos/textos.
 beforeEach(() => ponerIdioma("es"));
 afterEach(() => ponerIdioma("en"));
 
-const plano = (_color: string, texto: string) => texto;
+const plano = (_color: unknown, texto: string) => texto;
 
 test("los permisos en español: una vez, sesión, bloquear y Esc", async () => {
     const { unaVez, sesion, bloquear } = textosPermisos();

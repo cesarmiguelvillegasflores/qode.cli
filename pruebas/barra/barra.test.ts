@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout } from "node:timers/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { rgbColor } from "@earendil-works/pi-tui";
 import { barra } from "../../src/extensiones/barra/index.ts";
 
 type Git = (args: string[]) => Promise<{ code: number; stdout: string }>;
@@ -34,7 +35,11 @@ function abrir(mode: string, git: Git) {
                 opciones = dadas;
                 overlay = crear(
                     { requestRender: () => redibujados++ },
-                    { fg: (_color: string, texto: string) => texto },
+                    {
+                        fg: (_color: string, texto: string) => texto,
+                        style: (texto: string) => texto,
+                        colors: { mdLink: rgbColor(0, 0, 255), warning: rgbColor(255, 255, 0), error: rgbColor(255, 0, 0) },
+                    },
                 );
                 return new Promise(() => {});
             },
@@ -53,7 +58,7 @@ function abrir(mode: string, git: Git) {
 }
 
 // El consumo que sale a la derecha con el contexto simulado.
-const CONSUMO = String.raw` +ctx ▱▱▱▱▱▱▱▱ 6% ◇ \$0\.000 $`;
+const CONSUMO = String.raw` +ctx ■■■■■■■■ 6% ◇ \$0\.000 $`;
 
 // Un repositorio en la rama main sin cambios.
 const enMain: Git = async (args) =>
@@ -182,9 +187,12 @@ test("muestra el uso de la suscripción que llega en las cabeceras", () => {
     emitir("session_start");
     emitir("after_provider_response", {
         status: 200,
-        headers: { "anthropic-ratelimit-unified-5h-utilization": "0.1" },
+        headers: {
+            "anthropic-ratelimit-unified-5h-utilization": "0.1",
+            "anthropic-ratelimit-unified-7d-utilization": "0.4",
+        },
     });
-    assert.match(texto() ?? "", /ctx ▱▱▱▱▱▱▱▱ 6% ◇ \$0\.000 ◇ usage ▰▱▱▱▱▱▱▱ 10% $/);
+    assert.match(texto() ?? "", /ctx 6% ◇ \$0\.000 ◇ 5h 10% ◇ 7d 40% $/);
 
     // Al cambiar de modelo, el uso del proveedor anterior ya no vale.
     emitir("model_select");

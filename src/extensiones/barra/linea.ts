@@ -3,7 +3,7 @@ import { escaparLinea, recortar } from "../../comun/texto.ts";
 import type { Zona } from "../../comun/zonas.ts";
 import type { Cambio } from "./git.ts";
 import { textos } from "./textos.ts";
-import type { Uso } from "./uso.ts";
+import type { Uso, Ventana } from "./uso.ts";
 
 // Lo que se lleva consumido, a la derecha de la barra.
 export interface Consumo {
@@ -11,6 +11,8 @@ export interface Consumo {
     contexto: number | null;
     costo: number;
     uso?: Uso | undefined;
+    // Momento con el que se calcula cuánto falta para cada reinicio.
+    ahora: number;
 }
 
 export interface Datos {
@@ -23,15 +25,16 @@ export interface Datos {
     consumo?: Consumo | undefined;
 }
 
-type Color =
+type Token =
     | "accent"
     | "dim"
     | "muted"
     | "text"
-    | "warning"
-    | "error"
+    | "scrollbarTrack"
     | "toolDiffAdded"
     | "toolDiffRemoved";
+// Un número es un punto del degradado de las barras, de 0 (vacío) a 1 (lleno).
+export type Color = Token | number;
 export type Pintar = (color: Color, texto: string) => string;
 
 type Parte = [Color, string];
@@ -66,6 +69,7 @@ const SEPARADOR_DERECHA = " ◇ ";
 const HUECO = 3;
 const MINIMO_RECORTADO = 12;
 const CELDAS = 8;
+const CELDA = "■";
 
 function medirGrupo(segmentos: Segmento[], separador: string) {
     const partes = segmentos.flatMap(({ partes }) => partes);
@@ -93,32 +97,48 @@ export function celdasLlenas(porcentaje: number) {
     return Math.round((acotado / 100) * CELDAS);
 }
 
-// Avisa con color al acercarse al límite.
-function colorDe(porcentaje: number): Color {
-    if (porcentaje >= 90) return "error";
-    if (porcentaje >= 70) return "warning";
-    return "accent";
-}
-
 export function formatearCosto(costo: number) {
     return `$${costo.toFixed(costo < 10 ? 3 : 2)}`;
 }
 
-// «ctx ▱▱▱▱▱▱▱▱ 6%»; en compacto, sin la barra.
+/** «45m», «2h13m» o «3d4h»: lo que falta para que se reinicie una ventana. */
+export function formatearRestante(ms: number) {
+    const minutos = Math.max(0, Math.ceil(ms / 60_000));
+    if (minutos < 60) return `${minutos}m`;
+    const horas = Math.floor(minutos / 60);
+    if (horas < 24) return `${horas}h${String(minutos % 60).padStart(2, "0")}m`;
+    return `${Math.floor(horas / 24)}d${horas % 24}h`;
+}
+
+const ACOTAR = (n: number) => Math.min(1, Math.max(0, n));
+
+// «ctx ■■■■■■■■ 72%»: cada celda llena lleva el color de su punto del
+// degradado, y el número el del punto al que llega. En compacto, sin celdas.
 function medidor(nombre: string, porcentaje: number, compacto: boolean): Parte[] {
     const partes: Parte[] = [["dim", `${nombre} `]];
     if (!compacto) {
         const llenas = celdasLlenas(porcentaje);
-        partes.push(
-            [colorDe(porcentaje), "▰".repeat(llenas)],
-            ["dim", `${"▱".repeat(CELDAS - llenas)} `],
-        );
+        for (let i = 0; i < CELDAS; i++) {
+            partes.push(i < llenas ? [(i + 0.5) / CELDAS, CELDA] : ["scrollbarTrack", CELDA]);
+        }
+        partes.push(["dim", " "]);
     }
-    partes.push([porcentaje >= 70 ? colorDe(porcentaje) : "text", `${Math.round(porcentaje)}%`]);
+    partes.push([ACOTAR(porcentaje / 100), `${Math.round(porcentaje)}%`]);
+    if (porcentaje >= 90) {
+        partes.push([1, "⚠"]);
+    }
     return partes;
 }
 
-function segmentosConsumo({ contexto, costo, uso }: Consumo, compacto: boolean): Segmento[] {
+function medidorDeVentana(ventana: Ventana, ahora: number, compacto: boolean): Parte[] {
+    const partes = medidor(ventana.nombre ?? textos().uso, ventana.porcentaje, compacto);
+    if (!compacto && ventana.reinicio !== undefined && ventana.reinicio > ahora) {
+        partes.push(["dim", ` ${formatearRestante(ventana.reinicio - ahora)}`]);
+    }
+    return partes;
+}
+
+function segmentosConsumo({ contexto, costo, uso, ahora }: Consumo, compacto: boolean): Segmento[] {
     const t = textos();
     const segmentos: Segmento[] = [
         {
@@ -132,13 +152,17 @@ function segmentosConsumo({ contexto, costo, uso }: Consumo, compacto: boolean):
         },
         { id: "costo", partes: [["text", formatearCosto(costo)]], prescindible: 2.7, derecha: true },
     ];
-    if (uso) {
+    if (uso && "ventanas" in uso && uso.ventanas.length) {
+        // Todas las ventanas forman un solo segmento: se quitan juntas.
+        const partes = uso.ventanas.flatMap((ventana, i) => [
+            ...(i ? [["dim", SEPARADOR_DERECHA] as Parte] : []),
+            ...medidorDeVentana(ventana, ahora, compacto),
+        ]);
+        segmentos.push({ id: "uso", partes, prescindible: 2.5, derecha: true });
+    } else if (uso && "gastado" in uso) {
         segmentos.push({
             id: "uso",
-            partes:
-                "porcentaje" in uso
-                    ? medidor(t.uso, uso.porcentaje, compacto)
-                    : [["dim", `${t.uso} `], ["text", formatearCosto(uso.gastado)]],
+            partes: [["dim", `${t.uso} `], ["text", formatearCosto(uso.gastado)]],
             prescindible: 2.5,
             derecha: true,
         });
@@ -209,13 +233,24 @@ function acortar(segmentos: Segmento[], disponible: number) {
     return copia;
 }
 
+// Las barras valen más que el archivo, pero menos que el resto.
+const ANTES_QUE_LAS_BARRAS = 4;
+
 // Los segmentos que caben en `disponible` columnas, o undefined si ni
-// siquiera cabe «qode». Primero se acortan las rutas, luego se quitan las
-// barras del consumo y, si no basta, se quitan segmentos.
+// siquiera cabe «qode». Primero se acortan las rutas, luego se quita el
+// archivo, después las barras del consumo y, si no basta, más segmentos.
 function distribuir(datos: Datos, disponible: number): Segmento[] | undefined {
-    const completos = acortar(armar(datos, false), disponible);
-    if (medir(completos) <= disponible) {
-        return completos;
+    let completos = armar(datos, false);
+    let acortadosCompletos = acortar(completos, disponible);
+    while (
+        medir(acortadosCompletos) > disponible &&
+        completos.some((s) => s.prescindible >= ANTES_QUE_LAS_BARRAS)
+    ) {
+        completos = completos.filter((s) => s.prescindible < ANTES_QUE_LAS_BARRAS);
+        acortadosCompletos = acortar(completos, disponible);
+    }
+    if (medir(acortadosCompletos) <= disponible) {
+        return acortadosCompletos;
     }
     let segmentos = armar(datos, true);
     let acortados = acortar(segmentos, disponible);

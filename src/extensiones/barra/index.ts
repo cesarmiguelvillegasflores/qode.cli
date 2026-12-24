@@ -3,8 +3,10 @@ import type {
     ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 import { costoDeSesion } from "./costo.ts";
+import { colorEnDegradado } from "./degradado.ts";
+import { consultarUso, sePuedeConsultar } from "./planes.ts";
 import { modeloReal } from "./sesion.ts";
-import { esGratis, usoDeCabeceras, usoDeOpenRouter } from "./uso.ts";
+import { usoDeCabeceras } from "./uso.ts";
 import type { Uso } from "./uso.ts";
 import { ultimoCambio } from "./git.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
@@ -15,7 +17,10 @@ import type { AvisoZonas } from "../../comun/zonas.ts";
 import { dibujarLinea, zonasDeLinea } from "./linea.ts";
 import type { Datos } from "./linea.ts";
 
-const OPENROUTER = "https://openrouter.ai/api/v1";
+// Cada cuánto se pregunta el uso del plan y se rehace la cuenta atrás.
+const CADA_MINUTO = 60_000;
+// Mientras el modelo escribe, el consumo se redibuja como mucho así de seguido.
+const EN_VIVO = 250;
 
 // Pi no tiene una zona fija arriba: la línea es un overlay sin foco anclado a
 // la primera fila, que tapa la fila de la conversación que haya debajo.
@@ -32,6 +37,12 @@ export function barra(pi: ExtensionAPI) {
     let repetir = false;
     let uso: Uso | undefined;
     let consultando = false;
+    // Lo gastado en los mensajes ya guardados y en el que se está escribiendo.
+    let costoGuardado = 0;
+    let costoEnCurso = 0;
+    let pendiente: ReturnType<typeof setTimeout> | undefined;
+    let ultimoEnVivo = 0;
+    let reloj: ReturnType<typeof setInterval> | undefined;
 
     function cambiar() {
         lineas = undefined;
@@ -56,17 +67,36 @@ export function barra(pi: ExtensionAPI) {
     }
 
     // Contexto, costo y uso del plan, a la derecha. Sin modelo no hay nada que
-    // medir. El costo recorre toda la sesión: se calcula en los eventos, no al
-    // dibujar.
-    function leerConsumo(ctx: ExtensionContext) {
+    // medir. Contar el costo recorre toda la sesión, así que solo se hace al
+    // terminar un mensaje, no mientras se escribe.
+    function leerConsumo(ctx: ExtensionContext, recontar = true) {
+        if (recontar) {
+            costoGuardado = costoDeSesion(ctx.sessionManager.getEntries());
+        }
         datos.consumo = modeloReal(ctx)
             ? {
                   contexto: ctx.getContextUsage()?.percent ?? null,
-                  costo: costoDeSesion(ctx.sessionManager.getEntries()),
+                  costo: costoGuardado + costoEnCurso,
                   uso,
+                  ahora: Date.now(),
               }
             : undefined;
         cambiar();
+    }
+
+    // Para el tiempo real: agrupa los avisos seguidos en un solo redibujado.
+    function leerEnVivo(ctx: ExtensionContext) {
+        if (pendiente) {
+            return;
+        }
+        const espera = Math.max(0, EN_VIVO - (Date.now() - ultimoEnVivo));
+        pendiente = setTimeout(() => {
+            pendiente = undefined;
+            ultimoEnVivo = Date.now();
+            if (activa) {
+                leerConsumo(ctx, false);
+            }
+        }, espera);
     }
 
     function ponerUso(nuevo: Uso | undefined) {
@@ -77,28 +107,18 @@ export function barra(pi: ExtensionAPI) {
         cambiar();
     }
 
-    // OpenRouter no manda el uso en las respuestas: se consulta su key al
-    // empezar, al cambiar de modelo y al terminar cada turno.
-    async function consultarOpenRouter(ctx: ExtensionContext) {
+    // Los proveedores que lo permiten informan del uso sin enviar un mensaje:
+    // se les pregunta al empezar, al cambiar de modelo, tras cada turno y cada
+    // minuto. Nunca dos consultas a la vez.
+    async function consultarPlan(ctx: ExtensionContext) {
         const modelo = modeloReal(ctx);
-        if (modelo?.provider !== "openrouter" || consultando) {
+        if (!modelo || consultando || !sePuedeConsultar(modelo, ctx.modelRegistry)) {
             return;
         }
         consultando = true;
         try {
-            const clave = await ctx.modelRegistry.getApiKeyForProvider("openrouter");
-            if (!clave) {
-                return;
-            }
-            const base = (modelo.baseUrl || OPENROUTER).replace(/\/+$/, "");
-            const respuesta = await fetch(`${base}/key`, {
-                headers: { Authorization: `Bearer ${clave}` },
-                signal: AbortSignal.timeout(5000),
-            });
-            const nuevo = respuesta.ok
-                ? usoDeOpenRouter(await respuesta.json(), esGratis(modelo))
-                : undefined;
-            if (nuevo && activa && ctx.model?.provider === "openrouter") {
+            const nuevo = await consultarUso(modelo, ctx.modelRegistry);
+            if (nuevo && activa && modeloReal(ctx)?.provider === modelo.provider) {
                 ponerUso(nuevo);
             }
         } catch {
@@ -106,6 +126,13 @@ export function barra(pi: ExtensionAPI) {
         } finally {
             consultando = false;
         }
+    }
+
+    function detenerRelojes() {
+        clearInterval(reloj);
+        clearTimeout(pendiente);
+        reloj = undefined;
+        pendiente = undefined;
     }
 
     // Sin esperar, para no retrasar a Pi, y nunca dos lecturas a la vez: un
@@ -160,7 +187,9 @@ export function barra(pi: ExtensionAPI) {
                             idiomaDibujado = idioma;
                             lineas = [
                                 dibujarLinea(datos, ancho, (color, texto) =>
-                                    theme.fg(color, texto),
+                                    typeof color === "number"
+                                        ? theme.style(texto, { fg: colorEnDegradado(theme.colors, color) })
+                                        : theme.fg(color, texto),
                                 ),
                             ];
                             avisarZonas(ancho);
@@ -180,11 +209,22 @@ export function barra(pi: ExtensionAPI) {
             },
         );
         void leerGit(ctx.cwd);
-        void consultarOpenRouter(ctx);
+        void consultarPlan(ctx);
+        detenerRelojes();
+        reloj = setInterval(() => {
+            if (activa) {
+                // También rehace la cuenta atrás hasta cada reinicio.
+                leerConsumo(ctx, false);
+                void consultarPlan(ctx);
+            }
+        }, CADA_MINUTO);
+        // Que el reloj no impida a qode terminar.
+        reloj.unref();
     });
 
     pi.on("session_shutdown", () => {
         activa = false;
+        detenerRelojes();
     });
 
     pi.on("model_select", (_e, ctx) => {
@@ -193,14 +233,14 @@ export function barra(pi: ExtensionAPI) {
             // El uso era del proveedor anterior.
             uso = undefined;
             leerConsumo(ctx);
-            void consultarOpenRouter(ctx);
+            void consultarPlan(ctx);
         }
     });
     pi.on("thinking_level_select", (_e, ctx) => leerModelo(ctx));
 
     // Las suscripciones (Claude, ChatGPT) informan del uso en cada respuesta.
     pi.on("after_provider_response", (e) => {
-        const nuevo = activa ? usoDeCabeceras(e.headers) : undefined;
+        const nuevo = activa ? usoDeCabeceras(e.headers, Date.now()) : undefined;
         if (nuevo) {
             ponerUso(nuevo);
         }
@@ -212,14 +252,28 @@ export function barra(pi: ExtensionAPI) {
             leerConsumo(ctx);
         }
     }
-    pi.on("message_end", releerConsumo);
+    pi.on("message_end", (e, ctx) => {
+        costoEnCurso = 0;
+        releerConsumo(e, ctx);
+    });
     pi.on("session_compact", releerConsumo);
     pi.on("agent_settled", (e, ctx) => {
         releerConsumo(e, ctx);
         if (activa) {
-            void consultarOpenRouter(ctx);
+            void consultarPlan(ctx);
         }
     });
+
+    // En tiempo real: lo que cuesta la respuesta mientras se escribe.
+    pi.on("message_update", (e, ctx) => {
+        if (!activa) {
+            return;
+        }
+        const usoMensaje = (e.message as { usage?: { cost?: { total?: number } } }).usage;
+        costoEnCurso = usoMensaje?.cost?.total ?? costoEnCurso;
+        leerEnVivo(ctx);
+    });
+
 
     // Momentos en que pueden haber cambiado los archivos o la rama.
     function releerGit(_e: unknown, ctx: ExtensionContext) {
@@ -227,7 +281,13 @@ export function barra(pi: ExtensionAPI) {
             void leerGit(ctx.cwd);
         }
     }
-    pi.on("tool_result", releerGit);
+    // Un resultado de herramienta también ocupa contexto.
+    pi.on("tool_result", (e, ctx) => {
+        releerGit(e, ctx);
+        if (activa) {
+            leerEnVivo(ctx);
+        }
+    });
     pi.on("agent_end", releerGit);
     pi.on("input", releerGit);
 }

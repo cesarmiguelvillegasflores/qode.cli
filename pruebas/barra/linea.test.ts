@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { celdasLlenas, dibujarLinea, formatearCosto, zonasDeLinea } from "../../src/extensiones/barra/linea.ts";
+import { celdasLlenas, dibujarLinea, formatearCosto, formatearRestante, zonasDeLinea } from "../../src/extensiones/barra/linea.ts";
 import type { Datos } from "../../src/extensiones/barra/linea.ts";
 
 const DATOS: Datos = {
@@ -94,30 +94,62 @@ test("las zonas coinciden con lo dibujado", () => {
     assert.deepEqual(zonasDeLinea(DATOS, 1), []);
 });
 
+const AHORA = Date.UTC(2026, 11, 23, 20, 0, 0);
 const CON_CONSUMO: Datos = {
     ...DATOS,
-    consumo: { contexto: 6, costo: 0, uso: { porcentaje: 10 } },
+    consumo: {
+        contexto: 6,
+        costo: 0,
+        uso: {
+            ventanas: [
+                { nombre: "5h", porcentaje: 72, reinicio: AHORA + 2 * 3_600_000 + 13 * 60_000 },
+                { nombre: "7d", porcentaje: 91 },
+            ],
+        },
+        ahora: AHORA,
+    },
 };
 
 test("pone el consumo a la derecha, con un margen", () => {
-    const linea = dibujar(CON_CONSUMO, 160);
-    assert.equal(visibleWidth(linea), 160);
+    const linea = dibujar(CON_CONSUMO, 180);
+    assert.equal(visibleWidth(linea), 180);
     assert.match(linea, /^ qode\.cli · ~\/Projects\/qode_cli · main · src\/cli\.ts \+12 -3 · claude-opus-5-5 high {3,}/);
-    assert.match(linea, / ctx ▱▱▱▱▱▱▱▱ 6% ◇ \$0\.000 ◇ usage ▰▱▱▱▱▱▱▱ 10% $/);
+    assert.match(linea, / ctx ■■■■■■■■ 6% ◇ \$0\.000 ◇ 5h ■■■■■■■■ 72% 2h13m ◇ 7d ■■■■■■■■ 91%⚠ $/);
 });
 
-test("sin límite muestra lo gastado, y sin dato omite el uso", () => {
+test("pinta las celdas llenas con el degradado y las vacías apagadas", () => {
+    const colores: unknown[] = [];
+    dibujarLinea({ carpeta: "/tmp", modelo: "m", consumo: { contexto: 50, costo: 0, ahora: AHORA } }, 120, (color, texto) => {
+        if (texto === "■" || texto.endsWith("%")) colores.push(color);
+        return texto;
+    });
+    // Cuatro celdas llenas en su punto del degradado, cuatro vacías y el 50 %.
+    assert.deepEqual(colores, [0.0625, 0.1875, 0.3125, 0.4375, ...Array(4).fill("scrollbarTrack"), 0.5]);
+});
+
+test("sin límite muestra lo gastado, sin nombre de ventana dice uso, y sin dato lo omite", () => {
     assert.match(
-        dibujar({ carpeta: "/tmp", modelo: "m", consumo: { contexto: null, costo: 0.5, uso: { gastado: 3 } } }, 80),
+        dibujar({ carpeta: "/tmp", modelo: "m", consumo: { contexto: null, costo: 0.5, uso: { gastado: 3 }, ahora: AHORA } }, 80),
         / ctx \? ◇ \$0\.500 ◇ usage \$3\.000 $/,
     );
-    assert.match(dibujar({ carpeta: "/tmp", modelo: "m", consumo: { contexto: 0, costo: 0 } }, 80), /\$0\.000 $/);
+    assert.match(
+        dibujar({ carpeta: "/tmp", modelo: "m", consumo: { contexto: 0, costo: 0, uso: { ventanas: [{ porcentaje: 25 }] }, ahora: AHORA } }, 80),
+        / usage ■{8} 25% $/,
+    );
+    assert.match(dibujar({ carpeta: "/tmp", modelo: "m", consumo: { contexto: 0, costo: 0, ahora: AHORA } }, 80), /\$0\.000 $/);
 });
 
-test("al faltar sitio quita primero las barras y luego los segmentos", () => {
-    assert.match(dibujar(CON_CONSUMO, 120), /ctx 6% ◇ \$0\.000 ◇ usage 10% $/);
-    // Caen el archivo, la rama y el costo, y se acorta la carpeta.
-    assert.equal(dibujar(CON_CONSUMO, 70), " qode.cli · …cts/qode_cli · claude-opus-5-5 high   ctx 6% ◇ usage 10% ");
+test("al faltar sitio quita el archivo, luego las barras y luego más segmentos", () => {
+    assert.equal(
+        dibujar(CON_CONSUMO, 140),
+        " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 high           ctx ■■■■■■■■ 6% ◇ $0.000 ◇ 5h ■■■■■■■■ 72% 2h13m ◇ 7d ■■■■■■■■ 91%⚠ ",
+    );
+    assert.equal(
+        dibujar(CON_CONSUMO, 110),
+        " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 high              ctx 6% ◇ $0.000 ◇ 5h 72% ◇ 7d 91%⚠ ",
+    );
+    // Caen la rama y el costo, y se acorta la carpeta.
+    assert.equal(dibujar(CON_CONSUMO, 80), " qode.cli · …ojects/qode_cli · claude-opus-5-5 high   ctx 6% ◇ 5h 72% ◇ 7d 91%⚠ ");
     assert.equal(dibujar(CON_CONSUMO, 20), " qode.cli");
 });
 
@@ -139,7 +171,11 @@ test("con consumo, ninguna línea supera el ancho y las zonas coinciden", () => 
     assert.equal(uso && uso.col + uso.ancho, 199);
 });
 
-test("la barra de consumo redondea entre 0 y 8 celdas, y el costo sus decimales", () => {
+test("las celdas redondean entre 0 y 8, el costo sus decimales y el reinicio se acorta", () => {
     assert.deepEqual([0, 6, 10, 50, 100, 140, -5].map(celdasLlenas), [0, 0, 1, 4, 8, 8, 0]);
     assert.deepEqual([0, 1.23456, 12.5].map(formatearCosto), ["$0.000", "$1.235", "$12.50"]);
+    assert.deepEqual(
+        [30_000, 45 * 60_000, 2 * 3_600_000 + 5 * 60_000, 3 * 86_400_000 + 4 * 3_600_000].map(formatearRestante),
+        ["1m", "45m", "2h05m", "3d4h"],
+    );
 });
