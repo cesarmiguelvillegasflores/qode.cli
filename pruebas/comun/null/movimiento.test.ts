@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ANCHO_PET, PET } from "../../../src/comun/pet.ts";
+import { octante } from "../../../src/comun/puntos.ts";
+import { TAMANO_ENTERO, TAMANO_MINI, dibujarTamano } from "../../../src/comun/null/tamano.ts";
 import {
     ALTO_MASCOTA,
+    DURACION_CAMBIO,
     PERIODO_FLOTACION,
+    dibujarPose,
+    enCamino,
     flotacion,
     interpolar,
     lineasMascota,
     medidaBloque,
+    poseEn,
     ubicar,
 } from "../../../src/comun/null/movimiento.ts";
 
@@ -70,4 +76,42 @@ test("debajo de un ancla va siempre debajo, sin margen de marco", () => {
     // Aunque no quepa entero: antes tapa lo de abajo que el ancla.
     const bajo = { ...atajos, fila: 30 };
     assert.equal(ubicar(bajo, false, BLOQUE, PANTALLA, true).fila, PANTALLA.filas - BLOQUE.alto);
+});
+
+test("al ir a la miniatura encoge poco a poco, sin saltos ni al salir ni al llegar", () => {
+    const tarjeta = poseEn({ id: "mascota", fila: 10, col: 20, ancho: ANCHO_PET, alto: PET.length }, PANTALLA);
+    const mini = poseEn({ id: "null", fila: 29, col: 1, ancho: 7, alto: 4 }, PANTALLA);
+    assert.equal(tarjeta.tamano, TAMANO_ENTERO);
+    assert.equal(mini.tamano, TAMANO_MINI);
+    // Sale con el dibujo de siempre y llega justo sobre la miniatura.
+    assert.deepEqual(dibujarPose(enCamino(tarjeta, mini, 0), 0, octante), {
+        punto: { fila: 9, col: 20 },
+        lineas: lineasMascota(0),
+    });
+    assert.deepEqual(dibujarPose(enCamino(tarjeta, mini, DURACION_CAMBIO), 0, octante), {
+        punto: { fila: 29, col: 1 },
+        lineas: dibujarTamano(TAMANO_MINI, octante),
+    });
+    for (const [desde, hasta] of [[tarjeta, mini], [mini, tarjeta]] as const) {
+        const signo = Math.sign(hasta.tamano - desde.tamano);
+        let antes = desde;
+        for (let ms = 16; ms <= DURACION_CAMBIO + 16; ms += 16) {
+            const pose = enCamino(desde, hasta, ms);
+            const cambio = (pose.tamano - antes.tamano) * signo;
+            // Nunca más de un punto por fotograma, ni al revés.
+            assert.ok(cambio >= 0 && cambio < 1, `${ms} ms`);
+            antes = pose;
+        }
+        assert.deepEqual(antes, hasta);
+    }
+});
+
+test("en camino se coloca por puntos, no por celdas", () => {
+    const pose = { fila: 4.25, col: 3.5, tamano: 20 };
+    assert.deepEqual(dibujarPose(pose, 0, octante), {
+        punto: { fila: 5, col: 3 },
+        lineas: dibujarTamano(20, octante, 1, 1),
+    });
+    // Si estaba arriba al flotar, sale de ahí.
+    assert.equal(dibujarPose(pose, 1, octante).punto.fila, 4);
 });

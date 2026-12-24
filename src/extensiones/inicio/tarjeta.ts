@@ -2,7 +2,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { recortar } from "../../comun/texto.ts";
 import { LOGO } from "./logo.ts";
 import { ANCHO_PET, PET } from "../../comun/pet.ts";
-import type { EstadoTarjeta, Zona } from "../../comun/zonas.ts";
+import type { Zona } from "../../comun/zonas.ts";
 
 export interface Atajo {
     // Lo señala en las zonas: la acción que se ve cambia con el idioma.
@@ -19,13 +19,26 @@ export interface Dato {
     recorte?: "inicio" | "final";
 }
 
+// Cómo se dibuja la mascota: «sin-mascota» deja su hueco (mientras viaja hasta
+// el chat) y «solo-logo» centra «qode.cli» solo (cuando ya está allí).
+export type EstadoTarjeta = "completa" | "sin-mascota" | "solo-logo";
+
+// La línea que invita a empezar, con la tecla resaltada.
+export interface Invitacion {
+    antes: string;
+    tecla: string;
+    despues: string;
+}
+
 export interface Datos {
     version: string;
     // La columna izquierda del resumen; los atajos van en la derecha.
     info: Dato[];
     atajos: Atajo[];
-    // Mientras la guía la tiene fuera, la mascota no se dibuja (src/comun/zonas.ts).
     mascota?: EstadoTarjeta;
+    // Solo en la bienvenida; después su sitio queda vacío, para que la tarjeta
+    // no se mueva.
+    invitacion?: Invitacion;
 }
 
 type Color = "accent" | "dim" | "muted";
@@ -41,9 +54,10 @@ const ARTE_SIN_MASCOTA = juntar(
     SEPARACION,
 );
 
-// La línea entre el dibujo y el resumen, y una línea de aire arriba y otra
-// abajo: Pi deja una vacía sobre el editor. Las filas del resumen se suman.
-const LINEAS_FIJAS = 3;
+// La línea entre el dibujo y el resumen, la que hay antes de la invitación y la
+// suya, y una línea de aire arriba y otra abajo: Pi deja una vacía sobre el
+// editor. Las filas del resumen se suman.
+const LINEAS_FIJAS = 5;
 
 // Espacios tras la etiqueta más larga, tras la tecla más larga y entre las
 // dos columnas del resumen.
@@ -150,6 +164,14 @@ function centrar(texto: string, ancho: number) {
     return " ".repeat(izquierda) + texto + " ".repeat(derecha);
 }
 
+// La invitación centrada; si no cabe, recortada y sin resaltar.
+function invitar({ antes, tecla, despues }: Invitacion, ancho: number, pintar: Pintar) {
+    const texto = antes + tecla + despues;
+    return visibleWidth(texto) > ancho
+        ? pintar("muted", recortar(texto, ancho, "final"))
+        : centrar(pintar("muted", antes) + pintar("accent", tecla) + pintar("muted", despues), ancho);
+}
+
 // Centrado en horizontal y en vertical. Pi falla si una línea supera el ancho
 // de la terminal. `alto` son las líneas libres entre la barra superior y el
 // editor: el resultado no las supera y deja arriba la mitad de las que sobran.
@@ -163,6 +185,7 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
                 pintar("accent", recortar(`qode.cli v${datos.version}`, ancho, "final")),
                 ancho,
             ),
+            ...(datos.invitacion && alto >= 4 ? ["", invitar(datos.invitacion, ancho, pintar)] : []),
         ];
         return { lineas: conAire(contenido, alto), zonas: [] };
     }
@@ -177,12 +200,14 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
         ...arte.map((l) => centrar(pintar("accent", l), ancho)),
         "",
         ...pintadas.map((pintada) => centrar(pintada, ancho)),
+        "",
+        datos.invitacion ? invitar(datos.invitacion, ancho, pintar) : "",
     ];
     const arriba = aireArriba(contenido, alto);
     const izquierdaResumen = margenCentrado(lineas[0] ?? "", ancho);
     const filaResumen = arriba + ARTE.length + 1;
     const zonas: Zona[] = [
-        // Donde está la mascota en la tarjeta completa: adonde vuelve.
+        // Donde está la mascota en la tarjeta completa: de donde sale.
         {
             id: "mascota",
             fila: arriba + Math.floor((ARTE.length - PET.length) / 2),
@@ -190,7 +215,7 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
             ancho: ANCHO_PET,
             alto: PET.length,
         },
-        // Donde queda «qode» solo y centrado, durante el recorrido.
+        // Donde queda «qode.cli» solo y centrado.
         {
             id: "logo",
             fila: arriba + Math.floor((ARTE.length - LOGO.length) / 2),

@@ -1,9 +1,16 @@
 import { ANCHO_PET, PET } from "../pet.ts";
+import type { Trazo } from "../puntos.ts";
 import type { Zona } from "../zonas.ts";
+import { TAMANO_ENTERO, TAMANO_MINI, dibujarTamano } from "./tamano.ts";
 
 export interface Punto {
     fila: number;
     col: number;
+}
+
+// Dónde está el bloque de null y qué tamaño tiene la mascota (tamano.ts).
+export interface Pose extends Punto {
+    tamano: number;
 }
 
 export interface Medida {
@@ -24,6 +31,8 @@ export const ALTO_MASCOTA = PET.length + 1;
 const SEPARACION = 1;
 
 export const DURACION_VIAJE = 450;
+// Si además cambia de tamaño, tarda más, para que se vea cómo encoge o crece.
+export const DURACION_CAMBIO = 750;
 export const PERIODO_FLOTACION = 1600;
 
 // El bloque es la mascota a la izquierda y el globo a la derecha, una fila
@@ -85,6 +94,51 @@ export function ubicar(
     const sitioAbajo = pantalla.filas - abajo;
     const sitioArriba = zona.fila - margen;
     return dentro({ fila: sitioAbajo >= sitioArriba ? abajo : arriba, col });
+}
+
+// null justo sobre un dibujo suyo y con su tamaño, o lo más cerca que quepa.
+export function poseEn(zona: Zona, pantalla: Pantalla): Pose {
+    // La zona de la miniatura junto al chat, que siempre cabe.
+    if (zona.id === "null") {
+        return { fila: zona.fila - 1, col: zona.col, tamano: TAMANO_MINI };
+    }
+    const punto = ubicar(zona, true, { ancho: ANCHO_PET, alto: ALTO_MASCOTA }, pantalla);
+    return { ...punto, tamano: TAMANO_ENTERO };
+}
+
+export function duracionDe(desde: Pose, hasta: Pose) {
+    return desde.tamano === hasta.tamano ? DURACION_VIAJE : DURACION_CAMBIO;
+}
+
+// La pose a los `ms` milisegundos de salir. Al cambiar de tamaño arranca y
+// frena despacio, y avanza por fracciones de celda.
+export function enCamino(desde: Pose, hasta: Pose, ms: number): Pose {
+    const p = Math.max(0, Math.min(1, ms / duracionDe(desde, hasta)));
+    if (desde.tamano === hasta.tamano) {
+        return { ...interpolar(desde, hasta, p), tamano: hasta.tamano };
+    }
+    const suave = p * p * (3 - 2 * p);
+    const entre = (a: number, b: number) => a + (b - a) * suave;
+    return {
+        fila: entre(desde.fila, hasta.fila),
+        col: entre(desde.col, hasta.col),
+        tamano: entre(desde.tamano, hasta.tamano),
+    };
+}
+
+// null en una pose: las líneas de su overlay y dónde va. Entero es el dibujo de
+// siempre; en los demás tamaños se coloca al punto más cercano, no a la celda.
+export function dibujarPose(pose: Pose, subida: 0 | 1, trazo: Trazo): { punto: Punto; lineas: string[] } {
+    if (pose.tamano === TAMANO_ENTERO && Number.isInteger(pose.fila) && Number.isInteger(pose.col)) {
+        return { punto: { fila: pose.fila, col: pose.col }, lineas: lineasMascota(subida) };
+    }
+    const x = Math.max(0, Math.round(pose.col * 2));
+    // La primera fila es la que queda libre al flotar.
+    const y = Math.max(0, Math.round((pose.fila + 1 - subida) * 4));
+    return {
+        punto: { fila: Math.floor(y / 4), col: Math.floor(x / 2) },
+        lineas: dibujarTamano(Math.round(pose.tamano), trazo, x % 2, y % 4),
+    };
 }
 
 // Viaje de un punto a otro que frena al llegar. `progreso` va de 0 a 1.

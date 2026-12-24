@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { Container, Spacer, Text } from "@earendil-works/pi-tui";
+import { Container, Spacer } from "@earendil-works/pi-tui";
 import type { Component } from "@earendil-works/pi-tui";
 import { inicio } from "../../src/extensiones/inicio/index.ts";
 import { PET } from "../../src/comun/pet.ts";
-import { EVENTO_TARJETA } from "../../src/comun/zonas.ts";
+import { EVENTO_CHAT } from "../../src/comun/zonas.ts";
 
 function abrir(mode: string) {
     const manejadores = new Map<string, Function>();
@@ -46,7 +46,7 @@ function abrir(mode: string) {
         terminal,
         children,
         avisos,
-        tarjeta: (estado: string) => oyentes.get(EVENTO_TARJETA)?.({ estado }),
+        chat: (estado: string) => oyentes.get(EVENTO_CHAT)?.({ estado }),
         redibujados: () => redibujados,
     };
 }
@@ -72,8 +72,9 @@ test("resume la versión, la carpeta, la rama y las herramientas", async () => {
 });
 
 test("se adapta al alto de la terminal", () => {
-    const { emitir, lineas, terminal } = abrir("tui");
+    const { emitir, lineas, terminal, chat } = abrir("tui");
     emitir("session_start");
+    chat("bienvenida");
     assert.ok(lineas()?.some((l) => l.includes(PET[1]!)));
     // Nunca empuja el editor de Pi fuera de la vista: debajo quedan su línea
     // vacía, el editor y el pie.
@@ -83,9 +84,10 @@ test("se adapta al alto de la terminal", () => {
     }
 });
 
-test("avisa a la guía dónde están la mascota, los atajos y el editor", () => {
-    const { emitir, lineas, avisos } = abrir("tui");
+test("avisa a la guía dónde están la mascota y los atajos", () => {
+    const { emitir, lineas, avisos, chat } = abrir("tui");
     emitir("session_start");
+    chat("bienvenida");
     const dibujo = lineas()!;
     lineas();
     assert.equal(avisos.length, 1);
@@ -103,25 +105,24 @@ test("avisa a la guía dónde están la mascota, los atajos y el editor", () => 
     for (const { id, fila, col, ancho } of atajos) {
         assert.match(dibujo[fila]!.slice(col, col + ancho), new RegExp(`^\\S.* ${id.slice(6)}$`));
     }
-    assert.deepEqual(zona("editor"), {
-        id: "editor", fila: 46, col: 0, ancho: 100, alto: 3, borde: "dentro",
-    });
 });
 
-test("saca la mascota de la tarjeta mientras la guía la tiene fuera", () => {
-    const { emitir, lineas, tarjeta, redibujados } = abrir("tui");
+test("en la bienvenida está null con la invitación; al abrir el chat se va sin mover la tarjeta", () => {
+    const { emitir, lineas, chat, redibujados } = abrir("tui");
+    chat("bienvenida");
     emitir("session_start");
-    const tieneMascota = () => lineas()!.some((l) => l.includes(PET[1]!));
-    assert.ok(tieneMascota());
-    tarjeta("solo-logo");
+    const contiene = (texto: string) => lineas()!.some((l) => l.includes(texto));
+    const fila = (texto: string) => lineas()!.findIndex((l) => l.includes(texto));
+    assert.ok(contiene(PET[1]!));
+    assert.ok(contiene("Press Enter to start creating"));
+    const antes = fila("VERSION");
+    chat("abriendo");
     assert.ok(redibujados() > 0);
-    assert.ok(!tieneMascota());
-    tarjeta("completa");
-    assert.ok(tieneMascota());
-    // Una sesión nueva empieza siempre con la tarjeta completa.
-    tarjeta("sin-mascota");
-    emitir("session_start");
-    assert.ok(tieneMascota());
+    assert.ok(!contiene(PET[1]!));
+    assert.ok(!contiene("Press Enter"));
+    chat("abierto");
+    assert.ok(!contiene(PET[1]!));
+    assert.equal(fila("VERSION"), antes);
 });
 
 test("las zonas cuentan lo que Pi pone encima de la cabecera", () => {
@@ -137,22 +138,6 @@ test("las zonas cuentan lo que Pi pone encima de la cabecera", () => {
     lineas();
     const fila = (aviso: any) => aviso.zonas.find((z: any) => z.id === "mascota").fila;
     assert.equal(fila(avisos[1]), fila(avisos[0]) + 1);
-});
-
-test("la zona del editor deja debajo las filas que ocupe el pie", () => {
-    const { emitir, lineas, avisos, children } = abrir("tui");
-    const editor = new Container();
-    editor.addChild({ actionHandlers: new Map(), onSubmit() {}, render: () => [], invalidate() {} } as Component);
-    const pie = new Container();
-    pie.addChild(new Text("carpeta\nconsumo", 0, 0));
-    children.push(new Container(), editor, pie);
-    emitir("session_start");
-    lineas();
-    assert.equal(avisos[0].zonas.find((z: any) => z.id === "editor").fila, 50 - 2 - 3);
-    // El pie de Pi, con sus dos líneas, para señalar el uso de contexto.
-    assert.deepEqual(avisos[0].zonas.find((z: any) => z.id === "pie"), {
-        id: "pie", fila: 48, col: 0, ancho: 100, alto: 2,
-    });
 });
 
 test("no hace nada fuera de la interfaz", () => {

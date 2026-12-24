@@ -5,7 +5,7 @@ import { Escena } from "../../comun/null/escena.ts";
 import type { Escenario } from "../../comun/null/escena.ts";
 import { HUECO } from "../../comun/null/globo.ts";
 import { buscarContenedor, componenteConFoco, esEditor } from "../../comun/tui.ts";
-import type { EstadoTarjeta, Zona } from "../../comun/zonas.ts";
+import type { LugarNull, Zona } from "../../comun/zonas.ts";
 import { Historial } from "./estado.ts";
 import type { Estado, Hecho, Pantalla } from "./estado.ts";
 import { Guion } from "./guion.ts";
@@ -24,7 +24,7 @@ export interface OpcionesClase {
     zona: (id: string) => Zona | undefined;
     // De dónde sale null y adonde vuelve.
     casa: () => Zona | undefined;
-    avisarTarjeta: (estado: EstadoTarjeta) => void;
+    avisar: (lugar: LugarNull) => void;
     // Si el agente no está trabajando: entonces Esc es de la lección.
     agenteParado: () => boolean;
     alTerminar: () => void;
@@ -90,7 +90,7 @@ export class Clase {
             tema: opciones.tema,
             escenario: () => this.escenario(),
             casa: opciones.casa,
-            avisarTarjeta: opciones.avisarTarjeta,
+            avisar: opciones.avisar,
             alCerrar: opciones.alTerminar,
             alPulsar: (accion) => this.pulsar(accion as AccionPie),
         });

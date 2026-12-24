@@ -1,20 +1,20 @@
 import { keyText } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Box, Text, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import type { EditorComponent, TUI } from "@earendil-works/pi-tui";
+import type { EditorComponent } from "@earendil-works/pi-tui";
 import { ATAJO_AYUDA, nombreDeTecla } from "../../comun/atajos.ts";
 import { EVENTO_IDIOMA, idiomaActual } from "../../comun/idioma.ts";
 import { reservarIzquierda } from "../../comun/lado.ts";
 import { ANCHO_MENU } from "../../comun/menu.ts";
 import { RESERVA_AL_LADO } from "../../comun/null/escena.ts";
 import { escapar, escaparLinea } from "../../comun/texto.ts";
-import { componenteConFoco, esEditor, filasDesplazadas, obtenerTui } from "../../comun/tui.ts";
+import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
 import { EVENTO_COMANDO } from "../../comun/comando.ts";
 import type { AvisoComando } from "../../comun/comando.ts";
 import { EVENTO_PERMISO } from "../../comun/permiso.ts";
 import type { AvisoPermiso } from "../../comun/permiso.ts";
-import { EVENTO_TARJETA, EVENTO_ZONAS } from "../../comun/zonas.ts";
-import type { AvisoTarjeta, AvisoZonas, Zona } from "../../comun/zonas.ts";
+import { EVENTO_NULL, EVENTO_ZONAS } from "../../comun/zonas.ts";
+import type { AvisoNull, AvisoZonas, LugarNull, Zona } from "../../comun/zonas.ts";
 import { transparentar } from "../../comun/transparencia.ts";
 import { Charla } from "./charla.ts";
 import type { Eleccion } from "./charla.ts";
@@ -38,10 +38,6 @@ export interface Detalles {
     // La pregunta (o el título del tema), en el idioma de cuando se envió.
     texto: string;
 }
-
-// Las zonas que no se desplazan con la conversación: la barra, el menú de
-// comandos y, del inicio, el editor y el pie, que Pi mantiene abajo.
-const ZONAS_FIJAS_DEL_INICIO = new Set(["editor", "pie"]);
 
 // Sin sesión iniciada Pi pone un modelo de relleno con proveedor «unknown».
 export function hayModelo(ctx: Pick<ExtensionContext, "model">) {
@@ -85,11 +81,15 @@ export function ayuda(pi: ExtensionAPI) {
         return crearLeccion(tema, leerInfo(ctx)).necesitaModelo;
     }
 
+    const avisar = (lugar: LugarNull) =>
+        pi.events.emit(EVENTO_NULL, { lugar } satisfies AvisoNull);
+
     // Una zona por su id, o la primera que empieza por él si termina en «:».
+    // Las del inicio no sirven: se desplazan con la conversación.
     function buscarZona(id: string): Zona | undefined {
         const coincide = (zona: Zona) => (id.endsWith(":") ? zona.id.startsWith(id) : zona.id === id);
         for (const [origen, zonas] of zonasPorOrigen) {
-            if (origen === "inicio" && !ZONAS_FIJAS_DEL_INICIO.has(id)) {
+            if (origen === "inicio") {
                 continue;
             }
             const zona = zonas.find(coincide);
@@ -100,28 +100,10 @@ export function ayuda(pi: ExtensionAPI) {
         return undefined;
     }
 
-    // La mascota de la tarjeta del inicio, si se ve entera, descontando lo que
-    // Pi haya desplazado la cabecera. También con mensajes: la tarjeta sigue
-    // arriba de la conversación hasta que esta la empuja fuera de la pantalla,
-    // y mientras se vea null tiene que salir de ella, no quedarse dibujado.
-    function buscarTarjeta(tui: TUI): Zona | undefined {
-        const zona = zonasPorOrigen.get("inicio")?.find(({ id }) => id === "mascota");
-        if (!zona) {
-            return undefined;
-        }
-        const fila = zona.fila - filasDesplazadas(tui);
-        return fila > 0 ? { ...zona, fila } : undefined;
-    }
-
     function empezarLeccion(ctx: ExtensionContext, tema: IdTema) {
         clase?.cerrar();
         const tui = obtenerTui(ctx);
         info = leerInfo(ctx);
-        // null sale de su dibujo junto al título de la tarjeta del inicio y
-        // vuelve a él; si la tarjeta no se ve (o deja de verse durante la
-        // lección), sale del título de la barra superior y vuelve allí.
-        const deTarjeta = buscarTarjeta(tui) !== undefined;
-        const titulo = () => zonasPorOrigen.get("barra")?.find(({ id }) => id === "qode");
         // Los menús se corren a la derecha para que null quepa a su lado.
         reservarIzquierda(RESERVA_AL_LADO);
         const nueva: Clase = new Clase({
@@ -130,12 +112,9 @@ export function ayuda(pi: ExtensionAPI) {
             leccion: crearLeccion(tema, info),
             info,
             zona: buscarZona,
-            casa: () => (deTarjeta ? buscarTarjeta(tui) : undefined) ?? titulo(),
-            avisarTarjeta: (estado) => {
-                if (deTarjeta) {
-                    pi.events.emit(EVENTO_TARJETA, { estado } satisfies AvisoTarjeta);
-                }
-            },
+            // Su sitio junto al chat o, si no cabe, el título de la barra.
+            casa: () => buscarZona("null") ?? buscarZona("qode"),
+            avisar,
             agenteParado: () => ctx.isIdle(),
             alTerminar: () => {
                 if (clase === nueva) {
@@ -176,8 +155,10 @@ export function ayuda(pi: ExtensionAPI) {
         abierta = true;
         // La charla sustituye a la lección en marcha.
         clase?.cerrar();
+        // null está en el panel, no junto al chat.
+        avisar("fuera");
         try {
-            const eleccion = await ctx.ui.custom<Eleccion | undefined>(
+            const panel = ctx.ui.custom<Eleccion | undefined>(
                 (tui, theme, _teclas, terminar) => {
                     // Fuera del borde del panel se ve la conversación.
                     transparentar(tui);
@@ -199,6 +180,7 @@ export function ayuda(pi: ExtensionAPI) {
                     blocked: { kind: "question", message: textos().saludo },
                 },
             );
+            const eleccion = await panel.finally(() => avisar("en-casa"));
             if (eleccion) {
                 atender(eleccion, ctx);
             }

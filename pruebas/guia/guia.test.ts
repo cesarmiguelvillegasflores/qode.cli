@@ -1,20 +1,30 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, beforeEach, test } from "node:test";
 import type { TestContext } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { EVENTO_TARJETA, EVENTO_ZONAS } from "../../src/comun/zonas.ts";
+import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS } from "../../src/comun/zonas.ts";
 import { guia } from "../../src/extensiones/guia/index.ts";
 
 const ENTER = "\r";
 const ESCAPE = "\u001b";
 
+// La guía apunta en qode.json que ya se vio: nunca en el del usuario.
+const carpeta = mkdtempSync(join(tmpdir(), "qode-guia-"));
+const ajustes = join(carpeta, "qode.json");
+process.env["PI_CODING_AGENT_DIR"] = carpeta;
+beforeEach(() => rmSync(ajustes, { force: true }));
+after(() => rmSync(carpeta, { recursive: true }));
+
 function abrir({ mode = "tui", filas = 34, columnas = 110, mensajes = false } = {}) {
     const manejadores = new Map<string, Function>();
-    const oyentes: Function[] = [];
+    const oyentes = new Map<string, Function>();
     const comandos = new Map<string, any>();
     const avisos: string[] = [];
-    // Lo que la guía dice al inicio sobre la tarjeta, en orden.
-    const tarjeta: string[] = [];
+    // Dónde dice la guía que está null, en orden.
+    const lugares: string[] = [];
     // Un overlay oculto (el globo mientras la mascota viaja) sigue abierto.
     const overlays: { abierto: () => boolean; render: () => string[]; opciones: any }[] = [];
     let controlador: any;
@@ -23,10 +33,9 @@ function abrir({ mode = "tui", filas = 34, columnas = 110, mensajes = false } = 
     guia({
         on: (evento: string, funcion: Function) => manejadores.set(evento, funcion),
         events: {
-            on: (evento: string, funcion: Function) =>
-                evento === EVENTO_ZONAS && oyentes.push(funcion),
+            on: (evento: string, funcion: Function) => oyentes.set(evento, funcion),
             emit: (evento: string, datos: any) =>
-                evento === EVENTO_TARJETA && tarjeta.push(datos.estado),
+                evento === EVENTO_NULL && lugares.push(datos.lugar),
         },
         registerCommand: (nombre: string, opciones: unknown) => comandos.set(nombre, opciones),
     } as unknown as ExtensionAPI);
@@ -64,17 +73,23 @@ function abrir({ mode = "tui", filas = 34, columnas = 110, mensajes = false } = 
     };
 
     return {
-        iniciar: (reason = "startup") => manejadores.get("session_start")?.({ reason }, ctx),
+        // Abre la sesión y el usuario entra desde la bienvenida.
+        iniciar: (conEnter = true) => {
+            manejadores.get("session_start")?.({}, ctx);
+            oyentes.get(EVENTO_CHAT)!({ estado: "abriendo" });
+            assert.equal(resultado, undefined);
+            oyentes.get(EVENTO_CHAT)!({ estado: "abierto", conEnter });
+        },
         cerrarSesion: () => manejadores.get("session_shutdown")?.({}, ctx),
         zonas: (origen: string, zonas: unknown[]) =>
-            oyentes.forEach((oyente) => oyente({ origen, zonas })),
+            oyentes.get(EVENTO_ZONAS)!({ origen, zonas }),
         tecla: (datos: string) => controlador.handleInput(datos),
         comando: (nombre: string) => comandos.get(nombre).handler("", ctx),
         abiertos: () => overlays.filter((o) => o.abierto()),
         texto: () => overlays.filter((o) => o.abierto()).flatMap((o) => o.render()).join("\n"),
         resultado: () => resultado,
         avisos,
-        tarjeta,
+        lugares,
         desplazar: (lineas: number) => (tui.viewportTop = lineas),
     };
 }
@@ -85,10 +100,12 @@ const BARRA = [
     { id: "modelo", fila: 0, col: 21, ancho: 7, alto: 1 },
 ];
 const INICIO = [
-    { id: "mascota", fila: 10, col: 29, ancho: 14, alto: 7 },
     { id: "logo", fila: 10, col: 26, ancho: 58, alto: 8 },
     { id: "atajo:commands", fila: 19, col: 32, ancho: 10, alto: 1 },
-    { id: "editor", fila: 30, col: 0, ancho: 110, alto: 3, borde: "dentro" },
+];
+const CHAT = [
+    { id: "editor", fila: 30, col: 10, ancho: 100, alto: 3, borde: "dentro" },
+    { id: "null", fila: 30, col: 1, ancho: 7, alto: 4 },
 ];
 
 // Relojes simulados: la mascota tarda en viajar de un sitio a otro.
@@ -97,17 +114,16 @@ function conReloj(t: TestContext) {
     return (ms = 1000) => t.mock.timers.tick(ms);
 }
 
-test("sale del inicio, recorre las zonas que hay enmarcándolas y vuelve", async (t) => {
+test("sale de su sitio, recorre las zonas que hay enmarcándolas y vuelve", async (t) => {
     const esperar = conReloj(t);
     const guiaAbierta = abrir();
-    guiaAbierta.iniciar();
     guiaAbierta.zonas("barra", BARRA);
     guiaAbierta.zonas("inicio", INICIO);
-    // La mascota aparece sobre la del inicio, que deja su hueco.
-    assert.deepEqual(guiaAbierta.tarjeta, ["sin-mascota"]);
+    guiaAbierta.zonas("chat", CHAT);
+    guiaAbierta.iniciar();
+    assert.deepEqual(guiaAbierta.lugares, ["saliendo"]);
     esperar();
-    // Al llegar, «qode.cli» queda solo y centrado.
-    assert.deepEqual(guiaAbierta.tarjeta, ["sin-mascota", "solo-logo"]);
+    assert.deepEqual(guiaAbierta.lugares, ["saliendo", "fuera"]);
     assert.match(guiaAbierta.texto(), /I'm null, qode\.cli's pet/);
     assert.match(guiaAbierta.texto(), /1\/7/);
     // El logo se señala sin marco: solo están la mascota y el globo.
@@ -125,14 +141,13 @@ test("sale del inicio, recorre las zonas que hay enmarcándolas y vuelve", async
     for (let i = 0; i < 6; i++) {
         guiaAbierta.tecla(ENTER);
     }
-    // Vuelve: el logo regresa a su sitio y deja el hueco a la mascota.
-    assert.deepEqual(guiaAbierta.tarjeta, ["sin-mascota", "solo-logo", "sin-mascota"]);
+    assert.deepEqual(guiaAbierta.lugares, ["saliendo", "fuera", "volviendo"]);
     // Mientras vuelve, las teclas no hacen nada.
     guiaAbierta.tecla(ESCAPE);
     guiaAbierta.tecla("\u001b[D");
-    assert.deepEqual(guiaAbierta.tarjeta, ["sin-mascota", "solo-logo", "sin-mascota"]);
+    assert.deepEqual(guiaAbierta.lugares, ["saliendo", "fuera", "volviendo"]);
     esperar();
-    assert.deepEqual(guiaAbierta.tarjeta, ["sin-mascota", "solo-logo", "sin-mascota", "completa"]);
+    assert.deepEqual(guiaAbierta.lugares, ["saliendo", "fuera", "volviendo", "en-casa"]);
     assert.equal(await guiaAbierta.resultado(), true);
     assert.equal(guiaAbierta.abiertos().length, 0);
 });
@@ -140,9 +155,10 @@ test("sale del inicio, recorre las zonas que hay enmarcándolas y vuelve", async
 test("Esc también la lleva de vuelta y quita todo lo que dibujó", async (t) => {
     const esperar = conReloj(t);
     const guiaAbierta = abrir();
-    guiaAbierta.iniciar();
     guiaAbierta.zonas("barra", BARRA);
     guiaAbierta.zonas("inicio", INICIO);
+    guiaAbierta.zonas("chat", CHAT);
+    guiaAbierta.iniciar();
     esperar();
     guiaAbierta.tecla(ENTER);
     assert.ok(guiaAbierta.abiertos().length > 2);
@@ -150,62 +166,76 @@ test("Esc también la lleva de vuelta y quita todo lo que dibujó", async (t) =>
     esperar();
     assert.equal(await guiaAbierta.resultado(), true);
     assert.equal(guiaAbierta.abiertos().length, 0);
-    assert.equal(guiaAbierta.tarjeta.at(-1), "completa");
+    assert.equal(guiaAbierta.lugares.at(-1), "en-casa");
 });
 
-test("sin el dibujo del inicio no toca la tarjeta y Esc cierra en el acto", async () => {
+test("sin sitio junto al chat, Esc cierra en el acto", async () => {
     const guiaAbierta = abrir();
-    guiaAbierta.iniciar();
     guiaAbierta.zonas("barra", BARRA);
     guiaAbierta.zonas("inicio", []);
+    guiaAbierta.iniciar();
     guiaAbierta.tecla(ENTER);
     assert.ok(guiaAbierta.abiertos().length > 2);
     guiaAbierta.tecla(ESCAPE);
     assert.equal(await guiaAbierta.resultado(), true);
     assert.equal(guiaAbierta.abiertos().length, 0);
-    assert.deepEqual(guiaAbierta.tarjeta, []);
+    assert.deepEqual(guiaAbierta.lugares, ["fuera", "en-casa"]);
 });
 
-test("solo arranca solo al abrir qode en la interfaz", () => {
-    for (const [modo, razon] of [["tui", "new"], ["tui", "resume"], ["rpc", "startup"], ["print", "startup"]]) {
-        const guiaAbierta = abrir({ mode: modo });
-        guiaAbierta.iniciar(razon);
-        assert.equal(guiaAbierta.resultado(), undefined, `${modo} ${razon}`);
-    }
+test("solo arranca solo la primera vez, y si se entró con Enter", async () => {
+    const sinEnter = abrir();
+    sinEnter.iniciar(false);
+    assert.equal(sinEnter.resultado(), undefined);
+
+    const primera = abrir();
+    primera.iniciar();
+    primera.tecla(ESCAPE);
+    await primera.resultado();
+    assert.deepEqual(JSON.parse(readFileSync(ajustes, "utf8")), { tourSeen: true });
+
+    const segunda = abrir();
+    segunda.iniciar();
+    assert.equal(segunda.resultado(), undefined);
 });
 
-test("/tour lo repite; con conversación solo usa de la tarjeta la mascota", async () => {
+test("si qode se cierra a mitad del recorrido, no cuenta como visto", async () => {
+    const guiaAbierta = abrir();
+    guiaAbierta.iniciar();
+    guiaAbierta.cerrarSesion();
+    await guiaAbierta.resultado();
+    assert.throws(() => readFileSync(ajustes));
+});
+
+test("con un qode.json dañado se puede ver el recorrido y no lo toca", async () => {
+    writeFileSync(ajustes, "{roto");
+    const guiaAbierta = abrir();
+    guiaAbierta.iniciar();
+    guiaAbierta.tecla(ESCAPE);
+    assert.equal(await guiaAbierta.resultado(), true);
+    assert.equal(readFileSync(ajustes, "utf8"), "{roto");
+});
+
+test("/tour lo repite; con conversación no usa la tarjeta del inicio", async (t) => {
+    const esperar = conReloj(t);
     const guiaAbierta = abrir({ mensajes: true });
     guiaAbierta.zonas("barra", BARRA);
     guiaAbierta.zonas("inicio", INICIO);
+    guiaAbierta.zonas("chat", CHAT);
     const fin = guiaAbierta.comando("tour");
-    // No señala los atajos de la tarjeta, pero si se ve su dibujo null sale
-    // de él: la tarjeta no puede seguir mostrándolo con null fuera.
     assert.match(guiaAbierta.texto(), /1\/6/);
-    assert.equal(guiaAbierta.tarjeta[0], "sin-mascota");
     guiaAbierta.tecla(ESCAPE);
+    esperar();
     await fin;
     assert.deepEqual(guiaAbierta.avisos, []);
-    assert.equal(guiaAbierta.tarjeta.at(-1), "completa");
-});
-
-test("con la tarjeta desplazada fuera de la pantalla, null no sale de ella", async () => {
-    const guiaAbierta = abrir({ mensajes: true });
-    guiaAbierta.zonas("barra", BARRA);
-    guiaAbierta.zonas("inicio", INICIO);
-    guiaAbierta.desplazar(20);
-    const fin = guiaAbierta.comando("tour");
-    assert.match(guiaAbierta.texto(), /1\/6/);
-    guiaAbierta.tecla(ESCAPE);
-    await fin;
-    assert.deepEqual(guiaAbierta.tarjeta, []);
+    assert.equal(guiaAbierta.lugares.at(-1), "en-casa");
 });
 
 test("si Pi desplaza la cabecera, los marcos la siguen y se salta lo que no se ve", (t) => {
     const esperar = conReloj(t);
     const guiaAbierta = abrir();
-    guiaAbierta.iniciar();
     guiaAbierta.zonas("inicio", INICIO);
+    guiaAbierta.zonas("chat", CHAT);
+    guiaAbierta.iniciar();
     esperar();
     guiaAbierta.tecla(ENTER);
     // El marco más alto: su línea de arriba va una fila sobre los atajos.
@@ -231,13 +261,14 @@ test("/tour avisa si la terminal es demasiado pequeña", async () => {
     assert.match(guiaAbierta.avisos[0] ?? "", /at least 60×20/);
 });
 
-test("al cerrar la sesión quita el recorrido sin esperar y repone la tarjeta", async () => {
+test("al cerrar la sesión quita el recorrido sin esperar y null queda en su sitio", async () => {
     const guiaAbierta = abrir();
-    guiaAbierta.iniciar();
     guiaAbierta.zonas("barra", BARRA);
     guiaAbierta.zonas("inicio", INICIO);
+    guiaAbierta.zonas("chat", CHAT);
+    guiaAbierta.iniciar();
     guiaAbierta.cerrarSesion();
     assert.equal(await guiaAbierta.resultado(), true);
     assert.equal(guiaAbierta.abiertos().length, 0);
-    assert.deepEqual(guiaAbierta.tarjeta, ["sin-mascota", "completa"]);
+    assert.deepEqual(guiaAbierta.lugares, ["saliendo", "en-casa"]);
 });

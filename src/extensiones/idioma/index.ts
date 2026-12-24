@@ -1,10 +1,9 @@
-import { join } from "node:path";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import { rutaDeAjustes } from "../../comun/ajustes.ts";
 import { EVENTO_IDIOMA, IDIOMAS, esIdioma, ponerIdioma } from "../../comun/idioma.ts";
 import type { Idioma } from "../../comun/idioma.ts";
 import { escaparLinea } from "../../comun/texto.ts";
-import { ARCHIVO_AJUSTES, guardarIdioma, leerIdioma } from "./ajuste.ts";
+import { guardarIdioma, leerIdioma } from "./ajuste.ts";
 import { instruccionDeIdioma } from "./respuestas.ts";
 import { idiomaDelSistema } from "./sistema.ts";
 import { NOMBRES, textos } from "./textos.ts";
@@ -16,7 +15,7 @@ let sinGuardar: Idioma | undefined;
 // El idioma de qode, con /language. Debe ser la primera extensión: las demás
 // registran sus comandos ya en el idioma que se fija aquí.
 export function idioma(pi: ExtensionAPI) {
-    const ruta = join(getAgentDir(), ARCHIVO_AJUSTES);
+    const ruta = rutaDeAjustes();
     let elegido = sinGuardar ?? leerIdioma(ruta);
     ponerIdioma(elegido ?? idiomaDelSistema(process.env));
 

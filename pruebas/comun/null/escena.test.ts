@@ -28,15 +28,15 @@ const tema = { fg: (_c: string, t: string) => t } as unknown as Theme;
 
 function crear(escenario: Escenario, opciones: { casa?: boolean } = {}) {
     const { tui, overlays, abiertos } = tuiFalsa();
-    const tarjeta: string[] = [];
+    const avisos: string[] = [];
     let cerrada = 0;
     let actual = escenario;
     const escena = new Escena({
         tui,
         tema: () => tema,
         escenario: () => actual,
-        ...(opciones.casa && { casa: () => ({ id: "mascota", fila: 10, col: 20, ancho: 14, alto: 7 }) }),
-        avisarTarjeta: (estado) => void tarjeta.push(estado),
+        ...(opciones.casa && { casa: () => ({ id: "null", fila: 20, col: 1, ancho: 7, alto: 4 }) }),
+        avisar: (lugar) => void avisos.push(lugar),
         alCerrar: () => void cerrada++,
     });
     escena.actualizar(Date.now() + 1000);
@@ -44,7 +44,7 @@ function crear(escenario: Escenario, opciones: { casa?: boolean } = {}) {
         escena,
         overlays,
         abiertos,
-        tarjeta,
+        avisos,
         cerrada: () => cerrada,
         cambiar: (nuevo: Escenario) => (actual = nuevo),
         texto: () => abiertos().flatMap((o) => o.render()).join("\n"),
@@ -74,15 +74,46 @@ test("al frente vuelve a abrir sus overlays después de los demás", () => {
     assert.match(t.texto(), /Hi\./);
 });
 
-test("sale de la tarjeta, vuelve a ella y avisa al inicio", () => {
+test("sale de su sitio, vuelve a él y avisa dónde está", () => {
     const t = crear({ texto: "Hi.", pie: PIE }, { casa: true });
-    assert.deepEqual(t.tarjeta, ["sin-mascota"]);
+    assert.deepEqual(t.avisos, ["saliendo"]);
     t.escena.actualizar(Date.now() + 5000);
-    assert.deepEqual(t.tarjeta, ["sin-mascota", "solo-logo"]);
+    assert.deepEqual(t.avisos, ["saliendo", "fuera"]);
     t.escena.volver();
     t.escena.actualizar(Date.now() + 10_000);
-    assert.deepEqual(t.tarjeta, ["sin-mascota", "solo-logo", "sin-mascota", "completa"]);
+    assert.deepEqual(t.avisos, ["saliendo", "fuera", "volviendo", "en-casa"]);
     assert.equal(t.cerrada(), 1);
+});
+
+test("al salir crece y al volver encoge, por todos los tamaños", (t) => {
+    t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 1_000_000 });
+    const { tui, overlays } = tuiFalsa();
+    const escena = new Escena({
+        tui,
+        tema: () => tema,
+        escenario: () => ({ texto: "Hi.", pie: PIE }),
+        casa: () => ({ id: "null", fila: 20, col: 1, ancho: 7, alto: 4 }),
+    });
+    const anchos: number[] = [];
+    const seguir = () => {
+        anchos.length = 0;
+        for (let i = 0; i < 100 && escena.abierta; i++) {
+            anchos.push(overlays[0]!.opciones.width);
+            t.mock.timers.tick(16);
+        }
+    };
+    escena.actualizar();
+    seguir();
+    assert.equal(anchos[0], 7);
+    // Entero, con la columna que lo separa del globo.
+    assert.equal(anchos.at(-1), 15);
+    assert.ok(new Set(anchos).size >= 8);
+    escena.volver();
+    seguir();
+    assert.equal(anchos[0], 15);
+    assert.equal(anchos.at(-1), 7);
+    assert.ok(new Set(anchos).size >= 8);
+    assert.ok(!escena.abierta);
 });
 
 test("sin zona va arriba a la derecha, abajo o en el centro", () => {

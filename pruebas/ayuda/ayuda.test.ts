@@ -14,7 +14,7 @@ import { Menu } from "../../src/comun/menu.ts";
 import { EVENTO_IDIOMA, ponerIdioma } from "../../src/comun/idioma.ts";
 import { desplazamientoX, reservarIzquierda } from "../../src/comun/lado.ts";
 import { EVENTO_PERMISO } from "../../src/comun/permiso.ts";
-import { EVENTO_TARJETA, EVENTO_ZONAS } from "../../src/comun/zonas.ts";
+import { EVENTO_NULL, EVENTO_ZONAS } from "../../src/comun/zonas.ts";
 import { ayuda } from "../../src/extensiones/ayuda/index.ts";
 import type { Charla } from "../../src/extensiones/ayuda/charla.ts";
 
@@ -26,7 +26,7 @@ const ESC = "\x1b";
 // Un poco más que un fotograma de la escena (50 ms).
 const FOTOGRAMA = 70;
 // Lo que tarda null en volver a su sitio (450 ms) y un fotograma más.
-const VIAJE = 600;
+const VIAJE = 900;
 
 // Pantallas de mentira: la ayuda solo mira su clase.
 const pantalla = <T extends object>(clase: { prototype: T }, datos: object = {}) =>
@@ -63,8 +63,8 @@ function preparar({
     const comandos = new Map<string, Comando>();
     const enviados: { mensaje: { content: string; details: unknown }; opciones: unknown }[] = [];
     const avisos: string[] = [];
-    // Lo que la ayuda dice al inicio sobre la tarjeta, en orden.
-    const tarjeta: string[] = [];
+    // Dónde dice la ayuda que está null, en orden.
+    const lugares: string[] = [];
     const overlays: { abierto: () => boolean; render: () => string[]; componente: any }[] = [];
     let tecla: Function | undefined;
     let charla: Charla | undefined;
@@ -93,7 +93,7 @@ function preparar({
         on: (evento: string, f: Function) => eventos.set(evento, f),
         events: {
             on: (evento: string, f: Function) => deQode.set(evento, f),
-            emit: (evento: string, datos: any) => evento === EVENTO_TARJETA && tarjeta.push(datos.estado),
+            emit: (evento: string, datos: any) => evento === EVENTO_NULL && lugares.push(datos.lugar),
         },
         getCommands: () => skills.map((name) => ({ name, source: "skill" })),
         registerCommand: (nombre: string, opciones: Comando) => comandos.set(nombre, opciones),
@@ -134,7 +134,7 @@ function preparar({
         { id: "qode", fila: 0, col: 1, ancho: 8, alto: 1 },
         { id: "modelo", fila: 0, col: 60, ancho: 20, alto: 1 },
     ]);
-    zonas("inicio", [{ id: "editor", fila: 35, col: 0, ancho: 110, alto: 3, borde: "dentro" }]);
+    zonas("chat", [{ id: "editor", fila: 35, col: 0, ancho: 110, alto: 3, borde: "dentro" }]);
 
     const abiertos = () => overlays.filter((o) => o.abierto());
     return {
@@ -143,7 +143,7 @@ function preparar({
         editor,
         enviados,
         avisos,
-        tarjeta,
+        lugares,
         comandos,
         deQode,
         zonas,
@@ -409,7 +409,7 @@ test("durante la lección los menús se corren para dejar sitio a null", async (
     assert.equal(desplazamientoX(66, 110), 0);
 });
 
-test("sin la tarjeta del inicio, null sale del título de la barra y vuelve a él", async () => {
+test("sin sitio junto al chat, null sale del título de la barra y vuelve a él", async () => {
     const t = preparar();
     await t.comandos.get("help")!.handler("modelo", t.ctx);
     // Aparece sobre el título, arriba a la izquierda, y de ahí viaja.
@@ -423,20 +423,27 @@ test("sin la tarjeta del inicio, null sale del título de la barra y vuelve a é
     assert.equal(t.abiertos().length, 0);
 });
 
-test("con mensajes, si se ve la tarjeta del inicio null sale de su dibujo y vuelve a él", async () => {
+test("null sale de su sitio junto al chat y vuelve a él, sin verse dos veces", async () => {
     const t = preparar({ mensajes: true });
-    t.zonas("inicio", [
-        { id: "mascota", fila: 10, col: 29, ancho: 14, alto: 7 },
-        { id: "editor", fila: 35, col: 0, ancho: 110, alto: 3, borde: "dentro" },
+    t.zonas("chat", [
+        { id: "null", fila: 35, col: 1, ancho: 7, alto: 4 },
+        { id: "editor", fila: 35, col: 10, ancho: 100, alto: 3, borde: "dentro" },
     ]);
     await t.comandos.get("help")!.handler("modelo", t.ctx);
-    await t.esperar();
-    // La tarjeta deja de dibujarlo: no hay dos null en pantalla.
-    assert.equal(t.tarjeta[0], "sin-mascota");
+    assert.deepEqual(t.lugares, ["saliendo"]);
+    await setTimeout(VIAJE);
     await t.pulsar(ESC);
     await setTimeout(VIAJE);
     assert.equal(t.abiertos().length, 0);
-    assert.equal(t.tarjeta.at(-1), "completa");
+    assert.deepEqual(t.lugares, ["saliendo", "fuera", "volviendo", "en-casa"]);
+});
+
+test("con la charla abierta null está en el panel, no junto al chat", async () => {
+    const t = preparar();
+    await t.pulsar(CTRL_H);
+    assert.deepEqual(t.lugares, ["fuera"]);
+    await t.enCharla(ESC);
+    assert.deepEqual(t.lugares, ["fuera", "en-casa"]);
 });
 
 test("/login abre la lista de proveedores: null la explica y sigue al cerrarla", async () => {

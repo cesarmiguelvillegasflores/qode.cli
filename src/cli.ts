@@ -4,6 +4,7 @@ import { atajos } from "./extensiones/atajos/index.ts";
 import { ayuda } from "./extensiones/ayuda/index.ts";
 import { barra } from "./extensiones/barra/index.ts";
 import { guia } from "./extensiones/guia/index.ts";
+import { chat } from "./extensiones/chat/index.ts";
 import { comandos } from "./extensiones/comandos/index.ts";
 import { idioma } from "./extensiones/idioma/index.ts";
 import { inicio } from "./extensiones/inicio/index.ts";
@@ -24,6 +25,11 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             idioma,
             permisos,
             temas,
+            paneles,
+            // Después de los paneles, porque dibuja por fuera de lo que ellos
+            // hacen con el sitio del editor, y antes de las que leen teclas: en
+            // la bienvenida tiene que verlas primero.
+            chat,
             inicio(paquete.version),
             barra,
             guia,
@@ -32,7 +38,6 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             atajos,
             comandos,
             ayuda,
-            paneles,
             limpiar,
         ],
     });
