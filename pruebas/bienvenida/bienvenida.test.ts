@@ -282,10 +282,11 @@ test("al cerrar la sesión quita la bienvenida sin esperar y null queda en su si
 const CONSUMO = [
     { id: "contexto", fila: 0, col: 60, ancho: 15, alto: 1 },
     { id: "costo", fila: 0, col: 78, ancho: 6, alto: 1 },
+    { id: "velocidad", fila: 0, col: 87, ancho: 7, alto: 1 },
 ];
-const USO = { id: "uso", fila: 0, col: 87, ancho: 20, alto: 1 };
+const USO = { id: "uso", fila: 0, col: 97, ancho: 20, alto: 1 };
 
-test("explica el contexto, el costo y el uso, aunque el uso llegue a mitad", () => {
+test("explica el contexto, el costo, la velocidad y el uso, aunque el uso llegue a mitad", () => {
     const abierta = abrir();
     abierta.zonas("barra", [...BARRA, ...CONSUMO]);
     abierta.iniciar();
@@ -298,13 +299,14 @@ test("explica el contexto, el costo y el uso, aunque el uso llegue a mitad", () 
     siguiente(/The AI model/);
     siguiente(/The context:/);
     siguiente(/What this conversation costs/);
+    siguiente(/tokens .* per second/s);
     siguiente(/if your provider reports it/);
     const cuenta = () => abierta.texto().match(/\d+\/\d+/)![0];
-    assert.equal(cuenta(), "7/8");
+    assert.equal(cuenta(), "8/9");
     // El proveedor responde: pasa a explicarlo, sin perder la cuenta.
     abierta.zonas("barra", [...BARRA, ...CONSUMO, USO]);
     assert.match(abierta.texto(), /What you've used/);
-    assert.equal(cuenta(), "7/8");
+    assert.equal(cuenta(), "8/9");
     siguiente(/type \/welcome/);
 });
 

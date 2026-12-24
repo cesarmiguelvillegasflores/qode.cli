@@ -4,6 +4,11 @@ export function formatearCosto(costo: number) {
     return `$${costo.toFixed(costo < 10 ? 3 : 2)}`;
 }
 
+/** «42 tok/s», o «– tok/s» si aún no se ha medido. */
+export function formatearVelocidad(velocidad: number | null) {
+    return `${velocidad === null ? "–" : Math.max(1, Math.round(velocidad))} tok/s`;
+}
+
 /** «45m», «2h13m» o «3d4h», redondeando hacia arriba al minuto. */
 export function formatearTiempo(ms: number) {
     const minutos = Math.max(0, Math.ceil(ms / 60_000));

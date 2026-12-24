@@ -23,7 +23,7 @@ export const textos = crearTextos({
                 "Change the model with /model and the thinking with Shift+Tab.",
             sinModelo:
                 "There's no AI model yet. Type /login to connect one and /model to choose it. " +
-                "Then the right side of this bar will show the context, the cost and your plan's usage.",
+                "Then the right side of this bar will show the context, the cost, the speed and your plan's usage.",
             contexto:
                 "The context: how much of the model's memory this conversation fills. When it's " +
                 "nearly full, older messages are summarized. /clear starts again from zero.",
@@ -33,6 +33,12 @@ export const textos = crearTextos({
             costo:
                 "What this conversation costs, in dollars, at the model's API prices. With a " +
                 "subscription it's only a reference: you pay your plan.",
+            velocidadOculta:
+                "The speed goes on this side too: how many tokens (pieces of words) the model writes " +
+                "per second. It doesn't fit now: make the terminal wider to see it.",
+            velocidad:
+                "The speed: how many tokens (pieces of words) per second the model wrote in its last " +
+                "answer. The higher, the faster it answers. It's measured with your first message.",
             usoOculto:
                 "Your plan's usage goes on this side too, if your provider reports it and it " +
                 "fits: how much you've used and when it resets.",
@@ -83,7 +89,7 @@ export const textos = crearTextos({
                 "el modelo con /model y cuánto piensa con Shift+Tab.",
             sinModelo:
                 "Todavía no hay un modelo de IA. Escribe /login para conectar uno y /model para " +
-                "elegirlo. Entonces verás a la derecha de esta barra el contexto, el costo y el " +
+                "elegirlo. Entonces verás a la derecha de esta barra el contexto, el costo, la velocidad y el " +
                 "uso de tu plan.",
             contexto:
                 "El contexto: cuánto de la memoria del modelo ocupa esta conversación. Cuando casi " +
@@ -94,6 +100,12 @@ export const textos = crearTextos({
             costo:
                 "Lo que cuesta esta conversación, en dólares, según los precios de la API del " +
                 "modelo. Con una suscripción es solo una referencia: pagas tu plan.",
+            velocidadOculta:
+                "En este lado va también la velocidad: cuántos tokens (trozos de palabras) escribe el " +
+                "modelo por segundo. Ahora no cabe: ensancha la terminal para verla.",
+            velocidad:
+                "La velocidad: cuántos tokens (trozos de palabras) por segundo escribió el modelo en su " +
+                "última respuesta. Cuanto más alta, más rápido responde. Se mide con tu primer mensaje.",
             usoOculto:
                 "En este lado va también el uso de tu plan, si tu proveedor lo informa y cabe: " +
                 "cuánto llevas gastado y cuándo se reinicia.",

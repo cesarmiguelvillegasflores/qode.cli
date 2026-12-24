@@ -61,7 +61,7 @@ function abrir(mode: string, git: Git, memoria: MemoriaDeUso = crearMemoria()) {
 }
 
 // El consumo que sale a la derecha con el contexto simulado.
-const CONSUMO = String.raw` +ctx ■■■■■■■■ 6% ◇ \$0\.000 $`;
+const CONSUMO = String.raw` +ctx ■■■■■■■■ 6% ◇ \$0\.000 ◇ – tok/s $`;
 
 // Un repositorio en la rama main sin cambios.
 const enMain: Git = async (args) =>
@@ -98,8 +98,9 @@ test("avisa a la bienvenida dónde queda cada segmento, solo cuando cambia", () 
             { id: "qode", fila: 0, col: 1, ancho: 8, alto: 1 },
             { id: "carpeta", fila: 0, col: 12, ancho: 10, alto: 1 },
             { id: "modelo", fila: 0, col: 25, ancho: 15, alto: 1 },
-            { id: "contexto", fila: 0, col: 75, ancho: 15, alto: 1 },
-            { id: "costo", fila: 0, col: 93, ancho: 6, alto: 1 },
+            { id: "contexto", fila: 0, col: 65, ancho: 15, alto: 1 },
+            { id: "costo", fila: 0, col: 83, ancho: 6, alto: 1 },
+            { id: "velocidad", fila: 0, col: 92, ancho: 7, alto: 1 },
         ],
     });
 });
@@ -195,12 +196,12 @@ test("muestra el uso de la suscripción que llega en las cabeceras", () => {
             "anthropic-ratelimit-unified-7d-utilization": "0.4",
         },
     });
-    assert.match(texto() ?? "", /ctx 6% ◇ \$0\.000 ◇ 5h 10% ◇ 7d 40% $/);
+    assert.match(texto() ?? "", /ctx 6% ◇ \$0\.000 ◇ – tok\/s ◇ 5h 10% ◇ 7d 40% $/);
 
     // Al cambiar de proveedor, el uso del anterior ya no vale…
     ctx.model = { id: "modelo-b", provider: "b", api: "b", reasoning: false };
     emitir("model_select");
-    assert.match(texto() ?? "", /◇ \$0\.000 $/);
+    assert.match(texto() ?? "", /◇ \$0\.000 ◇ – tok\/s $/);
 
     // …pero al volver a él se muestra lo último que se supo.
     ctx.model = { id: "modelo-a2", provider: "a", api: "a", reasoning: false };
@@ -221,7 +222,7 @@ test("al cambiar de sesión muestra el uso ya conocido sin esperar un mensaje", 
     // Pi vuelve a ejecutar la extensión con /resume, /new, /fork y /reload.
     const nueva = abrir("tui", enMain, memoria);
     nueva.emitir("session_start");
-    assert.match(nueva.texto() ?? "", /ctx ■+ 6% ◇ \$0\.000 ◇ 5h ■+ 25% $/);
+    assert.match(nueva.texto() ?? "", /ctx ■+ 6% ◇ \$0\.000 ◇ – tok\/s ◇ 5h ■+ 25% $/);
 });
 
 test("al abrir muestra el uso que guardó otra ventana de qode", async () => {
@@ -239,4 +240,18 @@ test("al abrir muestra el uso que guardó otra ventana de qode", async () => {
     } finally {
         await rm(carpeta, { recursive: true, force: true });
     }
+});
+
+test("muestra la velocidad de la última respuesta hasta que cambia el modelo", async () => {
+    const { emitir, texto } = abrir("tui", enMain);
+    emitir("session_start");
+    const message = { role: "assistant", stopReason: "stop", usage: { output: 30, cost: { total: 0 } } };
+    emitir("message_start", { message });
+    emitir("message_update", { message });
+    await setTimeout(300);
+    emitir("message_end", { message });
+    assert.match(texto() ?? "", /◇ \d+ tok\/s/);
+    emitir("model_select");
+    assert.match(texto() ?? "", /– tok\/s/);
+    emitir("session_shutdown");
 });

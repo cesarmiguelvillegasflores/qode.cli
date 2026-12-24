@@ -1,5 +1,5 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { formatearCosto, formatearTiempo } from "../../comun/formato.ts";
+import { formatearCosto, formatearTiempo, formatearVelocidad } from "../../comun/formato.ts";
 import type { Papel } from "../../comun/papeles.ts";
 import { escaparLinea, recortar } from "../../comun/texto.ts";
 import type { Zona } from "../../comun/zonas.ts";
@@ -11,6 +11,8 @@ export interface Consumo {
     // Porcentaje de la ventana de contexto, o null si aún no se conoce.
     contexto: number | null;
     costo: number;
+    // Tokens por segundo de la última respuesta, o null si aún no hay ninguna.
+    velocidad?: number | null;
     uso?: Uso | undefined;
     // Momento con el que se calcula cuánto falta para cada reinicio.
     ahora: number;
@@ -45,6 +47,7 @@ export type IdSegmento =
     | "modelo"
     | "contexto"
     | "costo"
+    | "velocidad"
     | "uso";
 
 interface Segmento {
@@ -122,7 +125,7 @@ function medidorDeVentana(ventana: Ventana, ahora: number, compacto: boolean): P
     return partes;
 }
 
-function segmentosConsumo({ contexto, costo, uso, ahora }: Consumo, compacto: boolean): Segmento[] {
+function segmentosConsumo({ contexto, costo, velocidad, uso, ahora }: Consumo, compacto: boolean): Segmento[] {
     const t = textos();
     const segmentos: Segmento[] = [
         {
@@ -136,6 +139,15 @@ function segmentosConsumo({ contexto, costo, uso, ahora }: Consumo, compacto: bo
         },
         { id: "costo", partes: [["costo", formatearCosto(costo)]], prescindible: 2.7, derecha: true },
     ];
+    if (velocidad !== undefined) {
+        // Lo primero que se quita: es lo menos necesario.
+        segmentos.push({
+            id: "velocidad",
+            partes: [[velocidad === null ? "dim" : "muted", formatearVelocidad(velocidad)]],
+            prescindible: 3.5,
+            derecha: true,
+        });
+    }
     if (uso && "ventanas" in uso && uso.ventanas.length) {
         // Todas las ventanas forman un solo segmento: se quitan juntas.
         const partes = uso.ventanas.flatMap((ventana, i) => [

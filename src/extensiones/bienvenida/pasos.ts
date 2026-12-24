@@ -43,10 +43,12 @@ export const PASOS: Paso[] = [
     // Sin modelo, la barra no muestra lo consumido.
     { zona: "modelo", conModelo: false, texto: "sinModelo" },
     { zona: "contexto", texto: "contexto" },
-    // En una terminal estrecha la barra quita el costo y el uso; y el uso
+    // En una terminal estrecha la barra quita la velocidad, el costo y el uso; y el uso
     // depende de que el proveedor informe de él.
     { zona: "contexto", falta: "costo", texto: "costoOculto" },
     { zona: "costo", texto: "costo" },
+    { zona: "contexto", falta: "velocidad", texto: "velocidadOculta" },
+    { zona: "velocidad", texto: "velocidad" },
     { zona: "contexto", falta: "uso", texto: "usoOculto" },
     { zona: "uso", texto: "uso" },
     // La tarjeta del inicio.
