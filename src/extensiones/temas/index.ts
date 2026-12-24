@@ -11,12 +11,12 @@ import {
     tituloDe,
 } from "./catalogo.ts";
 import {
-    RESTAURAR_FONDO,
-    cambioDeFondo,
-    leerFondos,
-    puedeCambiarFondo,
-} from "./fondo.ts";
-import type { FondoPuesto } from "./fondo.ts";
+    RESTAURAR_COLORES,
+    cambioDeColores,
+    leerColores,
+    puedeCambiarColores,
+} from "./colores.ts";
+import type { ColoresPuestos } from "./colores.ts";
 import { crearSelector } from "./selector.ts";
 import { textos } from "./textos.ts";
 
@@ -24,10 +24,11 @@ export { argumentosConTemas } from "./argumentos.ts";
 
 // Temas de qode: Pi los carga desde `paletas/` con los argumentos que añade
 // `argumentosConTemas()`, y aparecen en /settings; /theme los muestra con
-// vista previa. Con uno de ellos activo, la terminal toma su fondo (fondo.ts).
+// vista previa. Con uno de ellos activo, la terminal toma su texto y su fondo
+// (colores.ts).
 export function temas(pi: ExtensionAPI) {
-    const fondos = leerFondos();
-    let puesto: FondoPuesto;
+    const colores = leerColores();
+    let puestos: ColoresPuestos;
     let escribir: ((datos: string) => void) | undefined;
     // Mientras /theme está abierto: su vista previa no sigue a la terminal.
     let eligiendo = false;
@@ -60,12 +61,12 @@ export function temas(pi: ExtensionAPI) {
                         }
                         visto = tema;
                         pendiente = false;
-                        const activo = puedeCambiarFondo(pi.getSettings().theme, eligiendo)
+                        const activo = puedeCambiarColores(pi.getSettings().theme, eligiendo)
                             ? tema.name
                             : undefined;
-                        const cambio = cambioDeFondo(puesto, activo, fondos);
+                        const cambio = cambioDeColores(puestos, activo, colores);
                         if (cambio) {
-                            puesto = cambio.puesto;
+                            puestos = cambio.puestos;
                             tui.terminal.write(cambio.secuencia);
                         }
                         return [];
@@ -83,11 +84,11 @@ export function temas(pi: ExtensionAPI) {
     });
 
     pi.on("session_shutdown", (evento) => {
-        // En /new, /resume, /fork y /reload el fondo se queda: la sesión
-        // siguiente lo vuelve a comprobar.
-        if (evento.reason === "quit" && puesto && escribir) {
-            escribir(RESTAURAR_FONDO);
-            puesto = undefined;
+        // En /new, /resume, /fork y /reload los colores se quedan: la sesión
+        // siguiente los vuelve a comprobar.
+        if (evento.reason === "quit" && puestos && escribir) {
+            escribir(RESTAURAR_COLORES);
+            puestos = undefined;
         }
     });
 
@@ -116,7 +117,7 @@ export function temas(pi: ExtensionAPI) {
                         ctx.ui.notify(textos().noAplicado(nombre, resultado.error ?? textos().desconocido), "error");
                     }
                 } finally {
-                    // El tema ya está guardado o repuesto: el fondo sigue al ajuste.
+                    // El tema ya está guardado o repuesto: los colores siguen al ajuste.
                     eligiendo = false;
                     revisar();
                 }
