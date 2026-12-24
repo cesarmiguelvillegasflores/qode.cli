@@ -4,6 +4,7 @@ import type { Component, TUI } from "@earendil-works/pi-tui";
 import { ATAJO_AYUDA, ATAJO_COMANDOS } from "../../comun/atajos.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { leerRama } from "../../comun/git.ts";
+import { pintarCon } from "../../comun/papeles.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { filasAntesDe } from "../../comun/tui.ts";
 import { EVENTO_CHAT, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
@@ -43,10 +44,10 @@ function leerAtajos(): Atajo[] {
 function leerInfo(version: string, carpeta: string, rama: string | undefined, herramientas: number): Dato[] {
     const t = textos();
     return [
-        { etiqueta: t.version, valor: `v${version}` },
+        { etiqueta: t.version, valor: `v${version}`, destacado: true },
         { etiqueta: t.ruta, valor: escaparLinea(carpeta), recorte: "inicio" },
         { etiqueta: t.git, valor: rama === undefined ? t.sinRama : escaparLinea(rama) },
-        { etiqueta: t.herramientas, valor: t.activas(herramientas) },
+        { etiqueta: t.herramientas, valor: t.activas(herramientas), destacado: true },
     ];
 }
 
@@ -107,7 +108,7 @@ export function inicio(version: string) {
                         return [
                             "",
                             ...dibujarTarjeta(datos, ancho, filas - FILAS_OCUPADAS, (color, texto) =>
-                                theme.fg(color, texto),
+                                pintarCon(theme, color, texto),
                             ),
                         ];
                     },

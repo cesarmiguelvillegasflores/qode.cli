@@ -1,6 +1,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import type { OverlayHandle, TUI, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
+import { pintarCon } from "../papeles.ts";
 import { ANCHO_PET } from "../pet.ts";
 import { marcar, transparentar } from "../transparencia.ts";
 import type { LugarNull, Zona } from "../zonas.ts";
@@ -227,7 +228,7 @@ export class Escena {
         mover(
             this.mascota,
             punto,
-            lineas.map((l) => tema.fg("accent", l)),
+            lineas.map((l) => pintarCon(tema, "logo", l)),
         );
         mover(this.globo, posicionGlobo(this.hasta), lineasGlobo);
         marcar(this.mascota.lineas);

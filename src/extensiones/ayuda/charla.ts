@@ -18,6 +18,7 @@ import {
     enmarcar,
     ladoDelMarco,
 } from "../../comun/marco.ts";
+import { pintarCon } from "../../comun/papeles.ts";
 import { ANCHO_PET, PET } from "../../comun/pet.ts";
 import { escapar, recortar } from "../../comun/texto.ts";
 import { esTeclaAyuda } from "./tecla.ts";
@@ -317,7 +318,7 @@ export class Charla implements Component, Focusable {
         const lineas: string[] = [];
         for (let i = 0; i < filas; i++) {
             const pet = PET[i - arriba];
-            const parte = pet === undefined ? " ".repeat(ANCHO_PET) : this.pintar("accent", pet);
+            const parte = pet === undefined ? " ".repeat(ANCHO_PET) : pintarCon(this.o.theme, "logo", pet);
             lineas.push(parte + " ".repeat(HUECO_GLOBO) + (globo[i] ?? ""));
         }
         return lineas;
