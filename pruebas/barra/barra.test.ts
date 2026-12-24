@@ -6,10 +6,11 @@ import { setTimeout } from "node:timers/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { rgbColor } from "@earendil-works/pi-tui";
 import { barra } from "../../src/extensiones/barra/index.ts";
+import type { MemoriaDeUso } from "../../src/extensiones/barra/index.ts";
 
 type Git = (args: string[]) => Promise<{ code: number; stdout: string }>;
 
-function abrir(mode: string, git: Git) {
+function abrir(mode: string, git: Git, memoria: MemoriaDeUso = new Map()) {
     const manejadores = new Map<string, Function>();
     let overlay: { render(ancho: number): string[] } | undefined;
     let opciones: any;
@@ -22,7 +23,7 @@ function abrir(mode: string, git: Git) {
         exec: (_comando: string, args: string[]) => git(args),
         getThinkingLevel: () => nivel,
         events: { emit: (_evento: string, datos: unknown) => avisos.push(datos) },
-    } as unknown as ExtensionAPI);
+    } as unknown as ExtensionAPI, memoria);
 
     const ctx = {
         mode,
@@ -183,7 +184,7 @@ test("no hace nada fuera de la interfaz", () => {
 });
 
 test("muestra el uso de la suscripción que llega en las cabeceras", () => {
-    const { emitir, texto } = abrir("tui", enMain);
+    const { ctx, emitir, texto } = abrir("tui", enMain);
     emitir("session_start");
     emitir("after_provider_response", {
         status: 200,
@@ -194,7 +195,29 @@ test("muestra el uso de la suscripción que llega en las cabeceras", () => {
     });
     assert.match(texto() ?? "", /ctx 6% ◇ \$0\.000 ◇ 5h 10% ◇ 7d 40% $/);
 
-    // Al cambiar de modelo, el uso del proveedor anterior ya no vale.
+    // Al cambiar de proveedor, el uso del anterior ya no vale…
+    ctx.model = { id: "modelo-b", provider: "b", api: "b", reasoning: false };
     emitir("model_select");
     assert.match(texto() ?? "", /◇ \$0\.000 $/);
+
+    // …pero al volver a él se muestra lo último que se supo.
+    ctx.model = { id: "modelo-a2", provider: "a", api: "a", reasoning: false };
+    emitir("model_select");
+    assert.match(texto() ?? "", /◇ 5h ■* ?10% ◇ 7d ■* ?40% $/);
+});
+
+test("al cambiar de sesión muestra el uso ya conocido sin esperar un mensaje", () => {
+    const memoria: MemoriaDeUso = new Map();
+    const anterior = abrir("tui", enMain, memoria);
+    anterior.emitir("session_start");
+    anterior.emitir("after_provider_response", {
+        status: 200,
+        headers: { "anthropic-ratelimit-unified-5h-utilization": "0.25" },
+    });
+    anterior.emitir("session_shutdown");
+
+    // Pi vuelve a ejecutar la extensión con /resume, /new, /fork y /reload.
+    const nueva = abrir("tui", enMain, memoria);
+    nueva.emitir("session_start");
+    assert.match(nueva.texto() ?? "", /ctx ■+ 6% ◇ \$0\.000 ◇ 5h ■+ 25% $/);
 });

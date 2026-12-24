@@ -24,6 +24,14 @@ export function cuentaDeCodex(token: string): string | undefined {
     }
 }
 
+/**
+ * El plan cuyo uso se muestra con este modelo: el del proveedor, salvo en
+ * OpenRouter, donde con un modelo gratis se cuentan las peticiones gratis.
+ */
+export function planDe(modelo: Modelo): string {
+    return modelo.provider === "openrouter" && esGratis(modelo) ? "openrouter:gratis" : modelo.provider;
+}
+
 /** Si el proveedor del modelo sabe informar del uso sin enviar un mensaje. */
 export function sePuedeConsultar(modelo: Modelo | undefined, registro: Registro): boolean {
     if (modelo?.provider === "anthropic") return registro.isUsingOAuth(modelo);
