@@ -1,27 +1,38 @@
 import { CustomEditor } from "@earendil-works/pi-coding-agent";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { stripTerminalSequences, truncateToWidth } from "@earendil-works/pi-tui";
+import { stripTerminalSequences, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { EditorComponent } from "@earendil-works/pi-tui";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { envolver } from "../../comun/envolver.ts";
+import { ESTADO_MODO } from "../../comun/modo.ts";
 
-// La línea de debajo del chat: solo los estados que ponen otras extensiones con
-// `setStatus()`. Sin ellos queda vacía, pero sigue ahí: es donde se apoyan los
-// pies de null.
+// La línea de debajo del chat: el modo y los estados que ponen otras extensiones
+// con `setStatus()`. Sin ellos queda vacía, pero sigue ahí: es donde se apoyan
+// los pies de null.
 export function lineaDelPie(estados: ReadonlyMap<string, string>, ancho: number) {
-    const textos = [...estados]
+    const modo = estados.get(ESTADO_MODO);
+    const otros = [...estados]
+        .filter(([clave]) => clave !== ESTADO_MODO)
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([, texto]) => texto.replace(/\s+/g, " ").trim());
-    return truncateToWidth(textos.join(" "), ancho);
+        .map(([, texto]) => texto.replace(/\s+/g, " ").trim())
+        .join(" ");
+    // Siempre lo primero, para que no se mueva ni se recorte.
+    return truncateToWidth([modo, otros].filter(Boolean).join("  "), ancho);
 }
 
 // Sustituye el pie de Pi, o el de otra extensión: la carpeta, la rama, el
-// contexto, el costo y el modelo ya están en la barra superior.
-export function ponerPie(ctx: ExtensionContext) {
-    ctx.ui.setFooter((_tui, _theme, datos) => ({
-        render: (ancho) => [lineaDelPie(datos.getExtensionStatuses(), ancho)],
-        invalidate() {},
-    }));
+// contexto, el costo y el modelo ya están en la barra superior. Devuelve cómo
+// saber cuántas columnas ocupa el modo, que va al principio.
+export function ponerPie(ctx: ExtensionContext): () => number {
+    let leerEstados: () => ReadonlyMap<string, string> = () => new Map();
+    ctx.ui.setFooter((_tui, _theme, datos) => {
+        leerEstados = () => datos.getExtensionStatuses();
+        return {
+            render: (ancho) => [lineaDelPie(leerEstados(), ancho)],
+            invalidate() {},
+        };
+    });
+    return () => visibleWidth(leerEstados().get(ESTADO_MODO) ?? "");
 }
 
 type ConBorde = EditorComponent & {

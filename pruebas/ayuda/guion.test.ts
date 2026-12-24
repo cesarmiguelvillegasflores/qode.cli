@@ -8,7 +8,7 @@ import type { PasoLeccion } from "../../src/extensiones/ayuda/lecciones.ts";
 const decir = (texto: string) => () => texto;
 
 function estado(pantalla: Pantalla = "chat", historial = new Historial(), chat = ""): Estado {
-    return { pantalla, chat, trabajando: false, historial };
+    return { pantalla, chat, trabajando: false, modo: "manual", historial };
 }
 
 // Como la lección de proveedor.

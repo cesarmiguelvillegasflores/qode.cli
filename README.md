@@ -1,6 +1,6 @@
 # qode.cli
 
-A coding agent that lives in your terminal. You ask, and it reads, runs and edits the code of your project — asking you first before it touches anything.
+A coding agent that lives in your terminal. You ask, and it reads, runs and edits the code of your project — asking you first before it touches anything, unless you give it more freedom.
 
 > [!WARNING]
 > **qode.cli is in active development.** It works and is used daily, but commands, shortcuts, texts and configuration may change without notice between commits. There are no releases or npm package yet: for now you run it from a clone of this repository.
@@ -9,9 +9,24 @@ qode.cli is built on [pi](https://github.com/earendil-works/pi) (`@earendil-work
 
 ## What qode.cli adds
 
-- **Permissions.** Reading and searching (`read`, `grep`, `find`, `ls`) run freely. Anything else — writing files, running commands, tools from other extensions or MCP servers — shows exactly what it will do and asks: allow once, allow for this session, or block.
+- **Three modes.** `Shift+Tab` or `/mode` chooses how much freedom the agent has; the line below the chat shows it. Every session starts in manual.
+
+  | | Plan | Manual | Auto |
+  |---|---|---|---|
+  | Read and search | yes | yes | yes |
+  | Edit files of the project | no | asks | yes |
+  | Read-only commands (`git status`) | yes | asks | asks |
+  | Other commands (`npm test`) | no | asks | asks |
+  | Edit files outside the project | no | always asks | always asks |
+  | Dangerous commands (`rm -rf`) | no | always asks | always asks |
+  | Files with keys (`.env`, private keys) | read: always asks | always asks | always asks |
+  | MCP servers and other extensions | always asks | asks | asks |
+
+  In plan mode the agent investigates and shows you a plan; approve it to carry on in manual or auto mode, or keep planning.
+- **Permissions.** In manual mode, reading and searching (`read`, `grep`, `find`, `ls`) run freely. Anything else — writing files, running commands, tools from other extensions or MCP servers — shows exactly what it will do and asks: allow once, allow for this session, or block.
   - Writing files and running commands are separate permissions: allowing edits never allows `bash`.
-  - Writes outside the project folder, and commands that look dangerous (`rm -rf`, `git push --force`, `sudo`…), always ask, even if you allowed the tool for the session.
+  - Writes outside the project folder, and commands that look dangerous (`rm -rf`, `git push --force`, `sudo`…), always ask, even if you allowed the tool for the session. So do changes to `.git` and `.pi`, which can run code, also in auto mode.
+  - Recognizing commands and files with keys is a guide, not a sandbox: a script you approve can read or write anything.
   - Without an interface (`-p`, JSON mode, piped input or output) everything that needs permission is blocked, so those modes are read-only.
 - **Search without interruptions.** pi ships `grep`, `find` and `ls` turned off, so the model searches with `bash`, which asks every time. qode.cli turns them on and tells the model to prefer them. To choose the tools yourself, use pi's `defaultTools` setting (`["-grep"]` removes one, a list of names replaces them all) or `--tools` and `--exclude-tools`.
 - **Start screen** with null, qode.cli's pet, and a summary of the version, folder, git branch and active tools. Press Enter and the chat appears, with null always by its side.
@@ -90,6 +105,7 @@ qode --help                                    # every option (pi's)
 | `Ctrl+P`               | Command menu                                          |
 | `Ctrl+K`, `F1`         | Shortcuts panel (also `/hotkeys`)                     |
 | `Ctrl+H`               | Help with null (also `/help [topic]`)                 |
+| `Shift+Tab`            | Switch mode: manual, auto or plan (also `/mode`)      |
 | `Esc`                  | Stop the agent                                        |
 | `Ctrl+D`               | Exit                                                  |
 | `/model`               | Choose the model                                      |

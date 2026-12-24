@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { CustomEditor } from "@earendil-works/pi-coding-agent";
 import type { EditorComponent } from "@earendil-works/pi-tui";
+import { ESTADO_MODO } from "../../src/comun/modo.ts";
 import { lineaDelPie, quitarCarpetaDelBorde } from "../../src/extensiones/chat/pie.ts";
 
 const CWD = join(homedir(), "proyecto");
@@ -19,6 +20,12 @@ function editorCon(etiqueta: string) {
 test("bajo el chat solo quedan los estados de otras extensiones", () => {
     assert.equal(lineaDelPie(new Map(), 40), "");
     assert.match(lineaDelPie(new Map([["b", "dos\nlíneas"], ["a", "uno"]]), 40), /^uno dos líneas/);
+});
+
+test("el modo va lo primero, aunque no quepa lo demás", () => {
+    const estados = new Map([["a", "uno"], [ESTADO_MODO, "plan"]]);
+    assert.equal(lineaDelPie(estados, 40), "plan  uno");
+    assert.match(lineaDelPie(estados, 8), /^plan/);
 });
 
 test("quita del borde la carpeta, que ya está en la barra, y se puede deshacer", () => {

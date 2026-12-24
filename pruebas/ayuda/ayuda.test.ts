@@ -384,6 +384,8 @@ test("en la lección de herramientas, null explica el permiso y se aparta arriba
     await t.comandos.get("help")!.handler("herramientas", t.ctx);
     await t.pulsar(ENTER);
     await t.pulsar(ENTER);
+    // El modo; ya está en manual, así que no pide cambiarlo.
+    await t.pulsar(ENTER);
     t.escribir("create prueba.txt");
     await t.pulsar(ENTER);
     t.escribir("");

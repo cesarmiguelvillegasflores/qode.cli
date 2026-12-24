@@ -124,10 +124,15 @@ export const textosLecciones = crearTextos({
         herramientas: {
             que: "Tools are the agent's hands: reading files, searching, running commands, editing and writing.",
             carpeta:
-                "qode.cli works in this folder. It reads and searches freely, but asks you before " +
-                "changing anything or running a command.",
-            pedir: "Let's see it: type «create a file prueba.txt with a greeting» and press Enter. You'll be able to say no.",
-            espera: "Watch: to create the file it has to write to your disk, and that asks you first…",
+                "qode.cli works in this folder. It reads and searches freely, but in manual mode it asks " +
+                "you before changing anything or running a command.",
+            manual: "You're in another mode now. Press Shift+Tab until it says «manual» here.",
+            pedir: (_i: Info, e: Estado): string =>
+                "Let's see it: type «create a file prueba.txt with a greeting» and press Enter." +
+                (e.modo === "manual" ? " You'll be able to say no." : ""),
+            espera: (_i: Info, e: Estado): string =>
+                "Watch: to create the file it has to write to your disk" +
+                { manual: ", and that asks you first…", auto: "…", plan: ", so first it will propose a plan…" }[e.modo],
             permiso: (i: Info) =>
                 `This is a permission request for ${i.herramienta ?? "a tool"}: allow once, allow for ` +
                 "the whole session, or block. You decide.",
@@ -136,9 +141,13 @@ export const textosLecciones = crearTextos({
                     ? "That's how you stay in control. "
                     : e.historial.envio()
                       ? "This time it didn't need to ask you. "
-                      : "Whenever the agent wants to change a file or run a command, it asks you first: " +
+                      : "In manual mode, when the agent wants to change a file or run a command, it asks you first: " +
                         "once, for the session, or block. ") +
                 "Dangerous commands and files outside this folder always ask, even if you allowed the session.",
+            modos:
+                "This is the mode. Manual asks before each change, auto edits this project without " +
+                "asking (commands still ask) and plan changes nothing until you approve its plan. " +
+                "Shift+Tab switches.",
         },
         sesiones: {
             que: "Each conversation is saved as a session, so you can come back to it later.",
@@ -336,10 +345,15 @@ export const textosLecciones = crearTextos({
                 "Las herramientas son las manos del agente: leer archivos, buscar, ejecutar " +
                 "comandos, editar y escribir.",
             carpeta:
-                "qode.cli trabaja en esta carpeta. Lee y busca sin pedir permiso, pero te pregunta " +
-                "antes de cambiar algo o de ejecutar un comando.",
-            pedir: "Veámoslo: escribe «crea un archivo prueba.txt con un saludo» y pulsa Enter. Podrás decir que no.",
-            espera: "Mira: para crear el archivo tiene que escribir en tu disco, y eso te lo pregunta antes…",
+                "qode.cli trabaja en esta carpeta. Lee y busca sin pedir permiso, pero en el modo manual " +
+                "te pregunta antes de cambiar algo o de ejecutar un comando.",
+            manual: "Ahora estás en otro modo. Pulsa Shift+Tab hasta que aquí diga «manual».",
+            pedir: (_i, e) =>
+                "Veámoslo: escribe «crea un archivo prueba.txt con un saludo» y pulsa Enter." +
+                (e.modo === "manual" ? " Podrás decir que no." : ""),
+            espera: (_i, e) =>
+                "Mira: para crear el archivo tiene que escribir en tu disco" +
+                { manual: ", y eso te lo pregunta antes…", auto: "…", plan: ", así que antes propondrá un plan…" }[e.modo],
             permiso: (i) =>
                 `Esto es una petición de permiso para ${i.herramienta ?? "una herramienta"}: permitir ` +
                 "una vez, permitir toda la sesión o bloquear. Tú decides.",
@@ -348,10 +362,14 @@ export const textosLecciones = crearTextos({
                     ? "Así mantienes el control. "
                     : e.historial.envio()
                       ? "Esta vez no hizo falta preguntarte. "
-                      : "Cuando el agente quiera cambiar un archivo o ejecutar un comando, te preguntará " +
+                      : "En el modo manual, cuando el agente quiera cambiar un archivo o ejecutar un comando, te preguntará " +
                         "antes: una vez, para la sesión o bloquear. ") +
                 "Los comandos peligrosos y los archivos fuera de esta carpeta preguntan siempre, " +
                 "aunque hayas permitido la sesión.",
+            modos:
+                "Este es el modo. Manual pregunta antes de cada cambio, auto edita este proyecto sin " +
+                "preguntar (los comandos sí preguntan) y plan no cambia nada hasta que apruebas su plan. " +
+                "Shift+Tab cambia de modo.",
         },
         sesiones: {
             que: "Cada conversación se guarda como una sesión, para que puedas volver a ella más tarde.",

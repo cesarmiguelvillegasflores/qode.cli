@@ -1,6 +1,6 @@
 import { fuzzyFilter } from "@earendil-works/pi-tui";
 import type { AutocompleteProvider } from "@earendil-works/pi-tui";
-import { ATAJO_AYUDA, TECLAS_ATAJOS, TECLAS_RAZONAMIENTO } from "../../comun/atajos.ts";
+import { ATAJO_AYUDA, TECLAS_ATAJOS, TECLAS_RAZONAMIENTO, TECLA_MODO } from "../../comun/atajos.ts";
 import type { Elemento } from "../../comun/filas.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { textos } from "./textos.ts";
@@ -33,6 +33,7 @@ const CONOCIDOS: [grupo: IdGrupo, comandos: Conocido[]][] = [
             { nombre: "model", accion: "app.model.select" },
             { nombre: "new", accion: "app.session.new" },
             { nombre: "clear" },
+            { nombre: "mode", teclas: [TECLA_MODO] },
             { nombre: "resume", accion: "app.session.resume" },
             { nombre: "theme" },
             { nombre: "language" },

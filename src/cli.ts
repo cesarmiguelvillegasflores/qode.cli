@@ -11,6 +11,7 @@ import { despedida } from "./extensiones/despedida/index.ts";
 import { idioma } from "./extensiones/idioma/index.ts";
 import { inicio } from "./extensiones/inicio/index.ts";
 import { limpiar } from "./extensiones/limpiar/index.ts";
+import { modos } from "./extensiones/modos/index.ts";
 import { paneles } from "./extensiones/paneles/index.ts";
 import { permisos } from "./extensiones/permisos/index.ts";
 import { razonamiento } from "./extensiones/razonamiento/index.ts";
@@ -37,6 +38,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             inicio(paquete.version),
             barra,
             razonamiento,
+            modos,
             bienvenida,
             // Antes que el menú de comandos, que también ejecuta /hotkeys: debe
             // ver la tecla que lo abre.

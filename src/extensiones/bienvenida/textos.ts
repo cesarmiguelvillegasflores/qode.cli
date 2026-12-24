@@ -15,8 +15,8 @@ export const textos = crearTextos({
                 "show you the whole screen.",
             barra: "This is the top bar. Where you are goes on the left, and what you've used on the right.",
             carpeta:
-                "The folder qode.cli works in. It reads files freely, but asks you before changing " +
-                "them or running commands.",
+                "The folder qode.cli works in. It reads files freely, but unless you say otherwise it " +
+                "asks you before changing them or running commands.",
             rama: "The git branch you are on.",
             modelo:
                 "The AI model that answers you. Some are smarter and others faster or cheaper: " +
@@ -61,6 +61,9 @@ export const textos = crearTextos({
             editor:
                 "This is the chat. Ask for what you need in plain words and press Enter to send " +
                 "it. Type @ to mention a file, or ! to run a command yourself.",
+            modo:
+                "How much freedom qode.cli has. Manual asks you before each change, auto edits this project " +
+                "without asking and plan changes nothing: it proposes a plan first. Shift+Tab switches.",
             atajosOcultos:
                 "The keys to remember here: Ctrl+P shows every command, Ctrl+K all the shortcuts, " +
                 "Ctrl+H asks me for help, Esc stops qode.cli while it works and Ctrl+D closes it.",
@@ -84,8 +87,8 @@ export const textos = crearTextos({
                 "Esta es la barra superior. A la izquierda dice dónde estás y a la derecha, lo que " +
                 "llevas consumido.",
             carpeta:
-                "La carpeta en la que trabaja qode.cli. Lee los archivos sin pedir permiso, " +
-                "pero te pregunta antes de cambiarlos o de ejecutar comandos.",
+                "La carpeta en la que trabaja qode.cli. Lee los archivos sin pedir permiso, pero, si " +
+                "no le dices otra cosa, te pregunta antes de cambiarlos o de ejecutar comandos.",
             rama: "La rama de Git en la que estás.",
             modelo:
                 "El modelo de IA que te responde. Unos son más listos y otros más rápidos o " +
@@ -131,6 +134,10 @@ export const textos = crearTextos({
             editor:
                 "Este es el chat. Pide lo que necesites con tus palabras y pulsa Enter para " +
                 "enviarlo. Escribe @ para mencionar un archivo o ! para ejecutar tú un comando.",
+            modo:
+                "Cuánta libertad tiene qode.cli. Manual te pregunta antes de cada cambio, auto edita " +
+                "este proyecto sin preguntar y plan no cambia nada: antes te propone un plan. " +
+                "Shift+Tab cambia de modo.",
             atajosOcultos:
                 "Las teclas que conviene recordar aquí: Ctrl+P muestra todos los comandos, Ctrl+K " +
                 "todos los atajos, Ctrl+H me pide ayuda, Esc detiene a qode.cli mientras trabaja y " +

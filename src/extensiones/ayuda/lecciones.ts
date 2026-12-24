@@ -124,6 +124,9 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
             return con([
                 paso((t) => t.herramientas.que),
                 paso((t) => t.herramientas.carpeta, { zona: "carpeta" }),
+                paso((t) => t.herramientas.modos, { zona: "modo" }),
+                // En auto no preguntaría, y en plan no podría crear el archivo.
+                paso((t) => t.herramientas.manual, { zona: "modo", hecho: (e) => e.modo === "manual" }),
                 paso((t) => t.herramientas.pedir, { zona: "editor", hecho: (e) => e.historial.envio() }),
                 // Si el agente responde sin pedir permiso, no hay nada que explicar.
                 paso((t) => t.herramientas.espera, {
