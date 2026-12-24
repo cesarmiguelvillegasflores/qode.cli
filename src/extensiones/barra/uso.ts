@@ -33,6 +33,19 @@ function conVentanas(ventanas: (Ventana | undefined)[]): Uso | undefined {
     return validas.length ? { ventanas: validas } : undefined;
 }
 
+/**
+ * El uso tal como está ahora: una ventana cuyo reinicio ya pasó vuelve a
+ * empezar de cero, aunque el dato que se tiene sea de antes.
+ */
+export function usoVigente(uso: Uso | undefined, ahora: number): Uso | undefined {
+    if (!uso || !("ventanas" in uso)) return uso;
+    return {
+        ventanas: uso.ventanas.map((v) =>
+            v.reinicio !== undefined && v.reinicio <= ahora ? { ...v, porcentaje: 0, reinicio: undefined } : v,
+        ),
+    };
+}
+
 /** «5h», «7d» o «90m», según los minutos que dura la ventana. */
 export function nombreDeVentana(minutos: number): string {
     if (minutos >= DIA && minutos % DIA === 0) return `${minutos / DIA}d`;

@@ -1,12 +1,16 @@
+import { join } from "node:path";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type {
     ExtensionAPI,
     ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 import { costoDeSesion } from "./costo.ts";
+import { ARCHIVO_USO, crearMemoria } from "./memoria.ts";
+import type { MemoriaDeUso } from "./memoria.ts";
 import { colorEnDegradado } from "./degradado.ts";
-import { consultarUso, sePuedeConsultar } from "./planes.ts";
+import { consultarUso, planDe, sePuedeConsultar } from "./planes.ts";
 import { modeloReal } from "./sesion.ts";
-import { usoDeCabeceras } from "./uso.ts";
+import { usoDeCabeceras, usoVigente } from "./uso.ts";
 import type { Uso } from "./uso.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { leerRama } from "../../comun/git.ts";
@@ -21,9 +25,15 @@ const CADA_MINUTO = 60_000;
 // Mientras el modelo escribe, el consumo se redibuja como mucho así de seguido.
 const EN_VIVO = 250;
 
+// Pi vuelve a ejecutar la extensión al cambiar de sesión, y Anthropic responde
+// 429 si se le pregunta seguido: lo sabido vive fuera, en el proceso y en un
+// archivo, para que una sesión nueva, otra ventana de qode o el modelo al que
+// se vuelve muestre el uso al momento.
+const USO_CONOCIDO = crearMemoria(() => join(getAgentDir(), ARCHIVO_USO));
+
 // Pi no tiene una zona fija arriba: la línea es un overlay sin foco anclado a
 // la primera fila, que tapa la fila de la conversación que haya debajo.
-export function barra(pi: ExtensionAPI) {
+export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
     let datos: Datos = { carpeta: "" };
     // Pi pide el overlay en cada fotograma: se guarda hasta que algo cambie.
     let lineas: string[] | undefined;
@@ -36,6 +46,7 @@ export function barra(pi: ExtensionAPI) {
     let repetir = false;
     let uso: Uso | undefined;
     let consultando = false;
+    let reconsultar = false;
     // Lo gastado en los mensajes ya guardados y en el que se está escribiendo.
     let costoGuardado = 0;
     let costoEnCurso = 0;
@@ -76,7 +87,7 @@ export function barra(pi: ExtensionAPI) {
             ? {
                   contexto: ctx.getContextUsage()?.percent ?? null,
                   costo: costoGuardado + costoEnCurso,
-                  uso,
+                  uso: usoVigente(uso, Date.now()),
                   ahora: Date.now(),
               }
             : undefined;
@@ -101,29 +112,63 @@ export function barra(pi: ExtensionAPI) {
     function ponerUso(nuevo: Uso | undefined) {
         uso = nuevo;
         if (datos.consumo) {
-            datos.consumo.uso = nuevo;
+            datos.consumo.uso = usoVigente(nuevo, Date.now());
         }
         cambiar();
     }
 
+    // Lo sabido del plan del modelo actual, mientras llega el dato nuevo.
+    function recordarUso(ctx: ExtensionContext) {
+        const modelo = modeloReal(ctx);
+        uso = modelo ? memoria.recordar(planDe(modelo))?.uso : undefined;
+    }
+
+    function guardarUso(ctx: ExtensionContext, nuevo: Uso) {
+        const modelo = modeloReal(ctx);
+        if (modelo) {
+            void memoria.guardar(planDe(modelo), nuevo);
+        }
+        ponerUso(nuevo);
+    }
+
+    // Lo que otra ventana de qode supo después, o lo guardado al cerrar.
+    async function traerUso(ctx: ExtensionContext) {
+        await memoria.actualizar();
+        const modelo = activa ? modeloReal(ctx) : undefined;
+        const recuerdo = modelo ? memoria.recordar(planDe(modelo)) : undefined;
+        if (recuerdo && recuerdo.uso !== uso) {
+            ponerUso(recuerdo.uso);
+        }
+    }
+
     // Los proveedores que lo permiten informan del uso sin enviar un mensaje:
     // se les pregunta al empezar, al cambiar de modelo, tras cada turno y cada
-    // minuto. Nunca dos consultas a la vez.
+    // minuto. Nunca dos consultas a la vez: si el modelo cambia durante una,
+    // se pregunta otra vez al terminar.
     async function consultarPlan(ctx: ExtensionContext) {
         const modelo = modeloReal(ctx);
-        if (!modelo || consultando || !sePuedeConsultar(modelo, ctx.modelRegistry)) {
+        if (consultando) {
+            reconsultar = true;
+            return;
+        }
+        if (!modelo || !sePuedeConsultar(modelo, ctx.modelRegistry)) {
             return;
         }
         consultando = true;
         try {
             const nuevo = await consultarUso(modelo, ctx.modelRegistry);
-            if (nuevo && activa && modeloReal(ctx)?.provider === modelo.provider) {
-                ponerUso(nuevo);
+            const actual = modeloReal(ctx);
+            if (nuevo && activa && actual && planDe(actual) === planDe(modelo)) {
+                guardarUso(ctx, nuevo);
             }
         } catch {
-            // Sin red o sin respuesta válida: se queda el último valor.
+            // Sin red, sin respuesta válida o con 429: se queda lo sabido.
         } finally {
             consultando = false;
+        }
+        if (reconsultar && activa) {
+            reconsultar = false;
+            void consultarPlan(ctx);
         }
     }
 
@@ -167,6 +212,7 @@ export function barra(pi: ExtensionAPI) {
         activa = true;
         zonasAvisadas = "";
         datos = { carpeta: abreviarCarpeta(ctx.cwd) };
+        recordarUso(ctx);
         leerModelo(ctx);
         leerConsumo(ctx);
         // Pi la quita al cambiar de sesión o recargar, sin resolver la promesa.
@@ -203,12 +249,14 @@ export function barra(pi: ExtensionAPI) {
             },
         );
         void leerGit(ctx.cwd);
+        void traerUso(ctx);
         void consultarPlan(ctx);
         detenerRelojes();
         reloj = setInterval(() => {
             if (activa) {
                 // También rehace la cuenta atrás hasta cada reinicio.
                 leerConsumo(ctx, false);
+                void traerUso(ctx);
                 void consultarPlan(ctx);
             }
         }, CADA_MINUTO);
@@ -225,7 +273,7 @@ export function barra(pi: ExtensionAPI) {
         leerModelo(ctx);
         if (activa) {
             // El uso era del proveedor anterior.
-            uso = undefined;
+            recordarUso(ctx);
             leerConsumo(ctx);
             void consultarPlan(ctx);
         }
@@ -233,10 +281,10 @@ export function barra(pi: ExtensionAPI) {
     pi.on("thinking_level_select", (_e, ctx) => leerModelo(ctx));
 
     // Las suscripciones (Claude, ChatGPT) informan del uso en cada respuesta.
-    pi.on("after_provider_response", (e) => {
+    pi.on("after_provider_response", (e, ctx) => {
         const nuevo = activa ? usoDeCabeceras(e.headers, Date.now()) : undefined;
         if (nuevo) {
-            ponerUso(nuevo);
+            guardarUso(ctx, nuevo);
         }
     });
 

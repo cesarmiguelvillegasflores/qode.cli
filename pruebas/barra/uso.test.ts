@@ -7,7 +7,9 @@ import {
     usoDeCabeceras,
     usoDeCodex,
     usoDeOpenRouter,
+    usoVigente,
 } from "../../src/extensiones/barra/uso.ts";
+import { planDe } from "../../src/extensiones/barra/planes.ts";
 
 const AHORA = Date.UTC(2026, 11, 23, 20, 0, 0);
 
@@ -141,4 +143,31 @@ test("una respuesta inesperada no da dato", () => {
 test("un modelo es gratis si no cobra entrada ni salida", () => {
     assert.equal(esGratis({ cost: { input: 0, output: 0 } }), true);
     assert.equal(esGratis({ cost: { input: 0, output: 1 } }), false);
+});
+
+test("una ventana cuyo reinicio ya pasó vuelve a cero", () => {
+    const uso = {
+        ventanas: [
+            { nombre: "5h", porcentaje: 80, reinicio: AHORA - 1 },
+            { nombre: "7d", porcentaje: 40, reinicio: AHORA + 1 },
+            { nombre: "uso", porcentaje: 10 },
+        ],
+    };
+    assert.deepEqual(usoVigente(uso, AHORA), {
+        ventanas: [
+            { nombre: "5h", porcentaje: 0, reinicio: undefined },
+            { nombre: "7d", porcentaje: 40, reinicio: AHORA + 1 },
+            { nombre: "uso", porcentaje: 10 },
+        ],
+    });
+    assert.deepEqual(usoVigente({ gastado: 3 }, AHORA), { gastado: 3 });
+    assert.equal(usoVigente(undefined, AHORA), undefined);
+});
+
+test("el plan es el del proveedor, y en OpenRouter depende de si el modelo es gratis", () => {
+    const modelo = (provider: string, coste: number) =>
+        ({ provider, cost: { input: coste, output: coste } }) as Parameters<typeof planDe>[0];
+    assert.equal(planDe(modelo("anthropic", 0)), "anthropic");
+    assert.equal(planDe(modelo("openrouter", 1)), "openrouter");
+    assert.equal(planDe(modelo("openrouter", 0)), "openrouter:gratis");
 });
