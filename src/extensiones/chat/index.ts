@@ -1,6 +1,5 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { Container } from "@earendil-works/pi-tui";
-import type { Component, EditorComponent, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
+import type { Component, Container, EditorComponent, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
 import { envolver } from "../../comun/envolver.ts";
 import { dibujoMini } from "../../comun/null/tamano.ts";
 import { viajar } from "../../comun/null/viaje.ts";
@@ -8,6 +7,7 @@ import { pintarCon } from "../../comun/papeles.ts";
 import { ANCHO_MINI } from "../../comun/pet.ts";
 import {
     buscarContenedor,
+    buscarDocumento,
     componenteConFoco,
     esEditor,
     filasBajoEditor,
@@ -213,15 +213,12 @@ export function chat(pi: ExtensionAPI) {
 
         // Lo que Pi escribe al arrancar (contexto, skills, avisos) va tras la
         // cabecera y desplazaría la tarjeta del inicio: se ve al abrir el chat.
-        const [documento] = tui.children;
-        if (documento instanceof Container && documento !== contenedor) {
-            for (const parte of documento.children.slice(1)) {
-                quitar.push(
-                    envolver(parte, "render", (dibujar) => (ancho) =>
-                        escondido() ? [] : dibujar(ancho),
-                    ),
-                );
-            }
+        for (const parte of buscarDocumento(tui)?.children.slice(1) ?? []) {
+            quitar.push(
+                envolver(parte, "render", (dibujar) => (ancho) =>
+                    escondido() ? [] : dibujar(ancho),
+                ),
+            );
         }
 
         // El editor de Pi y los que ponga después, como el de otra extensión.

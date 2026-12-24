@@ -20,7 +20,7 @@ export const EVENTO_ZONAS = "qode:zonas";
 
 // Cada aviso reemplaza todas las zonas anteriores del mismo origen.
 export interface AvisoZonas {
-    origen: "barra" | "inicio" | "menu" | "chat";
+    origen: "barra" | "inicio" | "menu" | "chat" | "lateral";
     zonas: Zona[];
 }
 

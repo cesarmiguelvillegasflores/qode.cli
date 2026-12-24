@@ -1,6 +1,8 @@
-import type { ExtensionAPI, ThemeColor } from "@earendil-works/pi-coding-agent";
+import type { ThemeColor } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { formatearCosto, formatearTiempo, formatearVelocidad } from "../../comun/formato.ts";
+import { COLOR_NIVEL } from "../../comun/modelo.ts";
+import type { Nivel } from "../../comun/modelo.ts";
 import type { Papel } from "../../comun/papeles.ts";
 import { escaparLinea, recortar } from "../../comun/texto.ts";
 import type { Zona } from "../../comun/zonas.ts";
@@ -19,8 +21,6 @@ export interface Consumo {
     ahora: number;
 }
 
-type Nivel = ReturnType<ExtensionAPI["getThinkingLevel"]>;
-
 export interface Datos {
     carpeta: string;
     rama?: string | undefined;
@@ -28,6 +28,8 @@ export interface Datos {
     // Solo en modelos con razonamiento.
     nivel?: Nivel | undefined;
     consumo?: Consumo | undefined;
+    // Lo de la izquierda ya se ve en el panel de estado (extensión `lateral`).
+    conLateral?: boolean;
 }
 
 type Token =
@@ -61,18 +63,6 @@ interface Segmento {
     // Va en el grupo alineado a la derecha.
     derecha?: boolean;
 }
-
-// El único sitio donde se ve el color del nivel. Los dos primeros no usan el
-// suyo, pensado para un borde: como texto apenas se leería.
-const COLOR_NIVEL: Record<Nivel, Color> = {
-    off: "dim",
-    minimal: "muted",
-    low: "thinkingLow",
-    medium: "thinkingMedium",
-    high: "thinkingHigh",
-    xhigh: "thinkingXhigh",
-    max: "thinkingMax",
-};
 
 const NOMBRE = "qode.cli";
 const MARGEN = " ";
@@ -185,8 +175,13 @@ function armar(datos: Datos, compacto: boolean): Segmento[] {
         ? [["text", escaparLinea(datos.modelo)]]
         : [["dim", textos().sinModelo]];
 
+    const nombre: Segmento = { id: "qode", partes: [["logo", NOMBRE]], prescindible: 0 };
+    const consumo = datos.consumo ? segmentosConsumo(datos.consumo, compacto) : [];
+    if (datos.conLateral) {
+        return [nombre, ...consumo];
+    }
     return [
-        { id: "qode", partes: [["logo", NOMBRE]], prescindible: 0 },
+        nombre,
         {
             id: "carpeta",
             partes: [["text", escaparLinea(datos.carpeta)]],
@@ -212,7 +207,7 @@ function armar(datos: Datos, compacto: boolean): Segmento[] {
                   } satisfies Segmento,
               ]
             : []),
-        ...(datos.consumo ? segmentosConsumo(datos.consumo, compacto) : []),
+        ...consumo,
     ];
 }
 

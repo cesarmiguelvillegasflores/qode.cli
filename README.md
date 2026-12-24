@@ -22,7 +22,9 @@ qode.cli is built on [pi](https://github.com/earendil-works/pi) (`@earendil-work
   | Files with keys (`.env`, private keys) | read: always asks | always asks | always asks |
   | MCP servers and other extensions | always asks | asks | asks |
 
-  In plan mode the agent investigates and shows you a plan; approve it to carry on in manual or auto mode, or keep planning.
+  In plan mode the agent investigates and shows you a plan; approve it to carry on in manual or auto mode, or keep planning. The steps of the approved plan become the todos, which the agent ticks off as it goes; `/resume` keeps them.
+- **Side panels**, on the right of the conversation in terminals of at least 110 columns and 20 rows. **Status** shows the project, branch, model with its thinking level, mode, uncommitted changes, and your MCP servers and plugins with their state (`●` ready, `◐` connecting, `○` unavailable). **Todos** shows the steps of the approved plan; click its title to fold it.
+- **Changes** (`Ctrl+R` or `/qode:changes`): every file not yet committed in git, whoever changed it, with the diff of each one.
 - **Permissions.** In manual mode, reading and searching (`read`, `grep`, `find`, `ls`) run freely. Anything else — writing files, running commands, tools from other extensions or MCP servers — shows exactly what it will do and asks: allow once, allow for this session, or block.
   - Writing files and running commands are separate permissions: allowing edits never allows `bash`.
   - Writes outside the project folder, and commands that look dangerous (`rm -rf`, `git push --force`, `sudo`…), always ask, even if you allowed the tool for the session. So do changes to `.git` and `.pi`, which can run code, also in auto mode.
@@ -30,7 +32,7 @@ qode.cli is built on [pi](https://github.com/earendil-works/pi) (`@earendil-work
   - Without an interface (`-p`, JSON mode, piped input or output) everything that needs permission is blocked, so those modes are read-only.
 - **Search without interruptions.** pi ships `grep`, `find` and `ls` turned off, so the model searches with `bash`, which asks every time. qode.cli turns them on and tells the model to prefer them. To choose the tools yourself, use pi's `defaultTools` setting (`["-grep"]` removes one, a list of names replaces them all) or `--tools` and `--exclude-tools`.
 - **Start screen** with null, qode.cli's pet, and a summary of the version, folder, git branch and active tools. Press Enter and the chat appears, with null always by its side.
-- **Top bar** with the folder, branch, model and thinking level (in a color that changes with it), plus what you have consumed: context, cost, answer speed (tokens per second) and your plan's usage windows (Anthropic, ChatGPT/Codex and OpenRouter) with when each resets.
+- **Top bar** with the folder, branch, model and thinking level (in a color that changes with it), plus what you have consumed: context, cost, answer speed (tokens per second) and your plan's usage windows (Anthropic, ChatGPT/Codex and OpenRouter) with when each resets. While the status panel is visible, the folder, branch, model and thinking level are only there.
 - **Welcome** the first time you use it, in which null explains the whole screen: the folder, branch, model and thinking level, the context, cost and plan usage, the shortcuts and the chat (`/welcome` to see it again).
 - **Help with null** (`Ctrl+H` or `/help`): null opens a speech balloon right where it is; pick a topic and it teaches it in person while you keep using qode.cli, or ask your model a free question about pi and qode.cli.
 - **Thinking level** with `Shift+↑` and `Shift+↓`: how much the model thinks before answering, among the levels it supports.
@@ -106,6 +108,7 @@ qode --help                                    # every option (pi's)
 | `Ctrl+K`, `F1`         | Shortcuts panel (also `/hotkeys`)                     |
 | `Ctrl+H`               | Help with null (also `/help [topic]`)                 |
 | `Shift+Tab`            | Switch mode: manual, auto or plan (also `/mode`)      |
+| `Ctrl+R`               | Review uncommitted changes (also `/qode:changes`)     |
 | `Esc`                  | Stop the agent                                        |
 | `Ctrl+D`               | Exit                                                  |
 | `/model`               | Choose the model                                      |

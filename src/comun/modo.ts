@@ -1,3 +1,5 @@
+import type { ThemeColor } from "@earendil-works/pi-coding-agent";
+
 // Cuánta libertad tiene el agente. Es uno para todo el proceso: lo cambia la
 // extensión `modos` y la de permisos lo lee en cada llamada.
 //   plan: investiga y propone, sin cambiar nada.
@@ -6,6 +8,8 @@
 
 export const MODOS = ["manual", "auto", "plan"] as const;
 export type Modo = (typeof MODOS)[number];
+
+export const COLOR_MODO: Record<Modo, ThemeColor> = { plan: "mdLink", manual: "muted", auto: "warning" };
 
 // El de cada sesión nueva.
 export const MODO_INICIAL: Modo = "manual";

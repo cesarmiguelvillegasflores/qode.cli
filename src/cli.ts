@@ -11,6 +11,7 @@ import { comandos } from "./extensiones/comandos/index.ts";
 import { despedida } from "./extensiones/despedida/index.ts";
 import { idioma } from "./extensiones/idioma/index.ts";
 import { inicio } from "./extensiones/inicio/index.ts";
+import { lateral } from "./extensiones/lateral/index.ts";
 import { limpiar } from "./extensiones/limpiar/index.ts";
 import { modos } from "./extensiones/modos/index.ts";
 import { paneles } from "./extensiones/paneles/index.ts";
@@ -39,6 +40,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             chat,
             inicio(paquete.version),
             barra,
+            lateral,
             razonamiento,
             modos,
             tareas,

@@ -19,12 +19,16 @@ function abrir(mode: string, git: Git, memoria: MemoriaDeUso = crearMemoria()) {
     let redibujados = 0;
     let nivel = "medium";
     const avisos: unknown[] = [];
+    let avisarLateral = (_aviso: { visible: boolean }) => {};
 
     barra({
         on: (evento: string, funcion: Function) => manejadores.set(evento, funcion),
         exec: (_comando: string, args: string[]) => git(args),
         getThinkingLevel: () => nivel,
-        events: { emit: (_evento: string, datos: unknown) => avisos.push(datos) },
+        events: {
+            emit: (_evento: string, datos: unknown) => avisos.push(datos),
+            on: (_evento: string, funcion: typeof avisarLateral) => (avisarLateral = funcion),
+        },
     } as unknown as ExtensionAPI, memoria);
 
     const ctx = {
@@ -57,6 +61,7 @@ function abrir(mode: string, git: Git, memoria: MemoriaDeUso = crearMemoria()) {
         opciones: () => opciones,
         redibujados: () => redibujados,
         avisos,
+        avisarLateral: (visible: boolean) => avisarLateral({ visible }),
     };
 }
 
@@ -104,6 +109,18 @@ test("avisa a la bienvenida dónde queda cada segmento, solo cuando cambia", () 
             { id: "velocidad", fila: 0, col: 92, ancho: 7, alto: 1 },
         ],
     });
+});
+
+test("con el panel de estado a la vista solo deja el nombre y lo consumido", () => {
+    const { emitir, texto, avisarLateral } = abrir("tui", enMain);
+    emitir("session_start");
+    avisarLateral(true);
+    assert.match(texto() ?? "", new RegExp(String.raw`^ qode\.cli` + CONSUMO));
+    // Al empezar otra sesión el panel sigue ahí.
+    emitir("session_start");
+    assert.match(texto() ?? "", new RegExp(String.raw`^ qode\.cli` + CONSUMO));
+    avisarLateral(false);
+    assert.match(texto() ?? "", /proyecto · modelo-a · medium/);
 });
 
 test("refleja el cambio de modelo y nivel", () => {
