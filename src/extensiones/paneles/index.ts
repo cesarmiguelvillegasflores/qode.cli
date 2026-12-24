@@ -16,7 +16,6 @@ import { buscarContenedor, obtenerTui } from "../../comun/tui.ts";
 import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { transparentar } from "../../comun/transparencia.ts";
-import { afinarBorde } from "./borde.ts";
 import { desviar } from "./contenedor.ts";
 import { Panel } from "./panel.ts";
 import { textos } from "./textos.ts";
@@ -44,7 +43,7 @@ function tituloDe(menu: Component) {
 
 // Los menús de Pi y de las demás extensiones (/settings, /model, /theme…) en
 // un panel centrado como el de comandos, en vez de en el sitio del editor. El
-// panel lleva el mismo borde que el editor, que aquí se afina.
+// panel lleva el borde del color del editor.
 export function paneles(pi: ExtensionAPI) {
     let deshacer = () => {};
 
@@ -59,12 +58,6 @@ export function paneles(pi: ExtensionAPI) {
         if (!contenedor) {
             return;
         }
-        const afinados = new Map<EditorComponent, () => void>();
-        const afinar = (editor: EditorComponent) => {
-            if (!afinados.has(editor)) {
-                afinados.set(editor, afinarBorde(editor, () => ctx.ui.theme));
-            }
-        };
         const abrir = (menu: Component, editor: EditorComponent) => {
             // Lo que se pregunta mientras el agente trabaja, como los permisos,
             // se queda abajo: el panel taparía el cambio que se va a aprobar.
@@ -116,13 +109,7 @@ export function paneles(pi: ExtensionAPI) {
                 avisar([]);
             };
         };
-        const quitarDesvio = desviar(contenedor, abrir, afinar);
-        deshacer = () => {
-            quitarDesvio();
-            for (const restaurar of afinados.values()) {
-                restaurar();
-            }
-        };
+        deshacer = desviar(contenedor, abrir);
     });
 
     pi.on("session_shutdown", () => {

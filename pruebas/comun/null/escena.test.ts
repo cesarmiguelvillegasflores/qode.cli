@@ -28,15 +28,15 @@ const tema = { fg: (_c: string, t: string) => t } as unknown as Theme;
 
 function crear(escenario: Escenario, opciones: { casa?: boolean } = {}) {
     const { tui, overlays, abiertos } = tuiFalsa();
-    const tarjeta: string[] = [];
+    const avisos: string[] = [];
     let cerrada = 0;
     let actual = escenario;
     const escena = new Escena({
         tui,
         tema: () => tema,
         escenario: () => actual,
-        ...(opciones.casa && { casa: () => ({ id: "mascota", fila: 10, col: 20, ancho: 14, alto: 7 }) }),
-        avisarTarjeta: (estado) => void tarjeta.push(estado),
+        ...(opciones.casa && { casa: () => ({ id: "null", fila: 20, col: 1, ancho: 7, alto: 4 }) }),
+        avisar: (lugar) => void avisos.push(lugar),
         alCerrar: () => void cerrada++,
     });
     escena.actualizar(Date.now() + 1000);
@@ -44,7 +44,7 @@ function crear(escenario: Escenario, opciones: { casa?: boolean } = {}) {
         escena,
         overlays,
         abiertos,
-        tarjeta,
+        avisos,
         cerrada: () => cerrada,
         cambiar: (nuevo: Escenario) => (actual = nuevo),
         texto: () => abiertos().flatMap((o) => o.render()).join("\n"),
@@ -74,14 +74,14 @@ test("al frente vuelve a abrir sus overlays después de los demás", () => {
     assert.match(t.texto(), /Hi\./);
 });
 
-test("sale de la tarjeta, vuelve a ella y avisa al inicio", () => {
+test("sale de su sitio, vuelve a él y avisa dónde está", () => {
     const t = crear({ texto: "Hi.", pie: PIE }, { casa: true });
-    assert.deepEqual(t.tarjeta, ["sin-mascota"]);
+    assert.deepEqual(t.avisos, ["saliendo"]);
     t.escena.actualizar(Date.now() + 5000);
-    assert.deepEqual(t.tarjeta, ["sin-mascota", "solo-logo"]);
+    assert.deepEqual(t.avisos, ["saliendo", "fuera"]);
     t.escena.volver();
     t.escena.actualizar(Date.now() + 10_000);
-    assert.deepEqual(t.tarjeta, ["sin-mascota", "solo-logo", "sin-mascota", "completa"]);
+    assert.deepEqual(t.avisos, ["saliendo", "fuera", "volviendo", "en-casa"]);
     assert.equal(t.cerrada(), 1);
 });
 

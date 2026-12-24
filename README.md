@@ -13,9 +13,9 @@ qode.cli is built on [pi](https://github.com/earendil-works/pi) (`@earendil-work
   - Writing files and running commands are separate permissions: allowing edits never allows `bash`.
   - Writes outside the project folder, and commands that look dangerous (`rm -rf`, `git push --force`, `sudo`…), always ask, even if you allowed the tool for the session.
   - Without an interface (`-p`, JSON mode, piped input or output) everything that needs permission is blocked, so those modes are read-only.
-- **Start screen** with null, qode.cli's pet, and a summary of the version, folder, git branch and active tools.
+- **Start screen** with null, qode.cli's pet, and a summary of the version, folder, git branch and active tools. Press Enter and the chat appears, with null always by its side.
 - **Top bar** with the folder, branch, model and thinking level, plus what you have consumed: context, cost and your plan's usage windows (Anthropic, ChatGPT/Codex and OpenRouter) with when each resets.
-- **Guided tour** on startup in which null shows you around (`/tour` to see it again).
+- **Guided tour** the first time you use it, in which null shows you around (`/tour` to see it again).
 - **Help with null** (`Ctrl+H` or `/help`): pick a topic and null teaches it in person while you keep using qode.cli, or ask your model a free question about pi and qode.cli.
 - **Command menu** (`Ctrl+P`): every command grouped and searchable, with its shortcut.
 - **Shortcuts panel** (`Ctrl+K`, `F1` or `/hotkeys`): every keyboard shortcut, searchable, and runnable from the list.
@@ -66,7 +66,7 @@ qode
 
 The first time:
 
-1. Run `/login` to sign in with a subscription or add an API key (or set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`… before starting).
+1. Press Enter to open the chat and run `/login` to sign in with a subscription or add an API key (or set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`… before starting).
 2. Run `/model` to choose the model.
 3. Type what you need and press Enter.
 

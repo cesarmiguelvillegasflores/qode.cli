@@ -40,7 +40,7 @@ test("muestra la mascota a la izquierda del logo, sin bordes", () => {
 });
 
 test("debajo, el resumen en dos columnas alineadas", () => {
-    const resumen = dibujar(120, 40).slice(-4).map((l) => l.trim());
+    const resumen = dibujar(120, 40).slice(-6, -2).map((l) => l.trim());
     assert.deepEqual(resumen, [
         "VERSION  v1.0.0               /        commands",
         "PATH     ~/Projects/qode      escape   stop",
@@ -48,7 +48,7 @@ test("debajo, el resumen en dos columnas alineadas", () => {
         "TOOLS    7 active             ctrl+d   exit",
     ]);
     // Todas las filas empiezan en la misma columna.
-    const lineas = dibujar(120, 40).slice(-4);
+    const lineas = dibujar(120, 40).slice(-6, -2);
     assert.equal(new Set(lineas.map((l) => l.length - l.trimStart().length)).size, 1);
 });
 
@@ -72,9 +72,10 @@ test("centra el dibujo y el resumen", () => {
 });
 
 test("centra en vertical lo que dibuja", () => {
-    for (const alto of [14, 15, 30, 31]) {
+    for (const alto of [16, 17, 30, 31]) {
         const lineas = dibujar(120, alto);
         const arriba = lineas.findIndex((l) => l.trim() !== "");
+        // Las dos últimas son el sitio de la invitación.
         const abajo = alto - lineas.length;
         assert.ok(arriba === abajo || arriba === abajo - 1, `alto ${alto}: ${arriba} y ${abajo}`);
     }
@@ -84,8 +85,8 @@ test("centra en vertical lo que dibuja", () => {
 
 test("sin sitio muestra solo el nombre", () => {
     // El dibujo, la línea en blanco, las 4 filas del resumen y una línea de
-    // aire a cada lado.
-    const alto = Math.max(PET.length, LOGO.length) + 7;
+    // aire a cada lado, y las dos de la invitación.
+    const alto = Math.max(PET.length, LOGO.length) + 9;
     assert.ok(contiene(dibujar(120, alto), PET));
     assert.deepEqual(
         dibujar(120, alto - 1).map((l) => l.trim()).filter((l) => l !== ""),
@@ -101,6 +102,18 @@ test("sin sitio muestra solo el nombre", () => {
     );
 });
 
+test("la invitación va centrada debajo del resumen y también sin sitio para el dibujo", () => {
+    const datos = { ...DATOS, invitacion: { antes: "Press ", tecla: "Enter", despues: " to start" } };
+    const lineas = dibujar(120, 40, datos);
+    assert.equal(lineas.at(-1)!.trim(), "Press Enter to start");
+    assert.equal(lineas.at(-2), "");
+    assert.deepEqual(dibujar(120, 40).slice(0, -1), lineas.slice(0, -1));
+    assert.deepEqual(
+        dibujar(40, 10, datos).map((l) => l.trim()).filter((l) => l !== ""),
+        ["qode.cli v1.0.0", "Press Enter to start"],
+    );
+});
+
 test("nunca supera el ancho ni el alto", () => {
     const pintar = (_color: string, texto: string) => `\u001b[31m${texto}\u001b[39m`;
     const largos = {
@@ -108,7 +121,8 @@ test("nunca supera el ancho ni el alto", () => {
         version: "10.20.30-beta.40",
         info: DATOS.info.map((d) => ({ ...d, valor: d.valor.repeat(20) })),
     };
-    for (const datos of [DATOS, largos]) {
+    const invitacion = { antes: "Press ", tecla: "Enter", despues: " to start creating" };
+    for (const datos of [DATOS, largos, { ...DATOS, invitacion }]) {
         for (let ancho = 1; ancho <= 140; ancho++) {
             for (const alto of [5, 11, 40]) {
                 const lineas = dibujarTarjeta(datos, ancho, alto, pintar);
@@ -120,7 +134,7 @@ test("nunca supera el ancho ni el alto", () => {
 });
 
 test("las zonas señalan la mascota, el resumen y cada atajo en su fila", () => {
-    for (const [ancho, alto] of [[120, 40], [80, 20], [200, 17]] as const) {
+    for (const [ancho, alto] of [[120, 40], [80, 20], [200, 19]] as const) {
         const lineas = dibujar(ancho, alto);
         for (const { id, fila, col, ancho: medida, alto: filas } of zonasDeTarjeta(DATOS, ancho, alto)) {
             const trozo = lineas[fila]!.slice(col, col + medida);
@@ -133,7 +147,7 @@ test("las zonas señalan la mascota, el resumen y cada atajo en su fila", () => 
                 assert.equal(dibujar(ancho, alto, { ...DATOS, mascota: "solo-logo" })[fila]!.slice(col, col + medida), LOGO[0]);
             } else if (id === "resumen") {
                 assert.equal(filas, 4);
-                assert.deepEqual(lineas.slice(fila, fila + filas).map((l) => l.slice(col, col + medida).trim()), lineas.slice(-4).map((l) => l.trim()));
+                assert.deepEqual(lineas.slice(fila, fila + filas).map((l) => l.slice(col, col + medida).trim()), lineas.slice(-6, -2).map((l) => l.trim()));
             } else {
                 const i = DATOS.atajos.findIndex((a) => id === `atajo:${a.id}`);
                 const { tecla, accion } = DATOS.atajos[i]!;
@@ -162,7 +176,7 @@ test("durante el recorrido deja el hueco de la mascota o centra el logo solo", (
 
     const solo = dibujar(120, 40, { ...DATOS, mascota: "solo-logo" });
     assert.equal(solo.length, completa.length);
-    assert.equal(solo.at(-1), completa.at(-1));
+    assert.equal(solo.at(-3), completa.at(-3));
     LOGO.forEach((linea, i) => assert.equal(solo[logo.fila + i]!.slice(logo.col, logo.col + logo.ancho), linea));
     assert.ok(Math.abs(logo.col - (120 - logo.col - logo.ancho)) <= 1, "centrado");
     assert.doesNotMatch(solo.join("\n"), /▛/);

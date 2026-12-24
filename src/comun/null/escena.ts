@@ -1,34 +1,26 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import type {
-    Component,
-    OverlayHandle,
-    OverlayOptions,
-    TUI,
-    TuiMouseEvent,
-    TuiMouseEventResult,
-} from "@earendil-works/pi-tui";
+import type { OverlayHandle, TUI, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { ANCHO_PET } from "../pet.ts";
 import { marcar, transparentar } from "../transparencia.ts";
-import type { EstadoTarjeta, Zona } from "../zonas.ts";
+import type { LugarNull, Zona } from "../zonas.ts";
+import { FOTOGRAMA, abrirCapa, mover } from "./capa.ts";
+import type { Capa } from "./capa.ts";
 import { dibujarGlobo } from "./globo.ts";
 import type { BotonGlobo, Pie } from "./globo.ts";
 import {
-    ALTO_MASCOTA,
     DURACION_VIAJE,
     flotacion,
     interpolar,
     lineasMascota,
     medidaBloque,
+    posarEn,
     posicionGlobo,
     ubicar,
 } from "./movimiento.ts";
 import type { Medida, Pantalla, Punto } from "./movimiento.ts";
 import { marco } from "./piezas.ts";
 import type { Pieza } from "./piezas.ts";
-
-// Unos 20 fotogramas por segundo, solo mientras null está en escena.
-export const FOTOGRAMA = 50;
 
 // Columnas que necesita null con su globo para ponerse al lado de un panel:
 // como mínimo (con un globo estrecho) y lo que conviene reservarle.
@@ -66,11 +58,11 @@ export interface OpcionesEscena {
     // Lo que se muestra ahora. Se pide en cada fotograma; sin escenario
     // (por ejemplo, mientras se esperan las zonas) no se dibuja nada.
     escenario: () => Escenario | undefined;
-    // La mascota de la tarjeta del inicio, si está en pantalla: null sale de
-    // ella al empezar y vuelve a ella al terminar.
+    // Su sitio (junto al chat), si está en pantalla: null sale de él al empezar
+    // y vuelve a él al terminar.
     casa?: () => Zona | undefined;
-    // Dice al inicio cómo dibujar la tarjeta mientras null está fuera.
-    avisarTarjeta?: (estado: EstadoTarjeta) => void;
+    // Dónde está null en cada momento, para que no se vea también en su sitio.
+    avisar?: (lugar: LugarNull) => void;
     // Al terminar, se cierre o vuelva a casa.
     alCerrar?: () => void;
     // Un clic en un botón del pie del globo (Pie.acciones). Pi solo manda el
@@ -79,41 +71,10 @@ export interface OpcionesEscena {
     alPulsar?: (accion: string) => void;
 }
 
-// Un overlay sin foco cuyas líneas y posición cambian en cada fotograma: Pi
-// guarda las opciones por referencia, así que basta con cambiarlas.
-interface Capa {
-    opciones: OverlayOptions;
-    handle: OverlayHandle;
-    lineas: string[];
-}
-
-type Raton = (evento: TuiMouseEvent) => TuiMouseEventResult | undefined;
-
-function abrirCapa(tui: TUI, oculta = false, raton?: Raton): Capa {
-    const opciones: OverlayOptions = { row: 0, col: 0, width: 1, nonCapturing: true };
-    const capa = { opciones, lineas: [] as string[] } as Capa;
-    const componente: Component = {
-        render: () => capa.lineas,
-        invalidate() {},
-        ...(raton && { handleMouse: raton }),
-    };
-    capa.handle = tui.showOverlay(componente, opciones);
-    capa.handle.setHidden(oculta);
-    return capa;
-}
-
-function mover(capa: Capa, punto: Punto, lineas: string[]) {
-    capa.opciones.row = punto.fila;
-    capa.opciones.col = punto.col;
-    capa.opciones.width = Math.max(1, ...lineas.map(visibleWidth));
-    capa.lineas = lineas;
-}
-
 const iguales = (a: Punto, b: Punto) => a.fila === b.fila && a.col === b.col;
 
-// Con el dibujo del inicio en pantalla, null sale de él al empezar
-// («saliendo»), explica mientras «qode.cli» queda solo y centrado, y vuelve a
-// él al terminar («volviendo»).
+// Si tiene casa, null sale de ella al empezar («saliendo»), explica y vuelve a
+// ella al terminar («volviendo»).
 type Fase = "saliendo" | "explicando" | "volviendo";
 
 // null en escena: flota sobre la pantalla, viaja junto a lo que explica, lo
@@ -195,8 +156,8 @@ export class Escena {
             return;
         }
         const pantalla = { filas: tui.terminal.rows, columnas: tui.terminal.columns };
-        // La primera vez que se dibuja: si está la mascota del inicio, null
-        // aparece sobre ella y el inicio deja su hueco.
+        // La primera vez que se dibuja: si null está en su sitio, sale
+        // de él.
         if (!this.preparada) {
             this.preparada = true;
             this.casa = this.o.casa?.();
@@ -204,8 +165,8 @@ export class Escena {
                 this.fase = "saliendo";
                 this.desde = this.hasta = this.puntoCasa(pantalla);
                 this.inicioViaje = ahora - DURACION_VIAJE;
-                this.o.avisarTarjeta?.("sin-mascota");
             }
+            this.o.avisar?.(this.casa ? "saliendo" : "fuera");
         }
 
         const tema = this.o.tema();
@@ -247,16 +208,16 @@ export class Escena {
         const posicion = interpolar(this.desde, this.hasta, (ahora - this.inicioViaje) / DURACION_VIAJE);
 
         if (!viajando && this.fase === "volviendo") {
-            // Ya está sobre su dibujo: el inicio vuelve a pintarlo.
+            // Ya está en su sitio, donde se vuelve a dibujar.
             this.cerrar();
             return;
         }
         if (!viajando && this.fase === "saliendo") {
             this.fase = "explicando";
-            this.o.avisarTarjeta?.("solo-logo");
+            this.o.avisar?.("fuera");
         }
 
-        // Al volver se posa en reposo, como está en el dibujo.
+        // Al volver se posa en reposo, como en su sitio.
         const subida = this.fase === "volviendo" ? 0 : flotacion(ahora - this.comienzo);
         mover(
             this.mascota,
@@ -291,20 +252,18 @@ export class Escena {
         }
     }
 
-    // Termina: si null salió del inicio, antes vuelve a su dibujo, con
-    // «qode.cli» otra vez en su sitio.
+    // Termina: si null salió de su sitio, antes vuelve a él.
     volver() {
         if (this.cerrada || this.fase === "volviendo") {
             return;
         }
-        // Si la tarjeta ya no se ve (la conversación la desplazó), no hay
-        // adónde volver.
+        // Si su sitio ya no se ve (la terminal encogió), no hay adónde volver.
         if (!this.casa || (this.o.casa && !this.o.casa())) {
             this.cerrar();
             return;
         }
         this.fase = "volviendo";
-        this.o.avisarTarjeta?.("sin-mascota");
+        this.o.avisar?.("volviendo");
         this.actualizar();
     }
 
@@ -318,9 +277,7 @@ export class Escena {
         for (const handle of [this.mascota.handle, this.globo.handle, ...this.piezas]) {
             handle.hide();
         }
-        if (this.casa) {
-            this.o.avisarTarjeta?.("completa");
-        }
+        this.o.avisar?.("en-casa");
         this.o.alCerrar?.();
     }
 
@@ -363,10 +320,8 @@ export class Escena {
         });
     }
 
-    // null justo sobre su dibujo en la tarjeta del inicio.
     private puntoCasa(pantalla: Pantalla) {
-        const zona = this.o.casa?.() ?? this.casa!;
-        return ubicar(zona, true, { ancho: ANCHO_PET, alto: ALTO_MASCOTA }, pantalla);
+        return posarEn(this.o.casa?.() ?? this.casa!, pantalla);
     }
 }
 

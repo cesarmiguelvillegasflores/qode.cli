@@ -87,6 +87,11 @@ export function ubicar(
     return dentro({ fila: sitioAbajo >= sitioArriba ? abajo : arriba, col });
 }
 
+// null justo sobre un dibujo suyo, o lo más cerca que quepa.
+export function posarEn(zona: Zona, pantalla: Pantalla): Punto {
+    return ubicar(zona, true, { ancho: ANCHO_PET, alto: ALTO_MASCOTA }, pantalla);
+}
+
 // Viaje de un punto a otro que frena al llegar. `progreso` va de 0 a 1.
 export function interpolar(desde: Punto, hasta: Punto, progreso: number): Punto {
     const p = Math.max(0, Math.min(1, progreso));

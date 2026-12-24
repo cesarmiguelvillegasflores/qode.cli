@@ -1,30 +1,38 @@
 import { Key, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { guardarAjuste, leerAjuste, rutaDeAjustes } from "../../comun/ajustes.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { Escena } from "../../comun/null/escena.ts";
 import type { Escenario } from "../../comun/null/escena.ts";
 import { HUECO } from "../../comun/null/globo.ts";
 import { filasDesplazadas } from "../../comun/tui.ts";
-import { EVENTO_TARJETA, EVENTO_ZONAS } from "../../comun/zonas.ts";
-import type { AvisoTarjeta, AvisoZonas, Zona } from "../../comun/zonas.ts";
+import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS } from "../../comun/zonas.ts";
+import type { AvisoChat, AvisoNull, AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { PASOS, otroPaso } from "./pasos.ts";
 import { textos } from "./textos.ts";
 
 const FILAS_MINIMAS = 20;
 const COLUMNAS_MINIMAS = 60;
-// Al arrancar, lo que espera la mascota a que el inicio diga dónde está su
-// dibujo antes de aparecer en el centro.
-const ESPERA_ZONAS = 300;
+// El ajuste de qode.json que recuerda que el recorrido ya se vio.
+const VISTO = "tourSeen";
 
-// Por ahora el recorrido se muestra cada vez que arranca qode. Para mostrarlo
-// solo la primera vez, este es el único sitio que hay que cambiar.
+// El recorrido empieza solo la primera vez que se usa qode.
 function debeMostrarse() {
-    return true;
+    return leerAjuste(rutaDeAjustes(), VISTO) !== true;
+}
+
+function recordarVisto() {
+    try {
+        guardarAjuste(rutaDeAjustes(), VISTO, true);
+    } catch {
+        // Sin poder guardarlo, se verá otra vez al abrir qode.
+    }
 }
 
 // La guía: la mascota recorre la pantalla flotando, enmarca cada elemento y
 // lo explica en un globo (src/comun/null/escena.ts). Sabe dónde está cada
-// cosa por las zonas que publican la barra y el inicio (src/comun/zonas.ts).
+// cosa por las zonas que publican la barra, el inicio y el chat
+// (src/comun/zonas.ts).
 export function guia(pi: ExtensionAPI) {
     const zonasPorOrigen = new Map<string, Zona[]>();
     let alCambiarZonas = () => {};
@@ -38,9 +46,7 @@ export function guia(pi: ExtensionAPI) {
 
     function recorrer(ctx: ExtensionContext) {
         cerrarActual?.();
-        // Con mensajes, la guía no explica la tarjeta del inicio, salvo el
-        // editor, que Pi mantiene abajo, y la mascota: mientras se vea, null
-        // sale de ella en vez de quedarse dibujado.
+        // Con mensajes, la guía no explica la tarjeta del inicio.
         const conConversacion = ctx.sessionManager
             .getEntries()
             .some(({ type }) => type === "message");
@@ -49,14 +55,12 @@ export function guia(pi: ExtensionAPI) {
         let desplazadas = 0;
         const situarZona = (id: string): Zona | undefined => {
             for (const [origen, zonas] of zonasPorOrigen) {
-                if (origen === "inicio" && conConversacion && id !== "editor" && id !== "mascota") {
+                if (origen === "inicio" && conConversacion) {
                     continue;
                 }
                 const zona = zonas.find((z) => z.id === id);
                 if (zona) {
-                    return origen === "inicio" && id !== "editor"
-                        ? { ...zona, fila: zona.fila - desplazadas }
-                        : zona;
+                    return origen === "inicio" ? { ...zona, fila: zona.fila - desplazadas } : zona;
                 }
             }
             return undefined;
@@ -77,20 +81,14 @@ export function guia(pi: ExtensionAPI) {
                     queueMicrotask(() => terminar(false));
                     return { render: () => [], invalidate() {} };
                 }
-                const comienzo = Date.now();
                 desplazadas = filasDesplazadas(tui);
                 let indice = otroPaso(PASOS, -1, 1, hayZona) ?? 0;
 
-                // Lo que dice la mascota en el paso actual, o nada mientras
-                // espera a que el inicio diga dónde está cada cosa.
-                function escenario(): Escenario | undefined {
+                // Lo que dice la mascota en el paso actual.
+                function escenario(): Escenario {
                     desplazadas = filasDesplazadas(tui);
                     const paso = PASOS[indice]!;
                     const zona = paso.zona ? buscarZona(paso.zona) : undefined;
-                    const esperando = !zonasPorOrigen.has("inicio");
-                    if (paso.zona && !zona && esperando && Date.now() - comienzo < ESPERA_ZONAS) {
-                        return undefined;
-                    }
                     const visibles = PASOS.filter(
                         (otro) => otro.zona === undefined || otro.siempre || hayZona(otro.zona),
                     );
@@ -118,9 +116,9 @@ export function guia(pi: ExtensionAPI) {
                     tui,
                     tema: () => ctx.ui.theme,
                     escenario,
-                    casa: () => buscarZona("mascota"),
-                    avisarTarjeta: (estado) =>
-                        pi.events.emit(EVENTO_TARJETA, { estado } satisfies AvisoTarjeta),
+                    casa: () => buscarZona("null"),
+                    avisar: (lugar) =>
+                        pi.events.emit(EVENTO_NULL, { lugar } satisfies AvisoNull),
                     alCerrar: () => {
                         alCambiarZonas = () => {};
                         cerrarActual = undefined;
@@ -128,11 +126,16 @@ export function guia(pi: ExtensionAPI) {
                     },
                 });
 
+                function acabar() {
+                    recordarVisto();
+                    escena.volver();
+                }
+
                 function avanzar(direccion: 1 | -1) {
                     const otro = otroPaso(PASOS, indice, direccion, hayZona);
                     if (otro === undefined) {
                         if (direccion === 1) {
-                            escena.volver();
+                            acabar();
                         }
                         return;
                     }
@@ -153,7 +156,7 @@ export function guia(pi: ExtensionAPI) {
                             return;
                         }
                         if (matchesKey(datos, Key.escape)) {
-                            escena.volver();
+                            acabar();
                         } else if (
                             matchesKey(datos, Key.enter) ||
                             matchesKey(datos, Key.right) ||
@@ -173,13 +176,23 @@ export function guia(pi: ExtensionAPI) {
         );
     }
 
-    pi.on("session_start", (evento, ctx) => {
-        if (ctx.mode === "tui" && evento.reason === "startup" && debeMostrarse()) {
-            void recorrer(ctx);
+    // La primera vez, cuando null llega junto al chat. Si el usuario no entró
+    // con Enter, ya está haciendo otra cosa: queda para la próxima.
+    let contexto: ExtensionContext | undefined;
+    pi.on("session_start", (_e, ctx) => {
+        contexto = ctx;
+    });
+    pi.events.on(EVENTO_CHAT, (datos) => {
+        const { estado, conEnter } = datos as AvisoChat;
+        if (contexto && estado === "abierto" && conEnter && debeMostrarse()) {
+            void recorrer(contexto);
         }
     });
 
-    pi.on("session_shutdown", () => cerrarActual?.());
+    pi.on("session_shutdown", () => {
+        contexto = undefined;
+        cerrarActual?.();
+    });
 
     function registrar() {
         pi.registerCommand("tour", {

@@ -45,7 +45,6 @@ function preparar() {
     const theme = {
         fg: (_c: string, t: string) => t,
         bold: (t: string) => t,
-        getThinkingBorderColor: () => (t: string) => `\x1b[90m${t}\x1b[39m`,
         getBgAnsi: (c: string) => (c === "selectedBg" ? "\x1b[42m" : ""),
     };
     const iniciar = (mode = "tui") =>
@@ -147,17 +146,14 @@ test("el ratón llega a la línea del menú, sin llevarse el foco", () => {
     assert.ok(!resultado.focus);
 });
 
-test("el borde es fino y siempre del color del editor, atenuado", () => {
+test("el borde es del color del editor en cada momento", () => {
     const t = preparar();
     t.iniciar();
     t.poner(menu(["Menú"]));
-    assert.match(texto(t.panel()), /^ \x1b\[2m\x1b\[34m▁+\x1b\[39m\x1b\[22m /);
-    assert.match(texto(t.panel()), / \x1b\[2m\x1b\[34m▔+\x1b\[39m\x1b\[22m /);
-    // Pi lo cambia con el nivel de pensamiento; el gris ya es suave.
+    assert.match(texto(t.panel()), /^ \x1b\[34m▁+\x1b\[39m /);
+    assert.match(texto(t.panel()), / \x1b\[34m▔+\x1b\[39m /);
     t.editor.borderColor = (s) => `\x1b[90m${s}\x1b[39m`;
     assert.match(texto(t.panel()), /^ \x1b\[90m▁/);
-    t.eventos.get("session_shutdown")!();
-    assert.equal(t.editor.borderColor("x"), "\x1b[90mx\x1b[39m");
 });
 
 test("al acabar la sesión lo deja como estaba, y /reload lo vuelve a poner", () => {
