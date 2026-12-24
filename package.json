@@ -1,24 +1,41 @@
 {
     "name": "qode.cli",
-    "version": "1.0.0",
-    "description": "",
+    "version": "0.1.0",
+    "description": "A coding agent for the terminal, built on pi, that asks before it changes anything (in development)",
+    "keywords": [
+        "coding-agent",
+        "ai",
+        "cli",
+        "terminal",
+        "pi"
+    ],
+    "homepage": "https://github.com/cesarmiguelvillegasflores/qode.cli#readme",
+    "bugs": {
+        "url": "https://github.com/cesarmiguelvillegasflores/qode.cli/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/cesarmiguelvillegasflores/qode.cli.git"
+    },
+    "license": "MIT",
+    "author": "Cesar Miguel Villegas Flores",
+    "type": "module",
+    "bin": {
+        "qode": "src/cli.ts"
+    },
     "scripts": {
         "test": "node --test \"pruebas/**/*.test.ts\"",
         "typecheck": "tsc"
     },
-    "keywords": [],
-    "author": "",
-    "license": "ISC",
-    "type": "module",
-    "devDependencies": {
-        "@types/node": "^26.6.12",
-        "typescript": "^7.1.2"
-    },
-    "bin": {
-        "qode": "src/cli.ts"
+    "engines": {
+        "node": ">=22.19.0"
     },
     "dependencies": {
         "@earendil-works/pi-coding-agent": "^1.11.0",
         "@earendil-works/pi-tui": "^1.11.0"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.12",
+        "typescript": "^7.1.2"
     }
 }
