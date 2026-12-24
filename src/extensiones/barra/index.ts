@@ -1,8 +1,12 @@
+import { join } from "node:path";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type {
     ExtensionAPI,
     ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 import { costoDeSesion } from "./costo.ts";
+import { ARCHIVO_USO, crearMemoria } from "./memoria.ts";
+import type { MemoriaDeUso } from "./memoria.ts";
 import { colorEnDegradado } from "./degradado.ts";
 import { consultarUso, planDe, sePuedeConsultar } from "./planes.ts";
 import { modeloReal } from "./sesion.ts";
@@ -21,13 +25,11 @@ const CADA_MINUTO = 60_000;
 // Mientras el modelo escribe, el consumo se redibuja como mucho así de seguido.
 const EN_VIVO = 250;
 
-/** Lo último que se supo del uso de cada plan, por `planDe()`. */
-export type MemoriaDeUso = Map<string, Uso>;
-
 // Pi vuelve a ejecutar la extensión al cambiar de sesión, y Anthropic responde
-// 429 si se le pregunta seguido: lo sabido vive fuera, para que la sesión
-// nueva, o el modelo al que se vuelve, muestre el uso al momento.
-const USO_CONOCIDO: MemoriaDeUso = new Map();
+// 429 si se le pregunta seguido: lo sabido vive fuera, en el proceso y en un
+// archivo, para que una sesión nueva, otra ventana de qode o el modelo al que
+// se vuelve muestre el uso al momento.
+const USO_CONOCIDO = crearMemoria(() => join(getAgentDir(), ARCHIVO_USO));
 
 // Pi no tiene una zona fija arriba: la línea es un overlay sin foco anclado a
 // la primera fila, que tapa la fila de la conversación que haya debajo.
@@ -118,15 +120,25 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
     // Lo sabido del plan del modelo actual, mientras llega el dato nuevo.
     function recordarUso(ctx: ExtensionContext) {
         const modelo = modeloReal(ctx);
-        uso = modelo ? memoria.get(planDe(modelo)) : undefined;
+        uso = modelo ? memoria.recordar(planDe(modelo))?.uso : undefined;
     }
 
     function guardarUso(ctx: ExtensionContext, nuevo: Uso) {
         const modelo = modeloReal(ctx);
         if (modelo) {
-            memoria.set(planDe(modelo), nuevo);
+            void memoria.guardar(planDe(modelo), nuevo);
         }
         ponerUso(nuevo);
+    }
+
+    // Lo que otra ventana de qode supo después, o lo guardado al cerrar.
+    async function traerUso(ctx: ExtensionContext) {
+        await memoria.actualizar();
+        const modelo = activa ? modeloReal(ctx) : undefined;
+        const recuerdo = modelo ? memoria.recordar(planDe(modelo)) : undefined;
+        if (recuerdo && recuerdo.uso !== uso) {
+            ponerUso(recuerdo.uso);
+        }
     }
 
     // Los proveedores que lo permiten informan del uso sin enviar un mensaje:
@@ -237,12 +249,14 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
             },
         );
         void leerGit(ctx.cwd);
+        void traerUso(ctx);
         void consultarPlan(ctx);
         detenerRelojes();
         reloj = setInterval(() => {
             if (activa) {
                 // También rehace la cuenta atrás hasta cada reinicio.
                 leerConsumo(ctx, false);
+                void traerUso(ctx);
                 void consultarPlan(ctx);
             }
         }, CADA_MINUTO);

@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
-import { homedir } from "node:os";
+import { mkdtemp, rm } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout } from "node:timers/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { rgbColor } from "@earendil-works/pi-tui";
 import { barra } from "../../src/extensiones/barra/index.ts";
-import type { MemoriaDeUso } from "../../src/extensiones/barra/index.ts";
+import { crearMemoria } from "../../src/extensiones/barra/memoria.ts";
+import type { MemoriaDeUso } from "../../src/extensiones/barra/memoria.ts";
 
 type Git = (args: string[]) => Promise<{ code: number; stdout: string }>;
 
-function abrir(mode: string, git: Git, memoria: MemoriaDeUso = new Map()) {
+function abrir(mode: string, git: Git, memoria: MemoriaDeUso = crearMemoria()) {
     const manejadores = new Map<string, Function>();
     let overlay: { render(ancho: number): string[] } | undefined;
     let opciones: any;
@@ -207,7 +209,7 @@ test("muestra el uso de la suscripción que llega en las cabeceras", () => {
 });
 
 test("al cambiar de sesión muestra el uso ya conocido sin esperar un mensaje", () => {
-    const memoria: MemoriaDeUso = new Map();
+    const memoria = crearMemoria();
     const anterior = abrir("tui", enMain, memoria);
     anterior.emitir("session_start");
     anterior.emitir("after_provider_response", {
@@ -220,4 +222,21 @@ test("al cambiar de sesión muestra el uso ya conocido sin esperar un mensaje", 
     const nueva = abrir("tui", enMain, memoria);
     nueva.emitir("session_start");
     assert.match(nueva.texto() ?? "", /ctx ■+ 6% ◇ \$0\.000 ◇ 5h ■+ 25% $/);
+});
+
+test("al abrir muestra el uso que guardó otra ventana de qode", async () => {
+    const carpeta = await mkdtemp(join(tmpdir(), "qode-barra-"));
+    try {
+        const archivo = join(carpeta, "qode-uso.json");
+        await crearMemoria(() => archivo).guardar("a", { ventanas: [{ nombre: "5h", porcentaje: 60 }] });
+
+        const { emitir, texto } = abrir("tui", enMain, crearMemoria(() => archivo));
+        emitir("session_start");
+        for (let i = 0; i < 50 && !/60%/.test(texto() ?? ""); i++) {
+            await setTimeout(5);
+        }
+        assert.match(texto() ?? "", /◇ 5h ■* ?60% $/);
+    } finally {
+        await rm(carpeta, { recursive: true, force: true });
+    }
 });
