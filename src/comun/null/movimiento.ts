@@ -106,6 +106,11 @@ export function poseEn(zona: Zona, pantalla: Pantalla): Pose {
     return { ...punto, tamano: TAMANO_ENTERO };
 }
 
+// Lo que ocupa null entero en una pose, con la fila que deja libre al flotar.
+export function zonaDePose({ fila, col }: Punto): Zona {
+    return { id: "null", fila, col, ancho: ANCHO_PET, alto: ALTO_MASCOTA };
+}
+
 export function duracionDe(desde: Pose, hasta: Pose) {
     return desde.tamano === hasta.tamano ? DURACION_VIAJE : DURACION_CAMBIO;
 }

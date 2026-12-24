@@ -3,8 +3,7 @@ import { afterEach, test } from "node:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { ponerIdioma } from "../../src/comun/idioma.ts";
-import { PET } from "../../src/comun/pet.ts";
-import { Charla } from "../../src/extensiones/ayuda/charla.ts";
+import { ANCHO_CHARLA, Charla } from "../../src/extensiones/ayuda/charla.ts";
 import type { Eleccion } from "../../src/extensiones/ayuda/charla.ts";
 import { opciones } from "../../src/extensiones/ayuda/temas.ts";
 import { textos } from "../../src/extensiones/ayuda/textos.ts";
@@ -22,14 +21,12 @@ const theme = {
     bold: (t: string) => t,
 } as unknown as Theme;
 
-function crear({ filas = 40, modelo = true } = {}) {
+function crear({ modelo = true } = {}) {
     const elegidas: Eleccion[] = [];
     let cerrada = false;
     const charla = new Charla({
         opciones: opciones(),
         theme,
-        filasTerminal: () => filas,
-        borde: (t) => t,
         hayModelo: () => modelo,
         // Como «agente»: las demás lecciones no lo necesitan.
         necesitaModelo: (tema) => tema === "agente",
@@ -44,24 +41,52 @@ function crear({ filas = 40, modelo = true } = {}) {
 
 const plano = (texto: string) => texto.replace(/\s+/g, " ");
 
-test("ninguna línea pasa del ancho y null sale solo si cabe con la lista", () => {
-    for (const filas of [12, 15, 24, 40, 60]) {
-        const { charla } = crear({ filas });
-        for (const ancho of [20, 40, 66, 120]) {
-            const lineas = charla.render(ancho);
-            assert.ok(lineas.length <= filas, `${filas}x${ancho}: ${lineas.length}`);
-            for (const linea of lineas) {
-                assert.equal(visibleWidth(linea), ancho, `${filas}x${ancho}`);
+// Dentro de los bordes del globo.
+const ANCHO = ANCHO_CHARLA - 2;
+
+test("cada línea mide el ancho y no pasa del alto que le dan", () => {
+    for (const idioma of ["en", "es"] as const) {
+        ponerIdioma(idioma);
+        for (const modo of ["temas", "pregunta"]) {
+            const { charla, pulsar } = crear();
+            if (modo === "pregunta") {
+                pulsar(ARRIBA, ENTER);
+            }
+            for (const alto of [3, 4, 5, 8, 13, 14, 20, 60]) {
+                for (const ancho of [18, 38, ANCHO, 118]) {
+                    const lineas = charla.dibujar(ancho, alto);
+                    assert.ok(lineas.length <= alto, `${modo} ${ancho}x${alto}: ${lineas.length}`);
+                    for (const linea of lineas) {
+                        assert.equal(visibleWidth(linea), ancho, `${modo} ${ancho}x${alto}`);
+                    }
+                }
             }
         }
     }
-    assert.ok(crear({ filas: 40 }).charla.render(66).some((l) => l.includes(PET[1]!)));
-    assert.ok(!crear({ filas: 15 }).charla.render(66).some((l) => l.includes(PET[1]!)));
+});
+
+test("la lista no salta al moverse ni al buscar, y la pregunta encoge el globo", () => {
+    const { charla, pulsar } = crear();
+    const alto = charla.dibujar(ANCHO, 30).length;
+    const fila = () => charla.dibujar(ANCHO, 30).findIndex((l) => l.includes("Basics"));
+    const primera = fila();
+    pulsar(ABAJO);
+    assert.equal(fila(), primera);
+    pulsar(..."mcp");
+    assert.equal(charla.dibujar(ANCHO, 30).length, alto);
+    pulsar(ARRIBA, ENTER);
+    assert.ok(charla.dibujar(ANCHO, 30).length < alto);
+});
+
+test("con pocas filas, el aviso de que falta un modelo se sigue viendo", () => {
+    const { charla, pulsar } = crear({ modelo: false });
+    pulsar(ENTER);
+    assert.match(charla.dibujar(ANCHO, 7).join(" "), /For this I need the agent/);
 });
 
 test("null saluda y luego resume el tema marcado", () => {
     const t = crear();
-    assert.match(plano(t.charla.render(66).join(" ")), /Hi! I'm null/);
+    assert.match(plano(t.charla.dibujar(ANCHO, 40).join(" ")), /Hi! I'm null/);
     assert.ok(t.globo().includes(plano(textos().saludo)));
     t.pulsar(ABAJO);
     assert.ok(t.globo().includes(plano(textos().temas.modelo.resumen)));
@@ -119,7 +144,7 @@ test("el 0x08 borra lo buscado y, con la búsqueda vacía, cierra", () => {
 
 test("un clic en un tema lo elige", () => {
     const t = crear();
-    const lineas = t.charla.render(66);
+    const lineas = t.charla.dibujar(ANCHO, 40);
     const y = lineas.findIndex((l) => l.includes("What is a provider?"));
     t.charla.handleMouse({ type: "click", button: "left", x: 10, y } as never);
     assert.deepEqual(t.elegidas, [{ tipo: "tema", id: "proveedor" }]);

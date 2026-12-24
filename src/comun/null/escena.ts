@@ -9,6 +9,7 @@ import type { Capa } from "./capa.ts";
 import { dibujarGlobo } from "./globo.ts";
 import type { BotonGlobo, Pie } from "./globo.ts";
 import {
+    ALTO_MASCOTA,
     dibujarPose,
     duracionDe,
     enCamino,
@@ -51,6 +52,9 @@ export interface Escenario {
     lugar?: "centro" | "arriba" | "abajo";
     // El globo resalta: null tiene el teclado.
     destacado?: boolean;
+    // null se queda flotando donde está, sin globo ni marco: habla en otro
+    // globo que sale de él (bocadillo.ts).
+    callado?: boolean;
 }
 
 export interface OpcionesEscena {
@@ -62,6 +66,9 @@ export interface OpcionesEscena {
     // Su sitio (junto al chat), si está en pantalla: null sale de él al empezar
     // y vuelve a él al terminar.
     casa?: () => Zona | undefined;
+    // null ya está fuera, donde lo dejó otra escena: sale de ahí y no de su
+    // casa, a la que vuelve igual al terminar.
+    desde?: Pose;
     // Dónde está null en cada momento, para que no se vea también en su sitio.
     avisar?: (lugar: LugarNull) => void;
     // Al terminar, se cierre o vuelva a casa.
@@ -125,6 +132,11 @@ export class Escena {
         return this.fase === "volviendo";
     }
 
+    // Dónde está null, o adónde está llegando.
+    get pose(): Pose | undefined {
+        return this.hasta;
+    }
+
     // Para el siguiente fotograma: la pantalla se volvió a dibujar entera.
     invalidar() {
         this.dibujado = "";
@@ -165,11 +177,13 @@ export class Escena {
         if (!this.preparada) {
             this.preparada = true;
             this.casa = this.o.casa?.();
-            if (this.casa) {
+            if (this.o.desde) {
+                this.desde = this.hasta = this.o.desde;
+            } else if (this.casa) {
                 this.fase = "saliendo";
                 this.desde = this.hasta = this.poseCasa(pantalla);
             }
-            this.o.avisar?.(this.casa ? "saliendo" : "fuera");
+            this.o.avisar?.(this.fase === "saliendo" ? "saliendo" : "fuera");
         }
 
         const tema = this.o.tema();
@@ -198,7 +212,9 @@ export class Escena {
         const destino: Pose =
             this.fase === "volviendo"
                 ? this.poseCasa(pantalla)
-                : { ...ubicarEscenario(escenario, bloque, pantalla), tamano: TAMANO_ENTERO };
+                : escenario.callado && this.hasta
+                  ? dentroDe(this.hasta, pantalla)
+                  : { ...ubicarEscenario(escenario, bloque, pantalla), tamano: TAMANO_ENTERO };
         if (!this.hasta || !this.desde) {
             this.desde = this.hasta = destino;
         } else if (!iguales(destino, this.hasta)) {
@@ -234,9 +250,9 @@ export class Escena {
         marcar(lineasGlobo);
         this.botones = botones;
         // El globo y el marco, solo mientras null explica algo.
-        const explicando = this.fase === "explicando" && !viajando;
+        const explicando = this.fase === "explicando" && !viajando && !escenario.callado;
         this.ponerPiezas(
-            escenario.zona && this.fase === "explicando" && !escenario.sinMarco
+            escenario.zona && this.fase === "explicando" && !escenario.sinMarco && !escenario.callado
                 ? marco(escenario.zona, pantalla.filas, pantalla.columnas)
                 : [],
         );
@@ -343,6 +359,15 @@ export class Escena {
 
 function limitar(valor: number, maximo: number) {
     return Math.max(0, Math.min(valor, maximo));
+}
+
+// La misma pose, o lo más cerca que quepa si la terminal encogió.
+function dentroDe(pose: Pose, pantalla: Pantalla): Pose {
+    return {
+        fila: limitar(pose.fila, pantalla.filas - ALTO_MASCOTA),
+        col: limitar(pose.col, pantalla.columnas - ANCHO_PET),
+        tamano: TAMANO_ENTERO,
+    };
 }
 
 // Dónde va el bloque de null y el globo.

@@ -16,7 +16,7 @@ qode.cli is built on [pi](https://github.com/earendil-works/pi) (`@earendil-work
 - **Start screen** with null, qode.cli's pet, and a summary of the version, folder, git branch and active tools. Press Enter and the chat appears, with null always by its side.
 - **Top bar** with the folder, branch, model and thinking level, plus what you have consumed: context, cost and your plan's usage windows (Anthropic, ChatGPT/Codex and OpenRouter) with when each resets.
 - **Guided tour** the first time you use it, in which null shows you around (`/tour` to see it again).
-- **Help with null** (`Ctrl+H` or `/help`): pick a topic and null teaches it in person while you keep using qode.cli, or ask your model a free question about pi and qode.cli.
+- **Help with null** (`Ctrl+H` or `/help`): null opens a speech balloon right where it is; pick a topic and it teaches it in person while you keep using qode.cli, or ask your model a free question about pi and qode.cli.
 - **Command menu** (`Ctrl+P`): every command grouped and searchable, with its shortcut.
 - **Shortcuts panel** (`Ctrl+K`, `F1` or `/hotkeys`): every keyboard shortcut, searchable, and runnable from the list.
 - **Panels:** pi's menus (`/settings`, `/model`, `/resume`, `/mcp`…) open in a centered panel instead of replacing the editor.

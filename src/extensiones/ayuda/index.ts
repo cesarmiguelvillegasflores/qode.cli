@@ -1,22 +1,22 @@
 import { keyText } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Box, Text, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import type { EditorComponent } from "@earendil-works/pi-tui";
 import { ATAJO_AYUDA, nombreDeTecla } from "../../comun/atajos.ts";
 import { EVENTO_IDIOMA, idiomaActual } from "../../comun/idioma.ts";
 import { reservarIzquierda } from "../../comun/lado.ts";
-import { ANCHO_MENU } from "../../comun/menu.ts";
+import { Bocadillo } from "../../comun/null/bocadillo.ts";
 import { RESERVA_AL_LADO } from "../../comun/null/escena.ts";
+import { zonaDePose } from "../../comun/null/movimiento.ts";
+import type { Pose } from "../../comun/null/movimiento.ts";
 import { escapar, escaparLinea } from "../../comun/texto.ts";
 import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
 import { EVENTO_COMANDO } from "../../comun/comando.ts";
 import type { AvisoComando } from "../../comun/comando.ts";
 import { EVENTO_PERMISO } from "../../comun/permiso.ts";
 import type { AvisoPermiso } from "../../comun/permiso.ts";
-import { EVENTO_NULL, EVENTO_ZONAS } from "../../comun/zonas.ts";
-import type { AvisoNull, AvisoZonas, LugarNull, Zona } from "../../comun/zonas.ts";
-import { transparentar } from "../../comun/transparencia.ts";
-import { Charla } from "./charla.ts";
+import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS } from "../../comun/zonas.ts";
+import type { AvisoChat, AvisoNull, AvisoZonas, EstadoChat, LugarNull, Zona } from "../../comun/zonas.ts";
+import { ANCHO_CHARLA, Charla } from "./charla.ts";
 import type { Eleccion } from "./charla.ts";
 import { Clase } from "./clase.ts";
 import type { Hecho } from "./estado.ts";
@@ -44,15 +44,30 @@ export function hayModelo(ctx: Pick<ExtensionContext, "model">) {
     return ctx.model !== undefined && ctx.model.provider !== "unknown";
 }
 
-// Ayuda con null: Ctrl+H o /help abren una charla. Al elegir un tema, null da
-// la lección en persona sobre la pantalla (clase.ts); una pregunta libre la
-// responde el modelo del usuario.
+// Donde sale el globo si null no está en pantalla: bajo la barra superior.
+const SIN_NULL: Zona = { id: "null", fila: 0, col: 0, ancho: 1, alto: 1 };
+
+// Ayuda con null: con Ctrl+H o /help sale de null, esté donde esté, un globo
+// con los temas (charla.ts). Al elegir uno, null va desde ahí a dar la lección
+// en persona sobre la pantalla (clase.ts); una pregunta libre la responde el
+// modelo del usuario.
 export function ayuda(pi: ExtensionAPI) {
     const zonasPorOrigen = new Map<string, Zona[]>();
     let clase: Clase | undefined;
     let info: Info | undefined;
     let abierta = false;
+    let chat: EstadoChat = "abierto";
+    // Lo que espera a que null llegue junto al chat.
+    let alAbrirse: (() => void)[] = [];
 
+    pi.events.on(EVENTO_CHAT, (datos) => {
+        chat = (datos as AvisoChat).estado;
+        if (chat === "abierto") {
+            const esperando = alAbrirse;
+            alAbrirse = [];
+            esperando.forEach((seguir) => seguir());
+        }
+    });
     pi.events.on(EVENTO_ZONAS, (datos) => {
         const { origen, zonas } = datos as AvisoZonas;
         zonasPorOrigen.set(origen, zonas);
@@ -100,7 +115,12 @@ export function ayuda(pi: ExtensionAPI) {
         return undefined;
     }
 
+    // Su sitio junto al chat o, si no cabe, el título de la barra.
+    const casa = () => buscarZona("null") ?? buscarZona("qode");
+
     function empezarLeccion(ctx: ExtensionContext, tema: IdTema) {
+        // Si null está fuera por la anterior, sigue desde donde está.
+        const desde: Pose | undefined = clase?.pose;
         clase?.cerrar();
         const tui = obtenerTui(ctx);
         info = leerInfo(ctx);
@@ -112,8 +132,8 @@ export function ayuda(pi: ExtensionAPI) {
             leccion: crearLeccion(tema, info),
             info,
             zona: buscarZona,
-            // Su sitio junto al chat o, si no cabe, el título de la barra.
-            casa: () => buscarZona("null") ?? buscarZona("qode"),
+            casa,
+            ...(desde && { desde }),
             avisar,
             agenteParado: () => ctx.isIdle(),
             alTerminar: () => {
@@ -140,50 +160,68 @@ export function ayuda(pi: ExtensionAPI) {
         );
     }
 
-    function atender(eleccion: Eleccion, ctx: ExtensionContext) {
-        if (eleccion.tipo === "tema") {
+    // Lo elegido en la charla, o nada si se cerró. Con una lección en marcha,
+    // null está fuera: empieza la nueva desde ahí, sigue la que estaba o, si ya
+    // había terminado o la pregunta es para el modelo, vuelve a su sitio.
+    function atender(eleccion: Eleccion | undefined, ctx: ExtensionContext) {
+        if (eleccion?.tipo === "tema") {
             empezarLeccion(ctx, eleccion.id);
+        } else if (eleccion || clase?.enCierre) {
+            clase?.terminar();
         } else {
+            clase?.hablar();
+        }
+        if (eleccion?.tipo === "pregunta") {
             preguntar(eleccion.texto, ctx);
         }
     }
 
-    async function abrir(ctx: ExtensionContext, editor: EditorComponent | undefined) {
+    // De dónde sale el globo: de null, junto al chat o flotando en una lección.
+    function nulo() {
+        const pose = clase?.pose;
+        return pose ? zonaDePose(pose) : (casa() ?? SIN_NULL);
+    }
+
+    async function abrir(ctx: ExtensionContext) {
         if (abierta) {
             return;
         }
         abierta = true;
-        // La charla sustituye a la lección en marcha.
-        clase?.cerrar();
-        // null está en el panel, no junto al chat.
-        avisar("fuera");
         try {
-            const panel = ctx.ui.custom<Eleccion | undefined>(
-                (tui, theme, _teclas, terminar) => {
-                    // Fuera del borde del panel se ve la conversación.
-                    transparentar(tui);
-                    return new Charla({
-                        opciones: opciones(),
-                        theme,
-                        filasTerminal: () => tui.terminal.rows,
-                        borde: (texto) => editor?.borderColor?.(texto) ?? theme.fg("border", texto),
-                        hayModelo: () => hayModelo(ctx),
-                        necesitaModelo: (tema) => necesitaModelo(ctx, tema),
-                        entorno: process.env,
-                        alElegir: terminar,
-                        cerrar: () => terminar(undefined),
-                    });
-                },
+            // Desde la bienvenida, null aún viaja hasta el chat.
+            if (chat !== "abierto") {
+                await new Promise<void>((seguir) => alAbrirse.push(seguir));
+            }
+            if (clase?.pose) {
+                clase.callar();
+            } else {
+                clase?.cerrar();
+            }
+            let globo: Bocadillo;
+            const eleccion = await ctx.ui.custom<Eleccion | undefined>(
+                (tui, theme, _teclas, terminar) =>
+                    (globo = new Bocadillo({
+                        tui,
+                        ancho: ANCHO_CHARLA,
+                        nulo,
+                        borde: (texto) => theme.fg("borderAccent", texto),
+                        contenido: new Charla({
+                            opciones: opciones(),
+                            theme,
+                            hayModelo: () => hayModelo(ctx),
+                            necesitaModelo: (tema) => necesitaModelo(ctx, tema),
+                            entorno: process.env,
+                            alElegir: terminar,
+                            cerrar: () => terminar(undefined),
+                        }),
+                    })),
                 {
                     overlay: true,
-                    overlayOptions: { anchor: "center", width: ANCHO_MENU },
+                    overlayOptions: () => globo.opciones,
                     blocked: { kind: "question", message: textos().saludo },
                 },
             );
-            const eleccion = await panel.finally(() => avisar("en-casa"));
-            if (eleccion) {
-                atender(eleccion, ctx);
-            }
+            atender(eleccion, ctx);
         } finally {
             abierta = false;
         }
@@ -208,8 +246,7 @@ export function ayuda(pi: ExtensionAPI) {
                 }
                 const escrito = argumentos.trim().toLowerCase();
                 if (escrito === "") {
-                    const editor = componenteConFoco(obtenerTui(ctx));
-                    await abrir(ctx, esEditor(editor) ? editor : undefined);
+                    await abrir(ctx);
                     return;
                 }
                 const tema = buscarTema(escrito);
@@ -283,7 +320,8 @@ export function ayuda(pi: ExtensionAPI) {
             return;
         }
         ctx.ui.onTerminalInput((datos) => {
-            if (clase?.abierta && !isKeyRelease(datos) && matchesKey(datos, ATAJO_AYUDA)) {
+            // Con la charla abierta, las teclas son suyas.
+            if (!abierta && clase?.abierta && !isKeyRelease(datos) && matchesKey(datos, ATAJO_AYUDA)) {
                 const foco = componenteConFoco(obtenerTui(ctx));
                 // Un 0x08 de una terminal antigua es Retroceso salvo con el
                 // teclado en null o el chat vacío: en un menú no se sabe.
@@ -292,7 +330,7 @@ export function ayuda(pi: ExtensionAPI) {
                     if (!isKeyRepeat(datos)) {
                         if (clase.enCierre) {
                             // «Pulsa Ctrl+H para aprender otra cosa».
-                            void abrir(ctx, esEditor(foco) ? foco : undefined);
+                            void abrir(ctx);
                         } else {
                             // Durante la lección, pasa el teclado de qode.cli
                             // a null o se lo devuelve, también con un menú abierto.
@@ -316,7 +354,7 @@ export function ayuda(pi: ExtensionAPI) {
                 return undefined;
             }
             if (!isKeyRepeat(datos)) {
-                void abrir(ctx, editor);
+                void abrir(ctx);
             }
             return { consume: true };
         });

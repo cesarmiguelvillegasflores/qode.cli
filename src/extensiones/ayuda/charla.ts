@@ -7,18 +7,10 @@ import {
     visibleWidth,
     wrapTextWithAnsi,
 } from "@earendil-works/pi-tui";
-import type { Component, Focusable, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
+import type { TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { crearFilas, desplazar } from "../../comun/filas.ts";
 import type { Fila } from "../../comun/filas.ts";
-import {
-    RAYA_ABAJO,
-    RAYA_ARRIBA,
-    RAYA_DERECHA,
-    RAYA_IZQUIERDA,
-    enmarcar,
-    ladoDelMarco,
-} from "../../comun/marco.ts";
-import { ANCHO_PET, PET } from "../../comun/pet.ts";
+import type { Contenido } from "../../comun/null/bocadillo.ts";
 import { escapar, recortar } from "../../comun/texto.ts";
 import { esTeclaAyuda } from "./tecla.ts";
 import { filtrarOpciones } from "./temas.ts";
@@ -26,30 +18,26 @@ import type { Opcion } from "./temas.ts";
 import { textos } from "./textos.ts";
 import type { IdTema } from "./textos.ts";
 
+// Columnas del globo, con sus bordes: para leerlo de un vistazo, como los que
+// usa null en las lecciones, pero con sitio para los títulos.
+export const ANCHO_CHARLA = 58;
 // Espacio entre el borde y el texto.
 const MARGEN = 3;
-// Entre la mascota y el globo.
-const HUECO_GLOBO = 1;
-// La fila del globo donde va la colita que apunta a la mascota.
-const FILA_COLITA = 2;
-// Parte de la terminal que ocupa como mucho.
-const ALTO_MAXIMO = 0.8;
-// Filas de la lista que deben caber para mostrar a null; si no, solo el globo.
+// Filas de la lista como mucho: es un globo, no una pantalla. El resto se
+// desplaza.
+const LISTA_MAXIMA = 14;
+// Las que se conservan antes de recortar lo que dice null.
 const LISTA_MINIMA = 6;
-// Con menos filas se quita el aire entre el borde y el contenido.
-const FILAS_CON_AIRE = 20;
-
-const CERRAR = "esc";
+// Y las del texto que se conservan siempre: ahí avisa de que falta un modelo.
+const TEXTO_MINIMO = 2;
+// Con menos filas se quita el aire entre las partes.
+const FILAS_CON_AIRE = 14;
 
 export type Eleccion = { tipo: "tema"; id: IdTema } | { tipo: "pregunta"; texto: string };
 
 export interface OpcionesCharla {
     opciones: Opcion[];
     theme: Theme;
-    // Filas de la terminal, que pueden cambiar con el panel abierto.
-    filasTerminal: () => number;
-    // El del editor.
-    borde: (texto: string) => string;
     // Sin modelo, null avisa en vez de empezar lo que necesita al agente: la
     // pregunta libre y las lecciones en las que el agente trabaja.
     hayModelo: () => boolean;
@@ -59,12 +47,12 @@ export interface OpcionesCharla {
     cerrar: () => void;
 }
 
-type Color = "accent" | "borderAccent" | "text" | "muted" | "dim";
+type Color = "accent" | "text" | "muted" | "dim";
 
-// La charla con null: arriba la mascota con un globo, debajo los temas por
-// grupos con búsqueda. «Preguntar otra cosa…» cambia la búsqueda por un campo
-// para escribir la pregunta, sin cerrar el panel.
-export class Charla implements Component, Focusable {
+// La charla con null, dentro del globo que sale de null (Bocadillo): lo que
+// dice, los temas por grupos para responderle y un campo que los busca.
+// «Preguntar otra cosa…» deja solo el campo, para escribir la pregunta.
+export class Charla implements Contenido {
     private readonly o: OpcionesCharla;
     private readonly busqueda: Input;
     private readonly pregunta: Input;
@@ -77,7 +65,7 @@ export class Charla implements Component, Focusable {
     // Hasta que el usuario se mueve, null saluda.
     private movido = false;
     private aviso: string | undefined;
-    // Dónde empieza la lista en lo dibujado, para los clics.
+    // En qué línea de lo dibujado empieza la lista, para los clics.
     private filaLista = 0;
     private _focused = false;
 
@@ -85,9 +73,10 @@ export class Charla implements Component, Focusable {
         this.o = opciones;
         const t = textos();
         const tenue = (texto: string) => opciones.theme.fg("muted", texto);
-        this.busqueda = new Input({ prompt: "", placeholder: t.buscar, placeholderStyle: tenue });
+        const prompt = opciones.theme.fg("accent", "› ");
+        this.busqueda = new Input({ prompt, placeholder: t.buscar, placeholderStyle: tenue });
         this.pregunta = new Input({
-            prompt: opciones.theme.fg("accent", "› "),
+            prompt,
             placeholder: t.escribir,
             placeholderStyle: tenue,
         });
@@ -105,8 +94,6 @@ export class Charla implements Component, Focusable {
         this.pregunta.focused = valor && this.modo === "pregunta";
     }
 
-    invalidate() {}
-
     // Lo que dice null ahora.
     textoDelGlobo() {
         const t = textos();
@@ -123,62 +110,38 @@ export class Charla implements Component, Focusable {
         return t.temas[opcion.id].resumen;
     }
 
-    render(anchoTotal: number) {
-        const ancho = anchoTotal - 2 * ladoDelMarco(anchoTotal);
-        const interior = Math.max(0, ancho - 2 * MARGEN);
-        const terminal = this.o.filasTerminal();
-        const aire = terminal < FILAS_CON_AIRE ? 0 : 1;
-        // Bordes, aire, el hueco bajo la cabecera, la búsqueda, el hueco bajo
-        // ella, el hueco sobre el pie y el pie.
-        const fijas = 2 + 2 * aire + 5;
-        const maximo = Math.min(terminal, Math.max(Math.floor(terminal * ALTO_MAXIMO), LISTA_MINIMA + fijas));
-        const total = crearFilas(this.o.opciones, true).length;
-        // Lo que puede ocupar la cabecera sin dejar la lista con menos filas
-        // de las que necesita.
-        const libre = maximo - fijas - Math.min(LISTA_MINIMA, total);
-
-        let cabecera = this.cabecera(interior, true);
-        if (cabecera.length > libre) {
-            cabecera = this.cabecera(interior, false, Math.max(0, libre));
-        }
-        this.alto = Math.max(1, Math.min(total, maximo - fijas - cabecera.length));
-        this.inicio = desplazar(this.filas, this.elegido, this.inicio, this.alto);
-
+    dibujar(ancho: number, alto: number) {
+        const t = textos();
         const vacia = " ".repeat(ancho);
-        const margen = " ".repeat(Math.min(MARGEN, Math.floor(ancho / 2)));
-        const conMargen = (linea: string) =>
-            margen + linea + " ".repeat(Math.max(0, ancho - 2 * margen.length - visibleWidth(linea))) + margen;
+        const campo = this.dibujarCampo(ancho);
+        const aire = alto < FILAS_CON_AIRE ? [] : [vacia];
+        if (this.modo === "pregunta") {
+            const dicho = this.dibujarTexto(ancho, alto - 2 - 2 * aire.length);
+            return [...dicho, ...aire, campo, ...aire, this.linea(ancho, t.ayudaPregunta, "", "dim")];
+        }
+
+        const total = crearFilas(this.o.opciones, true).length;
+        // El campo, el pie y el aire entre las cuatro partes.
+        const libre = alto - 2 - 3 * aire.length;
+        // Las filas del texto más largo, para que la lista no salte al
+        // moverse por ella.
+        const sitio = Math.max(libre - LISTA_MINIMA, Math.min(TEXTO_MINIMO, libre - 1));
+        const dicho = this.dibujarTexto(ancho, sitio);
+        while (dicho.length < Math.min(this.filasDeTexto(ancho), sitio)) {
+            dicho.push(vacia);
+        }
+        this.alto = Math.max(1, Math.min(total, LISTA_MAXIMA, libre - dicho.length));
+        this.inicio = desplazar(this.filas, this.elegido, this.inicio, this.alto);
 
         const visibles = this.filas.slice(this.inicio, this.inicio + this.alto);
         const lista = visibles.map((fila) => this.dibujarFila(fila, ancho));
-        if (visibles.length === 0) {
-            lista.push(this.linea(ancho, textos().sinResultados, "", "muted"));
-        }
         while (lista.length < this.alto) {
             lista.push(vacia);
         }
-
-        const t = textos();
-        const enPregunta = this.modo === "pregunta";
-        const pie = enPregunta
-            ? this.linea(ancho, t.ayudaPregunta, "", "dim")
-            : this.linea(
-                  ancho,
-                  t.ayuda,
-                  this.elementos.length === 0 ? "" : `${this.elegido + 1}/${this.elementos.length}`,
-                  "dim",
-              );
-        const lineasAire = aire ? [vacia] : [];
-        const arriba = [
-            ...lineasAire,
-            ...cabecera.map(conMargen),
-            vacia,
-            this.dibujarCampo(ancho),
-            vacia,
-        ];
-        // El borde de arriba es la fila 0.
-        this.filaLista = 1 + arriba.length;
-        return enmarcar([...arriba, ...lista, vacia, pie, ...lineasAire], anchoTotal, this.o.borde);
+        const cuenta = `${this.elegido + 1}/${this.elementos.length}`;
+        const arriba = [...dicho, ...aire];
+        this.filaLista = arriba.length;
+        return [...arriba, ...lista, ...aire, campo, ...aire, this.linea(ancho, t.ayuda, cuenta, "dim")];
     }
 
     handleInput(datos: string) {
@@ -302,71 +265,37 @@ export class Charla implements Component, Focusable {
         return this.o.theme.fg(color, texto);
     }
 
-    // null a la izquierda y el globo a su derecha, o solo el globo si no hay
-    // sitio. Cada línea mide como mucho `ancho`, sin márgenes.
-    private cabecera(ancho: number, conMascota: boolean, alto = Infinity) {
-        const mascota = conMascota && ancho >= ANCHO_PET + HUECO_GLOBO + 12;
-        const izquierda = mascota ? ANCHO_PET + HUECO_GLOBO : 0;
-        const globo = this.globo(ancho - izquierda, mascota, alto);
-        if (!mascota) {
-            return globo;
-        }
-        const filas = Math.max(PET.length, globo.length);
-        // null, centrada en vertical respecto al globo.
-        const arriba = Math.max(0, Math.floor((globo.length - PET.length) / 2));
-        const lineas: string[] = [];
-        for (let i = 0; i < filas; i++) {
-            const pet = PET[i - arriba];
-            const parte = pet === undefined ? " ".repeat(ANCHO_PET) : this.pintar("accent", pet);
-            lineas.push(parte + " ".repeat(HUECO_GLOBO) + (globo[i] ?? ""));
-        }
-        return lineas;
-    }
-
-    // El globo, con borde redondeado y, si habla null, la colita (◀) hacia ella.
-    // Si no cabe en `alto` filas, se corta el texto; con menos de tres, no hay globo.
-    private globo(ancho: number, colita: boolean, alto: number) {
-        const lado = colita ? 1 : 0;
-        // La colita, los dos bordes y un espacio a cada lado.
-        const texto = ancho - lado - 4;
-        if (texto < 1 || alto < 3) {
+    // Lo que dice null, en `alto` filas como mucho: si no cabe, se corta.
+    private dibujarTexto(ancho: number, alto: number) {
+        const interior = ancho - 2 * MARGEN;
+        if (interior < 1 || alto < 1) {
             return [];
         }
-        let lineas = wrapTextWithAnsi(escapar(this.textoDelGlobo()).replace(/\s+/g, " "), texto);
-        if (lineas.length > alto - 2) {
-            lineas = lineas.slice(0, alto - 2);
-            lineas[lineas.length - 1] = recortar(`${lineas.at(-1)!} …`, texto, "final");
+        let lineas = envolverTexto(this.textoDelGlobo(), interior);
+        if (lineas.length > alto) {
+            lineas = lineas.slice(0, alto);
+            lineas[alto - 1] = recortar(`${lineas[alto - 1]!} …`, interior, "final");
         }
-        const borde = (s: string) => this.pintar("borderAccent", s);
-        const color: Color = this.aviso === undefined ? "text" : "accent";
-        const cuerpo = [
-            ` ${borde(RAYA_ARRIBA.repeat(texto + 2))} `,
-            ...lineas.map(
-                (linea) =>
-                    borde(`${RAYA_IZQUIERDA} `) +
-                    this.pintar(color, linea) +
-                    " ".repeat(Math.max(0, texto - visibleWidth(linea))) +
-                    borde(` ${RAYA_DERECHA}`),
-            ),
-            ` ${borde(RAYA_ABAJO.repeat(texto + 2))} `,
-        ];
-        if (!colita) {
-            return cuerpo;
-        }
-        const fila = Math.min(FILA_COLITA, cuerpo.length - 2);
-        return cuerpo.map((linea, i) => (i === fila ? borde("◀") : " ") + linea);
+        return lineas.map((linea) => this.linea(ancho, linea, "", this.aviso === undefined ? "text" : "accent"));
+    }
+
+    // Las filas del texto más largo de los que dice null en la lista.
+    private filasDeTexto(ancho: number) {
+        const t = textos();
+        const interior = Math.max(1, ancho - 2 * MARGEN);
+        const dichos = [t.saludo, ...Object.values(t.temas).map(({ resumen }) => resumen)];
+        return Math.max(...dichos.map((texto) => envolverTexto(texto, interior).length));
     }
 
     // La búsqueda, o el campo de la pregunta.
     private dibujarCampo(ancho: number) {
         const interior = ancho - 2 * MARGEN;
-        const campo = interior - CERRAR.length - 1;
-        if (campo < 1) {
+        if (interior < 1) {
             return " ".repeat(ancho);
         }
         const margen = " ".repeat(MARGEN);
         const entrada = this.modo === "pregunta" ? this.pregunta : this.busqueda;
-        return margen + entrada.render(campo)[0] + " " + this.pintar("muted", CERRAR) + margen;
+        return margen + entrada.render(interior)[0] + margen;
     }
 
     private dibujarFila(fila: Fila<Opcion>, ancho: number) {
@@ -382,11 +311,8 @@ export class Charla implements Component, Focusable {
         const relleno = " ".repeat(Math.max(0, interior - visibleWidth(titulo)));
         const margen = " ".repeat(Math.min(MARGEN, Math.floor(ancho / 2)));
         const resto = " ".repeat(Math.max(0, ancho - 2 * margen.length - interior));
-        // En la pregunta, la lista queda de fondo, sin elegido.
-        const elegida = this.modo === "temas" && fila.indice === this.elegido;
-        if (!elegida) {
-            const color: Color = this.modo === "temas" ? "text" : "dim";
-            return margen + this.pintar(color, titulo) + relleno + margen + resto;
+        if (fila.indice !== this.elegido) {
+            return margen + this.pintar("text", titulo) + relleno + margen + resto;
         }
         const hueco = margen.length > 1 ? " " : "";
         const linea =
@@ -399,7 +325,7 @@ export class Charla implements Component, Focusable {
         return hueco + theme.bg("selectedBg", linea) + hueco;
     }
 
-    // Una línea del ancho del panel con un texto a cada lado.
+    // Una línea del ancho del globo con un texto a cada lado.
     private linea(ancho: number, izquierda: string, derecha: string, color: Color) {
         const interior = ancho - 2 * MARGEN;
         if (interior < 1 || izquierda === "") {
@@ -411,4 +337,8 @@ export class Charla implements Component, Focusable {
         const margen = " ".repeat(MARGEN);
         return margen + this.pintar(color, texto + " ".repeat(libre - visibleWidth(lado)) + lado) + margen;
     }
+}
+
+function envolverTexto(texto: string, ancho: number) {
+    return wrapTextWithAnsi(escapar(texto).replace(/\s+/g, " "), ancho);
 }
