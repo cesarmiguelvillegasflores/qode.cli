@@ -28,14 +28,15 @@ There is no build step or linter. Node runs the `.ts` files directly by strippin
 
 Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por-extensiones.md`). Only its `index.ts` is imported from outside and registers things in pi; its logic goes in modules that do not use the interface, tested in the matching folder of `pruebas/`. When two extensions change the same method of one of pi's components, they use `envolver()` (`src/comun/envolver.ts`), whose layers can be removed in any order. Extensions do not import each other: code that two of them need goes in `src/comun/`, and they talk at runtime through `pi.events` (see Welcome).
 
-**Permissions** (`src/extensiones/permisos/`) are an extension that intercepts `tool_call`. Tools in `SIN_CONFIRMACION` run freely. Any other tool, including those of other extensions and MCP servers, shows its path, command or input and asks through `ctx.ui.select`: allow once, allow for this session or block. Escape and aborting also block.
+**Permissions** (`src/extensiones/permisos/`) are an extension that intercepts `tool_call`. `solicitud.ts` puts each call in a class (`Clase`) and writes what the dialog says, and `decision.ts` is the table of what each class may do in each mode: allow, ask, always ask (without the session option) or block. Change the rules there. It asks through `ctx.ui.select`: allow once, allow for this session or block. Escape and aborting also block.
 
-- Without an interface (`ctx.hasUI` false: `-p`, JSON mode or piped input or output) they are always blocked, so those modes are effectively read-only.
-- `write` and `edit` share the session permission (`GRUPOS`); any other tool is its own group, so accepting files never authorizes `bash`.
+- Without an interface (`ctx.hasUI` false: `-p`, JSON mode or piped input or output) there are no modes: it decides as in manual and blocks whatever would ask, so those modes are effectively read-only.
+- `write` and `edit` share the session permission (`GRUPOS`); any other tool is its own group, so accepting files never authorizes `bash`. It does not count in plan mode.
 - Session permissions live inside the extension function, which pi runs again on `/new`, `/resume`, `/fork` and `/reload`: all of them reset the permissions.
-- `solicitud.ts` decides what the dialog says and whether a call always asks, without the session option.
 - `write` and `edit` always ask when the real path is outside `ctx.cwd` or cannot be verified (`rutas.ts`): broken links, errors, or an `edit` of a file that does not exist as written, since pi then tries other spellings. `resolverComoPi()` copies pi's `resolvePath()`, which is not exported: compare them when updating pi.
 - Commands matched by `esPeligroso()` (`peligrosos.ts`; a heuristic, not a sandbox) always ask. `bash` can still write outside the project.
+- `sensibles.ts` recognizes files that may hold keys, by the written path, the real one or a command that names them. `grep` on a folder is free, so `tool_result` removes the lines of those files and names them. Editing `.git/` or `.pi/` always asks too: hooks and extensions run code without `bash`.
+- `soloLectura.ts` is the closed list of commands allowed in plan mode, the opposite of `peligrosos.ts`: whatever its tokenizer or its list does not fully understand (redirections, `$`, wildcards, unknown options that write or run something) is not read-only. When adding a command, check every option it has.
 - Pass tool input through `escapar()` (`src/comun/texto.ts`) before showing it, so that control sequences in it cannot disguise what is being approved. Never use `console.log` in an extension: it corrupts pi's interface.
 
 **Chat** (`src/extensiones/chat/`) owns the bottom of the screen: pi's editor, with full borders, and one line below, with null in miniature on their left. It relies on pi internals (`buscarContenedor()`, `tui.children`), so check it when updating pi.
@@ -49,6 +50,12 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 - `chat` must go after `paneles` in `cli.ts`, because it draws outside what that one does with the container, and before the extensions that read keys, because in the cover it must see them first.
 - `pie.ts` replaces pi's footer, or the one another extension sets (qode's extensions run after the user's), because the top bar already shows the folder, branch, context, cost and model. The line only has what extensions set with `setStatus()`, and stays when empty, for null's last row. It also draws pi's own top border when another extension writes the folder in it, as Omarchy's does; anything else there is kept.
 - It publishes the zones `editor` and `null` with their real position.
+
+**Modes** (`src/extensiones/modos/`) are plan, manual and auto. Shift+Tab (`TECLA_MODO`, read like the thinking keys) or `/mode [name]` changes the one in `src/comun/modo.ts`, process state that the permissions extension reads on each call. Every `session_start` returns to manual, like the session permissions, so auto is never left on by accident.
+
+- The mode is shown with `setStatus()` (`ESTADO_MODO`); `chat/pie.ts` draws it first in the line below the chat, and `chat` publishes its zone, `modo`, for the welcome and the help.
+- `plan.ts` is `present_plan`, the tool the model ends a plan with. It is active only in plan mode, and the mode's instructions are its description and `promptGuidelines`, so they enter and leave the prompt with it, even halfway through a turn. Approving changes the mode and the agent goes on in the same turn; keeping planning (or Esc) returns `terminate: true`, which stops it. What the model reads is in English and not translated.
+- `typebox`, for the tool's parameters, must be the same version pi uses: change it when updating pi.
 
 **Search tools** (`src/extensiones/busqueda/`) turns on pi's `grep`, `find` and `ls`, which pi ships inactive, so that the model explores without a permission question for each `bash` search. It does it with `pi.setActiveTools()` on `session_start`, except on `/reload`, where pi keeps the session's tools.
 

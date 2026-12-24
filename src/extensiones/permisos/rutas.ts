@@ -34,6 +34,11 @@ function rutaReal(ruta: string): string {
     return join(rutaReal(dirname(ruta)), basename(ruta));
 }
 
+// La carpeta del proyecto, sin enlaces.
+export function raizReal(proyecto: string) {
+    return realpathSync(proyecto);
+}
+
 function contiene(carpeta: string, ruta: string) {
     const relativa = relative(carpeta, ruta);
     return (
@@ -54,7 +59,7 @@ export function ubicar(
             return { tipo: "incierta" };
         }
         const destino = rutaReal(absoluta);
-        const tipo = contiene(realpathSync(proyecto), destino) ? "dentro" : "fuera";
+        const tipo = contiene(raizReal(proyecto), destino) ? "dentro" : "fuera";
         return { tipo, destino };
     } catch {
         return { tipo: "incierta" };

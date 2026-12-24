@@ -1,6 +1,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, isKeyRelease, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { TUI } from "@earendil-works/pi-tui";
+import { modoActual } from "../../comun/modo.ts";
 import { Escena } from "../../comun/null/escena.ts";
 import type { Escenario } from "../../comun/null/escena.ts";
 import { HUECO } from "../../comun/null/globo.ts";
@@ -260,6 +261,7 @@ export class Clase {
             pantalla: this.pantalla,
             chat: this.chat,
             trabajando: !this.o.agenteParado(),
+            modo: modoActual(),
             historial: this.historial,
         };
     }

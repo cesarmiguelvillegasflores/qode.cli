@@ -12,7 +12,7 @@ import { textosLecciones } from "../../src/extensiones/ayuda/textos-lecciones.ts
 
 afterEach(() => ponerIdioma("en"));
 
-const CONOCIDAS = new Set(["qode", "carpeta", "modelo", "razonamiento", "editor", "contexto", "menu"]);
+const CONOCIDAS = new Set(["qode", "carpeta", "modelo", "razonamiento", "editor", "contexto", "menu", "modo"]);
 
 const conTodo: Info = {
     modelo: "sonnet",
@@ -23,7 +23,7 @@ const conTodo: Info = {
     herramienta: "read",
     teclas: { modelo: "ctrl+l" },
 };
-const enEl = (pantalla: Pantalla): Estado => ({ pantalla, chat: "", trabajando: false, historial: new Historial() });
+const enEl = (pantalla: Pantalla): Estado => ({ pantalla, chat: "", trabajando: false, modo: "manual", historial: new Historial() });
 const chat = enEl("chat");
 
 const sinNada: Info = { razona: false, skills: [], plantillas: [], teclas: { modelo: "/model" } };
@@ -104,6 +104,18 @@ test("cada comando conocido dice qué pantalla abre", async () => {
     assert.equal(pantallaDeComando("hola"), undefined);
 });
 
+test("la lección de herramientas pide el modo manual y no promete preguntas en otro", () => {
+    const { pasos } = crearLeccion("herramientas", conTodo);
+    const manual = pasos.find((p) => /another mode/.test(p.texto(conTodo, chat)))!;
+    assert.equal(manual.hecho!(chat), true);
+    assert.equal(manual.hecho!({ ...chat, modo: "auto" }), false);
+    const textos = (modo: Estado["modo"]) => pasos.map((p) => p.texto(conTodo, { ...chat, modo })).join("\n");
+    assert.match(textos("manual"), /that asks you first/);
+    for (const modo of ["auto", "plan"] as const) {
+        assert.doesNotMatch(textos(modo), /that asks you first|able to say no/);
+    }
+});
+
 // Lo que null solo puede decir si el usuario hizo algo.
 const DA_POR_HECHO =
     /That's it!|See\?|Look:|answers you now|Up there you have|reading the skill|You kept|stay in control|didn't need to ask|These are your skills|Those are the suggestions|don't have servers yet|Press Ctrl\+P again/;
@@ -160,7 +172,7 @@ test("el resumen de cada lección cuenta lo que pasó de verdad", () => {
     const fin = crearLeccion("herramientas", conTodo).pasos.at(-2)!;
     assert.match(fin.texto(conTodo, con({ tipo: "pantalla", pantalla: "permiso" })), /That's how you stay in control/);
     assert.match(fin.texto(conTodo, con({ tipo: "envio", texto: "hola" })), /didn't need to ask/);
-    assert.match(fin.texto(conTodo, chat), /Whenever the agent wants to change a file/);
+    assert.match(fin.texto(conTodo, chat), /In manual mode, when the agent wants to change a file/);
     assert.match(crearLeccion("razonamiento", sinNada).pasos[1]!.texto(sinNada, chat), /doesn't let you choose/);
 });
 

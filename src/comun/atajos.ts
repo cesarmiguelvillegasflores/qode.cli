@@ -21,12 +21,15 @@ export const TECLAS_RAZONAMIENTO: readonly KeyId[] = [
     TECLA_MENOS_RAZONAMIENTO,
 ];
 
+// Pasa al siguiente modo: plan, manual o auto (extensión `modos`).
+export const TECLA_MODO = "shift+tab" satisfies KeyId;
+
 // Las teclas de fábrica de Pi que qode quita a sus acciones: porque las usa él
 // o porque las cambia por otras, que Pi anuncia entonces en sus menús.
 const CAMBIADAS: [accion: string, tecla: KeyId, nuevas: readonly KeyId[]][] = [
     ["app.model.cycleForward", ATAJO_COMANDOS, []],
     ["tui.editor.deleteToLineEnd", "ctrl+k", []],
-    ["app.thinking.cycle", "shift+tab", TECLAS_RAZONAMIENTO],
+    ["app.thinking.cycle", TECLA_MODO, TECLAS_RAZONAMIENTO],
 ];
 
 // Aplica esos cambios, para que el panel de atajos no anuncie una tecla dos

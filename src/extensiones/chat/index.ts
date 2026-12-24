@@ -22,10 +22,10 @@ import { ponerPie, quitarCarpetaDelBorde } from "./pie.ts";
 import { efectoDe } from "./tecla.ts";
 import { COL_MINI, FILAS_JUNTO_AL_CHAT, conNull, sangriaPara } from "./zona.ts";
 
-// La zona de abajo: el chat, con bordes completos, y debajo una línea para los
-// estados de otras extensiones, con null en miniatura a su izquierda. Al abrir qode sin conversación está escondida (la
-// portada) hasta que el usuario pulsa Enter; entonces null viaja desde la
-// tarjeta del inicio hasta su sitio.
+// La zona de abajo: el chat, con bordes completos, y debajo una línea para el
+// modo y los estados de otras extensiones, con null en miniatura a su izquierda.
+// Al abrir qode sin conversación está escondida (la portada) hasta que el usuario
+// pulsa Enter; entonces null viaja desde la tarjeta del inicio hasta su sitio.
 export function chat(pi: ExtensionAPI) {
     let estado: EstadoChat = "abierto";
     // null no está flotando por la pantalla.
@@ -63,8 +63,8 @@ export function chat(pi: ExtensionAPI) {
             return;
         }
         redibujar = () => tui.requestRender();
-        ponerPie(ctx);
-        const quitarZona = montar(tui, contenedor, ctx);
+        const anchoDelModo = ponerPie(ctx);
+        const quitarZona = montar(tui, contenedor, ctx, anchoDelModo);
         let interrumpirViaje = () => {};
         deshacer = () => {
             interrumpirViaje();
@@ -130,7 +130,12 @@ export function chat(pi: ExtensionAPI) {
 
     // Cambia cómo se dibujan el contenedor del editor y lo que Pi pone debajo.
     // Va por fuera de lo que haga `paneles` con ese contenedor.
-    function montar(tui: TUI, contenedor: Container, ctx: ExtensionContext) {
+    function montar(
+        tui: TUI,
+        contenedor: Container,
+        ctx: ExtensionContext,
+        anchoDelModo: () => number,
+    ) {
         const mini = dibujoMini(process.env);
         const pintar = (texto: string) => pintarCon(tui, ctx.ui.theme, "logo", texto);
         const seVe = () => estado === "abierto" && enCasa;
@@ -143,9 +148,14 @@ export function chat(pi: ExtensionAPI) {
             const debajo = filasBajoEditor(tui, ancho) ?? 1;
             const filas = tui.terminal.rows;
             const comun = { col: sangria, ancho: ancho - sangria };
+            const anchoModo = Math.min(anchoDelModo(), ancho - sangria);
             const zonas: Zona[] = [
                 { id: "editor", fila: filas - debajo - alto, ...comun, alto, borde: "dentro" },
                 ...(sangria > 0 ? [zonaNull(tui)] : []),
+                // En el pie, que es la última fila.
+                ...(anchoModo > 0
+                    ? [{ id: "modo", fila: filas - 1, col: sangria, ancho: anchoModo, alto: 1 }]
+                    : []),
             ];
             const clave = claveDeZonas(zonas);
             if (clave !== avisadas) {

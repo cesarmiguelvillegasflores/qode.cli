@@ -24,7 +24,7 @@ test("los permisos en español: una vez, sesión, bloquear y Esc", async () => {
     let respuesta: string | undefined;
     let preguntas = 0;
     permisos({
-        on: (_e: string, f: Function) => (manejador = f),
+        on: (e: string, f: Function) => e === "tool_call" && (manejador = f),
         events: { emit() {} },
     } as unknown as ExtensionAPI);
     const llamar = async (dada: string | undefined) => {

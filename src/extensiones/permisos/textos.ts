@@ -14,6 +14,17 @@ export const textos = crearTextos({
         incierta: (herramienta: string) =>
             `Allow ${herramienta}? Could not verify that it stays in the project (always asks)`,
         peligroso: "Allow dangerous command? (always asks)",
+        claves: (herramienta: string) =>
+            `Allow ${herramienta} on a file that may hold keys or passwords? (always asks)`,
+        delicado: (herramienta: string) =>
+            `Allow ${herramienta} on a sensitive file of the project? (always asks)`,
+        enPlan:
+            "Plan mode is on: nothing can be changed until the user approves a plan. Use read, grep, " +
+            "find, ls or simple read-only commands (git status, git diff, git log, cat…) without " +
+            "redirections, variables or wildcards",
+        ocultas: (archivos: string) =>
+            `[Matches hidden in files that may hold keys or passwords: ${archivos}. The read tool ` +
+            "asks the user for permission to see them]",
     },
     es: {
         unaVez: "Permitir una vez",
@@ -28,5 +39,16 @@ export const textos = crearTextos({
         incierta: (herramienta) =>
             `¿Permitir ${herramienta}? No se pudo comprobar que quede dentro del proyecto (siempre pregunta)`,
         peligroso: "¿Permitir este comando peligroso? (siempre pregunta)",
+        claves: (herramienta) =>
+            `¿Permitir ${herramienta} en un archivo que puede tener claves o contraseñas? (siempre pregunta)`,
+        delicado: (herramienta) =>
+            `¿Permitir ${herramienta} en un archivo delicado del proyecto? (siempre pregunta)`,
+        enPlan:
+            "El modo plan está activo: no se puede cambiar nada hasta que el usuario apruebe un plan. " +
+            "Usa read, grep, find, ls o comandos sencillos de solo lectura (git status, git diff, " +
+            "git log, cat…), sin redirecciones, variables ni comodines",
+        ocultas: (archivos) =>
+            `[Coincidencias ocultas en archivos que pueden tener claves o contraseñas: ${archivos}. ` +
+            "La herramienta read pide permiso al usuario para verlos]",
     },
 });

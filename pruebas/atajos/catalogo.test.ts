@@ -39,7 +39,7 @@ test("usa las teclas del usuario y omite las acciones sin tecla", () => {
     assert.deepEqual(titulos(lista), [
         "Command menu",
         "Keyboard shortcuts",
-        "Learn with null",
+        "Learn with null", "Switch mode: plan, manual or auto",
         "New session",
         "Think more",
         "Think less",

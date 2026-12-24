@@ -5,6 +5,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Container, Text, setKeybindings } from "@earendil-works/pi-tui";
 import type { Component, TuiMouseEvent } from "@earendil-works/pi-tui";
 import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS } from "../../src/comun/zonas.ts";
+import { ESTADO_MODO } from "../../src/comun/modo.ts";
 import { chat } from "../../src/extensiones/chat/index.ts";
 import { paneles } from "../../src/extensiones/paneles/index.ts";
 
@@ -75,7 +76,9 @@ function preparar({ mensajes = false, escrito = "", conTarjeta = true, columnas 
         sessionManager: { getEntries: () => (mensajes ? [{ type: "message" }] : []) },
         ui: {
             theme,
-            setFooter() {},
+            // Bajo el chat, el modo ocupa 6 columnas.
+            setFooter: (f: Function) =>
+                void f(tui, theme, { getExtensionStatuses: () => new Map([[ESTADO_MODO, "manual"]]) }),
             onTerminalInput: (f: Function) => void teclas.push(f),
             custom: (f: Function) => void f(tui, theme, {}, () => {}),
         },
@@ -222,6 +225,7 @@ test("dice dónde están el chat y null", () => {
         zonas: [
             { id: "editor", fila: 36, col: 10, ancho: 90, alto: 3, borde: "dentro" },
             { id: "null", fila: 36, col: 1, ancho: 7, alto: 4 },
+            { id: "modo", fila: 39, col: 10, ancho: 6, alto: 1 },
         ],
     });
 });

@@ -22,8 +22,8 @@ export const TEMAS: readonly Tema[] = [
             "a model, the model answers with text and tool calls (read files, run bash commands, " +
             "edit or write files), qode.cli runs the tools and sends the results back, turn after " +
             "turn, until the model has nothing left to do. The model can only act through its " +
-            "tools. Esc stops the agent while it is working. In qode.cli every tool except read, " +
-            "grep, find and ls asks the user for permission first.",
+            "tools. Esc stops the agent while it is working. In qode.cli's default mode, manual, " +
+            "every tool except read, grep, find and ls asks the user for permission first.",
     },
     {
         id: "modelo",
@@ -81,14 +81,20 @@ export const TEMAS: readonly Tema[] = [
             "Tools are the actions the model can request. pi enables read, bash, edit and write by " +
             "default, and qode.cli also enables grep, find and ls, unless the defaultTools setting " +
             "in settings.json removes them (for example [\"-grep\"]) or lists the tools to use; " +
-            "extensions and MCP servers can add more. qode.cli's permissions: read, grep, " +
-            "find and ls run freely; any other tool shows what it will do (the path and diff, the " +
+            "extensions and MCP servers can add more. qode.cli has three modes, shown below the chat; " +
+            "Shift+Tab switches between them and /mode [plan|manual|auto] chooses one. Every session " +
+            "starts in manual. Manual: read, grep, find and ls run freely; any other tool shows what it will do (the path and diff, the " +
             "command or the input) and asks: Allow once, Allow for this session, or Block. Esc " +
             "blocks too. write and edit share the session permission, and bash has its own, so " +
             "allowing files never allows commands. Writing or editing outside the project folder, " +
             "and commands that look destructive (deleting files, discarding git changes, force " +
             "pushes…), always ask, without the session option; this is a safety net, not a " +
-            "sandbox. Session permissions reset with /new, /resume, /fork and /reload. With -p " +
+            "sandbox. Auto: like manual, but editing files inside the project does not ask, except .git, " +
+            ".pi and files with keys. Plan: nothing can be changed; the agent reads, runs simple " +
+            "read-only commands (git status, git diff…), and presents a plan, which the user approves " +
+            "to go on in manual or auto mode, or rejects to keep planning. In every mode, reading " +
+            "files that may hold keys or passwords (.env, private keys…) always asks. Session " +
+            "permissions reset with /new, /resume, /fork and /reload. With -p " +
             "(print mode, no interface) only reading is allowed. Ctrl+O expands or collapses tool " +
             "output.",
     },

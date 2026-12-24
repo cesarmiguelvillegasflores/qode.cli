@@ -1,3 +1,5 @@
+import type { Modo } from "../../comun/modo.ts";
+
 // Lo que pasa en qode.cli mientras dura una lección: qué se ve ahora y qué ha
 // hecho ya el usuario. Las lecciones avanzan según esto, no según el orden en
 // que pasen las cosas, para ir a la par aunque el usuario se adelante o se
@@ -65,5 +67,6 @@ export interface Estado {
     // El texto del chat (el de la última vez que tuvo el foco).
     chat: string;
     trabajando: boolean;
+    modo: Modo;
     historial: Historial;
 }
