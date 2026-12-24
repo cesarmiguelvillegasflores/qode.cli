@@ -4,17 +4,17 @@ import type {
     ExtensionAPI,
     ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
-import { costoDeSesion } from "./costo.ts";
 import { ARCHIVO_USO, crearMemoria } from "./memoria.ts";
 import type { MemoriaDeUso } from "./memoria.ts";
 import { colorEnDegradado } from "./degradado.ts";
 import { consultarUso, planDe, sePuedeConsultar } from "./planes.ts";
-import { modeloReal } from "./sesion.ts";
 import { usoDeCabeceras, usoVigente } from "./uso.ts";
 import type { Uso } from "./uso.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
+import { consumoDeSesion } from "../../comun/consumo.ts";
 import { leerRama } from "../../comun/git.ts";
 import { idiomaActual } from "../../comun/idioma.ts";
+import { modeloReal } from "../../comun/modelo.ts";
 import { pintarCon } from "../../comun/papeles.ts";
 import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoZonas } from "../../comun/zonas.ts";
@@ -83,7 +83,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
     // terminar un mensaje, no mientras se escribe.
     function leerConsumo(ctx: ExtensionContext, recontar = true) {
         if (recontar) {
-            costoGuardado = costoDeSesion(ctx.sessionManager.getEntries());
+            costoGuardado = consumoDeSesion(ctx.sessionManager.getEntries()).costo;
         }
         datos.consumo = modeloReal(ctx)
             ? {

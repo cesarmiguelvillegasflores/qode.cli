@@ -1,4 +1,5 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
+import { formatearCosto, formatearTiempo } from "../../comun/formato.ts";
 import type { Papel } from "../../comun/papeles.ts";
 import { escaparLinea, recortar } from "../../comun/texto.ts";
 import type { Zona } from "../../comun/zonas.ts";
@@ -93,19 +94,6 @@ export function celdasLlenas(porcentaje: number) {
     return Math.round((acotado / 100) * CELDAS);
 }
 
-export function formatearCosto(costo: number) {
-    return `$${costo.toFixed(costo < 10 ? 3 : 2)}`;
-}
-
-/** «45m», «2h13m» o «3d4h»: lo que falta para que se reinicie una ventana. */
-export function formatearRestante(ms: number) {
-    const minutos = Math.max(0, Math.ceil(ms / 60_000));
-    if (minutos < 60) return `${minutos}m`;
-    const horas = Math.floor(minutos / 60);
-    if (horas < 24) return `${horas}h${String(minutos % 60).padStart(2, "0")}m`;
-    return `${Math.floor(horas / 24)}d${horas % 24}h`;
-}
-
 const ACOTAR = (n: number) => Math.min(1, Math.max(0, n));
 
 // «ctx ■■■■■■■■ 72%»: cada celda llena lleva el color de su punto del
@@ -129,7 +117,7 @@ function medidor(nombre: string, porcentaje: number, compacto: boolean): Parte[]
 function medidorDeVentana(ventana: Ventana, ahora: number, compacto: boolean): Parte[] {
     const partes = medidor(ventana.nombre ?? textos().uso, ventana.porcentaje, compacto);
     if (!compacto && ventana.reinicio !== undefined && ventana.reinicio > ahora) {
-        partes.push(["dim", ` ${formatearRestante(ventana.reinicio - ahora)}`]);
+        partes.push(["dim", ` ${formatearTiempo(ventana.reinicio - ahora)}`]);
     }
     return partes;
 }
