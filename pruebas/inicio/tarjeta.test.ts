@@ -17,7 +17,7 @@ const DATOS: Datos = {
     atajos: [
         { id: "commands", tecla: "/", accion: "commands" },
         { id: "stop", tecla: "escape", accion: "stop" },
-        { id: "model", tecla: "ctrl+l", accion: "model" },
+        { id: "help", tecla: "ctrl+h", accion: "help" },
         { id: "exit", tecla: "ctrl+d", accion: "exit" },
     ],
 };
@@ -44,7 +44,7 @@ test("debajo, el resumen en dos columnas alineadas", () => {
     assert.deepEqual(resumen, [
         "VERSION  v1.0.0               /        commands",
         "PATH     ~/Projects/qode      escape   stop",
-        "GIT      dev                  ctrl+l   model",
+        "GIT      dev                  ctrl+h   help",
         "TOOLS    7 active             ctrl+d   exit",
     ]);
     // Todas las filas empiezan en la misma columna.

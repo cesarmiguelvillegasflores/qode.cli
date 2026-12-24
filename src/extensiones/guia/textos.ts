@@ -24,14 +24,12 @@ export const textos = crearTextos({
             modelo: "The AI model that answers you, and how much it thinks before answering.",
             comandos: "Press Ctrl+P, or type / in the chat, to see every command, like /theme or /tour.",
             parar: "Stops qode.cli while it's working, if it's going the wrong way.",
-            cambiarModelo: "Switches to another model.",
+            ayuda: "Press Ctrl+H whenever you want me to explain something: I'll teach you right here.",
             salir: "Closes qode.cli.",
             editor:
                 "This is the chat. Ask for what you need in plain words and press Enter to send " +
                 "it.",
-            despedida:
-                "That's all for now! Press Ctrl+H whenever you want me to explain something, " +
-                "or type /tour to see this again.",
+            despedida: "That's all for now! Type /tour whenever you want to see this again.",
         },
     },
     es: {
@@ -59,14 +57,12 @@ export const textos = crearTextos({
                 "Pulsa Ctrl+P o escribe / en el chat para ver todos los comandos, como /theme o " +
                 "/tour.",
             parar: "Detiene a qode.cli mientras trabaja, por si va por mal camino.",
-            cambiarModelo: "Cambia a otro modelo.",
+            ayuda: "Pulsa Ctrl+H cuando quieras que te explique algo: te lo enseño aquí mismo.",
             salir: "Cierra qode.cli.",
             editor:
                 "Este es el chat. Pide lo que necesites con tus palabras y pulsa Enter para " +
                 "enviarlo.",
-            despedida:
-                "¡Eso es todo por ahora! Pulsa Ctrl+H cuando quieras que te explique algo, o " +
-                "escribe /tour para repetir esto.",
+            despedida: "¡Eso es todo por ahora! Escribe /tour cuando quieras repetirlo.",
         },
     },
 });

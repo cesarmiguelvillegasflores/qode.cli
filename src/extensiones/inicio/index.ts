@@ -1,7 +1,7 @@
 import { keyText } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Component, TUI } from "@earendil-works/pi-tui";
-import { ATAJO_COMANDOS } from "../../comun/atajos.ts";
+import { ATAJO_AYUDA, ATAJO_COMANDOS } from "../../comun/atajos.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { leerRama } from "../../comun/git.ts";
 import { escaparLinea } from "../../comun/texto.ts";
@@ -31,14 +31,14 @@ function zonaPie(filas: number, ancho: number, debajo: number): Zona {
     return { id: "pie", fila: filas - debajo, col: 0, ancho, alto: debajo };
 }
 
-// Salvo la del menú de comandos, que es de qode, las teclas salen de la
-// configuración de Pi, que el usuario puede cambiar.
+// Salvo las del menú de comandos y la ayuda, que son de qode, las teclas
+// salen de la configuración de Pi, que el usuario puede cambiar.
 function leerAtajos(): Atajo[] {
-    const { comandos, parar, modelo, salir } = textos();
+    const { comandos, parar, ayuda, salir } = textos();
     return [
         { id: "commands", tecla: ATAJO_COMANDOS, accion: comandos },
         { id: "stop", tecla: keyText("app.interrupt"), accion: parar },
-        { id: "model", tecla: keyText("app.model.select"), accion: modelo },
+        { id: "help", tecla: ATAJO_AYUDA, accion: ayuda },
         { id: "exit", tecla: keyText("app.exit"), accion: salir },
     ].filter(({ tecla }) => tecla !== "");
 }

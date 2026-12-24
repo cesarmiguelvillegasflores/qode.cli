@@ -4,7 +4,7 @@ export const textos = crearTextos({
     en: {
         comandos: "commands",
         parar: "stop",
-        modelo: "model",
+        ayuda: "help",
         salir: "exit",
         version: "VERSION",
         ruta: "PATH",
@@ -17,7 +17,7 @@ export const textos = crearTextos({
     es: {
         comandos: "comandos",
         parar: "parar",
-        modelo: "modelo",
+        ayuda: "ayuda",
         salir: "salir",
         version: "VERSIÓN",
         ruta: "RUTA",

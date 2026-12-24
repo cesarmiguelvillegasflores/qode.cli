@@ -31,7 +31,7 @@ export const PASOS: Paso[] = [
     { zona: "modelo", texto: "modelo" },
     { zona: "atajo:commands", texto: "comandos" },
     { zona: "atajo:stop", texto: "parar" },
-    { zona: "atajo:model", texto: "cambiarModelo" },
+    { zona: "atajo:help", texto: "ayuda" },
     { zona: "atajo:exit", texto: "salir" },
     { zona: "editor", texto: "editor" },
     {

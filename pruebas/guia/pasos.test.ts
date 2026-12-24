@@ -32,7 +32,7 @@ test("empieza y termina presentando el logo, debajo del resumen", () => {
     for (const id of ["qode", "carpeta", "rama", "cambio", "modelo", "editor"]) {
         assert.ok(zonas.includes(id), id);
     }
-    for (const accion of ["commands", "stop", "model", "exit"]) {
+    for (const accion of ["commands", "stop", "help", "exit"]) {
         assert.ok(zonas.includes(`atajo:${accion}`), accion);
     }
 });
