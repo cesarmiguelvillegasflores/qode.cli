@@ -104,7 +104,8 @@ export function flotacion(ms: number): 0 | 1 {
 
 // Las líneas del overlay de la mascota: el dibujo, intacto, con la fila libre
 // abajo cuando sube y arriba cuando baja, y la separación con el globo a la
-// derecha, para que no se vea lo que hay debajo entre los dos.
+// derecha, para que el bloque mida siempre lo mismo. Al componerse con
+// transparencia (transparencia.ts), esos huecos dejan ver lo de debajo.
 export function lineasMascota(subida: 0 | 1): string[] {
     const relleno = " ".repeat(SEPARACION);
     const vacia = " ".repeat(ANCHO_PET);

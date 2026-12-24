@@ -15,6 +15,7 @@ import { EVENTO_PERMISO } from "../../comun/permiso.ts";
 import type { AvisoPermiso } from "../../comun/permiso.ts";
 import { EVENTO_TARJETA, EVENTO_ZONAS } from "../../comun/zonas.ts";
 import type { AvisoTarjeta, AvisoZonas, Zona } from "../../comun/zonas.ts";
+import { transparentar } from "../../comun/transparencia.ts";
 import { Charla } from "./charla.ts";
 import type { Eleccion } from "./charla.ts";
 import { Clase } from "./clase.ts";
@@ -99,12 +100,13 @@ export function ayuda(pi: ExtensionAPI) {
         return undefined;
     }
 
-    // La mascota de la tarjeta del inicio, si se ve entera: solo antes del
-    // primer mensaje, y descontando lo que Pi haya desplazado la cabecera.
-    function buscarTarjeta(ctx: ExtensionContext, tui: TUI): Zona | undefined {
-        const conversacion = ctx.sessionManager.getEntries().some(({ type }) => type === "message");
+    // La mascota de la tarjeta del inicio, si se ve entera, descontando lo que
+    // Pi haya desplazado la cabecera. También con mensajes: la tarjeta sigue
+    // arriba de la conversación hasta que esta la empuja fuera de la pantalla,
+    // y mientras se vea null tiene que salir de ella, no quedarse dibujado.
+    function buscarTarjeta(tui: TUI): Zona | undefined {
         const zona = zonasPorOrigen.get("inicio")?.find(({ id }) => id === "mascota");
-        if (conversacion || !zona) {
+        if (!zona) {
             return undefined;
         }
         const fila = zona.fila - filasDesplazadas(tui);
@@ -116,9 +118,9 @@ export function ayuda(pi: ExtensionAPI) {
         const tui = obtenerTui(ctx);
         info = leerInfo(ctx);
         // null sale de su dibujo junto al título de la tarjeta del inicio y
-        // vuelve a él; sin la tarjeta (o si se desplaza durante la lección),
-        // sale del título de la barra superior y vuelve allí.
-        const deTarjeta = buscarTarjeta(ctx, tui) !== undefined;
+        // vuelve a él; si la tarjeta no se ve (o deja de verse durante la
+        // lección), sale del título de la barra superior y vuelve allí.
+        const deTarjeta = buscarTarjeta(tui) !== undefined;
         const titulo = () => zonasPorOrigen.get("barra")?.find(({ id }) => id === "qode");
         // Los menús se corren a la derecha para que null quepa a su lado.
         reservarIzquierda(RESERVA_AL_LADO);
@@ -128,7 +130,7 @@ export function ayuda(pi: ExtensionAPI) {
             leccion: crearLeccion(tema, info),
             info,
             zona: buscarZona,
-            casa: () => (deTarjeta ? buscarTarjeta(ctx, tui) : undefined) ?? titulo(),
+            casa: () => (deTarjeta ? buscarTarjeta(tui) : undefined) ?? titulo(),
             avisarTarjeta: (estado) => {
                 if (deTarjeta) {
                     pi.events.emit(EVENTO_TARJETA, { estado } satisfies AvisoTarjeta);
@@ -176,8 +178,10 @@ export function ayuda(pi: ExtensionAPI) {
         clase?.cerrar();
         try {
             const eleccion = await ctx.ui.custom<Eleccion | undefined>(
-                (tui, theme, _teclas, terminar) =>
-                    new Charla({
+                (tui, theme, _teclas, terminar) => {
+                    // Fuera del borde del panel se ve la conversación.
+                    transparentar(tui);
+                    return new Charla({
                         opciones: opciones(),
                         theme,
                         filasTerminal: () => tui.terminal.rows,
@@ -187,7 +191,8 @@ export function ayuda(pi: ExtensionAPI) {
                         entorno: process.env,
                         alElegir: terminar,
                         cerrar: () => terminar(undefined),
-                    }),
+                    });
+                },
                 {
                     overlay: true,
                     overlayOptions: { anchor: "center", width: ANCHO_MENU },

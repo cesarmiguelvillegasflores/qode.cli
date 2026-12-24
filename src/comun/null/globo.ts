@@ -1,4 +1,5 @@
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { RAYA_ABAJO, RAYA_ARRIBA, RAYA_DERECHA, RAYA_IZQUIERDA } from "../marco.ts";
 import { escapar } from "../texto.ts";
 
 type Color = "borderAccent" | "accent" | "text" | "muted" | "dim";
@@ -142,9 +143,9 @@ export function dibujarGlobo(
 
     const borde = (texto: string) => pintar(destacado ? "accent" : "borderAccent", texto);
     const fila = (contenido: string, medida: number) =>
-        borde("│ ") + contenido + " ".repeat(Math.max(0, ancho - medida)) + borde(" │");
+        borde(`${RAYA_IZQUIERDA} `) + contenido + " ".repeat(Math.max(0, ancho - medida)) + borde(` ${RAYA_DERECHA}`);
     const cuerpo = [
-        borde(`╭${"─".repeat(ancho + 2)}╮`),
+        ` ${borde(RAYA_ARRIBA.repeat(ancho + 2))} `,
         ...lineas.map((linea) => fila(pintar("text", linea), visibleWidth(linea))),
         fila("", 0),
         ...armarPie(pie, ancho).map((trozos) => {
@@ -153,11 +154,11 @@ export function dibujarGlobo(
             );
             return fila(texto, medida);
         }),
-        borde(`╰${"─".repeat(ancho + 2)}╯`),
+        ` ${borde(RAYA_ABAJO.repeat(ancho + 2))} `,
     ];
     if (botones) {
         // Tras el borde de arriba, el texto y la línea en blanco; cada línea
-        // empieza con la colita (o su hueco) y «│ ».
+        // empieza con la colita (o su hueco), la raya y un espacio.
         const primera = 1 + lineas.length + 1;
         armarPie(pie, ancho).forEach((trozos, i) => {
             for (const { texto, col, accion } of trozos) {

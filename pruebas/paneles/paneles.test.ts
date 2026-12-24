@@ -147,15 +147,15 @@ test("el ratón llega a la línea del menú, sin llevarse el foco", () => {
     assert.ok(!resultado.focus);
 });
 
-test("el borde es redondeado y siempre del color del editor, atenuado", () => {
+test("el borde es fino y siempre del color del editor, atenuado", () => {
     const t = preparar();
     t.iniciar();
     t.poner(menu(["Menú"]));
-    assert.match(texto(t.panel()), /^\x1b\[2m\x1b\[34m╭─+╮\x1b\[39m\x1b\[22m/);
-    assert.match(texto(t.panel()), /╰─+╯/);
+    assert.match(texto(t.panel()), /^ \x1b\[2m\x1b\[34m▁+\x1b\[39m\x1b\[22m /);
+    assert.match(texto(t.panel()), / \x1b\[2m\x1b\[34m▔+\x1b\[39m\x1b\[22m /);
     // Pi lo cambia con el nivel de pensamiento; el gris ya es suave.
     t.editor.borderColor = (s) => `\x1b[90m${s}\x1b[39m`;
-    assert.match(texto(t.panel()), /^\x1b\[90m╭/);
+    assert.match(texto(t.panel()), /^ \x1b\[90m▁/);
     t.eventos.get("session_shutdown")!();
     assert.equal(t.editor.borderColor("x"), "\x1b[90mx\x1b[39m");
 });

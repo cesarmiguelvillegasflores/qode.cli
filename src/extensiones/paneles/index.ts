@@ -15,6 +15,7 @@ import { desplazamientoX } from "../../comun/lado.ts";
 import { buscarContenedor, obtenerTui } from "../../comun/tui.ts";
 import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoZonas, Zona } from "../../comun/zonas.ts";
+import { transparentar } from "../../comun/transparencia.ts";
 import { afinarBorde } from "./borde.ts";
 import { desviar } from "./contenedor.ts";
 import { Panel } from "./panel.ts";
@@ -52,6 +53,8 @@ export function paneles(pi: ExtensionAPI) {
             return;
         }
         const tui = obtenerTui(ctx);
+        // Fuera del borde de los paneles se ve la conversación.
+        transparentar(tui);
         const contenedor = buscarContenedor(tui);
         if (!contenedor) {
             return;

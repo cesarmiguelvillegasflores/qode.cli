@@ -11,12 +11,12 @@ const pie = (paso: number, total: number) => ({
 });
 const TEXTO = "The folder qode works in. It reads files freely, but asks you before changing them.";
 
-test("ajusta el texto dentro de un globo redondeado con colita y pie", () => {
+test("ajusta el texto dentro de un globo con borde fino, colita y pie", () => {
     const globo = dibujarGlobo(TEXTO, pie(3, 10), 120, sinColor);
-    assert.match(globo[0]!, /^ ╭─+╮$/);
-    assert.match(globo.at(-1)!, /^ ╰─+╯$/);
-    assert.match(globo[FILA_COLITA]!, /^◀│/);
-    assert.match(globo.at(-2)!, /│ enter next · ← back · esc skip +3\/10 │$/);
+    assert.match(globo[0]!, /^  ▁+ $/);
+    assert.match(globo.at(-1)!, /^  ▔+ $/);
+    assert.match(globo[FILA_COLITA]!, /^◀▕/);
+    assert.match(globo.at(-2)!, /▕ enter next · ← back · esc skip +3\/10 ▏$/);
     assert.equal(new Set(globo.map(visibleWidth)).size, 1);
     assert.ok(visibleWidth(globo[0]!) <= ANCHO_TEXTO + 5);
     const texto = globo
@@ -28,7 +28,7 @@ test("ajusta el texto dentro de un globo redondeado con colita y pie", () => {
 
 test("el último paso dice done y el pie cabe con números largos", () => {
     const globo = dibujarGlobo("Bye.", pie(12, 12), 120, sinColor);
-    assert.match(globo.at(-2)!, /enter done · ← back · esc skip +12\/12 │$/);
+    assert.match(globo.at(-2)!, /enter done · ← back · esc skip +12\/12 ▏$/);
 });
 
 test("nunca supera el ancho disponible ni deja escapar secuencias", () => {

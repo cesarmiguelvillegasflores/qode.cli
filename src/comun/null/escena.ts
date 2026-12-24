@@ -9,6 +9,7 @@ import type {
     TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
 import { ANCHO_PET } from "../pet.ts";
+import { marcar, transparentar } from "../transparencia.ts";
 import type { EstadoTarjeta, Zona } from "../zonas.ts";
 import { dibujarGlobo } from "./globo.ts";
 import type { BotonGlobo, Pie } from "./globo.ts";
@@ -141,6 +142,8 @@ export class Escena {
 
     constructor(opciones: OpcionesEscena) {
         this.o = opciones;
+        // Fuera de la silueta de null y de los bordes se ve lo de debajo.
+        transparentar(opciones.tui);
         this.mascota = abrirCapa(opciones.tui, true);
         this.globo = abrirCapa(opciones.tui, true, (evento) => this.ratonEnGlobo(evento));
         // El primer fotograma lo pide quien la crea, cuando ya puede dar su
@@ -261,6 +264,8 @@ export class Escena {
             lineasMascota(subida).map((l) => tema.fg("accent", l)),
         );
         mover(this.globo, posicionGlobo(this.hasta), lineasGlobo);
+        marcar(this.mascota.lineas);
+        marcar(lineasGlobo);
         this.botones = botones;
         // El globo y el marco, solo mientras null explica algo.
         const explicando = this.fase === "explicando" && !viajando;
@@ -350,11 +355,10 @@ export class Escena {
         const tema = this.o.tema();
         this.piezas = nuevas.map((pieza) => {
             const capa = abrirCapa(this.o.tui);
-            mover(
-                capa,
-                pieza,
-                pieza.lineas.map((l) => tema.fg("borderAccent", l)),
-            );
+            const lineas = pieza.lineas.map((l) => tema.fg("borderAccent", l));
+            // Las líneas del marco van sobre el fondo de lo que enmarcan.
+            marcar(lineas);
+            mover(capa, pieza, lineas);
             return capa.handle;
         });
     }
