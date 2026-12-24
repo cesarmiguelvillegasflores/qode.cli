@@ -2,6 +2,8 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import type { AutocompleteProvider, EditorComponent, OverlayBounds, OverlayHandle } from "@earendil-works/pi-tui";
 import { ATAJO_COMANDOS, liberarTeclas, teclasDeAccion } from "../../comun/atajos.ts";
+import { EVENTO_COMANDO } from "../../comun/comando.ts";
+import type { AvisoComando } from "../../comun/comando.ts";
 import { desplazamientoX } from "../../comun/lado.ts";
 import { ANCHO_MENU, Menu } from "../../comun/menu.ts";
 import type { Accion } from "../../comun/menu.ts";
@@ -80,6 +82,7 @@ export function comandos(pi: ExtensionAPI) {
                 (tui, theme, _teclas, terminar) => {
                     redibujar = () => tui.requestRender();
                     return new Menu({
+                        id: "comandos",
                         elementos: lista,
                         filtrar: filtrarComandos,
                         teclasDe: ({ teclas, accion }) =>
@@ -120,6 +123,7 @@ export function comandos(pi: ExtensionAPI) {
             // Cambiar el texto del editor no lo redibuja.
             try {
                 if (eleccion?.accion === "confirmar") {
+                    pi.events.emit(EVENTO_COMANDO, { nombre: eleccion.comando.nombre } satisfies AvisoComando);
                     await ejecutar(editor, eleccion.comando.nombre);
                 } else if (eleccion) {
                     escribir(editor, eleccion.comando.nombre);

@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { setTimeout } from "node:timers/promises";
+import {
+    ExtensionSelectorComponent,
+    OAuthSelectorComponent,
+    SettingsSelectorComponent,
+} from "@earendil-works/pi-coding-agent";
+import { EVENTO_COMANDO } from "../../src/comun/comando.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Container } from "@earendil-works/pi-tui";
+import type { Component } from "@earendil-works/pi-tui";
+import { Menu } from "../../src/comun/menu.ts";
 import { EVENTO_IDIOMA, ponerIdioma } from "../../src/comun/idioma.ts";
 import { desplazamientoX, reservarIzquierda } from "../../src/comun/lado.ts";
 import { EVENTO_PERMISO } from "../../src/comun/permiso.ts";
@@ -18,6 +27,15 @@ const ESC = "\x1b";
 const FOTOGRAMA = 70;
 // Lo que tarda null en volver a su sitio (450 ms) y un fotograma más.
 const VIAJE = 600;
+
+// Pantallas de mentira: la ayuda solo mira su clase.
+const pantalla = <T extends object>(clase: { prototype: T }, datos: object = {}) =>
+    Object.assign(Object.create(clase.prototype) as T, datos) as unknown as Component;
+const MENU_COMANDOS = pantalla(Menu, { id: "comandos" });
+const LOGIN = pantalla(OAuthSelectorComponent);
+const AJUSTES = pantalla(SettingsSelectorComponent);
+// Un selector genérico de Pi, como el primero de /login.
+const SELECTOR = pantalla(ExtensionSelectorComponent);
 
 afterEach(() => {
     ponerIdioma("en");
@@ -45,7 +63,11 @@ function preparar({ modelo = "anthropic" as string | undefined, mode = "tui", sk
     const editor = { actionHandlers: new Map(), getText: () => texto, onSubmit() {} };
     const estado = { foco: editor as unknown };
     const theme = { fg: (_c: string, t: string) => t, bg: (_c: string, t: string) => t, bold: (t: string) => t };
+    // Donde Pi pone el editor y, en su lugar, sus menús.
+    const contenedor = new Container();
+    contenedor.addChild(editor as unknown as Component);
     const tui = {
+        children: [contenedor],
         terminal: { rows: 40, columns: 110 },
         getFocusedComponent: () => estado.foco,
         requestRender() {},
@@ -115,6 +137,15 @@ function preparar({ modelo = "anthropic" as string | undefined, mode = "tui", sk
         zonas,
         evento: (nombre: string, datos: object = {}) => eventos.get(nombre)?.(datos, ctx),
         escribir: (nuevo: string) => void (texto = nuevo),
+        // Un menú de Pi en el sitio del editor, con el foco, y quitarlo.
+        abrirPantalla: (componente: Component) => {
+            contenedor.children[0] = componente;
+            estado.foco = componente;
+        },
+        cerrarPantalla: () => {
+            contenedor.children[0] = editor as unknown as Component;
+            estado.foco = editor;
+        },
         ocupar: (valor: boolean) => void (ocupado = valor),
         charla: () => charla,
         // Lo que dice null, o "" si no está en pantalla.
@@ -153,8 +184,8 @@ test("la lección de skills sigue lo que hace el usuario: menú, Tab, envío y r
     // En un paso de esperar, Enter no hace nada.
     assert.equal(await t.pulsar(ENTER), undefined);
 
-    // Se abre el menú: el foco ya no está en el editor.
-    t.estado.foco = {};
+    // Se abre el menú de comandos, con el foco.
+    t.estado.foco = MENU_COMANDOS;
     t.zonas("menu", [
         { id: "menu", fila: 5, col: 20, ancho: 66, alto: 25 },
         { id: "comando:skill:pdf", fila: 9, col: 21, ancho: 64, alto: 1, borde: "flechas" },
@@ -174,10 +205,12 @@ test("la lección de skills sigue lo que hace el usuario: menú, Tab, envío y r
     t.escribir("/skill:pdf extract report.pdf");
     assert.equal(await t.pulsar(ENTER), undefined);
     t.escribir("");
+    t.ocupar(true);
     await t.esperar();
     assert.match(t.escena(), /reading the skill's instructions/);
     assert.match(t.escena(), /the agent is working/);
 
+    t.ocupar(false);
     t.evento("agent_end");
     await t.esperar();
     assert.match(t.escena(), /Done! Press Ctrl\+H/);
@@ -188,16 +221,17 @@ test("la lección de skills sigue lo que hace el usuario: menú, Tab, envío y r
     assert.equal(t.abiertos().length, 0);
 });
 
-test("si se cierra el menú sin elegir, vuelve a pedir que se abra", async () => {
+test("si se cierra el menú sin elegir, pide abrirlo otra vez", async () => {
     const t = preparar();
     await t.pulsar(CTRL_H);
     await t.enCharla(..."skill", ENTER);
     await t.pulsar(ENTER);
-    t.estado.foco = {};
+    t.estado.foco = MENU_COMANDOS;
     await t.esperar();
     assert.match(t.escena(), /These are your skills/);
     t.estado.foco = t.editor;
     await t.esperar();
+    assert.match(t.escena(), /Press Ctrl\+P again and type «skill»/);
     assert.match(t.escena(), /Press Ctrl\+P/);
 });
 
@@ -219,7 +253,7 @@ test("Esc con el chat vacío termina; con el agente trabajando es del agente", a
     assert.equal(await t.pulsar(ESC), undefined);
 });
 
-test("→ salta un paso de esperar y los eventos de Pi lo cumplen", async () => {
+test("los eventos de Pi cumplen los pasos; ← vuelve a la explicación anterior", async () => {
     const t = preparar();
     await t.comandos.get("help")!.handler("razonamiento", t.ctx);
     await t.pulsar(ENTER);
@@ -228,11 +262,15 @@ test("→ salta un paso de esperar y los eventos de Pi lo cumplen", async () => 
     t.evento("thinking_level_select", { level: "high" });
     await t.esperar();
     assert.match(t.escena(), /border of the chat changes color/);
-    // ← vuelve atrás en los pasos de seguir.
+    // ← vuelve a la explicación anterior; el paso de cambiarlo ya está hecho
+    // y se salta solo.
     await t.pulsar("\x1b[D");
-    assert.match(t.escena(), /to change it/);
-    await t.pulsar("\x1b[C");
+    assert.match(t.escena(), /Up here, next to the model/);
+    await t.pulsar(ENTER);
     assert.match(t.escena(), /border of the chat/);
+    // → salta un paso aunque no esté hecho.
+    await t.pulsar("\x1b[C");
+    assert.match(t.escena(), /Done!/);
 });
 
 test("el modelo cambiado aparece en lo que dice null", async () => {
@@ -358,4 +396,88 @@ test("sin la tarjeta del inicio, null sale del título de la barra y vuelve a é
     assert.ok(t.abiertos().length > 0);
     await setTimeout(VIAJE);
     assert.equal(t.abiertos().length, 0);
+});
+
+test("/login abre la lista de proveedores: null la explica y sigue al cerrarla", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("proveedor", t.ctx);
+    await setTimeout(VIAJE);
+    await t.pulsar(ENTER);
+    await t.pulsar(ENTER);
+    assert.match(t.escena(), /Type \/login and press Enter/);
+    // Pi abre la lista en el acto: el chat no llega a verse vacío.
+    t.escribir("/login");
+    assert.equal(await t.pulsar(ENTER), undefined);
+    // Primero pregunta cómo iniciar sesión, con un selector genérico.
+    t.abrirPantalla(SELECTOR);
+    await t.esperar();
+    assert.match(t.escena(), /This is where you connect a provider/);
+    assert.match(t.escena(), /press Esc when you're done looking/);
+    // Luego, la lista de proveedores: sigue siendo /login.
+    t.abrirPantalla(LOGIN);
+    await t.esperar();
+    assert.match(t.escena(), /This is where you connect a provider/);
+    t.escribir("");
+    t.cerrarPantalla();
+    await t.esperar();
+    assert.match(t.escena(), /Your keys are saved/);
+});
+
+test("si se adelanta, null lo alcanza: la lista vista antes ya cuenta", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("proveedor", t.ctx);
+    await setTimeout(VIAJE);
+    // Mientras null aún explica, abre y cierra /login por su cuenta.
+    t.abrirPantalla(LOGIN);
+    await t.esperar();
+    t.cerrarPantalla();
+    await t.esperar();
+    await t.pulsar(ENTER);
+    await t.pulsar(ENTER);
+    assert.match(t.escena(), /Your keys are saved/);
+});
+
+test("si abre algo que la lección no esperaba, null lo comenta y luego sigue", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("modelo", t.ctx);
+    await setTimeout(VIAJE);
+    assert.match(t.escena(), /The model is the AI brain/);
+    t.abrirPantalla(AJUSTES);
+    await t.esperar();
+    assert.match(t.escena(), /These are qode\.cli's settings/);
+    t.cerrarPantalla();
+    await t.esperar();
+    assert.match(t.escena(), /The model is the AI brain/);
+});
+
+test("cambiar de modelo antes de que lo pida null también cuenta", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("modelo", t.ctx);
+    t.evento("model_select", { model: { id: "opus", provider: "anthropic" } });
+    await t.pulsar(ENTER);
+    await t.pulsar(ENTER);
+    assert.match(t.escena(), /opus answers you now/);
+});
+
+test("un comando ejecutado desde el menú de comandos también dice qué pantalla abre", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("proveedor", t.ctx);
+    await setTimeout(VIAJE);
+    await t.pulsar(ENTER);
+    await t.pulsar(ENTER);
+    t.estado.foco = MENU_COMANDOS;
+    await t.esperar();
+    t.deQode.get(EVENTO_COMANDO)!({ nombre: "login" });
+    t.abrirPantalla(SELECTOR);
+    await t.esperar();
+    assert.match(t.escena(), /This is where you connect a provider/);
+});
+
+test("un selector genérico sin comando reciente es otra pantalla", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("modelo", t.ctx);
+    await setTimeout(VIAJE);
+    t.abrirPantalla(SELECTOR);
+    await t.esperar();
+    assert.match(t.escena(), /I'll wait here until you close this/);
 });

@@ -32,6 +32,8 @@ const CERRAR = "esc";
 export type Accion = "confirmar" | "completar";
 
 export interface Opciones<T extends Elemento> {
+    // Qué menú es, para quien necesite reconocerlo (la ayuda).
+    id?: string;
     elementos: T[];
     // Sin nada escrito debe devolver la misma lista, que se muestra por grupos.
     filtrar: (elementos: T[], busqueda: string) => T[];
@@ -55,6 +57,7 @@ export interface Opciones<T extends Elemento> {
 // Lista por grupos con búsqueda, en un panel para `ctx.ui.custom()` como
 // overlay. La comparten el menú de comandos y el de atajos.
 export class Menu<T extends Elemento = Elemento> implements Component, Focusable {
+    readonly id: string | undefined;
     private readonly opciones: Opciones<T>;
     private readonly busqueda: Input;
     private elementos: T[];
@@ -66,6 +69,7 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
 
     constructor(opciones: Opciones<T>) {
         this.opciones = opciones;
+        this.id = opciones.id;
         this.busqueda = new Input({
             prompt: "",
             placeholder: opciones.textos.buscar,

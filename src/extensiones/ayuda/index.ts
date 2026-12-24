@@ -9,6 +9,8 @@ import { ANCHO_MENU } from "../../comun/menu.ts";
 import { RESERVA_AL_LADO } from "../../comun/null/escena.ts";
 import { escapar, escaparLinea } from "../../comun/texto.ts";
 import { componenteConFoco, esEditor, filasDesplazadas, obtenerTui } from "../../comun/tui.ts";
+import { EVENTO_COMANDO } from "../../comun/comando.ts";
+import type { AvisoComando } from "../../comun/comando.ts";
 import { EVENTO_PERMISO } from "../../comun/permiso.ts";
 import type { AvisoPermiso } from "../../comun/permiso.ts";
 import { EVENTO_TARJETA, EVENTO_ZONAS } from "../../comun/zonas.ts";
@@ -16,7 +18,7 @@ import type { AvisoTarjeta, AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { Charla } from "./charla.ts";
 import type { Eleccion } from "./charla.ts";
 import { Clase } from "./clase.ts";
-import type { Senal } from "./guion.ts";
+import type { Hecho } from "./estado.ts";
 import { crearLeccion } from "./lecciones.ts";
 import type { Info } from "./lecciones.ts";
 import { crearPregunta } from "./pregunta.ts";
@@ -262,28 +264,29 @@ export function ayuda(pi: ExtensionAPI) {
     });
 
     // Lo que hace el usuario fuera del chat también mueve la lección.
-    const avisar = (senal: Senal) => clase?.senal(senal);
+    const apuntar = (hecho: Hecho) => clase?.apuntar(hecho);
     pi.on("model_select", (evento) => {
         if (info) {
             info.modelo = evento.model.id;
             info.proveedor = evento.model.provider;
         }
-        avisar({ tipo: "evento", nombre: "modelo" });
+        apuntar({ tipo: "modelo" });
     });
-    pi.on("thinking_level_select", () => avisar({ tipo: "evento", nombre: "razonamiento" }));
+    pi.on("thinking_level_select", () => apuntar({ tipo: "razonamiento" }));
     pi.events.on(EVENTO_PERMISO, (datos) => {
         const { estado, herramienta } = datos as AvisoPermiso;
         if (info && estado === "pregunta") {
             info.herramienta = herramienta;
         }
-        avisar({ tipo: "evento", nombre: estado === "pregunta" ? "permiso" : "permiso-resuelto" });
+        clase?.preguntar(estado === "pregunta");
     });
     pi.on("tool_execution_start", (evento) => {
         if (info) {
             info.herramienta = evento.toolName;
         }
     });
-    pi.on("agent_end", () => avisar({ tipo: "evento", nombre: "respuesta" }));
+    pi.on("agent_end", () => apuntar({ tipo: "respuesta" }));
+    pi.events.on(EVENTO_COMANDO, (datos) => clase?.comando((datos as AvisoComando).nombre));
     // /new, /resume, /fork y /reload quitan los overlays: la lección termina.
     pi.on("session_shutdown", () => clase?.cerrar());
 

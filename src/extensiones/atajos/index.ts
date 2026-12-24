@@ -79,6 +79,7 @@ function elegir(ctx: ExtensionContext, tui: TUI, editor: EditorComponent) {
     return ctx.ui.custom<Atajo | undefined>(
         (_tui, theme, _teclas, terminar) =>
             new Menu({
+                id: "atajos",
                 elementos: leerAtajos(teclasDeAccion, tui.mode === "fullscreen"),
                 filtrar: filtrarAtajos,
                 teclasDe: ({ teclas }) => teclas,

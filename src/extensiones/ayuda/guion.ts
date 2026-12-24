@@ -1,35 +1,9 @@
-import type { Espera, PasoLeccion } from "./lecciones.ts";
+import type { Estado } from "./estado.ts";
+import type { PasoLeccion } from "./lecciones.ts";
 
-// Lo que pasa mientras dura una lección y puede terminar un paso.
-export type Senal =
-    | { tipo: "seguir" }
-    | { tipo: "enviado"; texto: string }
-    | { tipo: "editor"; texto: string }
-    | { tipo: "menu"; abierto: boolean }
-    | { tipo: "evento"; nombre: "modelo" | "razonamiento" | "permiso" | "permiso-resuelto" | "respuesta" };
-
-export function cumple(espera: Espera, senal: Senal): boolean {
-    if (espera === "seguir") {
-        return senal.tipo === "seguir";
-    }
-    if (espera === "menu-abierto" || espera === "menu-cerrado") {
-        return senal.tipo === "menu" && senal.abierto === (espera === "menu-abierto");
-    }
-    if (typeof espera === "string") {
-        return senal.tipo === "evento" && senal.nombre === espera;
-    }
-    if ("enviado" in espera) {
-        return senal.tipo === "enviado" && senal.texto.trimStart().startsWith(espera.enviado);
-    }
-    // Escribirlo y enviarlo a la vez también vale.
-    return (
-        (senal.tipo === "editor" || senal.tipo === "enviado") &&
-        senal.texto.trimStart().startsWith(espera.editor)
-    );
-}
-
-// Por dónde va una lección. No sabe nada de la pantalla: recibe señales y
-// dice si avanzó.
+// Por dónde va una lección. No sabe nada de la pantalla: con cada estado
+// salta los pasos que ya se cumplen, así que si el usuario se adelanta, null
+// lo alcanza. Los pasos sin condición son de explicar: avanzan con Enter.
 export class Guion {
     readonly pasos: readonly PasoLeccion[];
     private indice = 0;
@@ -50,30 +24,25 @@ export class Guion {
         return this.indice >= this.pasos.length;
     }
 
-    get esperaSeguir() {
-        return (this.paso?.espera ?? "seguir") === "seguir";
+    // Si el paso se termina con Enter, no con algo que haga el usuario.
+    get esManual() {
+        return this.paso !== undefined && this.paso.hecho === undefined;
     }
 
-    // Avanza si la señal termina el paso, o retrocede si lo deshace. Un envío
-    // puede terminar varios pasos seguidos: escribir «/skill:x haz algo» y
-    // enviarlo cumple a la vez «escríbelo» y «envíalo».
-    senal(senal: Senal): boolean {
-        const paso = this.paso;
-        if (!paso) {
-            return false;
-        }
-        if (cumple(paso.espera ?? "seguir", senal)) {
+    // Salta los pasos con condición que ya se cumplen. Dice si avanzó.
+    avanzar(estado: Estado): boolean {
+        const antes = this.indice;
+        while (this.paso?.hecho?.(estado)) {
             this.indice++;
-            if (senal.tipo === "enviado") {
-                this.senal(senal);
-            }
-            return true;
         }
-        if (paso.retroceder && cumple(paso.retroceder, senal) && this.indice > 0) {
-            this.indice--;
-            return true;
+        return this.indice !== antes;
+    }
+
+    // Enter en un paso de explicar.
+    seguir() {
+        if (this.esManual) {
+            this.indice++;
         }
-        return false;
     }
 
     // Pasa al siguiente sin esperar.
@@ -83,9 +52,14 @@ export class Guion {
         }
     }
 
+    // Vuelve al paso de explicar anterior: los de hacer algo se volverían a
+    // saltar solos si ya se cumplen.
     atras() {
-        if (this.indice > 0) {
-            this.indice--;
+        for (let i = this.indice - 1; i >= 0; i--) {
+            if (this.pasos[i]!.hecho === undefined) {
+                this.indice = i;
+                return;
+            }
         }
     }
 }

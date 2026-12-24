@@ -1,3 +1,4 @@
+import type { Estado, Pantalla } from "./estado.ts";
 import type { IdTema } from "./textos.ts";
 import { textosLecciones } from "./textos-lecciones.ts";
 
@@ -8,40 +9,23 @@ export interface Info {
     // Los comandos de las skills («skill:nombre») y de las plantillas.
     skills: string[];
     plantillas: string[];
-    // La última herramienta que usó el agente durante la lección.
+    // La última herramienta que usó el agente (o que pide permiso).
     herramienta?: string;
     // Las teclas de Pi, que el usuario puede cambiar.
     teclas: { modelo: string; razonamiento: string };
 }
 
-// Lo que termina un paso.
-export type Espera =
-    // Enter o → con el chat vacío.
-    | "seguir"
-    // El usuario envía un mensaje o comando que empieza así ("" = cualquiera).
-    | { enviado: string }
-    // El texto del chat empieza así, por ejemplo tras Tab en el menú.
-    | { editor: string }
-    | "menu-abierto"
-    | "menu-cerrado"
-    // Cambia el modelo o el nivel de razonamiento.
-    | "modelo"
-    | "razonamiento"
-    // La extensión de permisos pregunta, o el usuario responde.
-    | "permiso"
-    | "permiso-resuelto"
-    // El agente termina de responder.
-    | "respuesta";
-
 export interface PasoLeccion {
-    texto: (info: Info) => string;
+    texto: (info: Info, estado: Estado) => string;
     // Lo que señala: una zona (src/comun/zonas.ts). Si termina en «:», la
     // primera cuyo id empieza así, como «comando:skill:».
     zona?: string;
-    espera?: Espera;
-    // Si pasa esto, vuelve al paso anterior: por ejemplo, si se cierra el
-    // menú en el que había que elegir.
-    retroceder?: Espera;
+    // Cuándo está hecho, según lo que se ve y lo que ya hizo el usuario. Sin
+    // condición, el paso es de explicar y sigue con Enter.
+    hecho?: (estado: Estado) => boolean;
+    // Las pantallas en las que tiene sentido lo que dice (por defecto, el
+    // chat). En otra, null comenta esa pantalla (reacciones.ts).
+    en?: readonly Pantalla[];
 }
 
 export interface Leccion {
@@ -51,23 +35,26 @@ export interface Leccion {
 }
 
 type Textos = ReturnType<typeof textosLecciones>;
-type Valor = string | ((info: Info) => string);
+type Valor = string | ((info: Info, estado: Estado) => string);
 
 // Un paso que dice `elegir(textos)`, en el idioma de cuando se dibuja.
-function paso(
-    elegir: (t: Textos) => Valor,
-    resto: Omit<PasoLeccion, "texto"> = {},
-): PasoLeccion {
+function paso(elegir: (t: Textos) => Valor, resto: Omit<PasoLeccion, "texto"> = {}): PasoLeccion {
     return {
-        texto: (info) => {
+        texto: (info, estado) => {
             const valor = elegir(textosLecciones());
-            return typeof valor === "function" ? valor(info) : valor;
+            return typeof valor === "function" ? valor(info, estado) : valor;
         },
         ...resto,
     };
 }
 
 const cierre = paso((t) => t.cierre);
+
+// Mientras se ve una pantalla, el paso que la explica; al cerrarla, está hecho.
+const mientras = (pantalla: Pantalla) => ({
+    hecho: (e: Estado) => e.pantalla !== pantalla,
+    en: [pantalla],
+});
 
 // El guion de cada tema. Termina siempre en el cierre.
 export function crearLeccion(tema: IdTema, info: Info): Leccion {
@@ -77,52 +64,61 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
         case "agente":
             return con([
                 paso((t) => t.agente.que),
-                paso((t) => t.agente.chat, { zona: "editor", espera: { enviado: "" } }),
-                paso((t) => t.agente.mira, { espera: "respuesta" }),
+                paso((t) => t.agente.chat, { zona: "editor", hecho: (e) => e.historial.envio() }),
+                paso((t) => t.agente.mira, { hecho: (e) => e.historial.respuestaTrasEnvio() }),
             ]);
         case "modelo":
             return sin([
                 paso((t) => t.modelo.que),
                 paso((t) => t.modelo.barra, { zona: "modelo" }),
-                paso((t) => t.modelo.cambiar, { zona: "modelo", espera: "menu-abierto" }),
-                paso((t) => t.modelo.elegir, { espera: "menu-cerrado" }),
+                paso((t) => t.modelo.cambiar, {
+                    zona: "modelo",
+                    hecho: (e) => e.historial.vio("modelos") || e.historial.hubo("modelo"),
+                }),
+                paso((t) => t.modelo.elegir, mientras("modelos")),
                 paso((t) => t.modelo.cambiado, { zona: "modelo" }),
             ]);
         case "proveedor":
             return sin([
                 paso((t) => t.proveedor.que),
                 paso((t) => t.proveedor.barra, { zona: "modelo" }),
-                paso((t) => t.proveedor.login, { zona: "editor", espera: { enviado: "/login" } }),
-                paso((t) => t.proveedor.menu, { espera: "menu-cerrado" }),
+                paso((t) => t.proveedor.login, { zona: "editor", hecho: (e) => e.historial.vio("login") }),
+                paso((t) => t.proveedor.enLogin, mientras("login")),
                 paso((t) => t.proveedor.claves),
             ]);
         case "contexto":
             return sin([
                 paso((t) => t.contexto.que),
                 paso((t) => t.contexto.pie, { zona: "pie" }),
-                paso((t) => t.contexto.session, { zona: "editor", espera: { enviado: "/session" } }),
+                paso((t) => t.contexto.session, { zona: "editor", hecho: (e) => e.historial.envio("/session") }),
                 paso((t) => t.contexto.consejo),
             ]);
         case "razonamiento":
             return sin([
                 paso((t) => t.razonamiento.que),
                 paso((t) => t.razonamiento.barra, { zona: "modelo" }),
-                paso((t) => t.razonamiento.cambiar, { zona: "modelo", espera: "razonamiento" }),
+                paso((t) => t.razonamiento.cambiar, {
+                    zona: "modelo",
+                    hecho: (e) => e.historial.hubo("razonamiento") && e.pantalla === "chat",
+                }),
                 paso((t) => t.razonamiento.borde, { zona: "editor" }),
             ]);
         case "herramientas":
             return con([
                 paso((t) => t.herramientas.que),
                 paso((t) => t.herramientas.carpeta, { zona: "carpeta" }),
-                paso((t) => t.herramientas.pedir, { zona: "editor", espera: { enviado: "" } }),
-                paso((t) => t.herramientas.espera, { espera: "permiso" }),
-                paso((t) => t.herramientas.permiso, { espera: "permiso-resuelto" }),
+                paso((t) => t.herramientas.pedir, { zona: "editor", hecho: (e) => e.historial.envio() }),
+                // Si el agente responde sin pedir permiso, no hay nada que explicar.
+                paso((t) => t.herramientas.espera, {
+                    hecho: (e) => e.historial.vio("permiso") || e.historial.respuestaTrasEnvio(),
+                }),
+                paso((t) => t.herramientas.permiso, mientras("permiso")),
                 paso((t) => t.herramientas.fin),
             ]);
         case "sesiones":
             return sin([
                 paso((t) => t.sesiones.que),
-                paso((t) => t.sesiones.session, { zona: "editor", espera: { enviado: "/session" } }),
+                paso((t) => t.sesiones.session, { zona: "editor", hecho: (e) => e.historial.envio("/session") }),
                 paso((t) => t.sesiones.mas),
             ]);
         case "compactar":
@@ -134,9 +130,12 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
         case "comandos":
             return sin([
                 paso((t) => t.comandos.que),
-                paso((t) => t.comandos.barra, { zona: "editor", espera: { editor: "/" } }),
-                paso((t) => t.comandos.menu, { zona: "editor", espera: "menu-abierto" }),
-                paso((t) => t.comandos.elegir, { zona: "menu", espera: "menu-cerrado" }),
+                paso((t) => t.comandos.barra, {
+                    zona: "editor",
+                    hecho: (e) => e.chat.startsWith("/") || e.historial.vio("comandos"),
+                }),
+                paso((t) => t.comandos.menu, { zona: "editor", hecho: (e) => e.historial.vio("comandos") }),
+                paso((t) => t.comandos.elegir, { zona: "menu", ...mientras("comandos") }),
                 paso((t) => t.comandos.atajos),
             ]);
         case "skills":
@@ -145,27 +144,36 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
             }
             return con([
                 paso((t) => t.skills.que),
-                paso((t) => t.skills.abrir, { zona: "editor", espera: "menu-abierto" }),
+                paso((t) => t.skills.abrir, {
+                    zona: "editor",
+                    hecho: (e) => e.historial.vio("comandos") || e.chat.startsWith("/skill:"),
+                }),
+                // Con el menú abierto señala la skill elegida; si se cerró sin
+                // elegir, pide abrirlo otra vez.
                 paso((t) => t.skills.aqui, {
                     zona: "comando:skill:",
-                    espera: { editor: "/skill:" },
-                    retroceder: "menu-cerrado",
+                    hecho: (e) => e.chat.startsWith("/skill:") || e.historial.envio("/skill:"),
+                    en: ["comandos", "chat"],
                 }),
-                paso((t) => t.skills.escribir, { zona: "editor", espera: { enviado: "/skill:" } }),
-                paso((t) => t.skills.trabaja, { espera: "respuesta" }),
+                paso((t) => t.skills.escribir, { zona: "editor", hecho: (e) => e.historial.envio("/skill:") }),
+                paso((t) => t.skills.trabaja, { hecho: (e) => e.historial.respuestaTrasEnvio("/skill:") }),
             ]);
         case "mcp":
             return sin([
                 paso((t) => t.mcp.que),
-                paso((t) => t.mcp.ver, { zona: "editor", espera: { enviado: "/mcp" } }),
-                paso((t) => t.mcp.menu, { espera: "menu-cerrado" }),
-                paso((t) => t.mcp.anadir),
+                paso((t) => t.mcp.ver, {
+                    zona: "editor",
+                    hecho: (e) => e.historial.vio("mcp") || e.historial.envio("/mcp"),
+                }),
+                paso((t) => t.mcp.menu, mientras("mcp")),
+                // Sin servidores, /mcp solo avisa y no abre ninguna lista.
+                paso((t) => (_i, e) => (e.historial.vio("mcp") ? "" : `${t.mcp.vacio} `) + t.mcp.anadir),
             ]);
         case "plantillas":
             return sin([
                 paso((t) => t.plantillas.que),
                 info.plantillas.length > 0
-                    ? paso((t) => t.plantillas.ver, { zona: "editor", espera: { editor: "/" } })
+                    ? paso((t) => t.plantillas.ver, { zona: "editor", hecho: (e) => e.chat.startsWith("/") })
                     : paso((t) => t.plantillas.crear),
             ]);
         case "extensiones":

@@ -1,9 +1,11 @@
 import { crearTextos } from "../../comun/idioma.ts";
+import type { Estado } from "./estado.ts";
 import type { Info } from "./lecciones.ts";
 
 // Lo que dice null en cada paso de cada lección, escrito de antemano. Las
-// funciones reciben lo que se sabe del usuario (modelo, skills, teclas…).
-type Texto = string | ((info: Info) => string);
+// funciones reciben lo que se sabe del usuario (modelo, skills, teclas…) y lo
+// que está pasando (qué pantalla tiene abierta, qué ha hecho ya).
+type Texto = string | ((info: Info, estado: Estado) => string);
 
 export const textosLecciones = crearTextos({
     en: {
@@ -12,6 +14,21 @@ export const textosLecciones = crearTextos({
         pieEsperar: "your turn · → skip · esc exit",
         pieAgente: "the agent is working · → skip",
         cierre: "Done! Press Ctrl+H whenever you want to learn something else or ask me anything.",
+        // Lo que dice null si el usuario abre algo que la lección no esperaba.
+        reacciones: {
+            login: "This is the list of providers you can connect. When you close it (Esc), we'll carry on.",
+            modelos: "This is the list of models. Pick one or press Esc; then we'll carry on.",
+            razonamiento: "Here you choose how much the model thinks. Close it with Esc and we'll carry on.",
+            ajustes: "These are qode.cli's settings. Change whatever you like; when you close them, we'll carry on.",
+            sesiones: "These are your saved conversations. Press Esc to stay in this one and carry on.",
+            arbol: "This is the conversation tree: you can go back to an earlier message. Esc to carry on.",
+            mcp: "These are your MCP servers. When you close this (Esc), we'll carry on.",
+            comandos: "This is the command menu. Look around; when you close it, we'll carry on.",
+            atajos: "These are the keyboard shortcuts. When you close them, we'll carry on.",
+            permiso: (i: Info) =>
+                `${i.herramienta ?? "A tool"} needs your permission: allow once, for the session, or block. You decide.`,
+            otra: "I'll wait here until you close this, and we'll carry on.",
+        },
         agente: {
             que:
                 "An agent is an AI that doesn't just answer: it acts. It reads your files, runs " +
@@ -48,8 +65,11 @@ export const textosLecciones = crearTextos({
                 i.proveedor
                     ? `You're using ${i.proveedor}. You connect to it with an account or an API key.`
                     : "You haven't connected a provider yet: that's the first step to use qode.cli.",
-            login: "Type /login and press Enter to see the providers you can connect.",
-            menu: "Each provider asks you to sign in or paste an API key. Close the list with Esc when you're done looking.",
+            login: "Type /login and press Enter (or find it with Ctrl+P) to see the providers you can connect.",
+            enLogin:
+                "This is where you connect a provider: first you choose how to sign in (with an account " +
+                "or an API key), then the provider. Go ahead if you want, or press Esc when you're done " +
+                "looking.",
             claves: "Your keys are saved in ~/.pi/agent/auth.json. Never share or commit that file.",
         },
         contexto: {
@@ -112,7 +132,10 @@ export const textosLecciones = crearTextos({
                 "A skill is a recipe for one kind of job: instructions the agent reads only when a " +
                 "task needs them, so they don't fill up its context.",
             abrir: "Let's use one. Press Ctrl+P and type «skill».",
-            aqui: "These are your skills. Move to one and press Tab: it's written in the chat for you.",
+            aqui: (_i: Info, e: Estado): string =>
+                e.pantalla === "comandos"
+                    ? "These are your skills. Move to one and press Tab: it's written in the chat for you."
+                    : "Press Ctrl+P again and type «skill» to see your skills.",
             escribir: "That's it! Now write after it what you want it to do and press Enter.",
             trabaja: "The agent is reading the skill's instructions and following them for your request.",
             sin:
@@ -124,6 +147,7 @@ export const textosLecciones = crearTextos({
                 "MCP connects the agent to other programs, called servers, that give it new tools: " +
                 "a database, a browser, your docs…",
             ver: "Type /mcp and press Enter to see your servers.",
+            vacio: "Looks like you don't have servers yet. That's fine: here's how to add one.",
             menu: "From here you can sign in, reconnect or turn servers on and off. Close it with Esc.",
             anadir:
                 "To add one, in another terminal: qode mcp add filesystem -- npx -y " +
@@ -157,6 +181,20 @@ export const textosLecciones = crearTextos({
         pieEsperar: "te toca · → saltar · esc salir",
         pieAgente: "el agente trabaja · → saltar",
         cierre: "¡Listo! Pulsa Ctrl+H cuando quieras aprender otra cosa o preguntarme lo que sea.",
+        reacciones: {
+            login: "Esta es la lista de proveedores que puedes conectar. Cuando la cierres (Esc), seguimos.",
+            modelos: "Esta es la lista de modelos. Elige uno o pulsa Esc; luego seguimos.",
+            razonamiento: "Aquí eliges cuánto piensa el modelo. Ciérralo con Esc y seguimos.",
+            ajustes: "Estos son los ajustes de qode.cli. Cambia lo que quieras; cuando los cierres, seguimos.",
+            sesiones: "Estas son tus conversaciones guardadas. Pulsa Esc para quedarte en esta y seguir.",
+            arbol: "Este es el árbol de la conversación: puedes volver a un mensaje anterior. Esc para seguir.",
+            mcp: "Estos son tus servidores MCP. Cuando cierres esto (Esc), seguimos.",
+            comandos: "Este es el menú de comandos. Mira lo que quieras; cuando lo cierres, seguimos.",
+            atajos: "Estos son los atajos de teclado. Cuando los cierres, seguimos.",
+            permiso: (i) =>
+                `${i.herramienta ?? "Una herramienta"} necesita tu permiso: una vez, para la sesión o bloquear. Tú decides.`,
+            otra: "Te espero aquí hasta que cierres esto, y seguimos.",
+        },
         agente: {
             que:
                 "Un agente es una IA que no solo responde: actúa. Lee tus archivos, ejecuta " +
@@ -193,8 +231,11 @@ export const textosLecciones = crearTextos({
                 i.proveedor
                     ? `Usas ${i.proveedor}. Te conectas a él con una cuenta o una clave de API.`
                     : "Aún no has conectado ningún proveedor: es el primer paso para usar qode.cli.",
-            login: "Escribe /login y pulsa Enter para ver los proveedores que puedes conectar.",
-            menu: "Cada proveedor te pide iniciar sesión o pegar una clave de API. Cierra la lista con Esc cuando termines de mirar.",
+            login: "Escribe /login y pulsa Enter (o búscalo con Ctrl+P) para ver los proveedores que puedes conectar.",
+            enLogin:
+                "Aquí conectas un proveedor: primero eliges cómo iniciar sesión (con una cuenta o con " +
+                "una clave de API) y luego el proveedor. Hazlo si quieres, o sal con Esc cuando termines " +
+                "de mirar.",
             claves: "Tus claves se guardan en ~/.pi/agent/auth.json. Nunca compartas ni subas ese archivo.",
         },
         contexto: {
@@ -260,7 +301,10 @@ export const textosLecciones = crearTextos({
                 "Una skill es una receta para un tipo de trabajo: instrucciones que el agente solo " +
                 "lee cuando una tarea las necesita, para no llenar su contexto.",
             abrir: "Usemos una. Pulsa Ctrl+P y escribe «skill».",
-            aqui: "Estas son tus skills. Ponte sobre una y pulsa Tab: se escribe sola en el chat.",
+            aqui: (_i, e) =>
+                e.pantalla === "comandos"
+                    ? "Estas son tus skills. Ponte sobre una y pulsa Tab: se escribe sola en el chat."
+                    : "Pulsa otra vez Ctrl+P y escribe «skill» para ver tus skills.",
             escribir: "¡Eso es! Ahora escribe detrás qué quieres que haga y pulsa Enter.",
             trabaja: "El agente está leyendo las instrucciones de la skill y siguiéndolas para tu petición.",
             sin:
@@ -272,6 +316,7 @@ export const textosLecciones = crearTextos({
                 "MCP conecta el agente con otros programas, llamados servidores, que le dan " +
                 "herramientas nuevas: una base de datos, un navegador, tu documentación…",
             ver: "Escribe /mcp y pulsa Enter para ver tus servidores.",
+            vacio: "Parece que aún no tienes servidores. No pasa nada: así se añade uno.",
             menu: "Desde aquí puedes iniciar sesión, reconectar o activar y desactivar servidores. Ciérralo con Esc.",
             anadir:
                 "Para añadir uno, en otra terminal: qode mcp add filesystem -- npx -y " +
