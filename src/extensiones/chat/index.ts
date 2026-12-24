@@ -16,7 +16,7 @@ import {
 } from "../../comun/tui.ts";
 import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoChat, AvisoNull, AvisoZonas, EstadoChat, Zona } from "../../comun/zonas.ts";
-import { afinarBorde } from "./borde.ts";
+import { vestirBorde } from "./borde.ts";
 import { ponerCaja } from "./caja.ts";
 import { ponerPie, quitarCarpetaDelBorde } from "./pie.ts";
 import { efectoDe } from "./tecla.ts";
@@ -218,7 +218,7 @@ export function chat(pi: ExtensionAPI) {
         const vestidos = new Map<EditorComponent, () => void>();
         const vestir = (componente: Component) => {
             if (esEditor(componente) && !vestidos.has(componente)) {
-                const quitarBorde = afinarBorde(componente, () => ctx.ui.theme);
+                const quitarBorde = vestirBorde(componente, () => ctx.ui.theme);
                 const quitarCaja = ponerCaja(componente);
                 const devolverCarpeta = quitarCarpetaDelBorde(componente, ctx.cwd);
                 vestidos.set(componente, () => {

@@ -1,5 +1,13 @@
 import { fuzzyFilter } from "@earendil-works/pi-tui";
-import { ATAJO_AYUDA, ATAJO_COMANDOS, TECLAS_ATAJOS, nombreDeTecla } from "../../comun/atajos.ts";
+import {
+    ATAJO_AYUDA,
+    ATAJO_COMANDOS,
+    TECLAS_ATAJOS,
+    TECLAS_RAZONAMIENTO,
+    TECLA_MAS_RAZONAMIENTO,
+    TECLA_MENOS_RAZONAMIENTO,
+    nombreDeTecla,
+} from "../../comun/atajos.ts";
 import type { Elemento } from "../../comun/filas.ts";
 import { textos } from "./textos.ts";
 import type { IdAtajo, IdGrupo } from "./textos.ts";
@@ -56,6 +64,9 @@ const CONOCIDOS: [grupo: IdGrupo, atajos: Conocido[]][] = [
             de("elegirModelo", "app.model.select"),
             de("modeloSiguiente", "app.model.cycleForward"),
             de("modeloAnterior", "app.model.cycleBackward"),
+            fijo("masRazonamiento", TECLA_MAS_RAZONAMIENTO),
+            fijo("menosRazonamiento", TECLA_MENOS_RAZONAMIENTO),
+            // Sin tecla mientras el usuario no le ponga una suya.
             de("razonamiento", "app.thinking.cycle"),
         ],
     ],
@@ -113,6 +124,10 @@ const CONOCIDOS: [grupo: IdGrupo, atajos: Conocido[]][] = [
     ],
 ];
 
+// `liberarTeclas()` las pone en una acción de Pi, pero aquí tienen sus filas.
+const sinRepetir = (teclas: readonly string[]) =>
+    teclas.filter((tecla) => !TECLAS_RAZONAMIENTO.some((propia) => propia === tecla));
+
 // Los atajos en el idioma actual y con las teclas actuales. Los que no tienen
 // ninguna tecla no salen.
 export function leerAtajos(
@@ -128,7 +143,7 @@ export function leerAtajos(
                 titulo: titulos[id],
                 ...("escribe" in teclas
                     ? { teclas: [teclas.escribe], escribe: teclas.escribe }
-                    : { teclas: "fijas" in teclas ? teclas.fijas : teclasDe(teclas.accion) }),
+                    : { teclas: "fijas" in teclas ? teclas.fijas : sinRepetir(teclasDe(teclas.accion)) }),
             })),
     ).filter(({ teclas }) => teclas.length > 0);
 }

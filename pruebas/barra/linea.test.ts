@@ -18,7 +18,7 @@ function dibujar(datos: Datos, ancho: number) {
 test("muestra todos los datos en orden", () => {
     assert.equal(
         dibujar(DATOS, 120),
-        " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 high",
+        " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 · high",
     );
 });
 
@@ -31,14 +31,14 @@ test("acorta primero la carpeta por el inicio", () => {
     const largos = { ...DATOS, carpeta: `~/${"carpeta/".repeat(10)}final` };
     const linea = dibujar(largos, 60);
     assert.equal(visibleWidth(linea), 60);
-    assert.match(linea, /qode\.cli · …\S*final · main · claude-opus-5-5 high$/);
+    assert.match(linea, /qode\.cli · …\S*final · main · claude-opus-5-5 · high$/);
 });
 
 test("quita la rama y la carpeta cuando acortar no basta", () => {
-    assert.equal(dibujar(DATOS, 64), " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 high");
-    assert.equal(dibujar(DATOS, 54), " qode.cli · …ts/qode_cli · main · claude-opus-5-5 high");
-    assert.equal(dibujar(DATOS, 49), " qode.cli · …ects/qode_cli · claude-opus-5-5 high");
-    assert.equal(dibujar(DATOS, 44), " qode.cli · claude-opus-5-5 high");
+    assert.equal(dibujar(DATOS, 64), " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 · high");
+    assert.equal(dibujar(DATOS, 56), " qode.cli · …ts/qode_cli · main · claude-opus-5-5 · high");
+    assert.equal(dibujar(DATOS, 51), " qode.cli · …ects/qode_cli · claude-opus-5-5 · high");
+    assert.equal(dibujar(DATOS, 46), " qode.cli · claude-opus-5-5 · high");
     assert.equal(dibujar(DATOS, 20), " qode.cli");
     assert.equal(dibujar(DATOS, 3), " q…");
 });
@@ -79,7 +79,7 @@ test("las zonas coinciden con lo dibujado", () => {
     }
     assert.deepEqual(
         zonasDeLinea(DATOS, 120).map(({ id }) => id),
-        ["qode", "carpeta", "rama", "modelo"],
+        ["qode", "carpeta", "rama", "modelo", "razonamiento"],
     );
     assert.deepEqual(zonasDeLinea(DATOS, 1), []);
 });
@@ -103,7 +103,7 @@ const CON_CONSUMO: Datos = {
 test("pone el consumo a la derecha, con un margen", () => {
     const linea = dibujar(CON_CONSUMO, 180);
     assert.equal(visibleWidth(linea), 180);
-    assert.match(linea, /^ qode\.cli · ~\/Projects\/qode_cli · main · claude-opus-5-5 high {3,}/);
+    assert.match(linea, /^ qode\.cli · ~\/Projects\/qode_cli · main · claude-opus-5-5 · high {3,}/);
     assert.match(linea, / ctx ■■■■■■■■ 6% ◇ \$0\.000 ◇ 5h ■■■■■■■■ 72% 2h13m ◇ 7d ■■■■■■■■ 91%⚠ $/);
 });
 
@@ -135,7 +135,7 @@ test("la velocidad va tras el costo y es lo primero que se quita", () => {
     assert.match(dibujar(con(41.6), 180), / \$0\.000 ◇ 42 tok\/s ◇ 5h /);
     assert.equal(dibujar(con(42), 80), dibujar(CON_CONSUMO, 80));
     assert.deepEqual(
-        zonasDeLinea(con(42), 200).map(({ id }) => id).slice(4),
+        zonasDeLinea(con(42), 200).map(({ id }) => id).slice(5),
         ["contexto", "costo", "velocidad", "uso"],
     );
 });
@@ -143,14 +143,14 @@ test("la velocidad va tras el costo y es lo primero que se quita", () => {
 test("al faltar sitio quita primero las barras y luego segmentos", () => {
     assert.equal(
         dibujar(CON_CONSUMO, 140),
-        " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 high           ctx ■■■■■■■■ 6% ◇ $0.000 ◇ 5h ■■■■■■■■ 72% 2h13m ◇ 7d ■■■■■■■■ 91%⚠ ",
+        " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 · high         ctx ■■■■■■■■ 6% ◇ $0.000 ◇ 5h ■■■■■■■■ 72% 2h13m ◇ 7d ■■■■■■■■ 91%⚠ ",
     );
     assert.equal(
         dibujar(CON_CONSUMO, 110),
-        " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 high              ctx 6% ◇ $0.000 ◇ 5h 72% ◇ 7d 91%⚠ ",
+        " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 · high            ctx 6% ◇ $0.000 ◇ 5h 72% ◇ 7d 91%⚠ ",
     );
     // Caen la rama y el costo, y se acorta la carpeta.
-    assert.equal(dibujar(CON_CONSUMO, 80), " qode.cli · …ojects/qode_cli · claude-opus-5-5 high   ctx 6% ◇ 5h 72% ◇ 7d 91%⚠ ");
+    assert.equal(dibujar(CON_CONSUMO, 82), " qode.cli · …ojects/qode_cli · claude-opus-5-5 · high   ctx 6% ◇ 5h 72% ◇ 7d 91%⚠ ");
     assert.equal(dibujar(CON_CONSUMO, 20), " qode.cli");
 });
 
@@ -166,7 +166,7 @@ test("con consumo, ninguna línea supera el ancho y las zonas coinciden", () => 
     }
     assert.deepEqual(
         zonasDeLinea(CON_CONSUMO, 200).map(({ id }) => id),
-        ["qode", "carpeta", "rama", "modelo", "contexto", "costo", "uso"],
+        ["qode", "carpeta", "rama", "modelo", "razonamiento", "contexto", "costo", "uso"],
     );
     const [uso] = zonasDeLinea(CON_CONSUMO, 200).filter(({ id }) => id === "uso");
     assert.equal(uso && uso.col + uso.ancho, 199);
@@ -174,4 +174,19 @@ test("con consumo, ninguna línea supera el ancho y las zonas coinciden", () => 
 
 test("las celdas redondean entre 0 y 8", () => {
     assert.deepEqual([0, 6, 10, 50, 100, 140, -5].map(celdasLlenas), [0, 0, 1, 4, 8, 8, 0]);
+});
+
+test("el nivel de razonamiento lleva su color, y nada más cambia con él", () => {
+    const colores = (nivel: Datos["nivel"]) => {
+        const partes: [unknown, string][] = [];
+        dibujarLinea({ ...DATOS, nivel }, 120, (color, texto) => (partes.push([color, texto]), texto));
+        return partes;
+    };
+    const niveles = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+    const propios = niveles.map((nivel) => {
+        const partes = colores(nivel);
+        assert.deepEqual(partes.filter(([, texto]) => texto !== nivel), colores("high").filter(([, t]) => t !== "high"));
+        return partes.find(([, texto]) => texto === nivel)?.[0];
+    });
+    assert.equal(new Set(propios).size, niveles.length);
 });

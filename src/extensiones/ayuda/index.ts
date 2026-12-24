@@ -87,7 +87,6 @@ export function ayuda(pi: ExtensionAPI) {
             plantillas: comandos.filter(({ source }) => source === "prompt").map(({ name }) => name),
             teclas: {
                 modelo: tecla("app.model.select", "/model"),
-                razonamiento: tecla("app.thinking.cycle", "/thinking"),
             },
         };
     }

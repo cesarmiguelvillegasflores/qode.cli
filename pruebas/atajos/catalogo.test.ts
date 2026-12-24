@@ -41,10 +41,22 @@ test("usa las teclas del usuario y omite las acciones sin tecla", () => {
         "Keyboard shortcuts",
         "Learn with null",
         "New session",
+        "Think more",
+        "Think less",
         "Run a command, at the start",
         "Run in the terminal, at the start",
         "Same, without telling the model",
     ]);
+});
+
+test("shift+↑ y shift+↓ tienen sus filas; las demás teclas del nivel, si el usuario puso alguna", () => {
+    const con = (teclas: string[]) =>
+        leerAtajos((accion) => (accion === "app.thinking.cycle" ? teclas : []), true)
+            .filter(({ grupo }) => grupo === "Model")
+            .map(({ titulo, teclas }) => [titulo, ...teclas]);
+    const propias = [["Think more", "shift+up"], ["Think less", "shift+down"]];
+    assert.deepEqual(con(["shift+up", "shift+down"]), propias);
+    assert.deepEqual(con(["alt+t", "shift+up", "shift+down"]), [...propias, ["Next thinking level", "alt+t"]]);
 });
 
 test("los de desplazarse solo salen a pantalla completa", () => {

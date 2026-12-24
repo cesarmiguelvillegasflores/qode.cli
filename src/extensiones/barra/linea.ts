@@ -1,3 +1,4 @@
+import type { ExtensionAPI, ThemeColor } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { formatearCosto, formatearTiempo, formatearVelocidad } from "../../comun/formato.ts";
 import type { Papel } from "../../comun/papeles.ts";
@@ -18,21 +19,20 @@ export interface Consumo {
     ahora: number;
 }
 
+type Nivel = ReturnType<ExtensionAPI["getThinkingLevel"]>;
+
 export interface Datos {
     carpeta: string;
     rama?: string | undefined;
     modelo?: string | undefined;
     // Solo en modelos con razonamiento.
-    nivel?: string | undefined;
+    nivel?: Nivel | undefined;
     consumo?: Consumo | undefined;
 }
 
 type Token =
     | Extract<Papel, "logo" | "costo">
-    | "dim"
-    | "muted"
-    | "text"
-    | "scrollbarTrack";
+    | Extract<ThemeColor, "dim" | "muted" | "text" | "scrollbarTrack" | `thinking${string}`>;
 // Un número es un punto del degradado de las barras, de 0 (vacío) a 1 (lleno).
 export type Color = Token | number;
 export type Pintar = (color: Color, texto: string) => string;
@@ -45,6 +45,7 @@ export type IdSegmento =
     | "carpeta"
     | "rama"
     | "modelo"
+    | "razonamiento"
     | "contexto"
     | "costo"
     | "velocidad"
@@ -60,6 +61,18 @@ interface Segmento {
     // Va en el grupo alineado a la derecha.
     derecha?: boolean;
 }
+
+// El único sitio donde se ve el color del nivel. Los dos primeros no usan el
+// suyo, pensado para un borde: como texto apenas se leería.
+const COLOR_NIVEL: Record<Nivel, Color> = {
+    off: "dim",
+    minimal: "muted",
+    low: "thinkingLow",
+    medium: "thinkingMedium",
+    high: "thinkingHigh",
+    xhigh: "thinkingXhigh",
+    max: "thinkingMax",
+};
 
 const NOMBRE = "qode.cli";
 const MARGEN = " ";
@@ -171,9 +184,6 @@ function armar(datos: Datos, compacto: boolean): Segmento[] {
     const modelo: Parte[] = datos.modelo
         ? [["text", escaparLinea(datos.modelo)]]
         : [["dim", textos().sinModelo]];
-    if (datos.modelo && datos.nivel) {
-        modelo.push(["muted", ` ${escaparLinea(datos.nivel)}`]);
-    }
 
     return [
         { id: "qode", partes: [["logo", NOMBRE]], prescindible: 0 },
@@ -193,6 +203,15 @@ function armar(datos: Datos, compacto: boolean): Segmento[] {
               ]
             : []),
         { id: "modelo", partes: modelo, prescindible: 1 },
+        ...(datos.modelo && datos.nivel
+            ? [
+                  {
+                      id: "razonamiento",
+                      partes: [[COLOR_NIVEL[datos.nivel], datos.nivel]],
+                      prescindible: 1.2,
+                  } satisfies Segmento,
+              ]
+            : []),
         ...(datos.consumo ? segmentosConsumo(datos.consumo, compacto) : []),
     ];
 }

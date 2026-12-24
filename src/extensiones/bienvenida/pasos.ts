@@ -40,6 +40,8 @@ export const PASOS: Paso[] = [
     { zona: "carpeta", texto: "carpeta" },
     { zona: "rama", texto: "rama" },
     { zona: "modelo", conModelo: true, texto: "modelo" },
+    // Solo en modelos que saben razonar.
+    { zona: "razonamiento", texto: "razonamiento" },
     // Sin modelo, la barra no muestra lo consumido.
     { zona: "modelo", conModelo: false, texto: "sinModelo" },
     { zona: "contexto", texto: "contexto" },

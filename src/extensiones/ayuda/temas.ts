@@ -70,9 +70,9 @@ export const TEMAS: readonly Tema[] = [
             "The thinking level sets how much the model reasons before answering: off, minimal, " +
             "low, medium, high, and on some models xhigh or max. More thinking helps with hard " +
             "problems but is slower and uses more tokens. /thinking selects the level and " +
-            "Shift+Tab cycles through the levels the model supports; Ctrl+T shows or hides the " +
-            "thinking blocks. The color of the chat box border shows the current level, and " +
-            "qode.cli's top bar shows it next to the model. Models without reasoning have no levels.",
+            "Shift+Up and Shift+Down raise and lower it among the levels the model supports (they " +
+            "replace pi's Shift+Tab); Ctrl+T shows or hides the thinking blocks. qode.cli's top bar " +
+            "shows the current level next to the model, in a color that changes with it. Models without reasoning have no levels.",
     },
     {
         id: "herramientas",

@@ -13,6 +13,7 @@ import { inicio } from "./extensiones/inicio/index.ts";
 import { limpiar } from "./extensiones/limpiar/index.ts";
 import { paneles } from "./extensiones/paneles/index.ts";
 import { permisos } from "./extensiones/permisos/index.ts";
+import { razonamiento } from "./extensiones/razonamiento/index.ts";
 import { argumentosConTemas, temas } from "./extensiones/temas/index.ts";
 import paquete from "../package.json" with { type: "json" };
 
@@ -35,6 +36,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             chat,
             inicio(paquete.version),
             barra,
+            razonamiento,
             bienvenida,
             // Antes que el menú de comandos, que también ejecuta /hotkeys: debe
             // ver la tecla que lo abre.

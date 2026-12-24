@@ -111,12 +111,12 @@ export const textosLecciones = crearTextos({
                 "The thinking level is how much the model reasons before answering. More helps with " +
                 "hard problems, but it's slower and uses more tokens.",
             barra: "Up here, next to the model, you see the current level.",
-            cambiar: (i: Info) => `Press ${i.teclas.razonamiento} to change it. Try it now.`,
-            borde: (i: Info, e: Estado): string =>
+            cambiar: "Press Shift+↑ to make it think more, or Shift+↓ to think less. Try it now.",
+            color: (_i: Info, e: Estado): string =>
                 e.historial.hubo("razonamiento")
-                    ? "See? The border of the chat changes color with the level. Change it whenever you want."
-                    : `The color of the chat border shows the level. Press ${i.teclas.razonamiento} ` +
-                      "whenever you want to change it, and you'll see it change.",
+                    ? "See? The level changes color up here. Change it whenever you want."
+                    : "Each level has its own color up here. Press Shift+↑ or Shift+↓ whenever you " +
+                      "want to change it, and you'll see it change.",
             sinNiveles: (i: Info) =>
                 `${i.modelo ?? "Your current model"} doesn't let you choose how much it thinks. With a ` +
                 "model that does, you'll see the level up here, next to its name.",
@@ -321,12 +321,12 @@ export const textosLecciones = crearTextos({
                 "El nivel de razonamiento es cuánto piensa el modelo antes de responder. Más ayuda " +
                 "con problemas difíciles, pero tarda más y gasta más tokens.",
             barra: "Aquí arriba, junto al modelo, ves el nivel actual.",
-            cambiar: (i) => `Pulsa ${i.teclas.razonamiento} para cambiarlo. Pruébalo ahora.`,
-            borde: (i, e) =>
+            cambiar: "Pulsa Shift+↑ para que piense más o Shift+↓ para que piense menos. Pruébalo ahora.",
+            color: (_i, e) =>
                 e.historial.hubo("razonamiento")
-                    ? "¿Ves? El borde del chat cambia de color con el nivel. Cámbialo cuando quieras."
-                    : `El color del borde del chat indica el nivel. Pulsa ${i.teclas.razonamiento} ` +
-                      "cuando quieras cambiarlo y lo verás cambiar.",
+                    ? "¿Ves? El nivel cambia de color aquí arriba. Cámbialo cuando quieras."
+                    : "Cada nivel tiene su color aquí arriba. Pulsa Shift+↑ o Shift+↓ cuando quieras " +
+                      "cambiarlo y lo verás cambiar.",
             sinNiveles: (i) =>
                 `${i.modelo ?? "Tu modelo actual"} no deja elegir cuánto piensa. Con un modelo que sí, ` +
                 "verás el nivel aquí arriba, junto a su nombre.",
