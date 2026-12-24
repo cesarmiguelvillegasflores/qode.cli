@@ -128,4 +128,6 @@ SDK documentation is in `node_modules/@earendil-works/pi-coding-agent/docs/` (`e
 
 Identifiers and commit messages are in Spanish; user-facing text goes in each extension's `textos.ts`, in English and Spanish. On screen the agent is called "qode.cli" (logo, top bar, texts; the command stays `qode`) and the mascot is called null.
 
+The project is open source (MIT, `LICENSE`) and still in development, installed from a clone for now (no npm package yet). `README.md`, in English, is its public description: update it when a user-visible feature, command, shortcut or requirement changes.
+
 Each feature is developed in its own branch and worktree created from `dev`, so parallel sessions do not step on each other, and is merged into `dev` (then its worktree and branch are deleted) when the user says it is done. Commit each notable change (a finished, verified feature or user-visible change, not every edit) without being asked, and undo or restore through git rather than by hand. All of this follows `.claude/skills/historial-de-cambios/SKILL.md`.
