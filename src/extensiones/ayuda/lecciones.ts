@@ -100,7 +100,7 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
         case "contexto":
             return sin([
                 paso((t) => t.contexto.que),
-                paso((t) => t.contexto.pie, { zona: "pie" }),
+                paso((t) => t.contexto.barra, { zona: "contexto" }),
                 paso((t) => t.contexto.session, { zona: "editor", hecho: (e) => e.historial.envio("/session") }),
                 paso((t) => t.contexto.consejo),
             ]);
@@ -142,7 +142,7 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
         case "compactar":
             return sin([
                 paso((t) => t.compactar.que),
-                paso((t) => t.compactar.pie, { zona: "pie" }),
+                paso((t) => t.compactar.barra, { zona: "contexto" }),
                 paso((t) => t.compactar.manual, { zona: "editor" }),
             ]);
         case "comandos":

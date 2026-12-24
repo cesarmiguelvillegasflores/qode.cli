@@ -10,6 +10,7 @@ import { colorEnDegradado } from "./degradado.ts";
 import { consultarUso, planDe, sePuedeConsultar } from "./planes.ts";
 import { usoDeCabeceras, usoVigente } from "./uso.ts";
 import type { Uso } from "./uso.ts";
+import { crearVelocimetro } from "./velocidad.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { consumoDeSesion } from "../../comun/consumo.ts";
 import { leerRama } from "../../comun/git.ts";
@@ -52,6 +53,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
     // Lo gastado en los mensajes ya guardados y en el que se está escribiendo.
     let costoGuardado = 0;
     let costoEnCurso = 0;
+    const velocimetro = crearVelocimetro();
     let pendiente: ReturnType<typeof setTimeout> | undefined;
     let ultimoEnVivo = 0;
     let reloj: ReturnType<typeof setInterval> | undefined;
@@ -61,7 +63,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
         redibujar();
     }
 
-    // Dice a la guía dónde quedó cada segmento, solo cuando cambia.
+    // Dice a la bienvenida dónde quedó cada segmento, solo cuando cambia.
     function avisarZonas(ancho: number) {
         const zonas = zonasDeLinea(datos, ancho);
         const clave = claveDeZonas(zonas);
@@ -89,6 +91,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
             ? {
                   contexto: ctx.getContextUsage()?.percent ?? null,
                   costo: costoGuardado + costoEnCurso,
+                  velocidad: velocimetro.velocidad,
                   uso: usoVigente(uso, Date.now()),
                   ahora: Date.now(),
               }
@@ -279,6 +282,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
         if (activa) {
             // El uso era del proveedor anterior.
             recordarUso(ctx);
+            velocimetro.olvidar();
             leerConsumo(ctx);
             void consultarPlan(ctx);
         }
@@ -299,8 +303,16 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
             leerConsumo(ctx);
         }
     }
+    pi.on("message_start", (e) => {
+        if (e.message.role === "assistant") {
+            velocimetro.empezar();
+        }
+    });
     pi.on("message_end", (e, ctx) => {
         costoEnCurso = 0;
+        if (e.message.role === "assistant") {
+            velocimetro.terminar(e.message);
+        }
         releerConsumo(e, ctx);
     });
     pi.on("session_compact", releerConsumo);
@@ -316,6 +328,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
         if (!activa) {
             return;
         }
+        velocimetro.escribir();
         const usoMensaje = (e.message as { usage?: { cost?: { total?: number } } }).usage;
         costoEnCurso = usoMensaje?.cost?.total ?? costoEnCurso;
         leerEnVivo(ctx);

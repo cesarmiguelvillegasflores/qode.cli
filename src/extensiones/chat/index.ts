@@ -18,12 +18,13 @@ import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS, claveDeZonas } from "../../comu
 import type { AvisoChat, AvisoNull, AvisoZonas, EstadoChat, Zona } from "../../comun/zonas.ts";
 import { afinarBorde } from "./borde.ts";
 import { ponerCaja } from "./caja.ts";
+import { ponerPie, quitarCarpetaDelBorde } from "./pie.ts";
 import { efectoDe } from "./tecla.ts";
 import { COL_MINI, FILAS_JUNTO_AL_CHAT, conNull, sangriaPara } from "./zona.ts";
 
-// La zona de abajo: el chat, con bordes completos, y el pie de Pi, con null en
-// miniatura a su izquierda. Al abrir qode sin conversación está escondida (la
-// bienvenida) hasta que el usuario pulsa Enter; entonces null viaja desde la
+// La zona de abajo: el chat, con bordes completos, y debajo una línea para los
+// estados de otras extensiones, con null en miniatura a su izquierda. Al abrir qode sin conversación está escondida (la
+// portada) hasta que el usuario pulsa Enter; entonces null viaja desde la
 // tarjeta del inicio hasta su sitio.
 export function chat(pi: ExtensionAPI) {
     let estado: EstadoChat = "abierto";
@@ -62,6 +63,7 @@ export function chat(pi: ExtensionAPI) {
             return;
         }
         redibujar = () => tui.requestRender();
+        ponerPie(ctx);
         const quitarZona = montar(tui, contenedor, ctx);
         let interrumpirViaje = () => {};
         deshacer = () => {
@@ -72,14 +74,14 @@ export function chat(pi: ExtensionAPI) {
         const vacia = !ctx.sessionManager.getEntries().some(({ type }) => type === "message");
         // Lo que se escribió mientras Pi arrancaba no se puede esconder.
         const escrito = contenedor.children.some((hijo) => esEditor(hijo) && hijo.getText() !== "");
-        const conBienvenida = evento.reason === "startup" && vacia && !escrito;
-        cambiar(conBienvenida ? "bienvenida" : "abierto");
-        if (!conBienvenida) {
+        const conPortada = evento.reason === "startup" && vacia && !escrito;
+        cambiar(conPortada ? "portada" : "abierto");
+        if (!conPortada) {
             return;
         }
 
         abrir = (conEnter) => {
-            if (estado !== "bienvenida") {
+            if (estado !== "portada") {
                 return;
             }
             const desde = enTarjeta && {
@@ -104,7 +106,7 @@ export function chat(pi: ExtensionAPI) {
         // Pi quita estos oyentes con la sesión.
         ctx.ui.onTerminalInput((datos) => {
             // Con un diálogo abierto, las teclas son suyas.
-            if (estado !== "bienvenida" || !esEditor(componenteConFoco(tui))) {
+            if (estado !== "portada" || !esEditor(componenteConFoco(tui))) {
                 return undefined;
             }
             const efecto = efectoDe(datos);
@@ -132,7 +134,7 @@ export function chat(pi: ExtensionAPI) {
         const mini = dibujoMini(process.env);
         const pintar = (texto: string) => pintarCon(tui, ctx.ui.theme, "logo", texto);
         const seVe = () => estado === "abierto" && enCasa;
-        const escondido = () => estado === "bienvenida";
+        const escondido = () => estado === "portada";
         const quitar: (() => void)[] = [];
         let avisadas = "";
 
@@ -143,7 +145,6 @@ export function chat(pi: ExtensionAPI) {
             const comun = { col: sangria, ancho: ancho - sangria };
             const zonas: Zona[] = [
                 { id: "editor", fila: filas - debajo - alto, ...comun, alto, borde: "dentro" },
-                { id: "pie", fila: filas - debajo, ...comun, alto: debajo },
                 ...(sangria > 0 ? [zonaNull(tui)] : []),
             ];
             const clave = claveDeZonas(zonas);
@@ -219,7 +220,9 @@ export function chat(pi: ExtensionAPI) {
             if (esEditor(componente) && !vestidos.has(componente)) {
                 const quitarBorde = afinarBorde(componente, () => ctx.ui.theme);
                 const quitarCaja = ponerCaja(componente);
+                const devolverCarpeta = quitarCarpetaDelBorde(componente, ctx.cwd);
                 vestidos.set(componente, () => {
+                    devolverCarpeta();
                     quitarCaja();
                     quitarBorde();
                 });

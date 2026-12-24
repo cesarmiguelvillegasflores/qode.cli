@@ -129,6 +129,17 @@ test("sin límite muestra lo gastado, sin nombre de ventana dice uso, y sin dato
     assert.match(dibujar({ carpeta: "/tmp", modelo: "m", consumo: { contexto: 0, costo: 0, ahora: AHORA } }, 80), /\$0\.000 $/);
 });
 
+test("la velocidad va tras el costo y es lo primero que se quita", () => {
+    const con = (velocidad: number | null) => ({ ...CON_CONSUMO, consumo: { ...CON_CONSUMO.consumo!, velocidad } });
+    assert.match(dibujar(con(null), 180), / \$0\.000 ◇ – tok\/s ◇ 5h /);
+    assert.match(dibujar(con(41.6), 180), / \$0\.000 ◇ 42 tok\/s ◇ 5h /);
+    assert.equal(dibujar(con(42), 80), dibujar(CON_CONSUMO, 80));
+    assert.deepEqual(
+        zonasDeLinea(con(42), 200).map(({ id }) => id).slice(4),
+        ["contexto", "costo", "velocidad", "uso"],
+    );
+});
+
 test("al faltar sitio quita primero las barras y luego segmentos", () => {
     assert.equal(
         dibujar(CON_CONSUMO, 140),

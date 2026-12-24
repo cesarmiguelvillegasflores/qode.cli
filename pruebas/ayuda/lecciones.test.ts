@@ -12,7 +12,7 @@ import { textosLecciones } from "../../src/extensiones/ayuda/textos-lecciones.ts
 
 afterEach(() => ponerIdioma("en"));
 
-const CONOCIDAS = new Set(["qode", "carpeta", "modelo", "editor", "pie", "menu"]);
+const CONOCIDAS = new Set(["qode", "carpeta", "modelo", "editor", "contexto", "menu"]);
 
 const conTodo: Info = {
     modelo: "sonnet",

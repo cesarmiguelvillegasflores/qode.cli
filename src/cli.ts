@@ -4,7 +4,7 @@ import { atajos } from "./extensiones/atajos/index.ts";
 import { ayuda } from "./extensiones/ayuda/index.ts";
 import { barra } from "./extensiones/barra/index.ts";
 import { busqueda } from "./extensiones/busqueda/index.ts";
-import { guia } from "./extensiones/guia/index.ts";
+import { bienvenida } from "./extensiones/bienvenida/index.ts";
 import { chat } from "./extensiones/chat/index.ts";
 import { comandos } from "./extensiones/comandos/index.ts";
 import { despedida } from "./extensiones/despedida/index.ts";
@@ -31,11 +31,11 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             paneles,
             // Después de los paneles, porque dibuja por fuera de lo que ellos
             // hacen con el sitio del editor, y antes de las que leen teclas: en
-            // la bienvenida tiene que verlas primero.
+            // la portada tiene que verlas primero.
             chat,
             inicio(paquete.version),
             barra,
-            guia,
+            bienvenida,
             // Antes que el menú de comandos, que también ejecuta /hotkeys: debe
             // ver la tecla que lo abre.
             atajos,

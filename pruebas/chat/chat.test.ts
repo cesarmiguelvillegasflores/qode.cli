@@ -75,6 +75,7 @@ function preparar({ mensajes = false, escrito = "", conTarjeta = true, columnas 
         sessionManager: { getEntries: () => (mensajes ? [{ type: "message" }] : []) },
         ui: {
             theme,
+            setFooter() {},
             onTerminalInput: (f: Function) => void teclas.push(f),
             custom: (f: Function) => void f(tui, theme, {}, () => {}),
         },
@@ -108,10 +109,10 @@ function conReloj(t: TestContext) {
 
 const hayMini = (lineas: string[]) => lineas.some((l) => l.includes(FILA_MINI));
 
-test("la bienvenida esconde el chat, el pie y los avisos de Pi, sin mover nada", () => {
+test("la portada esconde el chat, el pie y los avisos de Pi, sin mover nada", () => {
     const p = preparar();
     p.iniciar();
-    assert.deepEqual(p.estados().map((e) => e.estado), ["bienvenida"]);
+    assert.deepEqual(p.estados().map((e) => e.estado), ["portada"]);
     assert.deepEqual(p.abajo(), ["", "", "", ""]);
     assert.deepEqual(p.arriba(), ["CABECERA"]);
     // Escondido, tampoco recibe el ratón.
@@ -136,7 +137,7 @@ test("Enter muestra el chat, null viaja y al llegar queda a su izquierda", (t) =
     assert.equal(lineas.length, 4);
     assert.match(lineas[1]!, new RegExp(`^  ${FILA_MINI}  │ x+ │$`));
     assert.match(lineas[3]!, /^   ⠈⠁ ⠉ {3}PIE/);
-    // Ya no es la bienvenida: Enter es del chat.
+    // Ya no es la portada: Enter es del chat.
     assert.equal(p.tecla("\r"), undefined);
 });
 
@@ -144,11 +145,11 @@ test("otra tecla abre el chat y sigue su camino; salir no lo abre", () => {
     const p = preparar({ conTarjeta: false });
     p.iniciar();
     assert.equal(p.tecla("\x04"), undefined);
-    assert.equal(p.estados().at(-1).estado, "bienvenida");
+    assert.equal(p.estados().at(-1).estado, "portada");
     // Con un diálogo abierto las teclas son suyas.
     p.estado.foco = {};
     assert.equal(p.tecla("\r"), undefined);
-    assert.equal(p.estados().at(-1).estado, "bienvenida");
+    assert.equal(p.estados().at(-1).estado, "portada");
     p.estado.foco = p.editor;
     assert.equal(p.tecla("h"), undefined);
     // Sin la tarjeta en pantalla no hay viaje.
@@ -162,7 +163,7 @@ test("un mensaje enviado desde fuera también lo abre", () => {
     assert.equal(p.estados().at(-1).estado, "abierto");
 });
 
-test("sin bienvenida si hay conversación, algo escrito o no es el arranque", () => {
+test("sin portada si hay conversación, algo escrito o no es el arranque", () => {
     for (const [opciones, razon] of [[{ mensajes: true }, "startup"], [{ escrito: "a" }, "startup"], [{}, "new"], [{}, "reload"]] as const) {
         const p = preparar(opciones);
         p.iniciar(razon);
@@ -212,7 +213,7 @@ test("el ratón llega al editor en su columna", () => {
     assert.equal(p.clics.length, 1);
 });
 
-test("dice dónde están el chat, el pie y null", () => {
+test("dice dónde están el chat y null", () => {
     const p = preparar();
     p.iniciar("new");
     p.abajo();
@@ -220,7 +221,6 @@ test("dice dónde están el chat, el pie y null", () => {
         origen: "chat",
         zonas: [
             { id: "editor", fila: 36, col: 10, ancho: 90, alto: 3, borde: "dentro" },
-            { id: "pie", fila: 39, col: 10, ancho: 90, alto: 1 },
             { id: "null", fila: 36, col: 1, ancho: 7, alto: 4 },
         ],
     });

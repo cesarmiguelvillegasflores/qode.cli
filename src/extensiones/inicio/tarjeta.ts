@@ -39,7 +39,7 @@ export interface Datos {
     info: Dato[];
     atajos: Atajo[];
     mascota?: EstadoTarjeta;
-    // Solo en la bienvenida; después su sitio queda vacío, para que la tarjeta
+    // Solo en la portada; después su sitio queda vacío, para que la tarjeta
     // no se mueva.
     invitacion?: Invitacion;
 }
@@ -99,7 +99,7 @@ function filasDe(datos: Datos) {
 // derecha cada atajo con su tecla. Todas las filas miden lo mismo, para que al
 // centrarlas queden alineadas, y nunca más que `ancho`: los valores se
 // recortan, y si ni así cabe, se quitan los atajos. `zonas` da la fila y la
-// columna de cada atajo dentro del bloque.
+// columna de los datos y de cada atajo dentro del bloque.
 function resumen(datos: Datos, ancho: number, pintar: Pintar) {
     const anchoEtiqueta = anchoDe(datos.info.map(({ etiqueta }) => etiqueta)) + TRAS_ETIQUETA;
     const anchoTecla = anchoDe(datos.atajos.map(({ tecla }) => tecla)) + TRAS_TECLA;
@@ -116,7 +116,10 @@ function resumen(datos: Datos, ancho: number, pintar: Pintar) {
 
     const lineas: string[] = [];
     const pintadas: string[] = [];
-    const zonas: Zona[] = [];
+    // Los datos de la izquierda, juntos: la bienvenida los explica de una vez.
+    const zonas: Zona[] = [
+        { id: "datos", fila: 0, col: 0, ancho: izquierda, alto: datos.info.length },
+    ];
     for (let i = 0; i < filasDe(datos); i++) {
         const dato = datos.info[i];
         let linea = "";
@@ -181,7 +184,7 @@ function invitar({ antes, tecla, despues }: Invitacion, ancho: number, pintar: P
 // Centrado en horizontal y en vertical. Pi falla si una línea supera el ancho
 // de la terminal. `alto` son las líneas libres entre la barra superior y el
 // editor: el resultado no las supera y deja arriba la mitad de las que sobran.
-// Las zonas (la mascota, el logo, el resumen y cada atajo) tienen la fila dentro de esas
+// Las zonas (la mascota, el logo, el resumen, sus datos y cada atajo) tienen la fila dentro de esas
 // líneas, y no dependen de si la mascota está o no: si cabe se decide siempre
 // con la tarjeta completa.
 function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
@@ -196,7 +199,7 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
         return { lineas: conAire(contenido, alto), zonas: [] };
     }
 
-    const { lineas, pintadas, zonas: atajos } = resumen(datos, ancho, pintar);
+    const { lineas, pintadas, zonas: partes } = resumen(datos, ancho, pintar);
     const estado = datos.mascota ?? "completa";
     // Todas las líneas de cada dibujo miden lo mismo: al centrarlas no se
     // desalinean. Los tres miden lo mismo de alto, así que el pie no se mueve.
@@ -229,7 +232,7 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
             ancho: anchoDe(LOGO),
             alto: LOGO.length,
         },
-        // El resumen entero: la guía pone la mascota debajo, sin taparlo.
+        // El resumen entero: la bienvenida pone la mascota debajo, sin taparlo.
         {
             id: "resumen",
             fila: filaResumen,
@@ -237,7 +240,7 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
             ancho: anchoDe(lineas),
             alto: lineas.length,
         },
-        ...atajos.map((zona) => ({
+        ...partes.map((zona) => ({
             ...zona,
             fila: zona.fila + filaResumen,
             col: zona.col + izquierdaResumen,

@@ -95,7 +95,11 @@ export const textosLecciones = crearTextos({
             que:
                 "Models read text in tokens, small pieces of words. The context window is how many " +
                 "tokens they can keep in mind at once: your messages, the answers, the files they read…",
-            pie: "Down here you see how much context this conversation uses, and what percentage of the window that is.",
+            barra: (i: Info): string =>
+                i.modelo
+                    ? "Up here, on the right of the top bar, you see what percentage of the window this conversation uses."
+                    : "Once you connect a model, the right of the top bar shows what percentage of the window " +
+                      "the conversation uses.",
             session: "Type /session and press Enter to see the details of this conversation.",
             consejo: (_i: Info, e: Estado): string =>
                 (e.historial.envio("/session") ? "Up there you have the tokens and cost of this conversation. " : "") +
@@ -148,7 +152,7 @@ export const textosLecciones = crearTextos({
             que:
                 "When the conversation gets very long, qode.cli summarizes the oldest messages to " +
                 "make room. That's compacting.",
-            pie: "It happens on its own when this percentage gets close to the limit.",
+            barra: "It happens on its own when the context percentage, on the right of the top bar, gets close to the limit.",
             manual:
                 "You can also do it yourself with /compact, and say what to keep: «/compact keep " +
                 "the decisions about the database».",
@@ -301,7 +305,11 @@ export const textosLecciones = crearTextos({
                 "Los modelos leen el texto en tokens, trocitos de palabras. La ventana de contexto es " +
                 "cuántos tokens pueden tener en mente a la vez: tus mensajes, las respuestas, los " +
                 "archivos que leen…",
-            pie: "Aquí abajo ves cuánto contexto usa esta conversación y qué porcentaje de la ventana es.",
+            barra: (i) =>
+                i.modelo
+                    ? "Aquí arriba, a la derecha de la barra, ves qué porcentaje de la ventana usa esta conversación."
+                    : "Cuando conectes un modelo, a la derecha de la barra superior verás qué porcentaje de la " +
+                      "ventana usa la conversación.",
             session: "Escribe /session y pulsa Enter para ver los detalles de esta conversación.",
             consejo: (_i, e) =>
                 (e.historial.envio("/session") ? "Ahí arriba tienes los tokens y el coste de esta conversación. " : "") +
@@ -357,7 +365,7 @@ export const textosLecciones = crearTextos({
             que:
                 "Cuando la conversación es muy larga, qode.cli resume los mensajes más antiguos para " +
                 "hacer sitio. Eso es compactar.",
-            pie: "Pasa solo cuando este porcentaje se acerca al límite.",
+            barra: "Pasa solo cuando el porcentaje de contexto, a la derecha de la barra superior, se acerca al límite.",
             manual:
                 "También puedes hacerlo tú con /compact y decir qué conservar: «/compact conserva " +
                 "las decisiones sobre la base de datos».",

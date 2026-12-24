@@ -147,7 +147,7 @@ test("nunca supera el ancho ni el alto", () => {
     }
 });
 
-test("las zonas señalan la mascota, el resumen y cada atajo en su fila", () => {
+test("las zonas señalan la mascota, el resumen, sus datos y cada atajo en su fila", () => {
     for (const [ancho, alto] of [[120, 40], [80, 20], [200, 19]] as const) {
         const lineas = dibujar(ancho, alto);
         for (const { id, fila, col, ancho: medida, alto: filas } of zonasDeTarjeta(DATOS, ancho, alto)) {
@@ -156,12 +156,18 @@ test("las zonas señalan la mascota, el resumen y cada atajo en su fila", () => 
                 assert.equal(filas, PET.length);
                 assert.equal(trozo, PET[0]);
             } else if (id === "logo") {
-                // El logo solo, centrado: donde estará durante el recorrido.
+                // El logo solo, centrado: donde estará durante la bienvenida.
                 assert.equal(filas, LOGO.length);
                 assert.equal(dibujar(ancho, alto, { ...DATOS, mascota: "solo-logo" })[fila]!.slice(col, col + medida), LOGO[0]);
             } else if (id === "resumen") {
                 assert.equal(filas, 4);
                 assert.deepEqual(lineas.slice(fila, fila + filas).map((l) => l.slice(col, col + medida).trim()), lineas.slice(-6, -2).map((l) => l.trim()));
+            } else if (id === "datos") {
+                // La primera columna: las etiquetas con sus valores.
+                assert.equal(filas, DATOS.info.length);
+                DATOS.info.forEach(({ etiqueta }, i) => {
+                    assert.ok(lineas[fila + i]!.slice(col, col + medida).startsWith(etiqueta));
+                });
             } else {
                 const i = DATOS.atajos.findIndex((a) => id === `atajo:${a.id}`);
                 const { tecla, accion } = DATOS.atajos[i]!;
@@ -173,7 +179,7 @@ test("las zonas señalan la mascota, el resumen y cada atajo en su fila", () => 
     assert.deepEqual(zonasDeTarjeta(DATOS, 120, 5), []);
 });
 
-test("durante el recorrido deja el hueco de la mascota o centra el logo solo", () => {
+test("durante la bienvenida deja el hueco de la mascota o centra el logo solo", () => {
     const completa = dibujar(120, 40);
     const zonas = zonasDeTarjeta(DATOS, 120, 40);
     const mascota = zonas.find(({ id }) => id === "mascota")!;

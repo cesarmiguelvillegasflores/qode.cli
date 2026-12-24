@@ -4,7 +4,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { ANCHO_TEXTO, FILA_COLITA, dibujarGlobo } from "../../../src/comun/null/globo.ts";
 
 const sinColor = (_color: string, texto: string) => texto;
-// Como el de la guía.
+// Como el de la bienvenida.
 const pie = (paso: number, total: number) => ({
     ayuda: paso === total ? "enter done · ← back · esc skip" : "enter next · ← back · esc skip",
     cuenta: `${paso}/${total}`,
