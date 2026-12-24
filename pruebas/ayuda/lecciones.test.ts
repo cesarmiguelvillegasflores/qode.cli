@@ -177,3 +177,14 @@ test("si escribe después de saltarse el paso, null vuelve a contar lo que hace 
     guion.avanzar(ahora);
     assert.match(guion.paso!.texto(conTodo, ahora), /Look:/);
 });
+
+test("cada pie tiene una acción por trozo, en los dos idiomas", async () => {
+    const { ACCIONES } = await import("../../src/extensiones/ayuda/clase.ts");
+    for (const idioma of IDIOMAS) {
+        ponerIdioma(idioma);
+        const t = textosLecciones() as unknown as Record<string, string>;
+        for (const [clave, acciones] of Object.entries(ACCIONES)) {
+            assert.equal(t[clave]!.split(" · ").length, acciones.length, `${idioma} ${clave}`);
+        }
+    }
+});

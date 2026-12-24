@@ -17,6 +17,8 @@ export const textosLecciones = crearTextos({
         pieChatEscrito: "empty the chat to go on · → skip",
         // Con un menú abierto, las teclas son del menú: Ctrl+H se las da a null.
         pieEnMenu: "ctrl+h to skip or exit the lesson",
+        // Lo mismo con el puntero: los dos primeros se pulsan en el globo.
+        pieEnMenuRaton: "skip · exit · ctrl+h use the keys",
         // null tiene el teclado.
         pieControl: "→ skip · ← back · esc exit · ctrl+h back to qode.cli",
         cierre: "Done! Press Ctrl+H whenever you want to learn something else or ask me anything.",
@@ -223,6 +225,7 @@ export const textosLecciones = crearTextos({
         pieAgente: "el agente trabaja · → saltar",
         pieChatEscrito: "vacía el chat para seguir · → saltar",
         pieEnMenu: "ctrl+h para saltar o salir de la lección",
+        pieEnMenuRaton: "saltar · salir · ctrl+h usar las teclas",
         pieControl: "→ saltar · ← volver · esc salir · ctrl+h volver a qode.cli",
         cierre: "¡Listo! Pulsa Ctrl+H cuando quieras aprender otra cosa o preguntarme lo que sea.",
         reacciones: {

@@ -49,13 +49,19 @@ interface Comando {
     getArgumentCompletions: (prefijo: string) => { value: string }[] | null;
 }
 
-function preparar({ modelo = "anthropic" as string | undefined, mode = "tui", skills = ["skill:pdf"] } = {}) {
+function preparar({
+    modelo = "anthropic" as string | undefined,
+    mode = "tui",
+    skills = ["skill:pdf"],
+    // Pantalla completa: Pi manda el puntero a los componentes.
+    pantallaCompleta = false,
+} = {}) {
     const eventos = new Map<string, Function>();
     const deQode = new Map<string, Function>();
     const comandos = new Map<string, Comando>();
     const enviados: { mensaje: { content: string; details: unknown }; opciones: unknown }[] = [];
     const avisos: string[] = [];
-    const overlays: { abierto: () => boolean; render: () => string[] }[] = [];
+    const overlays: { abierto: () => boolean; render: () => string[]; componente: any }[] = [];
     let tecla: Function | undefined;
     let charla: Charla | undefined;
     let texto = "";
@@ -68,12 +74,13 @@ function preparar({ modelo = "anthropic" as string | undefined, mode = "tui", sk
     contenedor.addChild(editor as unknown as Component);
     const tui = {
         children: [contenedor],
+        mode: pantallaCompleta ? "fullscreen" : "regular",
         terminal: { rows: 40, columns: 110 },
         getFocusedComponent: () => estado.foco,
         requestRender() {},
         showOverlay(componente: { render: (ancho: number) => string[] }) {
             let quitado = false;
-            overlays.push({ abierto: () => !quitado, render: () => componente.render(110) });
+            overlays.push({ abierto: () => !quitado, render: () => componente.render(110), componente });
             return { hide: () => (quitado = true), setHidden() {} };
         },
     };
@@ -163,6 +170,19 @@ function preparar({ modelo = "anthropic" as string | undefined, mode = "tui", sk
             await setTimeout(FOTOGRAMA);
         },
         esperar: () => setTimeout(FOTOGRAMA),
+        // Pulsa con el puntero un texto del globo de null (pulsar y soltar).
+        clic: async (texto: string) => {
+            const globo = overlays.find((o) => o.abierto() && o.componente.handleMouse && o.render().some((l) => l.includes(texto)));
+            assert.ok(globo, `no está «${texto}»`);
+            const lineas = globo.render();
+            const y = lineas.findIndex((l) => l.includes(texto));
+            const x = [...lineas[y]!].slice(0, lineas[y]!.indexOf(texto)).length;
+            globo.componente.handleMouse({ type: "press", button: "left", x, y });
+            const resultado = globo.componente.handleMouse({ type: "click", button: "left", x, y });
+            // null viaja a su nuevo sitio; mientras, el globo no se ve ni se pulsa.
+            await setTimeout(VIAJE);
+            return resultado;
+        },
     };
 }
 
@@ -527,4 +547,41 @@ test("en el último paso, Ctrl+H abre los temas para aprender otra cosa", async 
     assert.equal(t.charla(), undefined);
     await t.pulsar(CTRL_H);
     assert.ok(t.charla());
+});
+
+test("en pantalla completa, los botones del globo se pulsan aunque un menú tenga el teclado", async () => {
+    const t = preparar({ pantallaCompleta: true });
+    await t.comandos.get("help")!.handler("proveedor", t.ctx);
+    await setTimeout(VIAJE);
+    // «enter next» del pie sigue.
+    assert.deepEqual(await t.clic("enter next"), { handled: true });
+    assert.match(t.escena(), /Up here|You're using/);
+    await t.clic("enter next");
+    t.escribir("/login");
+    await t.pulsar(ENTER);
+    t.abrirPantalla(LOGIN);
+    await setTimeout(VIAJE);
+    // Con la lista abierta, el pie ofrece botones en vez de teclas.
+    assert.match(t.escena(), /skip · exit · ctrl\+h use the keys/);
+    await t.clic("skip");
+    assert.match(t.escena(), /This is the list of providers/);
+    // El de las teclas pasa el teclado a null; otra vez, lo devuelve.
+    await t.clic("ctrl+h use the keys");
+    assert.match(t.escena(), /esc exit · ctrl\+h back to qode\.cli/);
+    await t.clic("ctrl+h back to qode.cli");
+    // Salir deja la lista abierta.
+    await t.clic("exit");
+    await setTimeout(VIAJE);
+    assert.equal(t.abiertos().length, 0);
+    assert.equal(t.estado.foco, LOGIN);
+});
+
+test("fuera de pantalla completa no hay botones: el pie solo explica las teclas", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("proveedor", t.ctx);
+    await setTimeout(VIAJE);
+    const globo = t.abiertos().find((o) => o.render().some((l) => l.includes("enter next")))!;
+    const lineas = globo.render();
+    const y = lineas.findIndex((l) => l.includes("enter next"));
+    assert.equal(globo.componente.handleMouse({ type: "click", button: "left", x: lineas[y]!.indexOf("enter"), y }), undefined);
 });

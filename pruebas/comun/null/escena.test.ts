@@ -145,3 +145,33 @@ test("al lado de un panel el globo se estrecha para caber", () => {
     assert.ok(globo.opciones.col + globo.opciones.width <= 43);
     escena.cerrar();
 });
+
+test("un clic en un botón del globo hace su acción; fuera de los botones, nada", () => {
+    const pulsados: string[] = [];
+    const componentes: any[] = [];
+    const { tui } = tuiFalsa(40, 110);
+    const mostrar = tui.showOverlay.bind(tui);
+    (tui as any).showOverlay = (componente: any, opciones: any) => {
+        componentes.push(componente);
+        return mostrar(componente, opciones);
+    };
+    const escena = new Escena({
+        tui,
+        tema: () => tema,
+        escenario: () => ({ texto: "Hi.", pie: { ayuda: "enter next · esc exit", cuenta: "1/2", acciones: ["saltar", "salir"] } }),
+        alPulsar: (accion) => void pulsados.push(accion),
+    });
+    escena.actualizar(Date.now() + 1000);
+    const globo = componentes.find((c) => c.render().some((l: string) => l.includes("Hi.")));
+    const lineas: string[] = globo.render();
+    const fila = lineas.findIndex((l) => l.includes("esc exit"));
+    const col = lineas[fila]!.indexOf("esc exit");
+    const raton = (type: string, x: number, y: number) => globo.handleMouse({ type, button: "left", x, y });
+    assert.deepEqual(raton("press", col + 2, fila), { handled: true });
+    raton("click", col + 2, fila);
+    raton("click", lineas[fila]!.indexOf("enter next"), fila);
+    assert.deepEqual(pulsados, ["salir", "saltar"]);
+    // El texto no es un botón.
+    assert.equal(raton("click", lineas[1]!.indexOf("Hi."), 1), undefined);
+    escena.cerrar();
+});

@@ -1,10 +1,17 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import type { Component, OverlayHandle, OverlayOptions, TUI } from "@earendil-works/pi-tui";
+import type {
+    Component,
+    OverlayHandle,
+    OverlayOptions,
+    TUI,
+    TuiMouseEvent,
+    TuiMouseEventResult,
+} from "@earendil-works/pi-tui";
 import { ANCHO_PET } from "../pet.ts";
 import type { EstadoTarjeta, Zona } from "../zonas.ts";
 import { dibujarGlobo } from "./globo.ts";
-import type { Pie } from "./globo.ts";
+import type { BotonGlobo, Pie } from "./globo.ts";
 import {
     ALTO_MASCOTA,
     DURACION_VIAJE,
@@ -65,6 +72,10 @@ export interface OpcionesEscena {
     avisarTarjeta?: (estado: EstadoTarjeta) => void;
     // Al terminar, se cierre o vuelva a casa.
     alCerrar?: () => void;
+    // Un clic en un botón del pie del globo (Pie.acciones). Pi solo manda el
+    // puntero en pantalla completa, y lo manda al overlay que está encima
+    // aunque no tenga el foco: el menú abierto sigue con el teclado.
+    alPulsar?: (accion: string) => void;
 }
 
 // Un overlay sin foco cuyas líneas y posición cambian en cada fotograma: Pi
@@ -75,12 +86,15 @@ interface Capa {
     lineas: string[];
 }
 
-function abrirCapa(tui: TUI, oculta = false): Capa {
+type Raton = (evento: TuiMouseEvent) => TuiMouseEventResult | undefined;
+
+function abrirCapa(tui: TUI, oculta = false, raton?: Raton): Capa {
     const opciones: OverlayOptions = { row: 0, col: 0, width: 1, nonCapturing: true };
     const capa = { opciones, lineas: [] as string[] } as Capa;
     const componente: Component = {
         render: () => capa.lineas,
         invalidate() {},
+        ...(raton && { handleMouse: raton }),
     };
     capa.handle = tui.showOverlay(componente, opciones);
     capa.handle.setHidden(oculta);
@@ -121,11 +135,14 @@ export class Escena {
     private mascota: Capa;
     private globo: Capa;
     private cerrada = false;
+    // Los botones del globo tal como se dibujó por última vez, y si se ve.
+    private botones: BotonGlobo[] = [];
+    private globoVisible = false;
 
     constructor(opciones: OpcionesEscena) {
         this.o = opciones;
         this.mascota = abrirCapa(opciones.tui, true);
-        this.globo = abrirCapa(opciones.tui, true);
+        this.globo = abrirCapa(opciones.tui, true, (evento) => this.ratonEnGlobo(evento));
         // El primer fotograma lo pide quien la crea, cuando ya puede dar su
         // escenario.
         this.reloj = setInterval(() => this.actualizar(), FOTOGRAMA);
@@ -157,7 +174,7 @@ export class Escena {
             capa.handle.hide();
         }
         this.mascota = abrirCapa(tui, true);
-        this.globo = abrirCapa(tui, true);
+        this.globo = abrirCapa(tui, true, (evento) => this.ratonEnGlobo(evento));
         const piezas = this.ultimasPiezas;
         this.clavePiezas = "";
         this.ponerPiezas(piezas);
@@ -190,6 +207,7 @@ export class Escena {
 
         const tema = this.o.tema();
         const lado = escenario.alLado ? ladoLibre(escenario.alLado, pantalla) : undefined;
+        let botones: BotonGlobo[] = [];
         const dibujar = (anchoTexto?: number) =>
             dibujarGlobo(
                 escenario.texto,
@@ -197,7 +215,7 @@ export class Escena {
                 (lado?.columnas ?? pantalla.columnas) - ANCHO_PET - 1,
                 (color, texto) => tema.fg(color, texto),
                 anchoTexto,
-                escenario.destacado,
+                { ...(escenario.destacado && { destacado: true }), botones: (botones = []) },
             );
         const medir = (lineas: string[]) =>
             medidaBloque({ ancho: Math.max(0, ...lineas.map(visibleWidth)), alto: lineas.length });
@@ -243,6 +261,7 @@ export class Escena {
             lineasMascota(subida).map((l) => tema.fg("accent", l)),
         );
         mover(this.globo, posicionGlobo(this.hasta), lineasGlobo);
+        this.botones = botones;
         // El globo y el marco, solo mientras null explica algo.
         const explicando = this.fase === "explicando" && !viajando;
         this.ponerPiezas(
@@ -258,6 +277,7 @@ export class Escena {
             lineasGlobo,
             explicando,
         ]);
+        this.globoVisible = explicando;
         if (clave !== this.dibujado) {
             this.dibujado = clave;
             this.mascota.handle.setHidden(false);
@@ -297,6 +317,24 @@ export class Escena {
             this.o.avisarTarjeta?.("completa");
         }
         this.o.alCerrar?.();
+    }
+
+    // Un clic en un botón del pie. Se atiende al soltar (Pi lo manda como
+    // «click»); al pulsar solo se dice que es nuestro, para recibir el clic.
+    private ratonEnGlobo(evento: TuiMouseEvent): TuiMouseEventResult | undefined {
+        if (!this.globoVisible || evento.button !== "left") {
+            return undefined;
+        }
+        const boton = this.botones.find(
+            ({ fila, col, ancho }) => evento.y === fila && evento.x >= col && evento.x < col + ancho,
+        );
+        if (!boton || (evento.type !== "press" && evento.type !== "click")) {
+            return undefined;
+        }
+        if (evento.type === "click") {
+            this.o.alPulsar?.(boton.accion);
+        }
+        return { handled: true };
     }
 
     private ponerPiezas(nuevas: Pieza[]) {

@@ -32,6 +32,29 @@ export interface OpcionesClase {
 
 type Consumo = { consume: true } | undefined;
 
+// Lo que hace cada trozo de cada pie al pulsarlo con el puntero, en el orden
+// en que aparecen («enter seguir · ← volver · esc salir»).
+export type AccionPie = "saltar" | "volver" | "salir" | "teclado";
+type ClavePie =
+    | "pieSeguir"
+    | "pieFinal"
+    | "pieEsperar"
+    | "pieAgente"
+    | "pieChatEscrito"
+    | "pieEnMenu"
+    | "pieEnMenuRaton"
+    | "pieControl";
+export const ACCIONES: Record<ClavePie, readonly (AccionPie | undefined)[]> = {
+    pieSeguir: ["saltar", "volver", "salir"],
+    pieFinal: ["saltar", "volver"],
+    pieEsperar: [undefined, "saltar", "salir"],
+    pieAgente: [undefined, "saltar"],
+    pieChatEscrito: [undefined, "saltar"],
+    pieEnMenu: ["teclado"],
+    pieEnMenuRaton: ["saltar", "salir", "teclado"],
+    pieControl: ["saltar", "volver", "salir", "teclado"],
+};
+
 // Lo que puede tardar en abrirse la pantalla de un comando.
 const RECIENTE = 3000;
 
@@ -69,6 +92,7 @@ export class Clase {
             casa: opciones.casa,
             avisarTarjeta: opciones.avisarTarjeta,
             alCerrar: opciones.alTerminar,
+            alPulsar: (accion) => this.pulsar(accion as AccionPie),
         });
         this.escena.actualizar();
     }
@@ -92,6 +116,22 @@ export class Clase {
     alternarControl() {
         this.control = !this.control;
         this.cambiar(() => {});
+    }
+
+    // Un botón del globo, pulsado con el puntero: hace lo mismo que su tecla,
+    // sin quitarle el foco al menú abierto.
+    pulsar(accion: AccionPie) {
+        if (this.escena.volviendo) {
+            return;
+        }
+        if (accion === "salir") {
+            this.terminar();
+        } else if (accion === "teclado") {
+            this.alternarControl();
+        } else {
+            // Saltar un paso de explicar es lo mismo que seguir.
+            this.cambiar(() => (accion === "volver" ? this.guion.atras() : this.guion.saltar()));
+        }
     }
 
     // Las teclas, antes que Pi. Solo consume las que son de la lección.
@@ -302,23 +342,28 @@ export class Clase {
         // Con el teclado, el usuario lleva la lección: null dice el paso, no
         // comenta la pantalla (que invita a cerrarla con Esc, que ahora sale).
         const comentario = this.control ? undefined : reaccion(paso, this.o.info, estado);
-        const ayuda = this.control
-            ? t.pieControl
-            : // En un menú las teclas son suyas: Ctrl+H las pasa a null.
+        const conRaton = this.o.tui.mode === "fullscreen";
+        const clave: ClavePie = this.control
+            ? "pieControl"
+            : // En un menú las teclas son suyas: Ctrl+H las pasa a null (o
+              // con el puntero, se pulsa en el globo).
               this.pantalla !== "chat"
-              ? t.pieEnMenu
+              ? conRaton
+                  ? "pieEnMenuRaton"
+                  : "pieEnMenu"
               : comentario
-            ? t.pieEsperar
-            : this.guion.esManual
-              ? // Con algo escrito, Enter lo envía en vez de seguir.
-                estado.chat.trim() !== ""
-                  ? t.pieChatEscrito
-                  : numero === validos.length
-                    ? t.pieFinal
-                    : t.pieSeguir
-              : estado.trabajando
-                ? t.pieAgente
-                : t.pieEsperar;
+                ? "pieEsperar"
+                : this.guion.esManual
+                  ? // Con algo escrito, Enter lo envía en vez de seguir.
+                    estado.chat.trim() !== ""
+                      ? "pieChatEscrito"
+                      : numero === validos.length
+                        ? "pieFinal"
+                        : "pieSeguir"
+                  : estado.trabajando
+                    ? "pieAgente"
+                    : "pieEsperar";
+        const ayuda = t[clave];
         // Los largos (en un menú, con el teclado) se parten en dos líneas si no
         // caben: no cuentan para el ancho, para no ensanchar todos los globos.
         const pies = [t.pieSeguir, t.pieFinal, t.pieEsperar, t.pieAgente, t.pieChatEscrito];
@@ -327,6 +372,7 @@ export class Clase {
             texto: comentario ?? paso.texto(this.o.info, estado),
             pie: {
                 ayuda,
+                ...(conRaton && { acciones: ACCIONES[clave] }),
                 cuenta: `${numero}/${validos.length}`,
                 // Igual en todos los pasos, para que el globo no cambie.
                 ancho: Math.max(...pies.map(visibleWidth)) + HUECO + visibleWidth(total),

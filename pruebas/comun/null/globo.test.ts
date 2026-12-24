@@ -52,15 +52,34 @@ test("el ancho mínimo del pie mantiene el globo igual entre pasos", () => {
     assert.equal(visibleWidth(corto[0]!), 30 + 5);
 });
 
-test("si el pie no cabe, la ayuda se parte en líneas y la cuenta va al final", async () => {
+test("si el pie no cabe, va en varias líneas sin partir los trozos, y la cuenta al final", async () => {
     const { lineasDelPie } = await import("../../../src/comun/null/globo.ts");
     const pie = { ayuda: "→ skip · ← back · esc exit · ctrl+h back to qode.cli", cuenta: "4/6" };
     const lineas = lineasDelPie(pie, 24);
-    assert.ok(lineas.length > 1);
-    // La fila del globo rellena las que no llegan; la última lleva la cuenta al borde.
     assert.ok(lineas.every((linea) => visibleWidth(linea) <= 24));
-    assert.equal(visibleWidth(lineas.at(-1)!), 24);
     assert.match(lineas.at(-1)!, /4\/6$/);
-    assert.equal(lineas.join(" ").replace(/\s+/g, " ").replace(" 4/6", "").trim(), pie.ayuda);
+    // Los trozos enteros, sin el separador al cambiar de línea; la cuenta, si
+    // no cabe en la última, debajo.
+    assert.deepEqual(lineas.map((l) => l.trimEnd()), [
+        "→ skip · ← back",
+        "esc exit",
+        "ctrl+h back to qode.cli",
+        "                     4/6",
+    ]);
     assert.deepEqual(lineasDelPie({ ayuda: "corta", cuenta: "1/2" }, 12), ["corta    1/2"]);
+});
+
+test("los botones del pie dicen dónde están, para pulsarlos con el puntero", async () => {
+    const pie = { ayuda: "enter next · ← back · esc exit", cuenta: "1/3", acciones: ["saltar", "volver", "salir"] };
+    const botones: { fila: number; col: number; ancho: number; accion: string }[] = [];
+    const globo = dibujarGlobo("Hi.", pie, 120, sinColor, undefined, { botones });
+    assert.deepEqual(botones.map(({ accion }) => accion), ["saltar", "volver", "salir"]);
+    for (const { fila, col, ancho, accion } of botones) {
+        const texto = { saltar: "enter next", volver: "← back", salir: "esc exit" }[accion];
+        assert.equal(globo[fila]!.slice(col, col + ancho), texto);
+    }
+    // Sin acciones, no hay botones.
+    const ninguno: typeof botones = [];
+    dibujarGlobo("Hi.", { ayuda: pie.ayuda, cuenta: "1/3" }, 120, sinColor, undefined, { botones: ninguno });
+    assert.deepEqual(ninguno, []);
 });
