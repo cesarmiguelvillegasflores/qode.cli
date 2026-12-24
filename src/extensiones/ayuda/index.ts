@@ -70,6 +70,7 @@ export function ayuda(pi: ExtensionAPI) {
         };
         return {
             ...(modelo && { modelo: modelo.id, proveedor: modelo.provider }),
+            razona: modelo?.reasoning === true,
             skills: comandos.filter(({ source }) => source === "skill").map(({ name }) => name),
             plantillas: comandos.filter(({ source }) => source === "prompt").map(({ name }) => name),
             teclas: {

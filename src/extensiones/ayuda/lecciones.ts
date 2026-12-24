@@ -6,6 +6,8 @@ import { textosLecciones } from "./textos-lecciones.ts";
 export interface Info {
     modelo?: string;
     proveedor?: string;
+    // Si el modelo deja elegir cuánto piensa.
+    razona: boolean;
     // Los comandos de las skills («skill:nombre») y de las plantillas.
     skills: string[];
     plantillas: string[];
@@ -23,6 +25,9 @@ export interface PasoLeccion {
     // Cuándo está hecho, según lo que se ve y lo que ya hizo el usuario. Sin
     // condición, el paso es de explicar y sigue con Enter.
     hecho?: (estado: Estado) => boolean;
+    // Si tiene sentido al llegar a él: un paso que cuenta lo que pasó tras
+    // algo que el usuario se saltó, no se muestra.
+    si?: (estado: Estado) => boolean;
     // Las pantallas en las que tiene sentido lo que dice (por defecto, el
     // chat). En otra, null comenta esa pantalla (reacciones.ts).
     en?: readonly Pantalla[];
@@ -65,7 +70,13 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
             return con([
                 paso((t) => t.agente.que),
                 paso((t) => t.agente.chat, { zona: "editor", hecho: (e) => e.historial.envio() }),
-                paso((t) => t.agente.mira, { hecho: (e) => e.historial.respuestaTrasEnvio() }),
+                // Si se lo saltó; si luego escribe, sigue con lo que hace el
+                // agente, que va detrás.
+                paso((t) => t.agente.sinEscribir, { si: (e) => !e.historial.envio() }),
+                paso((t) => t.agente.mira, {
+                    si: (e) => e.historial.envio(),
+                    hecho: (e) => e.historial.respuestaTrasEnvio(),
+                }),
             ]);
         case "modelo":
             return sin([
@@ -94,6 +105,12 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
                 paso((t) => t.contexto.consejo),
             ]);
         case "razonamiento":
+            if (!info.razona) {
+                return sin([
+                    paso((t) => t.razonamiento.que),
+                    paso((t) => t.razonamiento.sinNiveles, { zona: "modelo" }),
+                ]);
+            }
             return sin([
                 paso((t) => t.razonamiento.que),
                 paso((t) => t.razonamiento.barra, { zona: "modelo" }),
@@ -110,6 +127,7 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
                 paso((t) => t.herramientas.pedir, { zona: "editor", hecho: (e) => e.historial.envio() }),
                 // Si el agente responde sin pedir permiso, no hay nada que explicar.
                 paso((t) => t.herramientas.espera, {
+                    si: (e) => e.historial.envio(),
                     hecho: (e) => e.historial.vio("permiso") || e.historial.respuestaTrasEnvio(),
                 }),
                 paso((t) => t.herramientas.permiso, mientras("permiso")),
@@ -156,7 +174,11 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
                     en: ["comandos", "chat"],
                 }),
                 paso((t) => t.skills.escribir, { zona: "editor", hecho: (e) => e.historial.envio("/skill:") }),
-                paso((t) => t.skills.trabaja, { hecho: (e) => e.historial.respuestaTrasEnvio("/skill:") }),
+                paso((t) => t.skills.sinUsar, { si: (e) => !e.historial.envio("/skill:") }),
+                paso((t) => t.skills.trabaja, {
+                    si: (e) => e.historial.envio("/skill:"),
+                    hecho: (e) => e.historial.respuestaTrasEnvio("/skill:"),
+                }),
             ]);
         case "mcp":
             return sin([
@@ -167,7 +189,10 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
                 }),
                 paso((t) => t.mcp.menu, mientras("mcp")),
                 // Sin servidores, /mcp solo avisa y no abre ninguna lista.
-                paso((t) => (_i, e) => (e.historial.vio("mcp") ? "" : `${t.mcp.vacio} `) + t.mcp.anadir),
+                paso((t) => (_i, e) => {
+                    const antes = e.historial.vio("mcp") ? "" : e.historial.envio("/mcp") ? t.mcp.vacio : t.mcp.mirar;
+                    return antes === "" ? t.mcp.anadir : `${antes} ${t.mcp.anadir}`;
+                }),
             ]);
         case "plantillas":
             return sin([

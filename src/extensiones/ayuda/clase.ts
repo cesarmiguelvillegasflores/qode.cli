@@ -254,23 +254,30 @@ export class Clase {
         const paso = pasos[indice]!;
         const estado = this.estado();
         const t = textosLecciones();
-        const total = `${pasos.length}/${pasos.length}`;
+        // Solo cuentan los pasos que tienen sentido con lo que ha pasado: de
+        // dos alternativas («mira lo que hace» o «cuando escribas…») sale una.
+        const validos = pasos.filter((otro, i) => i === indice || otro.si?.(estado) !== false);
+        const numero = validos.indexOf(paso) + 1;
+        const total = `${validos.length}/${validos.length}`;
         const comentario = reaccion(paso, this.o.info, estado);
         const ayuda = comentario
             ? t.pieEsperar
             : this.guion.esManual
-              ? indice === pasos.length - 1
-                  ? t.pieFinal
-                  : t.pieSeguir
+              ? // Con algo escrito, Enter lo envía en vez de seguir.
+                estado.chat.trim() !== ""
+                  ? t.pieChatEscrito
+                  : numero === validos.length
+                    ? t.pieFinal
+                    : t.pieSeguir
               : estado.trabajando
                 ? t.pieAgente
                 : t.pieEsperar;
-        const pies = [t.pieSeguir, t.pieFinal, t.pieEsperar, t.pieAgente];
+        const pies = [t.pieSeguir, t.pieFinal, t.pieEsperar, t.pieAgente, t.pieChatEscrito];
         const base: Escenario = {
             texto: comentario ?? paso.texto(this.o.info, estado),
             pie: {
                 ayuda,
-                cuenta: `${indice + 1}/${pasos.length}`,
+                cuenta: `${numero}/${validos.length}`,
                 // Igual en todos los pasos, para que el globo no cambie.
                 ancho: Math.max(...pies.map(visibleWidth)) + HUECO + visibleWidth(total),
             },

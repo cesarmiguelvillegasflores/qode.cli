@@ -29,10 +29,11 @@ export class Guion {
         return this.paso !== undefined && this.paso.hecho === undefined;
     }
 
-    // Salta los pasos con condición que ya se cumplen. Dice si avanzó.
+    // Salta los pasos con condición que ya se cumplen y los que no tienen
+    // sentido por lo que el usuario se saltó. Dice si avanzó.
     avanzar(estado: Estado): boolean {
         const antes = this.indice;
-        while (this.paso?.hecho?.(estado)) {
+        while (this.paso && (this.paso.si?.(estado) === false || this.paso.hecho?.(estado))) {
             this.indice++;
         }
         return this.indice !== antes;

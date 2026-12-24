@@ -13,6 +13,8 @@ export const textosLecciones = crearTextos({
         pieFinal: "enter done · ← back",
         pieEsperar: "your turn · → skip · esc exit",
         pieAgente: "the agent is working · → skip",
+        // Con algo escrito, Enter lo envía: para seguir hay que vaciar el chat.
+        pieChatEscrito: "empty the chat to go on · → skip",
         cierre: "Done! Press Ctrl+H whenever you want to learn something else or ask me anything.",
         // Lo que dice null si el usuario abre algo que la lección no esperaba.
         reacciones: {
@@ -41,6 +43,9 @@ export const textosLecciones = crearTextos({
                       "at the result and keeps going until it can answer you."
                     : "Look: it's deciding what to do. When it needs to, it uses a tool, looks at the " +
                       "result and keeps going until it can answer you.",
+            sinEscribir:
+                "No problem. Whenever you want, write any question in the chat and press Enter: you'll " +
+                "see the agent think, use tools and answer you.",
         },
         modelo: {
             que:
@@ -53,9 +58,15 @@ export const textosLecciones = crearTextos({
             cambiar: (i: Info) =>
                 `Press ${i.teclas.modelo} (or type /model and Enter) to see the models you can use.`,
             elegir: "This is the model list. Pick one with Enter, or press Esc to keep yours.",
-            cambiado: (i: Info) =>
-                `${i.modelo ?? "Your model"} answers you now. Models differ in quality, speed and ` +
-                "price: try a few!",
+            cambiado: (i: Info, e: Estado): string =>
+                e.historial.hubo("modelo")
+                    ? `${i.modelo ?? "Your new model"} answers you now. Models differ in quality, speed ` +
+                      "and price: try a few!"
+                    : e.historial.vio("modelos")
+                      ? `You kept ${i.modelo ?? "your model"}. Change it whenever you want: models ` +
+                        "differ in quality, speed and price."
+                      : `Whenever you want to change it, press ${i.teclas.modelo} or type /model. ` +
+                        "Models differ in quality, speed and price.",
         },
         proveedor: {
             que:
@@ -70,7 +81,9 @@ export const textosLecciones = crearTextos({
                 "This is where you connect a provider: first you choose how to sign in (with an account " +
                 "or an API key), then the provider. Go ahead if you want, or press Esc when you're done " +
                 "looking.",
-            claves: "Your keys are saved in ~/.pi/agent/auth.json. Never share or commit that file.",
+            claves: (_i: Info, e: Estado): string =>
+                (e.historial.vio("login") ? "" : "Whenever you want to connect one, type /login. ") +
+                "Your keys are saved in ~/.pi/agent/auth.json. Never share or commit that file.",
         },
         contexto: {
             que:
@@ -78,9 +91,10 @@ export const textosLecciones = crearTextos({
                 "tokens they can keep in mind at once: your messages, the answers, the files they read…",
             pie: "Down here you see how much context this conversation uses, and what percentage of the window that is.",
             session: "Type /session and press Enter to see the details of this conversation.",
-            consejo:
-                "When it fills up, qode.cli summarizes the oldest messages. For a new task, /new " +
-                "starts with an empty context.",
+            consejo: (_i: Info, e: Estado): string =>
+                (e.historial.envio("/session") ? "Up there you have the tokens and cost of this conversation. " : "") +
+                "When the context fills up, qode.cli summarizes the oldest messages. For a new task, " +
+                "/new starts with an empty context.",
         },
         razonamiento: {
             que:
@@ -88,7 +102,14 @@ export const textosLecciones = crearTextos({
                 "hard problems, but it's slower and uses more tokens.",
             barra: "Up here, next to the model, you see the current level.",
             cambiar: (i: Info) => `Press ${i.teclas.razonamiento} to change it. Try it now.`,
-            borde: "See? The border of the chat changes color with the level. Change it whenever you want.",
+            borde: (i: Info, e: Estado): string =>
+                e.historial.hubo("razonamiento")
+                    ? "See? The border of the chat changes color with the level. Change it whenever you want."
+                    : `The color of the chat border shows the level. Press ${i.teclas.razonamiento} ` +
+                      "whenever you want to change it, and you'll see it change.",
+            sinNiveles: (i: Info) =>
+                `${i.modelo ?? "Your current model"} doesn't let you choose how much it thinks. With a ` +
+                "model that does, you'll see the level up here, next to its name.",
         },
         herramientas: {
             que: "Tools are the agent's hands: reading files, searching, running commands, editing and writing.",
@@ -100,14 +121,20 @@ export const textosLecciones = crearTextos({
             permiso: (i: Info) =>
                 `This is a permission request for ${i.herramienta ?? "a tool"}: allow once, allow for ` +
                 "the whole session, or block. You decide.",
-            fin:
-                "That's how you stay in control. Dangerous commands and files outside this folder " +
-                "always ask, even if you allowed the session.",
+            fin: (_i: Info, e: Estado): string =>
+                (e.historial.vio("permiso")
+                    ? "That's how you stay in control. "
+                    : e.historial.envio()
+                      ? "This time it didn't need to ask you. "
+                      : "Whenever the agent wants to change a file or run a command, it asks you first: " +
+                        "once, for the session, or block. ") +
+                "Dangerous commands and files outside this folder always ask, even if you allowed the session.",
         },
         sesiones: {
             que: "Each conversation is saved as a session, so you can come back to it later.",
             session: "Type /session and press Enter to see this one.",
-            mas:
+            mas: (_i: Info, e: Estado): string =>
+                (e.historial.envio("/session") ? "Up there you have its details. " : "") +
                 "/resume brings back an older one, /tree goes back to an earlier message to try " +
                 "another path, and /new starts from scratch. I'll leave when you switch sessions.",
         },
@@ -123,7 +150,9 @@ export const textosLecciones = crearTextos({
         comandos: {
             que: "Commands are shortcuts that start with /. They change settings or do things without asking the model.",
             barra: "Try it: type / in the chat.",
-            menu: "Those are the suggestions. Now press Ctrl+P to see every command, by group.",
+            menu: (_i: Info, e: Estado): string =>
+                (e.chat.startsWith("/") ? "Those are the suggestions. Now press" : "Press") +
+                " Ctrl+P to see every command, by group.",
             elegir: "Type to search: Enter runs a command and Tab writes it in the chat. Try «theme» and Enter.",
             atajos: "Ctrl+K shows every keyboard shortcut. And Ctrl+H brings me back!",
         },
@@ -135,9 +164,16 @@ export const textosLecciones = crearTextos({
             aqui: (_i: Info, e: Estado): string =>
                 e.pantalla === "comandos"
                     ? "These are your skills. Move to one and press Tab: it's written in the chat for you."
-                    : "Press Ctrl+P again and type «skill» to see your skills.",
-            escribir: "That's it! Now write after it what you want it to do and press Enter.",
+                    : e.historial.vio("comandos")
+                      ? "Press Ctrl+P again and type «skill» to see your skills."
+                      : "Press Ctrl+P and type «skill» to see your skills.",
+            escribir: (_i: Info, e: Estado): string =>
+                e.chat.startsWith("/skill:")
+                    ? "That's it! Now write after it what you want it to do and press Enter."
+                    : "You can also type it yourself: /skill: and its name, then what you want it to do, and Enter.",
             trabaja: "The agent is reading the skill's instructions and following them for your request.",
+            sinUsar:
+                "Whenever you use one, the agent reads its instructions and follows them for your request.",
             sin:
                 "You don't have skills yet. Each one is a folder with a SKILL.md in " +
                 "~/.pi/agent/skills/. You can ask the agent to write one for you!",
@@ -148,6 +184,7 @@ export const textosLecciones = crearTextos({
                 "a database, a browser, your docs…",
             ver: "Type /mcp and press Enter to see your servers.",
             vacio: "Looks like you don't have servers yet. That's fine: here's how to add one.",
+            mirar: "Whenever you want to see your servers, type /mcp.",
             menu: "From here you can sign in, reconnect or turn servers on and off. Close it with Esc.",
             anadir:
                 "To add one, in another terminal: qode mcp add filesystem -- npx -y " +
@@ -180,6 +217,7 @@ export const textosLecciones = crearTextos({
         pieFinal: "enter terminar · ← volver",
         pieEsperar: "te toca · → saltar · esc salir",
         pieAgente: "el agente trabaja · → saltar",
+        pieChatEscrito: "vacía el chat para seguir · → saltar",
         cierre: "¡Listo! Pulsa Ctrl+H cuando quieras aprender otra cosa o preguntarme lo que sea.",
         reacciones: {
             login: "Esta es la lista de proveedores que puedes conectar. Cuando la cierres (Esc), seguimos.",
@@ -207,6 +245,9 @@ export const textosLecciones = crearTextos({
                       "actúa, mira el resultado y sigue hasta poder responderte."
                     : "Mira: está decidiendo qué hacer. Cuando lo necesita, usa una herramienta, mira " +
                       "el resultado y sigue hasta poder responderte.",
+            sinEscribir:
+                "No pasa nada. Cuando quieras, escribe cualquier pregunta en el chat y pulsa Enter: " +
+                "verás cómo el agente piensa, usa herramientas y te responde.",
         },
         modelo: {
             que:
@@ -219,9 +260,15 @@ export const textosLecciones = crearTextos({
             cambiar: (i) =>
                 `Pulsa ${i.teclas.modelo} (o escribe /model y Enter) para ver los modelos que puedes usar.`,
             elegir: "Esta es la lista de modelos. Elige uno con Enter, o pulsa Esc para quedarte con el tuyo.",
-            cambiado: (i) =>
-                `Ahora te responde ${i.modelo ?? "tu modelo"}. Los modelos cambian en calidad, ` +
-                "velocidad y precio: ¡prueba varios!",
+            cambiado: (i, e) =>
+                e.historial.hubo("modelo")
+                    ? `Ahora te responde ${i.modelo ?? "tu nuevo modelo"}. Los modelos cambian en ` +
+                      "calidad, velocidad y precio: ¡prueba varios!"
+                    : e.historial.vio("modelos")
+                      ? `Te quedaste con ${i.modelo ?? "tu modelo"}. Cámbialo cuando quieras: los ` +
+                        "modelos cambian en calidad, velocidad y precio."
+                      : `Cuando quieras cambiarlo, pulsa ${i.teclas.modelo} o escribe /model. Los ` +
+                        "modelos cambian en calidad, velocidad y precio.",
         },
         proveedor: {
             que:
@@ -236,7 +283,9 @@ export const textosLecciones = crearTextos({
                 "Aquí conectas un proveedor: primero eliges cómo iniciar sesión (con una cuenta o con " +
                 "una clave de API) y luego el proveedor. Hazlo si quieres, o sal con Esc cuando termines " +
                 "de mirar.",
-            claves: "Tus claves se guardan en ~/.pi/agent/auth.json. Nunca compartas ni subas ese archivo.",
+            claves: (_i, e) =>
+                (e.historial.vio("login") ? "" : "Cuando quieras conectar uno, escribe /login. ") +
+                "Tus claves se guardan en ~/.pi/agent/auth.json. Nunca compartas ni subas ese archivo.",
         },
         contexto: {
             que:
@@ -245,9 +294,10 @@ export const textosLecciones = crearTextos({
                 "archivos que leen…",
             pie: "Aquí abajo ves cuánto contexto usa esta conversación y qué porcentaje de la ventana es.",
             session: "Escribe /session y pulsa Enter para ver los detalles de esta conversación.",
-            consejo:
-                "Cuando se llena, qode.cli resume los mensajes más antiguos. Para una tarea nueva, " +
-                "/new empieza con el contexto vacío.",
+            consejo: (_i, e) =>
+                (e.historial.envio("/session") ? "Ahí arriba tienes los tokens y el coste de esta conversación. " : "") +
+                "Cuando el contexto se llena, qode.cli resume los mensajes más antiguos. Para una tarea " +
+                "nueva, /new empieza con el contexto vacío.",
         },
         razonamiento: {
             que:
@@ -255,7 +305,14 @@ export const textosLecciones = crearTextos({
                 "con problemas difíciles, pero tarda más y gasta más tokens.",
             barra: "Aquí arriba, junto al modelo, ves el nivel actual.",
             cambiar: (i) => `Pulsa ${i.teclas.razonamiento} para cambiarlo. Pruébalo ahora.`,
-            borde: "¿Ves? El borde del chat cambia de color con el nivel. Cámbialo cuando quieras.",
+            borde: (i, e) =>
+                e.historial.hubo("razonamiento")
+                    ? "¿Ves? El borde del chat cambia de color con el nivel. Cámbialo cuando quieras."
+                    : `El color del borde del chat indica el nivel. Pulsa ${i.teclas.razonamiento} ` +
+                      "cuando quieras cambiarlo y lo verás cambiar.",
+            sinNiveles: (i) =>
+                `${i.modelo ?? "Tu modelo actual"} no deja elegir cuánto piensa. Con un modelo que sí, ` +
+                "verás el nivel aquí arriba, junto a su nombre.",
         },
         herramientas: {
             que:
@@ -269,14 +326,21 @@ export const textosLecciones = crearTextos({
             permiso: (i) =>
                 `Esto es una petición de permiso para ${i.herramienta ?? "una herramienta"}: permitir ` +
                 "una vez, permitir toda la sesión o bloquear. Tú decides.",
-            fin:
-                "Así mantienes el control. Los comandos peligrosos y los archivos fuera de esta " +
-                "carpeta preguntan siempre, aunque hayas permitido la sesión.",
+            fin: (_i, e) =>
+                (e.historial.vio("permiso")
+                    ? "Así mantienes el control. "
+                    : e.historial.envio()
+                      ? "Esta vez no hizo falta preguntarte. "
+                      : "Cuando el agente quiera cambiar un archivo o ejecutar un comando, te preguntará " +
+                        "antes: una vez, para la sesión o bloquear. ") +
+                "Los comandos peligrosos y los archivos fuera de esta carpeta preguntan siempre, " +
+                "aunque hayas permitido la sesión.",
         },
         sesiones: {
             que: "Cada conversación se guarda como una sesión, para que puedas volver a ella más tarde.",
             session: "Escribe /session y pulsa Enter para ver esta.",
-            mas:
+            mas: (_i, e) =>
+                (e.historial.envio("/session") ? "Ahí arriba tienes sus detalles. " : "") +
                 "/resume recupera una anterior, /tree vuelve a un mensaje anterior para probar otro " +
                 "camino y /new empieza de cero. Yo me iré cuando cambies de sesión.",
         },
@@ -292,7 +356,9 @@ export const textosLecciones = crearTextos({
         comandos: {
             que: "Los comandos son atajos que empiezan por /. Cambian ajustes o hacen cosas sin preguntar al modelo.",
             barra: "Pruébalo: escribe / en el chat.",
-            menu: "Esas son las sugerencias. Ahora pulsa Ctrl+P para ver todos los comandos, por grupos.",
+            menu: (_i, e) =>
+                (e.chat.startsWith("/") ? "Esas son las sugerencias. Ahora pulsa" : "Pulsa") +
+                " Ctrl+P para ver todos los comandos, por grupos.",
             elegir: "Escribe para buscar: Enter ejecuta un comando y Tab lo escribe en el chat. Prueba «theme» y Enter.",
             atajos: "Ctrl+K te enseña todos los atajos de teclado. ¡Y Ctrl+H me trae de vuelta!",
         },
@@ -304,9 +370,16 @@ export const textosLecciones = crearTextos({
             aqui: (_i, e) =>
                 e.pantalla === "comandos"
                     ? "Estas son tus skills. Ponte sobre una y pulsa Tab: se escribe sola en el chat."
-                    : "Pulsa otra vez Ctrl+P y escribe «skill» para ver tus skills.",
-            escribir: "¡Eso es! Ahora escribe detrás qué quieres que haga y pulsa Enter.",
+                    : e.historial.vio("comandos")
+                      ? "Pulsa otra vez Ctrl+P y escribe «skill» para ver tus skills."
+                      : "Pulsa Ctrl+P y escribe «skill» para ver tus skills.",
+            escribir: (_i, e) =>
+                e.chat.startsWith("/skill:")
+                    ? "¡Eso es! Ahora escribe detrás qué quieres que haga y pulsa Enter."
+                    : "También puedes escribirla tú: /skill: y su nombre, luego qué quieres que haga, y Enter.",
             trabaja: "El agente está leyendo las instrucciones de la skill y siguiéndolas para tu petición.",
+            sinUsar:
+                "Cuando uses una, el agente leerá sus instrucciones y las seguirá para tu petición.",
             sin:
                 "Aún no tienes skills. Cada una es una carpeta con un SKILL.md en " +
                 "~/.pi/agent/skills/. ¡Puedes pedirle al agente que te escriba una!",
@@ -317,6 +390,7 @@ export const textosLecciones = crearTextos({
                 "herramientas nuevas: una base de datos, un navegador, tu documentación…",
             ver: "Escribe /mcp y pulsa Enter para ver tus servidores.",
             vacio: "Parece que aún no tienes servidores. No pasa nada: así se añade uno.",
+            mirar: "Cuando quieras ver tus servidores, escribe /mcp.",
             menu: "Desde aquí puedes iniciar sesión, reconectar o activar y desactivar servidores. Ciérralo con Esc.",
             anadir:
                 "Para añadir uno, en otra terminal: qode mcp add filesystem -- npx -y " +

@@ -92,7 +92,7 @@ function preparar({ modelo = "anthropic" as string | undefined, mode = "tui", sk
 
     const ctx = {
         mode,
-        model: modelo === undefined ? undefined : { provider: modelo, id: "sonnet" },
+        model: modelo === undefined ? undefined : { provider: modelo, id: "sonnet", reasoning: true },
         isIdle: () => !ocupado,
         sessionManager: { getEntries: () => [] },
         ui: {
