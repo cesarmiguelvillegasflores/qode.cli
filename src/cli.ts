@@ -3,6 +3,7 @@ import { main } from "@earendil-works/pi-coding-agent";
 import { atajos } from "./extensiones/atajos/index.ts";
 import { ayuda } from "./extensiones/ayuda/index.ts";
 import { barra } from "./extensiones/barra/index.ts";
+import { busqueda } from "./extensiones/busqueda/index.ts";
 import { guia } from "./extensiones/guia/index.ts";
 import { chat } from "./extensiones/chat/index.ts";
 import { comandos } from "./extensiones/comandos/index.ts";
@@ -25,6 +26,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             // La primera: fija el idioma con el que se registran las demás.
             idioma,
             permisos,
+            busqueda,
             temas,
             paneles,
             // Después de los paneles, porque dibuja por fuera de lo que ellos
