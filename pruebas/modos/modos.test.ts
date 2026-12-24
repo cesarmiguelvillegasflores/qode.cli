@@ -3,6 +3,7 @@ import { afterEach, test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { EVENTO_IDIOMA, IDIOMAS, ponerIdioma } from "../../src/comun/idioma.ts";
 import { ESTADO_MODO, HERRAMIENTA_PLAN, modoActual, ponerModo } from "../../src/comun/modo.ts";
+import { EVENTO_PLAN } from "../../src/comun/tareas.ts";
 import { modos } from "../../src/extensiones/modos/index.ts";
 import { textos } from "../../src/extensiones/modos/textos.ts";
 
@@ -12,6 +13,7 @@ afterEach(() => {
 });
 
 const SHIFT_TAB = "\x1b[Z";
+const PASOS = ["Leer", "Cambiar"];
 
 function preparar({ mode = "tui", activas = ["read", "edit"] } = {}) {
     const manejadores = new Map<string, Function>();
@@ -23,6 +25,7 @@ function preparar({ mode = "tui", activas = ["read", "edit"] } = {}) {
     const estado = { foco: editor as unknown, activas, respuesta: undefined as string | undefined };
     const estados = new Map<string, string>();
     const avisos: string[] = [];
+    const emitidos: [string, unknown][] = [];
     const preguntas: string[][] = [];
     modos({
         on: (evento: string, f: Function) => manejadores.set(evento, f),
@@ -30,7 +33,10 @@ function preparar({ mode = "tui", activas = ["read", "edit"] } = {}) {
         registerCommand: (nombre: string, opciones: unknown) => comandos.set(nombre, opciones),
         getActiveTools: () => estado.activas,
         setActiveTools: (nombres: string[]) => (estado.activas = nombres),
-        events: { on: (evento: string, f: Function) => oyentes.set(evento, f) },
+        events: {
+            on: (evento: string, f: Function) => oyentes.set(evento, f),
+            emit: (evento: string, datos: unknown) => emitidos.push([evento, datos]),
+        },
     } as unknown as ExtensionAPI);
     const ctx = {
         mode,
@@ -52,6 +58,7 @@ function preparar({ mode = "tui", activas = ["read", "edit"] } = {}) {
     return {
         estado,
         avisos,
+        emitidos,
         preguntas,
         comandos,
         empezar,
@@ -60,7 +67,7 @@ function preparar({ mode = "tui", activas = ["read", "edit"] } = {}) {
         pulsar: (datos: string) => tecla?.(datos),
         escucha: () => tecla !== undefined,
         mode: (argumentos: string) => comandos.get("mode").handler(argumentos, ctx),
-        presentar: () => herramienta.execute("1", { plan: "x" }, undefined, undefined, ctx),
+        presentar: () => herramienta.execute("1", { plan: "x", steps: PASOS }, undefined, undefined, ctx),
         herramienta: () => herramienta,
     };
 }
@@ -135,7 +142,8 @@ test("al aprobar un plan cambia de modo y el agente sigue", async () => {
         const { content, details, terminate } = await m.presentar();
         assert.equal(modoActual(), modo);
         assert.deepEqual(m.estado.activas, ["read", "edit"]);
-        assert.deepEqual(details, { aprobado: modo });
+        assert.deepEqual(details, { aprobado: modo, pasos: PASOS });
+        assert.deepEqual(m.emitidos, [[EVENTO_PLAN, { pasos: PASOS }]]);
         assert.equal(terminate, undefined);
         assert.match(content[0].text, new RegExp(`approved.*${modo} mode is on`));
     }
@@ -149,6 +157,7 @@ test("sin aprobarlo sigue en plan y el agente se detiene", async () => {
         const { terminate, content } = await m.presentar();
         assert.equal(terminate, true);
         assert.match(content[0].text, /did not approve/);
+        assert.deepEqual(m.emitidos, []);
         assert.equal(modoActual(), "plan");
     }
 });

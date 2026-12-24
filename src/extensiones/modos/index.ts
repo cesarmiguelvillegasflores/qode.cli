@@ -12,6 +12,8 @@ import {
     ponerModo,
 } from "../../comun/modo.ts";
 import type { Modo } from "../../comun/modo.ts";
+import { EVENTO_PLAN } from "../../comun/tareas.ts";
+import type { AvisoPlan } from "../../comun/tareas.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
 import { herramientaPlan } from "./plan.ts";
@@ -50,7 +52,12 @@ export function modos(pi: ExtensionAPI) {
         mostrar();
     }
 
-    pi.registerTool(herramientaPlan(cambiar));
+    pi.registerTool(
+        herramientaPlan((modo, pasos) => {
+            cambiar(modo);
+            pi.events.emit(EVENTO_PLAN, { pasos } satisfies AvisoPlan);
+        }),
+    );
 
     pi.on("session_start", (_e, ctx) => {
         contexto = ctx;
