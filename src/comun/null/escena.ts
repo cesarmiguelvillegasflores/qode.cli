@@ -9,6 +9,7 @@ import type {
     TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
 import { ANCHO_PET } from "../pet.ts";
+import { marcar, transparentar } from "../transparencia.ts";
 import type { EstadoTarjeta, Zona } from "../zonas.ts";
 import { dibujarGlobo } from "./globo.ts";
 import type { BotonGlobo, Pie } from "./globo.ts";
@@ -25,7 +26,6 @@ import {
 import type { Medida, Pantalla, Punto } from "./movimiento.ts";
 import { marco } from "./piezas.ts";
 import type { Pieza } from "./piezas.ts";
-import { desmarcar, marcar } from "./transparencia.ts";
 
 // Unos 20 fotogramas por segundo, solo mientras null está en escena.
 export const FOTOGRAMA = 50;
@@ -139,11 +139,11 @@ export class Escena {
     // Los botones del globo tal como se dibujó por última vez, y si se ve.
     private botones: BotonGlobo[] = [];
     private globoVisible = false;
-    // Las líneas de null y del globo que se componen con transparencia.
-    private marcadas: string[] = [];
 
     constructor(opciones: OpcionesEscena) {
         this.o = opciones;
+        // Fuera de la silueta de null y de los bordes se ve lo de debajo.
+        transparentar(opciones.tui);
         this.mascota = abrirCapa(opciones.tui, true);
         this.globo = abrirCapa(opciones.tui, true, (evento) => this.ratonEnGlobo(evento));
         // El primer fotograma lo pide quien la crea, cuando ya puede dar su
@@ -264,9 +264,8 @@ export class Escena {
             lineasMascota(subida).map((l) => tema.fg("accent", l)),
         );
         mover(this.globo, posicionGlobo(this.hasta), lineasGlobo);
-        // Fuera de la silueta de null y del borde del globo se ve lo de debajo.
-        desmarcar(tui, this.marcadas);
-        this.marcadas = [...marcar(tui, this.mascota.lineas), ...marcar(tui, lineasGlobo)];
+        marcar(this.mascota.lineas);
+        marcar(lineasGlobo);
         this.botones = botones;
         // El globo y el marco, solo mientras null explica algo.
         const explicando = this.fase === "explicando" && !viajando;
@@ -319,8 +318,6 @@ export class Escena {
         for (const handle of [this.mascota.handle, this.globo.handle, ...this.piezas]) {
             handle.hide();
         }
-        desmarcar(this.o.tui, this.marcadas);
-        this.marcadas = [];
         if (this.casa) {
             this.o.avisarTarjeta?.("completa");
         }
@@ -358,11 +355,10 @@ export class Escena {
         const tema = this.o.tema();
         this.piezas = nuevas.map((pieza) => {
             const capa = abrirCapa(this.o.tui);
-            mover(
-                capa,
-                pieza,
-                pieza.lineas.map((l) => tema.fg("borderAccent", l)),
-            );
+            const lineas = pieza.lineas.map((l) => tema.fg("borderAccent", l));
+            // Las líneas del marco van sobre el fondo de lo que enmarcan.
+            marcar(lineas);
+            mover(capa, pieza, lineas);
             return capa.handle;
         });
     }

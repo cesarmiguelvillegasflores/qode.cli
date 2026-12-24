@@ -1,10 +1,10 @@
 import { compositeTuiLine, sliceByColumn, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 
 // Pi compone cada overlay como un rectángulo opaco: hasta sus espacios tapan
-// lo que hay debajo con el fondo de la terminal. null no es un rectángulo, así
-// que se compone celda a celda: lo que queda fuera de su silueta (o del borde
-// del globo) deja ver lo de debajo, y lo de dentro (la cara, el interior del
-// globo) conserva el fondo de la terminal.
+// lo que hay debajo con el fondo de la terminal. Las líneas marcadas se
+// componen celda a celda: lo que queda fuera de la silueta de null, o de los
+// bordes de un globo o un panel, deja ver lo de debajo; los bordes toman su
+// fondo, y lo de dentro (la cara, el interior) conserva el de la terminal.
 
 // «fuera»: un espacio unido al borde del bloque por otros espacios; no se
 // pinta. «borde»: una celda dibujada cuya parte vacía da afuera; se pinta con
@@ -209,47 +209,39 @@ export function componer(base: string, linea: string, celdasLinea: Celda[], col:
 
 type Componer = (base: string, linea: string, col: number, ancho: number, total: number) => string;
 
-// Las líneas que se componen con transparencia en cada TUI, con su máscara.
-const registros = new WeakMap<object, Map<string, Celda[]>>();
+// Las líneas que se componen con transparencia, con su máscara. Las dibujan
+// también componentes que no ven la TUI (enmarcar), así que el registro es
+// común; se olvidan las más antiguas para que no crezca sin fin.
+const registro = new Map<string, Celda[]>();
+const MAXIMO_REGISTRADAS = 4000;
+const envueltas = new WeakSet<object>();
 
 // Envuelve el compositeLineAt de Pi (interno, como viewportTop: compararlo al
-// actualizar Pi) para que componga así las líneas marcadas. Sin él, null se
-// queda opaco como antes. Devuelve si la TUI lo admite.
-function preparar(tui: object): Map<string, Celda[]> | undefined {
-    const existente = registros.get(tui);
-    if (existente) {
-        return existente;
-    }
+// actualizar Pi) para que componga así las líneas marcadas. Sin él, todo se
+// compone opaco como antes. Basta una vez por TUI; repetirlo no hace nada.
+export function transparentar(tui: object) {
     const conMetodo = tui as { compositeLineAt?: Componer };
     const original = conMetodo.compositeLineAt;
-    if (typeof original !== "function") {
-        return undefined;
+    if (envueltas.has(tui) || typeof original !== "function") {
+        return;
     }
-    const registro = new Map<string, Celda[]>();
-    registros.set(tui, registro);
+    envueltas.add(tui);
     conMetodo.compositeLineAt = function (base, linea, col, ancho, total) {
         const celdasLinea = registro.get(linea);
         return celdasLinea
             ? componer(base, linea, celdasLinea, col, total)
             : original.call(this, base, linea, col, ancho, total);
     };
-    return registro;
 }
 
-// Marca las líneas de un overlay (su bloque entero) para componerlas con
-// transparencia; devuelve las que quedaron marcadas, para desmarcarlas luego.
-export function marcar(tui: object, lineas: string[]): string[] {
-    const registro = preparar(tui);
-    if (!registro) {
-        return [];
-    }
-    mascara(lineas).forEach((fila, i) => registro.set(lineas[i]!, fila));
-    return lineas;
-}
-
-export function desmarcar(tui: object, lineas: string[]) {
-    const registro = registros.get(tui);
-    for (const linea of lineas) {
-        registro?.delete(linea);
+// Marca las líneas de un overlay para componerlas con transparencia: con su
+// máscara, o la que sale de tomarlas como un bloque entero (mascara()).
+export function marcar(lineas: readonly string[], celdas: readonly Celda[][] = mascara([...lineas])) {
+    lineas.forEach((linea, i) => {
+        registro.delete(linea);
+        registro.set(linea, [...celdas[i]!]);
+    });
+    while (registro.size > MAXIMO_REGISTRADAS) {
+        registro.delete(registro.keys().next().value!);
     }
 }

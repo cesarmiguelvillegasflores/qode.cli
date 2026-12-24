@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
-import { PET } from "../../../src/comun/pet.ts";
-import { lineasMascota } from "../../../src/comun/null/movimiento.ts";
-import { componer, desmarcar, fondoEn, marcar, mascara } from "../../../src/comun/null/transparencia.ts";
+import { PET } from "../../src/comun/pet.ts";
+import { lineasMascota } from "../../src/comun/null/movimiento.ts";
+import { componer, fondoEn, marcar, mascara, transparentar } from "../../src/comun/transparencia.ts";
+import { celdasDelMarco, enmarcar } from "../../src/comun/marco.ts";
 
 const VERDE = "\x1b[48;2;0;80;0m";
 const ROSA = "\x1b[38;2;200;150;200m";
@@ -87,7 +88,7 @@ test("componer deja ver lo de debajo fuera y pone su fondo en los bordes", () =>
     assert.ok(despues.includes(VERDE));
 });
 
-test("solo envuelve compositeLineAt una vez y las líneas marcadas se componen así", () => {
+function tuiFalsa() {
     let llamadas = 0;
     const tui = {
         compositeLineAt: (_base: string, linea: string, _col: number, _ancho: number, _total: number) => {
@@ -95,21 +96,51 @@ test("solo envuelve compositeLineAt una vez y las líneas marcadas se componen a
             return linea;
         },
     };
-    const lineas = [`${ROSA} ▄ \x1b[39m`];
-    marcar(tui, lineas);
+    return { tui, llamadas: () => llamadas };
+}
+
+test("solo envuelve compositeLineAt una vez y las líneas marcadas se componen así", () => {
+    const { tui, llamadas } = tuiFalsa();
+    transparentar(tui);
     const envuelto = tui.compositeLineAt;
-    marcar(tui, lineas);
+    transparentar(tui);
     assert.equal(tui.compositeLineAt, envuelto);
+    const lineas = [`${ROSA} ▄ \x1b[39m`];
+    marcar(lineas);
     const base = `${VERDE}xxxxx\x1b[0m`;
     assert.equal(stripTerminalSequences(tui.compositeLineAt(base, lineas[0]!, 1, 3, 5)), "xx▄xx");
-    assert.equal(llamadas, 0);
-    // Las demás, y las desmarcadas, pasan al de Pi.
-    tui.compositeLineAt(base, "otra", 1, 4, 5);
-    desmarcar(tui, lineas);
-    tui.compositeLineAt(base, lineas[0]!, 1, 3, 5);
-    assert.equal(llamadas, 2);
+    assert.equal(llamadas(), 0);
+    // Las demás pasan al de Pi.
+    tui.compositeLineAt(base, "otra sin marcar", 1, 4, 5);
+    assert.equal(llamadas(), 1);
 });
 
-test("sin compositeLineAt no marca nada", () => {
-    assert.deepEqual(marcar({}, ["▄"]), []);
+test("sin compositeLineAt no envuelve nada", () => {
+    const tui = {};
+    transparentar(tui);
+    assert.deepEqual(Object.keys(tui), []);
+});
+
+test("el marco de los paneles: esquinas fuera, rayas sobre el fondo de debajo, interior opaco", () => {
+    assert.deepEqual(celdasDelMarco(3, 4), [
+        ["fuera", "borde", "borde", "fuera"],
+        ["borde", "opaca", "opaca", "borde"],
+        ["fuera", "borde", "borde", "fuera"],
+    ]);
+    const lineas = enmarcar(["  ab        ", "            "], 14, (t) => `${ROSA}${t}\x1b[39m`);
+    assert.deepEqual(lineas.map(stripTerminalSequences), [" ▁▁▁▁▁▁▁▁▁▁▁▁ ", "▕  ab        ▏", "▕            ▏", " ▔▔▔▔▔▔▔▔▔▔▔▔ "]);
+    // Sobre una línea verde: la esquina deja ver la base, la raya lleva su
+    // fondo y el interior (los espacios del panel) no.
+    const { tui } = tuiFalsa();
+    transparentar(tui);
+    const base = `${VERDE}${"x".repeat(16)}\x1b[0m`;
+    const arriba = tui.compositeLineAt(base, lineas[0]!, 1, 14, 16);
+    assert.equal(stripTerminalSequences(arriba), "xx▁▁▁▁▁▁▁▁▁▁▁▁xx");
+    // El fondo verde va entre el último reinicio y la raya.
+    const antesDeLaRaya = arriba.slice(0, arriba.indexOf("▁"));
+    assert.ok(antesDeLaRaya.slice(antesDeLaRaya.lastIndexOf("\x1b[0m")).includes(VERDE));
+    const medio = tui.compositeLineAt(base, lineas[1]!, 1, 14, 16);
+    assert.equal(stripTerminalSequences(medio), "x▕  ab        ▏x");
+    const interior = medio.slice(medio.indexOf("▕") + 1, medio.indexOf("ab"));
+    assert.ok(!interior.includes(VERDE));
 });

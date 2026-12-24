@@ -161,7 +161,7 @@ function preparar({
         ocupar: (valor: boolean) => void (ocupado = valor),
         charla: () => charla,
         // Lo que dice null, o "" si no está en pantalla.
-        escena: () => abiertos().flatMap((o) => o.render()).join("\n").replace(/[│╭╮╰╯─◀]/g, " ").replace(/\s+/g, " "),
+        escena: () => abiertos().flatMap((o) => o.render()).join("\n").replace(/[│╭╮╰╯─◀▁▔▕▏]/g, " ").replace(/\s+/g, " "),
         abiertos,
         pulsar: async (datos: string) => {
             const resultado = tecla?.(datos);

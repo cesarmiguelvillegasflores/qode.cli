@@ -10,6 +10,7 @@ import type { Accion } from "../../comun/menu.ts";
 import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
 import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoZonas, Zona } from "../../comun/zonas.ts";
+import { transparentar } from "../../comun/transparencia.ts";
 import { filtrarComandos, leerComandos } from "./catalogo.ts";
 import type { Comando } from "./catalogo.ts";
 import { ejecutar, escribir } from "./editor.ts";
@@ -81,6 +82,8 @@ export function comandos(pi: ExtensionAPI) {
             const eleccion = await ctx.ui.custom<Eleccion | undefined>(
                 (tui, theme, _teclas, terminar) => {
                     redibujar = () => tui.requestRender();
+                    // Fuera del borde del menú se ve la conversación.
+                    transparentar(tui);
                     return new Menu({
                         id: "comandos",
                         elementos: lista,

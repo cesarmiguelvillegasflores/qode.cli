@@ -10,7 +10,14 @@ import {
 import type { Component, Focusable, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { crearFilas, desplazar } from "../../comun/filas.ts";
 import type { Fila } from "../../comun/filas.ts";
-import { enmarcar, ladoDelMarco } from "../../comun/marco.ts";
+import {
+    RAYA_ABAJO,
+    RAYA_ARRIBA,
+    RAYA_DERECHA,
+    RAYA_IZQUIERDA,
+    enmarcar,
+    ladoDelMarco,
+} from "../../comun/marco.ts";
 import { ANCHO_PET, PET } from "../../comun/pet.ts";
 import { escapar, recortar } from "../../comun/texto.ts";
 import { esTeclaAyuda } from "./tecla.ts";
@@ -333,15 +340,15 @@ export class Charla implements Component, Focusable {
         const borde = (s: string) => this.pintar("borderAccent", s);
         const color: Color = this.aviso === undefined ? "text" : "accent";
         const cuerpo = [
-            borde(`╭${"─".repeat(texto + 2)}╮`),
+            ` ${borde(RAYA_ARRIBA.repeat(texto + 2))} `,
             ...lineas.map(
                 (linea) =>
-                    borde("│ ") +
+                    borde(`${RAYA_IZQUIERDA} `) +
                     this.pintar(color, linea) +
                     " ".repeat(Math.max(0, texto - visibleWidth(linea))) +
-                    borde(" │"),
+                    borde(` ${RAYA_DERECHA}`),
             ),
-            borde(`╰${"─".repeat(texto + 2)}╯`),
+            ` ${borde(RAYA_ABAJO.repeat(texto + 2))} `,
         ];
         if (!colita) {
             return cuerpo;

@@ -5,6 +5,7 @@ import { TECLAS_ATAJOS, liberarTeclas, teclasDeAccion } from "../../comun/atajos
 import { desplazamientoX } from "../../comun/lado.ts";
 import { ANCHO_MENU, Menu } from "../../comun/menu.ts";
 import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
+import { transparentar } from "../../comun/transparencia.ts";
 import { filtrarAtajos, leerAtajos } from "./catalogo.ts";
 import type { Atajo } from "./catalogo.ts";
 import { ejecutar } from "./ejecutar.ts";
@@ -76,6 +77,8 @@ export function atajos(pi: ExtensionAPI) {
 }
 
 function elegir(ctx: ExtensionContext, tui: TUI, editor: EditorComponent) {
+    // Fuera del borde del panel se ve la conversación.
+    transparentar(tui);
     return ctx.ui.custom<Atajo | undefined>(
         (_tui, theme, _teclas, terminar) =>
             new Menu({
