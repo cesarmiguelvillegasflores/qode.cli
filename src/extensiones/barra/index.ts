@@ -8,7 +8,6 @@ import { consultarUso, sePuedeConsultar } from "./planes.ts";
 import { modeloReal } from "./sesion.ts";
 import { usoDeCabeceras } from "./uso.ts";
 import type { Uso } from "./uso.ts";
-import { ultimoCambio } from "./git.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { leerRama } from "../../comun/git.ts";
 import { idiomaActual } from "../../comun/idioma.ts";
@@ -144,18 +143,13 @@ export function barra(pi: ExtensionAPI) {
         }
         leyendo = true;
         try {
-            const ejecutar = pi.exec.bind(pi);
-            const [rama, cambio] = await Promise.all([
-                leerRama(ejecutar, carpeta),
-                ultimoCambio(ejecutar, carpeta),
-            ]);
+            const rama = await leerRama(pi.exec.bind(pi), carpeta);
             if (activa) {
                 datos.rama = rama;
-                datos.cambio = cambio;
                 cambiar();
             }
         } catch {
-            // Sin git no se muestran la rama ni el archivo.
+            // Sin git no se muestra la rama.
         } finally {
             leyendo = false;
         }

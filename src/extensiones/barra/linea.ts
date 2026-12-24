@@ -1,7 +1,6 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { escaparLinea, recortar } from "../../comun/texto.ts";
 import type { Zona } from "../../comun/zonas.ts";
-import type { Cambio } from "./git.ts";
 import { textos } from "./textos.ts";
 import type { Uso, Ventana } from "./uso.ts";
 
@@ -18,7 +17,6 @@ export interface Consumo {
 export interface Datos {
     carpeta: string;
     rama?: string | undefined;
-    cambio?: Cambio | undefined;
     modelo?: string | undefined;
     // Solo en modelos con razonamiento.
     nivel?: string | undefined;
@@ -30,9 +28,7 @@ type Token =
     | "dim"
     | "muted"
     | "text"
-    | "scrollbarTrack"
-    | "toolDiffAdded"
-    | "toolDiffRemoved";
+    | "scrollbarTrack";
 // Un número es un punto del degradado de las barras, de 0 (vacío) a 1 (lleno).
 export type Color = Token | number;
 export type Pintar = (color: Color, texto: string) => string;
@@ -44,7 +40,6 @@ export type IdSegmento =
     | "qode"
     | "carpeta"
     | "rama"
-    | "cambio"
     | "modelo"
     | "contexto"
     | "costo"
@@ -170,16 +165,6 @@ function segmentosConsumo({ contexto, costo, uso, ahora }: Consumo, compacto: bo
     return segmentos;
 }
 
-function segmentoCambio({ ruta, agregadas, borradas }: Cambio): Segmento {
-    const partes: Parte[] = [["text", escaparLinea(ruta)]];
-    if (agregadas !== undefined) {
-        partes.push(["toolDiffAdded", ` +${agregadas}`]);
-    }
-    if (borradas !== undefined) {
-        partes.push(["toolDiffRemoved", ` -${borradas}`]);
-    }
-    return { id: "cambio", partes, recortable: 0, prescindible: 4 };
-}
 
 function armar(datos: Datos, compacto: boolean): Segmento[] {
     const modelo: Parte[] = datos.modelo
@@ -206,7 +191,6 @@ function armar(datos: Datos, compacto: boolean): Segmento[] {
                   } satisfies Segmento,
               ]
             : []),
-        ...(datos.cambio ? [segmentoCambio(datos.cambio)] : []),
         { id: "modelo", partes: modelo, prescindible: 1 },
         ...(datos.consumo ? segmentosConsumo(datos.consumo, compacto) : []),
     ];
@@ -233,24 +217,13 @@ function acortar(segmentos: Segmento[], disponible: number) {
     return copia;
 }
 
-// Las barras valen más que el archivo, pero menos que el resto.
-const ANTES_QUE_LAS_BARRAS = 4;
-
 // Los segmentos que caben en `disponible` columnas, o undefined si ni
-// siquiera cabe «qode». Primero se acortan las rutas, luego se quita el
-// archivo, después las barras del consumo y, si no basta, más segmentos.
+// siquiera cabe «qode». Primero se acorta la carpeta, luego se quitan las
+// barras del consumo y, si no basta, segmentos.
 function distribuir(datos: Datos, disponible: number): Segmento[] | undefined {
-    let completos = armar(datos, false);
-    let acortadosCompletos = acortar(completos, disponible);
-    while (
-        medir(acortadosCompletos) > disponible &&
-        completos.some((s) => s.prescindible >= ANTES_QUE_LAS_BARRAS)
-    ) {
-        completos = completos.filter((s) => s.prescindible < ANTES_QUE_LAS_BARRAS);
-        acortadosCompletos = acortar(completos, disponible);
-    }
-    if (medir(acortadosCompletos) <= disponible) {
-        return acortadosCompletos;
+    const completos = acortar(armar(datos, false), disponible);
+    if (medir(completos) <= disponible) {
+        return completos;
     }
     let segmentos = armar(datos, true);
     let acortados = acortar(segmentos, disponible);

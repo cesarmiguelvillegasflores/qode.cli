@@ -7,7 +7,6 @@ import type { Datos } from "../../src/extensiones/barra/linea.ts";
 const DATOS: Datos = {
     carpeta: "~/Projects/qode_cli",
     rama: "main",
-    cambio: { ruta: "src/cli.ts", agregadas: 12, borradas: 3 },
     modelo: "claude-opus-5-5",
     nivel: "high",
 };
@@ -19,31 +18,23 @@ function dibujar(datos: Datos, ancho: number) {
 test("muestra todos los datos en orden", () => {
     assert.equal(
         dibujar(DATOS, 120),
-        " qode.cli · ~/Projects/qode_cli · main · src/cli.ts +12 -3 · claude-opus-5-5 high",
+        " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 high",
     );
 });
 
 test("omite lo que no hay", () => {
     assert.equal(dibujar({ carpeta: "/tmp" }, 80), " qode.cli · /tmp · no model");
-    assert.equal(
-        dibujar({ carpeta: "/tmp", modelo: "m", cambio: { ruta: "foto.png" } }, 80),
-        " qode.cli · /tmp · foto.png · m",
-    );
-    assert.equal(
-        dibujar({ carpeta: "/tmp", modelo: "m", cambio: { ruta: "n.ts", agregadas: 4 } }, 80),
-        " qode.cli · /tmp · n.ts +4 · m",
-    );
+    assert.equal(dibujar({ carpeta: "/tmp", modelo: "m" }, 80), " qode.cli · /tmp · m");
 });
 
-test("acorta primero las rutas por el inicio", () => {
+test("acorta primero la carpeta por el inicio", () => {
     const largos = { ...DATOS, carpeta: `~/${"carpeta/".repeat(10)}final` };
-    const linea = dibujar(largos, 80);
-    assert.equal(visibleWidth(linea), 80);
-    assert.match(linea, /qode\.cli · …\S*final · main · src\/cli\.ts \+12 -3 · claude-opus-5-5 high$/);
+    const linea = dibujar(largos, 60);
+    assert.equal(visibleWidth(linea), 60);
+    assert.match(linea, /qode\.cli · …\S*final · main · claude-opus-5-5 high$/);
 });
 
-test("quita el archivo, la rama y la carpeta cuando acortar no basta", () => {
-    // Sin el archivo la carpeta vuelve a caber entera.
+test("quita la rama y la carpeta cuando acortar no basta", () => {
     assert.equal(dibujar(DATOS, 64), " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 high");
     assert.equal(dibujar(DATOS, 54), " qode.cli · …ts/qode_cli · main · claude-opus-5-5 high");
     assert.equal(dibujar(DATOS, 49), " qode.cli · …ects/qode_cli · claude-opus-5-5 high");
@@ -56,7 +47,6 @@ test("ninguna línea supera el ancho", () => {
     const raros: Datos = {
         carpeta: `~/${"日本語/".repeat(30)}final`,
         rama: "rama-".repeat(40),
-        cambio: { ruta: "👍/".repeat(50), agregadas: 1, borradas: 2 },
         modelo: "模型".repeat(30),
         nivel: "xhigh",
     };
@@ -89,7 +79,7 @@ test("las zonas coinciden con lo dibujado", () => {
     }
     assert.deepEqual(
         zonasDeLinea(DATOS, 120).map(({ id }) => id),
-        ["qode", "carpeta", "rama", "cambio", "modelo"],
+        ["qode", "carpeta", "rama", "modelo"],
     );
     assert.deepEqual(zonasDeLinea(DATOS, 1), []);
 });
@@ -113,7 +103,7 @@ const CON_CONSUMO: Datos = {
 test("pone el consumo a la derecha, con un margen", () => {
     const linea = dibujar(CON_CONSUMO, 180);
     assert.equal(visibleWidth(linea), 180);
-    assert.match(linea, /^ qode\.cli · ~\/Projects\/qode_cli · main · src\/cli\.ts \+12 -3 · claude-opus-5-5 high {3,}/);
+    assert.match(linea, /^ qode\.cli · ~\/Projects\/qode_cli · main · claude-opus-5-5 high {3,}/);
     assert.match(linea, / ctx ■■■■■■■■ 6% ◇ \$0\.000 ◇ 5h ■■■■■■■■ 72% 2h13m ◇ 7d ■■■■■■■■ 91%⚠ $/);
 });
 
@@ -139,7 +129,7 @@ test("sin límite muestra lo gastado, sin nombre de ventana dice uso, y sin dato
     assert.match(dibujar({ carpeta: "/tmp", modelo: "m", consumo: { contexto: 0, costo: 0, ahora: AHORA } }, 80), /\$0\.000 $/);
 });
 
-test("al faltar sitio quita el archivo, luego las barras y luego más segmentos", () => {
+test("al faltar sitio quita primero las barras y luego segmentos", () => {
     assert.equal(
         dibujar(CON_CONSUMO, 140),
         " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 high           ctx ■■■■■■■■ 6% ◇ $0.000 ◇ 5h ■■■■■■■■ 72% 2h13m ◇ 7d ■■■■■■■■ 91%⚠ ",
@@ -165,7 +155,7 @@ test("con consumo, ninguna línea supera el ancho y las zonas coinciden", () => 
     }
     assert.deepEqual(
         zonasDeLinea(CON_CONSUMO, 200).map(({ id }) => id),
-        ["qode", "carpeta", "rama", "cambio", "modelo", "contexto", "costo", "uso"],
+        ["qode", "carpeta", "rama", "modelo", "contexto", "costo", "uso"],
     );
     const [uso] = zonasDeLinea(CON_CONSUMO, 200).filter(({ id }) => id === "uso");
     assert.equal(uso && uso.col + uso.ancho, 199);
