@@ -149,6 +149,10 @@ test("la zona del editor deja debajo las filas que ocupe el pie", () => {
     emitir("session_start");
     lineas();
     assert.equal(avisos[0].zonas.find((z: any) => z.id === "editor").fila, 50 - 2 - 3);
+    // El pie de Pi, con sus dos líneas, para señalar el uso de contexto.
+    assert.deepEqual(avisos[0].zonas.find((z: any) => z.id === "pie"), {
+        id: "pie", fila: 48, col: 0, ancho: 100, alto: 2,
+    });
 });
 
 test("no hace nada fuera de la interfaz", () => {

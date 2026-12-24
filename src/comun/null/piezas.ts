@@ -1,4 +1,4 @@
-import type { Zona } from "../../comun/zonas.ts";
+import type { Zona } from "../zonas.ts";
 
 // Pi no tiene overlays transparentes: el marco son piezas finas (líneas
 // horizontales y columnas de un carácter), cada una en su overlay.
@@ -42,7 +42,12 @@ function recortar(pieza: Pieza, filas: number, columnas: number): Pieza | undefi
 export function marco(zona: Zona, filas: number, columnas: number): Pieza[] {
     const { fila, col, ancho, alto } = zona;
     let piezas: Pieza[];
-    if (zona.borde === "dentro") {
+    if (zona.borde === "flechas") {
+        piezas = [
+            vertical(fila, col - 1, Array<string>(alto).fill("▶")),
+            vertical(fila, col + ancho, Array<string>(alto).fill("◀")),
+        ];
+    } else if (zona.borde === "dentro") {
         const lado = (arriba: string, abajo: string) => [
             arriba,
             ...Array<string>(Math.max(0, alto - 2)).fill("│"),

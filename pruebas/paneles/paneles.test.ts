@@ -20,7 +20,7 @@ function preparar() {
     };
     const contenedor = new Container();
     contenedor.addChild(editor);
-    const terminal = { rows: 30 };
+    const terminal = { rows: 30, columns: 120 };
     const estado = { libre: true };
     let abierto: Component | undefined;
     const tui = {
@@ -29,11 +29,19 @@ function preparar() {
         showOverlay(panel: Component, opciones: { nonCapturing?: boolean }) {
             assert.ok(opciones.nonCapturing);
             abierto = panel;
-            return { hide: () => void (abierto = undefined) };
+            return {
+                hide: () => void (abierto = undefined),
+                getBounds: () => ({ row: 3, col: 21, width: 78, height: 20 }),
+            };
         },
     };
     const eventos = new Map<string, Function>();
-    paneles({ on: (nombre: string, f: Function) => eventos.set(nombre, f) } as unknown as ExtensionAPI);
+    // Dónde dice cada panel que está, para la ayuda.
+    const zonas: unknown[] = [];
+    paneles({
+        on: (nombre: string, f: Function) => eventos.set(nombre, f),
+        events: { emit: (_e: string, datos: unknown) => void zonas.push(datos) },
+    } as unknown as ExtensionAPI);
     const theme = {
         fg: (_c: string, t: string) => t,
         bold: (t: string) => t,

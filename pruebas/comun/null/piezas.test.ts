@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { marco } from "../../src/extensiones/guia/marco.ts";
-import type { Pieza } from "../../src/extensiones/guia/marco.ts";
+import { marco } from "../../../src/comun/null/piezas.ts";
+import type { Pieza } from "../../../src/comun/null/piezas.ts";
 
 // Dibuja las piezas en una pantalla de texto para comparar el resultado.
 function pantalla(piezas: Pieza[], filas: number, columnas: number) {
@@ -54,5 +54,13 @@ test("«dentro» pone solo esquinas y lados sobre el contorno", () => {
         "│....│",
         "╰....╯",
         "......",
+    ]);
+});
+
+test("con flechas solo señala los lados de la fila, sin tapar las de alrededor", () => {
+    const piezas = marco({ id: "comando:x", fila: 5, col: 10, ancho: 20, alto: 1, borde: "flechas" }, 40, 100);
+    assert.deepEqual(piezas, [
+        { fila: 5, col: 9, lineas: ["▶"] },
+        { fila: 5, col: 30, lineas: ["◀"] },
     ]);
 });

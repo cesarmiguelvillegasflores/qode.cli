@@ -29,7 +29,9 @@ export const textos = crearTextos({
             editor:
                 "This is the chat. Ask for what you need in plain words and press Enter to send " +
                 "it.",
-            despedida: "That's all for now! Type /tour whenever you want to see this again.",
+            despedida:
+                "That's all for now! Press Ctrl+H whenever you want me to explain something, " +
+                "or type /tour to see this again.",
         },
     },
     es: {
@@ -62,7 +64,9 @@ export const textos = crearTextos({
             editor:
                 "Este es el chat. Pide lo que necesites con tus palabras y pulsa Enter para " +
                 "enviarlo.",
-            despedida: "¡Eso es todo por ahora! Escribe /tour cuando quieras repetirlo.",
+            despedida:
+                "¡Eso es todo por ahora! Pulsa Ctrl+H cuando quieras que te explique algo, o " +
+                "escribe /tour para repetir esto.",
         },
     },
 });

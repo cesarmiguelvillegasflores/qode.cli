@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fondoDeTema } from "../../src/comun/tema.ts";
 import { TEMAS } from "../../src/extensiones/temas/catalogo.ts";
 import {
     RESTAURAR_FONDO,
     cambioDeFondo,
+    fondoDeTema,
     leerFondos,
     puedeCambiarFondo,
     secuenciaFondo,

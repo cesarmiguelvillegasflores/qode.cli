@@ -14,10 +14,16 @@ function abrir(cwd: string, hasUI = true) {
     const dialogos: { titulo: string; opciones: string[] }[] = [];
     const usuario: { respuesta: string | undefined } = { respuesta: undefined };
     let manejador: Function | undefined;
+    // Lo que avisa a la ayuda, en orden.
+    const avisos: string[] = [];
 
     permisos({
         on: (_evento: string, funcion: Function) => {
             manejador = funcion;
+        },
+        events: {
+            emit: (_evento: string, { estado, herramienta }: { estado: string; herramienta: string }) =>
+                avisos.push(`${estado} ${herramienta}`),
         },
     } as unknown as ExtensionAPI);
 
@@ -34,6 +40,7 @@ function abrir(cwd: string, hasUI = true) {
 
     return {
         dialogos,
+        avisos,
         async llamar(toolName: string, input: object, respuesta?: string) {
             usuario.respuesta = respuesta;
             const resultado = await manejador?.({ toolName, input }, ctx);
@@ -98,4 +105,12 @@ test("escapa los caracteres de control de lo que muestra", async (t) => {
         assert.doesNotMatch(titulo, /[\u001b\u202e]/);
     }
     assert.equal(dialogos.length, 3);
+});
+
+test("avisa por pi.events al preguntar y al responder", async (t) => {
+    const { proyecto } = crearCarpetas(t);
+    const { avisos, llamar } = abrir(proyecto);
+    await llamar("read", { path: "a.ts" });
+    await llamar("bash", { command: "ls" }, BLOQUEAR);
+    assert.deepEqual(avisos, ["pregunta bash", "respondida bash"]);
 });

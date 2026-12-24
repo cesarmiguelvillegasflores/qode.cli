@@ -1,8 +1,8 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import type { EditorComponent, TUI } from "@earendil-works/pi-tui";
-import { atenuarDetras } from "../../comun/atenuar.ts";
 import { TECLAS_ATAJOS, liberarTeclas, teclasDeAccion } from "../../comun/atajos.ts";
+import { desplazamientoX } from "../../comun/lado.ts";
 import { ANCHO_MENU, Menu } from "../../comun/menu.ts";
 import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
 import { filtrarAtajos, leerAtajos } from "./catalogo.ts";
@@ -77,8 +77,9 @@ export function atajos(pi: ExtensionAPI) {
 
 function elegir(ctx: ExtensionContext, tui: TUI, editor: EditorComponent) {
     return ctx.ui.custom<Atajo | undefined>(
-        (_tui, theme, _teclas, terminar) => {
-            const menu = new Menu({
+        (_tui, theme, _teclas, terminar) =>
+            new Menu({
+                id: "atajos",
                 elementos: leerAtajos(teclasDeAccion, tui.mode === "fullscreen"),
                 filtrar: filtrarAtajos,
                 teclasDe: ({ teclas }) => teclas,
@@ -94,10 +95,15 @@ function elegir(ctx: ExtensionContext, tui: TUI, editor: EditorComponent) {
                     }
                 },
                 cerrar: () => terminar(undefined),
-            });
-            atenuarDetras(tui, menu, theme);
-            return menu;
+            }),
+        {
+            overlay: true,
+            overlayOptions: {
+                anchor: "center",
+                width: ANCHO_MENU,
+                // Durante una lección de la ayuda, null va a su izquierda.
+                offsetX: desplazamientoX(ANCHO_MENU, tui.terminal.columns),
+            },
         },
-        { overlay: true, overlayOptions: { anchor: "center", width: ANCHO_MENU } },
     );
 }

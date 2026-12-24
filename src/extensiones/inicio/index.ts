@@ -26,6 +26,11 @@ function zonaEditor(filas: number, ancho: number, debajo: number): Zona {
     return { id: "editor", fila: filas - debajo - 3, col: 0, ancho, alto: 3, borde: "dentro" };
 }
 
+// El pie de Pi, bajo el editor: el uso de contexto, el coste y el modelo.
+function zonaPie(filas: number, ancho: number, debajo: number): Zona {
+    return { id: "pie", fila: filas - debajo, col: 0, ancho, alto: debajo };
+}
+
 // Salvo la del menú de comandos, que es de qode, las teclas salen de la
 // configuración de Pi, que el usuario puede cambiar.
 function leerAtajos(): Atajo[] {
@@ -80,12 +85,14 @@ export function inicio(version: string) {
             function avisarZonas(tui: TUI, cabecera: Component, datos: Datos, ancho: number) {
                 const filas = tui.terminal.rows;
                 const antes = (filasAntesDe(tui, cabecera, ancho) ?? 0) + FILAS_ANTES;
+                const debajo = filasBajoEditor(tui, ancho) ?? 1;
                 const zonas = [
                     ...zonasDeTarjeta(datos, ancho, filas - FILAS_OCUPADAS).map((zona) => ({
                         ...zona,
                         fila: zona.fila + antes,
                     })),
-                    zonaEditor(filas, ancho, filasBajoEditor(tui, ancho) ?? 1),
+                    zonaEditor(filas, ancho, debajo),
+                    zonaPie(filas, ancho, debajo),
                 ];
                 const clave = claveDeZonas(zonas);
                 if (clave !== zonasAvisadas) {

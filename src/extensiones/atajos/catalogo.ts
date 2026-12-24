@@ -1,5 +1,5 @@
 import { fuzzyFilter } from "@earendil-works/pi-tui";
-import { ATAJO_COMANDOS, TECLAS_ATAJOS, nombreDeTecla } from "../../comun/atajos.ts";
+import { ATAJO_AYUDA, ATAJO_COMANDOS, TECLAS_ATAJOS, nombreDeTecla } from "../../comun/atajos.ts";
 import type { Elemento } from "../../comun/filas.ts";
 import { textos } from "./textos.ts";
 import type { IdAtajo, IdGrupo } from "./textos.ts";
@@ -38,6 +38,7 @@ const CONOCIDOS: [grupo: IdGrupo, atajos: Conocido[]][] = [
         [
             fijo("comandos", ATAJO_COMANDOS),
             fijo("atajos", ...TECLAS_ATAJOS),
+            fijo("ayuda", ATAJO_AYUDA),
             de("parar", "app.interrupt"),
             de("limpiar", "app.clear"),
             de("salir", "app.exit"),

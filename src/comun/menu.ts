@@ -32,6 +32,8 @@ const CERRAR = "esc";
 export type Accion = "confirmar" | "completar";
 
 export interface Opciones<T extends Elemento> {
+    // Qué menú es, para quien necesite reconocerlo (la ayuda).
+    id?: string;
     elementos: T[];
     // Sin nada escrito debe devolver la misma lista, que se muestra por grupos.
     filtrar: (elementos: T[], busqueda: string) => T[];
@@ -47,11 +49,15 @@ export interface Opciones<T extends Elemento> {
     borde: (texto: string) => string;
     alElegir: (elemento: T, accion: Accion) => void;
     cerrar: () => void;
+    // Tras cada dibujo, la fila de cada elemento visible, contando desde el
+    // borde de arriba (la fila 0): para que la ayuda pueda señalarlos.
+    alDibujar?: (filas: { fila: number; elemento: T; elegido: boolean }[]) => void;
 }
 
 // Lista por grupos con búsqueda, en un panel para `ctx.ui.custom()` como
 // overlay. La comparten el menú de comandos y el de atajos.
 export class Menu<T extends Elemento = Elemento> implements Component, Focusable {
+    readonly id: string | undefined;
     private readonly opciones: Opciones<T>;
     private readonly busqueda: Input;
     private elementos: T[];
@@ -63,6 +69,7 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
 
     constructor(opciones: Opciones<T>) {
         this.opciones = opciones;
+        this.id = opciones.id;
         this.busqueda = new Input({
             prompt: "",
             placeholder: opciones.textos.buscar,
@@ -110,6 +117,19 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
         }
         const total = this.elementos.length;
         const aire = this.aire ? [this.linea(ancho)] : [];
+        this.opciones.alDibujar?.(
+            visibles.flatMap((fila, i) =>
+                fila.tipo === "elemento"
+                    ? [
+                          {
+                              fila: FILAS_ARRIBA + this.aire + i,
+                              elemento: fila.elemento,
+                              elegido: fila.indice === this.elegido,
+                          },
+                      ]
+                    : [],
+            ),
+        );
         const lineas = [
             ...aire,
             this.dibujarBusqueda(ancho),

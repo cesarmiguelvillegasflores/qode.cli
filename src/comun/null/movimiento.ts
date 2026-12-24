@@ -1,5 +1,5 @@
-import { ANCHO_PET, PET } from "../../comun/pet.ts";
-import type { Zona } from "../../comun/zonas.ts";
+import { ANCHO_PET, PET } from "../pet.ts";
+import type { Zona } from "../zonas.ts";
 
 export interface Punto {
     fila: number;
