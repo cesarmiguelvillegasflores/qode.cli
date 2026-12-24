@@ -50,6 +50,7 @@ test("se dibuja pegado a null, lo sigue y pasa el puntero a su contenido", (t) =
     const eventos: TuiMouseEvent[] = [];
     const contenido: Contenido = {
         focused: false,
+        ancho: 28,
         dibujar: (ancho) => ["hola".padEnd(ancho), "adiós".padEnd(ancho)],
         handleInput() {},
         handleMouse: (evento) => void eventos.push(evento),
@@ -59,7 +60,6 @@ test("se dibuja pegado a null, lo sigue y pasa el puntero a su contenido", (t) =
     const globo = new Bocadillo({
         tui: { terminal: { rows: 40, columns: 110 }, requestRender: () => pedidos++ } as unknown as TUI,
         contenido,
-        ancho: 30,
         nulo: () => nulo,
         borde: (texto) => texto,
     });

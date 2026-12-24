@@ -13,7 +13,7 @@ test("cada tema es único, tiene datos y un texto en cada idioma", () => {
         for (const { id, datos } of TEMAS) {
             assert.ok(datos.length > 100, id);
             assert.ok(textos().temas[id].titulo !== "", id);
-            assert.ok(textos().temas[id].resumen !== "", id);
+            assert.ok(textos().temas[id].titulo !== "", id);
         }
     }
     assert.equal(buscarTema("mcp")?.id, "mcp");

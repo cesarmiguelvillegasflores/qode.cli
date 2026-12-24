@@ -16,7 +16,7 @@ import { EVENTO_PERMISO } from "../../comun/permiso.ts";
 import type { AvisoPermiso } from "../../comun/permiso.ts";
 import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS } from "../../comun/zonas.ts";
 import type { AvisoChat, AvisoNull, AvisoZonas, EstadoChat, LugarNull, Zona } from "../../comun/zonas.ts";
-import { ANCHO_CHARLA, Charla } from "./charla.ts";
+import { Charla } from "./charla.ts";
 import type { Eleccion } from "./charla.ts";
 import { Clase } from "./clase.ts";
 import type { Hecho } from "./estado.ts";
@@ -214,7 +214,6 @@ export function ayuda(pi: ExtensionAPI) {
                 (tui, theme, _teclas, terminar) =>
                     (globo = new Bocadillo({
                         tui,
-                        ancho: ANCHO_CHARLA,
                         nulo,
                         borde: (texto) => theme.fg("borderAccent", texto),
                         contenido: new Charla({

@@ -3,7 +3,7 @@ import { afterEach, test } from "node:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { ponerIdioma } from "../../src/comun/idioma.ts";
-import { ANCHO_CHARLA, Charla } from "../../src/extensiones/ayuda/charla.ts";
+import { Charla } from "../../src/extensiones/ayuda/charla.ts";
 import type { Eleccion } from "../../src/extensiones/ayuda/charla.ts";
 import { opciones } from "../../src/extensiones/ayuda/temas.ts";
 import { textos } from "../../src/extensiones/ayuda/textos.ts";
@@ -42,7 +42,7 @@ function crear({ modelo = true } = {}) {
 const plano = (texto: string) => texto.replace(/\s+/g, " ");
 
 // Dentro de los bordes del globo.
-const ANCHO = ANCHO_CHARLA - 2;
+const ANCHO = 56;
 
 test("cada línea mide el ancho y no pasa del alto que le dan", () => {
     for (const idioma of ["en", "es"] as const) {
@@ -70,9 +70,11 @@ test("la lista no salta al moverse ni al buscar, y la pregunta encoge el globo",
     const alto = charla.dibujar(ANCHO, 30).length;
     const fila = () => charla.dibujar(ANCHO, 30).findIndex((l) => l.includes("Basics"));
     const primera = fila();
+    const ancho = charla.ancho;
     pulsar(ABAJO);
     assert.equal(fila(), primera);
     pulsar(..."mcp");
+    assert.equal(charla.ancho, ancho);
     assert.equal(charla.dibujar(ANCHO, 30).length, alto);
     pulsar(ARRIBA, ENTER);
     assert.ok(charla.dibujar(ANCHO, 30).length < alto);
@@ -84,22 +86,42 @@ test("con pocas filas, el aviso de que falta un modelo se sigue viendo", () => {
     assert.match(charla.dibujar(ANCHO, 7).join(" "), /For this I need the agent/);
 });
 
-test("null saluda y luego resume el tema marcado", () => {
+test("solo enseña las opciones, con el mismo margen por todos los lados", () => {
+    for (const idioma of ["en", "es"] as const) {
+        ponerIdioma(idioma);
+        const { charla, globo, pulsar } = crear();
+        pulsar(ABAJO);
+        assert.equal(globo(), "");
+        const lineas = charla.dibujar(charla.ancho, 35);
+        // Se ven todas, y nada más que ellas, el campo y el pie.
+        for (const { titulo } of opciones()) {
+            assert.ok(lineas.some((l) => l.includes(titulo)), titulo);
+        }
+        assert.ok(!lineas.some((l) => /\d+\/\d+/.test(l)));
+        assert.equal(lineas[0]!.trim(), "");
+        assert.ok(lineas[1]!.includes(opciones()[0]!.grupo));
+        assert.notEqual(lineas.at(-2)!.trim(), "");
+        assert.equal(lineas.at(-1)!.trim(), "");
+        // La línea más larga deja a la derecha lo mismo que a la izquierda.
+        assert.equal(Math.min(...lineas.map((l) => l.length - l.trimEnd().length)), 3);
+    }
+});
+
+test("si no caben todas, dice por cuál va", () => {
+    const { charla } = crear();
+    assert.ok(charla.dibujar(charla.ancho, 17).some((l) => l.includes("1/15")));
+});
+
+test("moverse con las flechas y elegir", () => {
     const t = crear();
-    assert.match(plano(t.charla.dibujar(ANCHO, 40).join(" ")), /Hi! I'm null/);
-    assert.ok(t.globo().includes(plano(textos().saludo)));
-    t.pulsar(ABAJO);
-    assert.ok(t.globo().includes(plano(textos().temas.modelo.resumen)));
-    t.pulsar(ENTER);
+    t.pulsar(ABAJO, ENTER);
     assert.deepEqual(t.elegidas, [{ tipo: "tema", id: "modelo" }]);
 });
 
 test("en español, buscar y elegir un tema", () => {
     ponerIdioma("es");
     const t = crear();
-    t.pulsar(..."mcp");
-    assert.ok(t.globo().includes(plano(textos().temas.mcp.resumen)));
-    t.pulsar(ENTER);
+    t.pulsar(..."mcp", ENTER);
     assert.deepEqual(t.elegidas, [{ tipo: "tema", id: "mcp" }]);
 });
 
@@ -109,7 +131,7 @@ test("preguntar otra cosa abre el campo, esc vuelve y enter envía", () => {
     assert.ok(t.globo().includes(plano(textos().preguntaLibre)));
     t.pulsar(ESC);
     assert.equal(t.cerrada(), false);
-    assert.ok(t.globo().includes(plano(textos().saludo)));
+    assert.equal(t.globo(), "");
     t.pulsar(ENTER);
     t.pulsar(ENTER);
     assert.deepEqual(t.elegidas, []);

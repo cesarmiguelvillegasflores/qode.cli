@@ -18,19 +18,16 @@ import type { Opcion } from "./temas.ts";
 import { textos } from "./textos.ts";
 import type { IdTema } from "./textos.ts";
 
-// Columnas del globo, con sus bordes: para leerlo de un vistazo, como los que
-// usa null en las lecciones, pero con sitio para los títulos.
-export const ANCHO_CHARLA = 58;
-// Espacio entre el borde y el texto.
+// Columnas del contenido cuando null dice algo o se escribe la pregunta. Con
+// solo las opciones, las que ellas necesitan.
+const ANCHO_TEXTO = 56;
+// Columnas entre el borde y el contenido.
 const MARGEN = 3;
-// Filas de la lista como mucho: es un globo, no una pantalla. El resto se
-// desplaza.
-const LISTA_MAXIMA = 14;
-// Las que se conservan antes de recortar lo que dice null.
+// Filas de la lista que se conservan antes de recortar lo que dice null.
 const LISTA_MINIMA = 6;
 // Y las del texto que se conservan siempre: ahí avisa de que falta un modelo.
 const TEXTO_MINIMO = 2;
-// Con menos filas se quita el aire entre las partes.
+// Con menos filas se quita el aire entre las partes y junto a los bordes.
 const FILAS_CON_AIRE = 14;
 
 export type Eleccion = { tipo: "tema"; id: IdTema } | { tipo: "pregunta"; texto: string };
@@ -49,8 +46,9 @@ export interface OpcionesCharla {
 
 type Color = "accent" | "text" | "muted" | "dim";
 
-// La charla con null, dentro del globo que sale de null (Bocadillo): lo que
-// dice, los temas por grupos para responderle y un campo que los busca.
+// La charla con null, dentro del globo que sale de él (Bocadillo): solo las
+// opciones, por grupos, y un campo que las busca. Lo que explica lo dice al
+// elegir una.
 // «Preguntar otra cosa…» deja solo el campo, para escribir la pregunta.
 export class Charla implements Contenido {
     private readonly o: OpcionesCharla;
@@ -62,8 +60,6 @@ export class Charla implements Contenido {
     private elegido = 0;
     private inicio = 0;
     private alto = 1;
-    // Hasta que el usuario se mueve, null saluda.
-    private movido = false;
     private aviso: string | undefined;
     // En qué línea de lo dibujado empieza la lista, para los clics.
     private filaLista = 0;
@@ -94,43 +90,47 @@ export class Charla implements Contenido {
         this.pregunta.focused = valor && this.modo === "pregunta";
     }
 
-    // Lo que dice null ahora.
+    // Lo que dice null ahora. Mientras se elige, nada: habla al elegir.
     textoDelGlobo() {
-        const t = textos();
-        if (this.aviso !== undefined) {
-            return this.aviso;
+        return this.aviso ?? (this.modo === "pregunta" ? textos().preguntaLibre : "");
+    }
+
+    // Con solo las opciones, el globo se ciñe a la línea más larga, para que
+    // quede el mismo margen a los dos lados. Al buscar no cambia.
+    get ancho() {
+        if (this.textoDelGlobo() !== "") {
+            return ANCHO_TEXTO;
         }
-        if (this.modo === "pregunta") {
-            return t.preguntaLibre;
-        }
-        const opcion = this.elementos[this.elegido];
-        if (!this.movido || opcion === undefined || opcion.id === "otra") {
-            return t.saludo;
-        }
-        return t.temas[opcion.id].resumen;
+        const lineas = [textos().ayuda, ...this.o.opciones.flatMap(({ grupo, titulo }) => [grupo, titulo])];
+        return Math.max(...lineas.map(visibleWidth)) + 2 * MARGEN;
     }
 
     dibujar(ancho: number, alto: number) {
         const t = textos();
         const vacia = " ".repeat(ancho);
-        const campo = this.dibujarCampo(ancho);
         const aire = alto < FILAS_CON_AIRE ? [] : [vacia];
+        // Cada parte con aire detrás, y el de arriba.
+        const partes = (...lista: string[][]) => [
+            ...aire,
+            ...lista.filter((parte) => parte.length > 0).flatMap((parte) => [...parte, ...aire]),
+        ];
         if (this.modo === "pregunta") {
-            const dicho = this.dibujarTexto(ancho, alto - 2 - 2 * aire.length);
-            return [...dicho, ...aire, campo, ...aire, this.linea(ancho, t.ayudaPregunta, "", "dim")];
+            return partes(
+                this.dibujarTexto(ancho, alto - 2 - 4 * aire.length),
+                [this.dibujarCampo(ancho, "")],
+                [this.linea(ancho, t.ayudaPregunta, "dim")],
+            );
         }
 
-        const total = crearFilas(this.o.opciones, true).length;
-        // El campo, el pie y el aire entre las cuatro partes.
-        const libre = alto - 2 - 3 * aire.length;
-        // Las filas del texto más largo, para que la lista no salte al
-        // moverse por ella.
-        const sitio = Math.max(libre - LISTA_MINIMA, Math.min(TEXTO_MINIMO, libre - 1));
-        const dicho = this.dibujarTexto(ancho, sitio);
-        while (dicho.length < Math.min(this.filasDeTexto(ancho), sitio)) {
-            dicho.push(vacia);
-        }
-        this.alto = Math.max(1, Math.min(total, LISTA_MAXIMA, libre - dicho.length));
+        // Quitando el campo, el pie y el aire.
+        const libre = alto - 2 - 4 * aire.length;
+        const total = Math.min(crearFilas(this.o.opciones, true).length, libre);
+        // El aviso ocupa el sitio de parte de la lista: el globo no crece.
+        const dicho = this.dibujarTexto(
+            ancho,
+            Math.max(libre - LISTA_MINIMA, Math.min(TEXTO_MINIMO, libre - 1)) - aire.length,
+        );
+        this.alto = Math.max(1, total - (dicho.length > 0 ? dicho.length + aire.length : 0));
         this.inicio = desplazar(this.filas, this.elegido, this.inicio, this.alto);
 
         const visibles = this.filas.slice(this.inicio, this.inicio + this.alto);
@@ -138,10 +138,10 @@ export class Charla implements Contenido {
         while (lista.length < this.alto) {
             lista.push(vacia);
         }
-        const cuenta = `${this.elegido + 1}/${this.elementos.length}`;
-        const arriba = [...dicho, ...aire];
-        this.filaLista = arriba.length;
-        return [...arriba, ...lista, ...aire, campo, ...aire, this.linea(ancho, t.ayuda, cuenta, "dim")];
+        // Solo si no se ven todas.
+        const cuenta = this.filas.length > this.alto ? `${this.elegido + 1}/${this.elementos.length}` : "";
+        this.filaLista = aire.length + (dicho.length > 0 ? dicho.length + aire.length : 0);
+        return partes(dicho, lista, [this.dibujarCampo(ancho, cuenta)], [this.linea(ancho, t.ayuda, "dim")]);
     }
 
     handleInput(datos: string) {
@@ -248,7 +248,6 @@ export class Charla implements Contenido {
 
     private elegir(indice: number) {
         this.elegido = Math.max(0, Math.min(indice, this.elementos.length - 1));
-        this.movido = true;
         this.aviso = undefined;
     }
 
@@ -257,7 +256,6 @@ export class Charla implements Contenido {
         this.filas = crearFilas(this.elementos, this.elementos === this.o.opciones);
         this.elegido = 0;
         this.inicio = 0;
-        this.movido = true;
         this.aviso = undefined;
     }
 
@@ -268,34 +266,29 @@ export class Charla implements Contenido {
     // Lo que dice null, en `alto` filas como mucho: si no cabe, se corta.
     private dibujarTexto(ancho: number, alto: number) {
         const interior = ancho - 2 * MARGEN;
-        if (interior < 1 || alto < 1) {
+        const texto = this.textoDelGlobo();
+        if (interior < 1 || alto < 1 || texto === "") {
             return [];
         }
-        let lineas = envolverTexto(this.textoDelGlobo(), interior);
+        let lineas = wrapTextWithAnsi(escapar(texto).replace(/\s+/g, " "), interior);
         if (lineas.length > alto) {
             lineas = lineas.slice(0, alto);
             lineas[alto - 1] = recortar(`${lineas[alto - 1]!} …`, interior, "final");
         }
-        return lineas.map((linea) => this.linea(ancho, linea, "", this.aviso === undefined ? "text" : "accent"));
+        return lineas.map((linea) => this.linea(ancho, linea, this.aviso === undefined ? "text" : "accent"));
     }
 
-    // Las filas del texto más largo de los que dice null en la lista.
-    private filasDeTexto(ancho: number) {
-        const t = textos();
-        const interior = Math.max(1, ancho - 2 * MARGEN);
-        const dichos = [t.saludo, ...Object.values(t.temas).map(({ resumen }) => resumen)];
-        return Math.max(...dichos.map((texto) => envolverTexto(texto, interior).length));
-    }
-
-    // La búsqueda, o el campo de la pregunta.
-    private dibujarCampo(ancho: number) {
+    // La búsqueda, con la cuenta a la derecha, o el campo de la pregunta.
+    private dibujarCampo(ancho: number, cuenta: string) {
         const interior = ancho - 2 * MARGEN;
         if (interior < 1) {
             return " ".repeat(ancho);
         }
         const margen = " ".repeat(MARGEN);
         const entrada = this.modo === "pregunta" ? this.pregunta : this.busqueda;
-        return margen + entrada.render(interior)[0] + margen;
+        // Con sitio para escribir; si no, sin cuenta.
+        const lado = cuenta !== "" && interior >= cuenta.length + 12 ? ` ${cuenta}` : "";
+        return margen + entrada.render(interior - lado.length)[0] + this.pintar("dim", lado) + margen;
     }
 
     private dibujarFila(fila: Fila<Opcion>, ancho: number) {
@@ -304,7 +297,7 @@ export class Charla implements Contenido {
             return " ".repeat(ancho);
         }
         if (fila.tipo === "grupo") {
-            return theme.bold(this.linea(ancho, fila.texto, "", "accent"));
+            return theme.bold(this.linea(ancho, fila.texto, "accent"));
         }
         const interior = Math.max(0, ancho - 2 * MARGEN);
         const titulo = recortar(fila.elemento.titulo, interior, "final");
@@ -325,20 +318,14 @@ export class Charla implements Contenido {
         return hueco + theme.bg("selectedBg", linea) + hueco;
     }
 
-    // Una línea del ancho del globo con un texto a cada lado.
-    private linea(ancho: number, izquierda: string, derecha: string, color: Color) {
+    // Una línea del ancho del globo con un texto a la izquierda.
+    private linea(ancho: number, contenido: string, color: Color) {
         const interior = ancho - 2 * MARGEN;
-        if (interior < 1 || izquierda === "") {
+        if (interior < 1) {
             return " ".repeat(Math.max(0, ancho));
         }
-        const texto = recortar(izquierda, interior, "final");
-        const libre = interior - visibleWidth(texto);
-        const lado = visibleWidth(derecha) < libre ? derecha : "";
+        const texto = recortar(contenido, interior, "final");
         const margen = " ".repeat(MARGEN);
-        return margen + this.pintar(color, texto + " ".repeat(libre - visibleWidth(lado)) + lado) + margen;
+        return margen + this.pintar(color, texto) + " ".repeat(interior - visibleWidth(texto)) + margen;
     }
-}
-
-function envolverTexto(texto: string, ancho: number) {
-    return wrapTextWithAnsi(escapar(texto).replace(/\s+/g, " "), ancho);
 }

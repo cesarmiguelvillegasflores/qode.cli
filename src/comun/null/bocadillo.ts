@@ -15,6 +15,8 @@ const ANCHO_INICIAL = 12;
 const ALTO_INICIAL = 3;
 // Filas que tiene el contenido como poco, aunque el globo tape a null.
 const FILAS_MINIMAS = 3;
+// Los dos lados del borde.
+const BORDES = 2;
 // La fila 0 es de la barra superior.
 const FILAS_BARRA = 1;
 
@@ -63,6 +65,8 @@ export function brotar(sitio: Sitio, alto: number, avance: number) {
 // Lo que va dentro del globo. Las filas del puntero le llegan contadas desde su
 // primera línea.
 export interface Contenido extends Focusable {
+    // Las columnas que quiere, sin los bordes; puede cambiar.
+    readonly ancho: number;
     // Líneas de exactamente `ancho` columnas; como mucho `alto`, que es 3 o más.
     dibujar(ancho: number, alto: number): string[];
     handleInput(datos: string): void;
@@ -72,7 +76,6 @@ export interface Contenido extends Focusable {
 export interface OpcionesBocadillo {
     tui: TUI;
     contenido: Contenido;
-    ancho: number;
     // De dónde sale. Se pide en cada fotograma: null o la terminal cambian.
     nulo: () => Zona;
     borde: (texto: string) => string;
@@ -165,7 +168,11 @@ export class Bocadillo implements Component, Focusable {
 
     private sitio() {
         const { rows, columns } = this.o.tui.terminal;
-        return sitioDelBocadillo(this.o.nulo(), { filas: rows, columnas: columns }, this.o.ancho);
+        return sitioDelBocadillo(
+            this.o.nulo(),
+            { filas: rows, columnas: columns },
+            this.o.contenido.ancho + BORDES,
+        );
     }
 
     // Pegado a null por el lado de la colita.
