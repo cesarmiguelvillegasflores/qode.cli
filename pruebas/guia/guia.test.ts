@@ -174,17 +174,30 @@ test("solo arranca solo al abrir qode en la interfaz", () => {
     }
 });
 
-test("/tour lo repite; con conversación no señala lo que ya se desplazó", async () => {
+test("/tour lo repite; con conversación solo usa de la tarjeta la mascota", async () => {
     const guiaAbierta = abrir({ mensajes: true });
     guiaAbierta.zonas("barra", BARRA);
     guiaAbierta.zonas("inicio", INICIO);
     const fin = guiaAbierta.comando("tour");
-    // Sin el dibujo del inicio, la presentación va al centro y la mascota no
-    // sale ni vuelve.
+    // No señala los atajos de la tarjeta, pero si se ve su dibujo null sale
+    // de él: la tarjeta no puede seguir mostrándolo con null fuera.
     assert.match(guiaAbierta.texto(), /1\/6/);
+    assert.equal(guiaAbierta.tarjeta[0], "sin-mascota");
     guiaAbierta.tecla(ESCAPE);
     await fin;
     assert.deepEqual(guiaAbierta.avisos, []);
+    assert.equal(guiaAbierta.tarjeta.at(-1), "completa");
+});
+
+test("con la tarjeta desplazada fuera de la pantalla, null no sale de ella", async () => {
+    const guiaAbierta = abrir({ mensajes: true });
+    guiaAbierta.zonas("barra", BARRA);
+    guiaAbierta.zonas("inicio", INICIO);
+    guiaAbierta.desplazar(20);
+    const fin = guiaAbierta.comando("tour");
+    assert.match(guiaAbierta.texto(), /1\/6/);
+    guiaAbierta.tecla(ESCAPE);
+    await fin;
     assert.deepEqual(guiaAbierta.tarjeta, []);
 });
 

@@ -14,7 +14,7 @@ import { Menu } from "../../src/comun/menu.ts";
 import { EVENTO_IDIOMA, ponerIdioma } from "../../src/comun/idioma.ts";
 import { desplazamientoX, reservarIzquierda } from "../../src/comun/lado.ts";
 import { EVENTO_PERMISO } from "../../src/comun/permiso.ts";
-import { EVENTO_ZONAS } from "../../src/comun/zonas.ts";
+import { EVENTO_TARJETA, EVENTO_ZONAS } from "../../src/comun/zonas.ts";
 import { ayuda } from "../../src/extensiones/ayuda/index.ts";
 import type { Charla } from "../../src/extensiones/ayuda/charla.ts";
 
@@ -55,12 +55,16 @@ function preparar({
     skills = ["skill:pdf"],
     // Pantalla completa: Pi manda el puntero a los componentes.
     pantallaCompleta = false,
+    // La sesión ya tiene mensajes.
+    mensajes = false,
 } = {}) {
     const eventos = new Map<string, Function>();
     const deQode = new Map<string, Function>();
     const comandos = new Map<string, Comando>();
     const enviados: { mensaje: { content: string; details: unknown }; opciones: unknown }[] = [];
     const avisos: string[] = [];
+    // Lo que la ayuda dice al inicio sobre la tarjeta, en orden.
+    const tarjeta: string[] = [];
     const overlays: { abierto: () => boolean; render: () => string[]; componente: any }[] = [];
     let tecla: Function | undefined;
     let charla: Charla | undefined;
@@ -89,7 +93,7 @@ function preparar({
         on: (evento: string, f: Function) => eventos.set(evento, f),
         events: {
             on: (evento: string, f: Function) => deQode.set(evento, f),
-            emit() {},
+            emit: (evento: string, datos: any) => evento === EVENTO_TARJETA && tarjeta.push(datos.estado),
         },
         getCommands: () => skills.map((name) => ({ name, source: "skill" })),
         registerCommand: (nombre: string, opciones: Comando) => comandos.set(nombre, opciones),
@@ -101,7 +105,7 @@ function preparar({
         mode,
         model: modelo === undefined ? undefined : { provider: modelo, id: "sonnet", reasoning: true },
         isIdle: () => !ocupado,
-        sessionManager: { getEntries: () => [] },
+        sessionManager: { getEntries: () => (mensajes ? [{ type: "message" }] : []) },
         ui: {
             theme,
             notify: (mensaje: string) => void avisos.push(mensaje),
@@ -139,6 +143,7 @@ function preparar({
         editor,
         enviados,
         avisos,
+        tarjeta,
         comandos,
         deQode,
         zonas,
@@ -416,6 +421,22 @@ test("sin la tarjeta del inicio, null sale del título de la barra y vuelve a é
     assert.ok(t.abiertos().length > 0);
     await setTimeout(VIAJE);
     assert.equal(t.abiertos().length, 0);
+});
+
+test("con mensajes, si se ve la tarjeta del inicio null sale de su dibujo y vuelve a él", async () => {
+    const t = preparar({ mensajes: true });
+    t.zonas("inicio", [
+        { id: "mascota", fila: 10, col: 29, ancho: 14, alto: 7 },
+        { id: "editor", fila: 35, col: 0, ancho: 110, alto: 3, borde: "dentro" },
+    ]);
+    await t.comandos.get("help")!.handler("modelo", t.ctx);
+    await t.esperar();
+    // La tarjeta deja de dibujarlo: no hay dos null en pantalla.
+    assert.equal(t.tarjeta[0], "sin-mascota");
+    await t.pulsar(ESC);
+    await setTimeout(VIAJE);
+    assert.equal(t.abiertos().length, 0);
+    assert.equal(t.tarjeta.at(-1), "completa");
 });
 
 test("/login abre la lista de proveedores: null la explica y sigue al cerrarla", async () => {

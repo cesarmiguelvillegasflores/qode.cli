@@ -38,8 +38,9 @@ export function guia(pi: ExtensionAPI) {
 
     function recorrer(ctx: ExtensionContext) {
         cerrarActual?.();
-        // Con mensajes, la cabecera del inicio ya se desplazó: sus zonas
-        // no valen, salvo el editor, que Pi mantiene abajo.
+        // Con mensajes, la guía no explica la tarjeta del inicio, salvo el
+        // editor, que Pi mantiene abajo, y la mascota: mientras se vea, null
+        // sale de ella en vez de quedarse dibujado.
         const conConversacion = ctx.sessionManager
             .getEntries()
             .some(({ type }) => type === "message");
@@ -48,7 +49,7 @@ export function guia(pi: ExtensionAPI) {
         let desplazadas = 0;
         const situarZona = (id: string): Zona | undefined => {
             for (const [origen, zonas] of zonasPorOrigen) {
-                if (origen === "inicio" && conConversacion && id !== "editor") {
+                if (origen === "inicio" && conConversacion && id !== "editor" && id !== "mascota") {
                     continue;
                 }
                 const zona = zonas.find((z) => z.id === id);
@@ -86,7 +87,7 @@ export function guia(pi: ExtensionAPI) {
                     desplazadas = filasDesplazadas(tui);
                     const paso = PASOS[indice]!;
                     const zona = paso.zona ? buscarZona(paso.zona) : undefined;
-                    const esperando = !conConversacion && !zonasPorOrigen.has("inicio");
+                    const esperando = !zonasPorOrigen.has("inicio");
                     if (paso.zona && !zona && esperando && Date.now() - comienzo < ESPERA_ZONAS) {
                         return undefined;
                     }
