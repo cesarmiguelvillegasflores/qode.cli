@@ -50,6 +50,7 @@ export interface OpcionesCharla {
     filasTerminal: () => number;
     // El del editor.
     borde: (texto: string) => string;
+    pintarNull: (texto: string) => string;
     // Sin modelo, null avisa en vez de empezar lo que necesita al agente: la
     // pregunta libre y las lecciones en las que el agente trabaja.
     hayModelo: () => boolean;
@@ -317,7 +318,7 @@ export class Charla implements Component, Focusable {
         const lineas: string[] = [];
         for (let i = 0; i < filas; i++) {
             const pet = PET[i - arriba];
-            const parte = pet === undefined ? " ".repeat(ANCHO_PET) : this.pintar("accent", pet);
+            const parte = pet === undefined ? " ".repeat(ANCHO_PET) : this.o.pintarNull(pet);
             lineas.push(parte + " ".repeat(HUECO_GLOBO) + (globo[i] ?? ""));
         }
         return lineas;

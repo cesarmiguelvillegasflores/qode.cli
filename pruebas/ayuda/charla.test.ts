@@ -30,6 +30,7 @@ function crear({ filas = 40, modelo = true } = {}) {
         theme,
         filasTerminal: () => filas,
         borde: (t) => t,
+        pintarNull: (t) => t,
         hayModelo: () => modelo,
         // Como «agente»: las demás lecciones no lo necesitan.
         necesitaModelo: (tema) => tema === "agente",

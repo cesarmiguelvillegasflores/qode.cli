@@ -52,6 +52,20 @@ test("debajo, el resumen en dos columnas alineadas", () => {
     assert.equal(new Set(lineas.map((l) => l.length - l.trimStart().length)).size, 1);
 });
 
+test("pinta cada parte con su papel", () => {
+    const usos = new Map<string, string>();
+    const info = DATOS.info.map((d) => ({ ...d, destacado: d.etiqueta === "VERSION" }));
+    dibujarTarjeta({ ...DATOS, info }, 120, 40, (color, texto) => {
+        usos.set(texto.trim(), color);
+        return texto;
+    });
+    const esperado = { VERSION: "etiqueta", "v1.0.0": "dato", dev: "valor", escape: "accent", stop: "valor" };
+    for (const [texto, color] of Object.entries(esperado)) {
+        assert.equal(usos.get(texto), color, texto);
+    }
+    assert.equal([...usos].find(([texto]) => texto.includes(LOGO[2]!.trim()))?.[1], "logo");
+});
+
 test("recorta la ruta por el principio para que quepa", () => {
     const ruta = `~/${"carpeta/".repeat(20)}final`;
     const datos = { ...DATOS, info: DATOS.info.map((d) => (d.etiqueta === "PATH" ? { ...d, valor: ruta } : d)) };

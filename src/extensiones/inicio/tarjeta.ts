@@ -1,4 +1,5 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
+import type { Papel } from "../../comun/papeles.ts";
 import { recortar } from "../../comun/texto.ts";
 import { LOGO } from "./logo.ts";
 import { ANCHO_PET, PET } from "../../comun/pet.ts";
@@ -17,6 +18,8 @@ export interface Dato {
     valor: string;
     // Por dónde se recorta el valor si no cabe: una ruta, por el principio.
     recorte?: "inicio" | "final";
+    // Con el color de los datos, no el de los demás valores.
+    destacado?: boolean;
 }
 
 // Cómo se dibuja la mascota: «sin-mascota» deja su hueco (mientras viaja hasta
@@ -41,7 +44,7 @@ export interface Datos {
     invitacion?: Invitacion;
 }
 
-type Color = "accent" | "dim" | "muted";
+type Color = "accent" | "muted" | Exclude<Papel, "costo">;
 export type Pintar = (color: Color, texto: string) => string;
 
 // La mascota a la izquierda del logo.
@@ -121,7 +124,10 @@ function resumen(datos: Datos, ancho: number, pintar: Pintar) {
         if (dato) {
             const hueco = " ".repeat(anchoEtiqueta - visibleWidth(dato.etiqueta));
             linea = dato.etiqueta + hueco + valores[i];
-            pintada = pintar("accent", dato.etiqueta) + hueco + pintar("muted", valores[i]!);
+            pintada =
+                pintar("etiqueta", dato.etiqueta) +
+                hueco +
+                pintar(dato.destacado ? "dato" : "valor", valores[i]!);
         }
         const relleno = " ".repeat(izquierda - visibleWidth(linea));
         linea += relleno;
@@ -145,7 +151,7 @@ function resumen(datos: Datos, ancho: number, pintar: Pintar) {
             linea += separacion + texto + resto;
             pintada +=
                 separacion +
-                (atajo ? pintar("accent", atajo.tecla) + hueco + pintar("muted", atajo.accion) : "") +
+                (atajo ? pintar("accent", atajo.tecla) + hueco + pintar("valor", atajo.accion) : "") +
                 resto;
         }
         lineas.push(linea);
@@ -182,7 +188,7 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
     if (anchoDe(ARTE) > ancho || ARTE.length + LINEAS_FIJAS + filasDe(datos) > alto) {
         const contenido = [
             centrar(
-                pintar("accent", recortar(`qode.cli v${datos.version}`, ancho, "final")),
+                pintar("logo", recortar(`qode.cli v${datos.version}`, ancho, "final")),
                 ancho,
             ),
             ...(datos.invitacion && alto >= 4 ? ["", invitar(datos.invitacion, ancho, pintar)] : []),
@@ -197,7 +203,7 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
     const arte =
         estado === "completa" ? ARTE : estado === "sin-mascota" ? ARTE_SIN_MASCOTA : LOGO;
     const contenido = [
-        ...arte.map((l) => centrar(pintar("accent", l), ancho)),
+        ...arte.map((l) => centrar(pintar("logo", l), ancho)),
         "",
         ...pintadas.map((pintada) => centrar(pintada, ancho)),
         "",

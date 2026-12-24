@@ -1,5 +1,6 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { EditorComponent } from "@earendil-works/pi-tui";
+import { atenuaElBorde } from "../../comun/papeles.ts";
 
 // Pi dibuja los bordes del editor con «─», el trazo más fino de una terminal:
 // para que se vean más finos solo se puede atenuar su color. Pi lo cambia
@@ -24,6 +25,9 @@ export function afinarBorde(editor: EditorComponent, tema: () => Theme) {
 }
 
 function atenuar(base: (texto: string) => string, theme: Theme) {
+    if (!atenuaElBorde(theme.name)) {
+        return base;
+    }
     // Los de estos niveles ya son suaves: atenuados, casi desaparecen.
     const suave = (["off", "minimal"] as const).some(
         (nivel) => theme.getThinkingBorderColor(nivel)("─") === base("─"),
