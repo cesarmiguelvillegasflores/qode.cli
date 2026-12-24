@@ -78,7 +78,9 @@ export const TEMAS: readonly Tema[] = [
         grupo: "usar",
         datos:
             "Tools are the actions the model can request. pi enables read, bash, edit and write by " +
-            "default; extensions and MCP servers can add more. qode.cli's permissions: read, grep, " +
+            "default, and qode.cli also enables grep, find and ls, unless the defaultTools setting " +
+            "in settings.json removes them (for example [\"-grep\"]) or lists the tools to use; " +
+            "extensions and MCP servers can add more. qode.cli's permissions: read, grep, " +
             "find and ls run freely; any other tool shows what it will do (the path and diff, the " +
             "command or the input) and asks: Allow once, Allow for this session, or Block. Esc " +
             "blocks too. write and edit share the session permission, and bash has its own, so " +

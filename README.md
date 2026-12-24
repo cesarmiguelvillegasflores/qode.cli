@@ -13,6 +13,7 @@ qode.cli is built on [pi](https://github.com/earendil-works/pi) (`@earendil-work
   - Writing files and running commands are separate permissions: allowing edits never allows `bash`.
   - Writes outside the project folder, and commands that look dangerous (`rm -rf`, `git push --force`, `sudo`…), always ask, even if you allowed the tool for the session.
   - Without an interface (`-p`, JSON mode, piped input or output) everything that needs permission is blocked, so those modes are read-only.
+- **Search without interruptions.** pi ships `grep`, `find` and `ls` turned off, so the model searches with `bash`, which asks every time. qode.cli turns them on and tells the model to prefer them. To choose the tools yourself, use pi's `defaultTools` setting (`["-grep"]` removes one, a list of names replaces them all) or `--tools` and `--exclude-tools`.
 - **Start screen** with null, qode.cli's pet, and a summary of the version, folder, git branch and active tools. Press Enter and the chat appears, with null always by its side.
 - **Top bar** with the folder, branch, model and thinking level, plus what you have consumed: context, cost and your plan's usage windows (Anthropic, ChatGPT/Codex and OpenRouter) with when each resets.
 - **Guided tour** the first time you use it, in which null shows you around (`/tour` to see it again).
