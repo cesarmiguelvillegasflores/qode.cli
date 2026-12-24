@@ -44,7 +44,7 @@ export interface Datos {
     invitacion?: Invitacion;
 }
 
-type Color = "accent" | "muted" | "mascota" | Exclude<Papel, "costo">;
+type Color = "accent" | "muted" | Exclude<Papel, "costo">;
 export type Pintar = (color: Color, texto: string) => string;
 
 // La mascota a la izquierda del logo.
@@ -201,13 +201,9 @@ function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
     // Todas las líneas de cada dibujo miden lo mismo: al centrarlas no se
     // desalinean. Los tres miden lo mismo de alto, así que el pie no se mueve.
     const arte =
-        estado === "completa"
-            ? ARTE.map(
-                  (l) => pintar("mascota", l.slice(0, ANCHO_PET)) + pintar("logo", l.slice(ANCHO_PET)),
-              )
-            : (estado === "sin-mascota" ? ARTE_SIN_MASCOTA : LOGO).map((l) => pintar("logo", l));
+        estado === "completa" ? ARTE : estado === "sin-mascota" ? ARTE_SIN_MASCOTA : LOGO;
     const contenido = [
-        ...arte.map((l) => centrar(l, ancho)),
+        ...arte.map((l) => centrar(pintar("logo", l), ancho)),
         "",
         ...pintadas.map((pintada) => centrar(pintada, ancho)),
         "",

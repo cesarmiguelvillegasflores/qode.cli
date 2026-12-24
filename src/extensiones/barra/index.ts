@@ -40,6 +40,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
     let lineas: string[] | undefined;
     let anchoDibujado = 0;
     let idiomaDibujado = idiomaActual();
+    let logoDibujado: string | undefined;
     let zonasAvisadas = "";
     let redibujar = () => {};
     let activa = false;
@@ -223,14 +224,17 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
                 return {
                     render(ancho) {
                         const idioma = idiomaActual();
-                        if (!lineas || ancho !== anchoDibujado || idioma !== idiomaDibujado) {
+                        // Puede cambiar con el borde del chat, sin avisar.
+                        const logo = pintarCon(tui, theme, "logo", "■");
+                        if (!lineas || ancho !== anchoDibujado || idioma !== idiomaDibujado || logo !== logoDibujado) {
                             anchoDibujado = ancho;
                             idiomaDibujado = idioma;
+                            logoDibujado = logo;
                             lineas = [
                                 dibujarLinea(datos, ancho, (color, texto) =>
                                     typeof color === "number"
                                         ? theme.style(texto, { fg: colorEnDegradado(theme.colors, color) })
-                                        : pintarCon(theme, color, texto),
+                                        : pintarCon(tui, theme, color, texto),
                                 ),
                             ];
                             avisarZonas(ancho);

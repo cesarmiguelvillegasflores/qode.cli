@@ -1,13 +1,13 @@
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
+import type { TUI } from "@earendil-works/pi-tui";
+import { buscarContenedor, esEditor } from "./tui.ts";
 
 // Elementos propios de qode.cli cuyo color puede elegir cada tema: los tokens de
 // Pi no los distinguen, y una paleta sola los pintaría iguales.
 export interface Papeles {
-    // «qode.cli», en el inicio y en la barra superior.
-    logo: ThemeColor;
-    // null, en cualquier parte, o «borde» para que lleve el del chat. Se pinta
-    // con pintarNull() (null/color.ts).
-    mascota: ThemeColor | "borde";
+    // El principal: «qode.cli» y null, en cualquier parte. «borde» es el del
+    // chat, que cambia con el nivel de razonamiento y el modo bash.
+    logo: ThemeColor | "borde";
     // El resumen de la pantalla de inicio.
     etiqueta: ThemeColor;
     dato: ThemeColor;
@@ -16,11 +16,10 @@ export interface Papeles {
     costo: ThemeColor;
 }
 
-export type Papel = Exclude<keyof Papeles, "mascota">;
+export type Papel = keyof Papeles;
 
 const COMUNES: Papeles = {
     logo: "accent",
-    mascota: "accent",
     etiqueta: "accent",
     dato: "muted",
     valor: "muted",
@@ -28,8 +27,7 @@ const COMUNES: Papeles = {
 };
 
 const QODE: Papeles = {
-    logo: "text",
-    mascota: "borde",
+    logo: "borde",
     etiqueta: "muted",
     dato: "syntaxNumber",
     valor: "text",
@@ -45,8 +43,17 @@ export function papelesDe(tema: string | undefined): Papeles {
     return PROPIOS.get(tema) ?? COMUNES;
 }
 
-/** Pinta con un papel, según el tema, o directamente con un token de Pi. */
-export function pintarCon(tema: Theme, color: Papel | ThemeColor, texto: string): string {
+/**
+ * Pinta con un papel, según el tema, o directamente con un token de Pi. El
+ * borde del chat se lee cada vez: quien guarde lo pintado debe comprobarlo.
+ */
+export function pintarCon(tui: TUI, tema: Theme, color: Papel | ThemeColor, texto: string): string {
     const papeles = papelesDe(tema.name);
-    return tema.fg(color in papeles ? papeles[color as Papel] : (color as ThemeColor), texto);
+    const token = color in papeles ? papeles[color as Papel] : (color as ThemeColor);
+    if (token !== "borde") {
+        return tema.fg(token, texto);
+    }
+    // Con un menú abierto, el editor sigue en el contenedor (paneles).
+    const editor = buscarContenedor(tui)?.children.find(esEditor);
+    return editor?.borderColor?.(texto) ?? tema.fg("border", texto);
 }

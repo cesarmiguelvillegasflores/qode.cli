@@ -4,7 +4,6 @@ import type { Component, TUI } from "@earendil-works/pi-tui";
 import { ATAJO_AYUDA, ATAJO_COMANDOS } from "../../comun/atajos.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { leerRama } from "../../comun/git.ts";
-import { pintarNull } from "../../comun/null/color.ts";
 import { pintarCon } from "../../comun/papeles.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { filasAntesDe } from "../../comun/tui.ts";
@@ -109,9 +108,7 @@ export function inicio(version: string) {
                         return [
                             "",
                             ...dibujarTarjeta(datos, ancho, filas - FILAS_OCUPADAS, (color, texto) =>
-                                color === "mascota"
-                                    ? pintarNull(tui, theme, texto)
-                                    : pintarCon(theme, color, texto),
+                                pintarCon(tui, theme, color, texto),
                             ),
                         ];
                     },
