@@ -5,6 +5,7 @@ import { Escena } from "../../comun/null/escena.ts";
 import type { Escenario } from "../../comun/null/escena.ts";
 import { HUECO } from "../../comun/null/globo.ts";
 import { buscarContenedor, componenteConFoco, esEditor } from "../../comun/tui.ts";
+import type { Pose } from "../../comun/null/movimiento.ts";
 import type { LugarNull, Zona } from "../../comun/zonas.ts";
 import { Historial } from "./estado.ts";
 import type { Estado, Hecho, Pantalla } from "./estado.ts";
@@ -24,6 +25,11 @@ export interface OpcionesClase {
     zona: (id: string) => Zona | undefined;
     // De dónde sale null y adonde vuelve.
     casa: () => Zona | undefined;
+    // Desde dónde habla sin moverse, junto al chat, si cabe ahí: él con el chat
+    // que tiene al lado (Escenario.enCasa).
+    alLadoDelChat: () => Zona | undefined;
+    // Si null ya está fuera (por la lección anterior), desde dónde empieza.
+    desde?: Pose;
     avisar: (lugar: LugarNull) => void;
     // Si el agente no está trabajando: entonces Esc es de la lección.
     agenteParado: () => boolean;
@@ -77,6 +83,9 @@ export class Clase {
     private preguntando = false;
     // null tiene el teclado.
     private control = false;
+    // null calla donde está mientras el usuario elige en la charla, que sale
+    // de él: la lección no mira la pantalla ni atiende teclas.
+    private callada = false;
     // El último comando ejecutado que abre una pantalla conocida, y la
     // pantalla que se le atribuye a un selector genérico mientras dura.
     private ultimoComando: { pantalla: Pantalla; cuando: number } | undefined;
@@ -90,6 +99,7 @@ export class Clase {
             tema: opciones.tema,
             escenario: () => this.escenario(),
             casa: opciones.casa,
+            ...(opciones.desde && { desde: opciones.desde }),
             avisar: opciones.avisar,
             alCerrar: opciones.alTerminar,
             alPulsar: (accion) => this.pulsar(accion as AccionPie),
@@ -110,6 +120,29 @@ export class Clase {
     // En el último paso, que invita a pulsar Ctrl+H para aprender otra cosa.
     get enCierre() {
         return this.guion.numero >= this.guion.pasos.length - 1;
+    }
+
+    // Dónde flota null, para que la charla salga de él; nada si está en su
+    // sitio.
+    get pose() {
+        return this.escena.pose;
+    }
+
+    // La lección terminó y null va hacia su sitio.
+    get volviendo() {
+        return this.escena.volviendo;
+    }
+
+    callar() {
+        this.control = false;
+        this.callada = true;
+        this.escena.actualizar();
+    }
+
+    // Sigue la lección donde estaba.
+    hablar() {
+        this.callada = false;
+        this.escena.actualizar();
     }
 
     // Ctrl+H: pasa el teclado de qode.cli a null, o se lo devuelve.
@@ -136,7 +169,7 @@ export class Clase {
 
     // Las teclas, antes que Pi. Solo consume las que son de la lección.
     tecla(datos: string): Consumo {
-        if (isKeyRelease(datos) || this.escena.volviendo) {
+        if (isKeyRelease(datos) || this.escena.volviendo || this.callada) {
             return undefined;
         }
         if (this.control) {
@@ -235,6 +268,9 @@ export class Clase {
         hacer();
         // Fuera del fotograma en curso: volver() y actualizar() dibujan.
         queueMicrotask(() => {
+            if (this.callada) {
+                return;
+            }
             this.guion.avanzar(this.estado());
             if (this.guion.terminado) {
                 this.escena.volver();
@@ -328,6 +364,9 @@ export class Clase {
     }
 
     private escenario(): Escenario {
+        if (this.callada) {
+            return { texto: "", pie: { ayuda: "", cuenta: "" }, callado: true };
+        }
         this.observar();
         const { pasos } = this.guion;
         const indice = Math.min(this.guion.numero, pasos.length - 1);
@@ -394,6 +433,11 @@ export class Clase {
             const { rows, columns } = this.o.tui.terminal;
             return { ...base, ...(zona && { zona }), junto: { id: "abajo", fila: rows, col: 0, ancho: columns, alto: 0 } };
         }
-        return zona ? { ...base, zona } : { ...base, lugar: "arriba" };
+        if (zona) {
+            return { ...base, zona };
+        }
+        // Sin nada que señalar, habla desde su sitio; si no cabe, arriba.
+        const enCasa = this.o.alLadoDelChat();
+        return enCasa ? { ...base, enCasa } : { ...base, lugar: "arriba" };
     }
 }

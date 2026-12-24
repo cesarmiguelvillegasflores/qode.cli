@@ -14,9 +14,9 @@ import { Menu } from "../../src/comun/menu.ts";
 import { EVENTO_IDIOMA, ponerIdioma } from "../../src/comun/idioma.ts";
 import { desplazamientoX, reservarIzquierda } from "../../src/comun/lado.ts";
 import { EVENTO_PERMISO } from "../../src/comun/permiso.ts";
-import { EVENTO_NULL, EVENTO_ZONAS } from "../../src/comun/zonas.ts";
+import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS } from "../../src/comun/zonas.ts";
 import { ayuda } from "../../src/extensiones/ayuda/index.ts";
-import type { Charla } from "../../src/extensiones/ayuda/charla.ts";
+import type { Bocadillo } from "../../src/comun/null/bocadillo.ts";
 
 const CTRL_H = "\x1b[104;5u";
 const CTRL_H_REPETIDA = "\x1b[104;5:2u";
@@ -27,6 +27,8 @@ const ESC = "\x1b";
 const FOTOGRAMA = 70;
 // Lo que tarda null en volver a su sitio (450 ms) y un fotograma más.
 const VIAJE = 900;
+// Lo que tarda el globo en salir de null (180 ms) y algo más.
+const BROTE = 230;
 
 // Pantallas de mentira: la ayuda solo mira su clase.
 const pantalla = <T extends object>(clase: { prototype: T }, datos: object = {}) =>
@@ -65,9 +67,9 @@ function preparar({
     const avisos: string[] = [];
     // Dónde dice la ayuda que está null, en orden.
     const lugares: string[] = [];
-    const overlays: { abierto: () => boolean; render: () => string[]; componente: any }[] = [];
+    const overlays: { abierto: () => boolean; render: () => string[]; componente: any; opciones: any }[] = [];
     let tecla: Function | undefined;
-    let charla: Charla | undefined;
+    let charla: Bocadillo | undefined;
     let texto = "";
     let ocupado = false;
     const editor = { actionHandlers: new Map(), getText: () => texto, onSubmit() {} };
@@ -82,9 +84,9 @@ function preparar({
         terminal: { rows: 40, columns: 110 },
         getFocusedComponent: () => estado.foco,
         requestRender() {},
-        showOverlay(componente: { render: (ancho: number) => string[] }) {
+        showOverlay(componente: { render: (ancho: number) => string[] }, opciones: unknown) {
             let quitado = false;
-            overlays.push({ abierto: () => !quitado, render: () => componente.render(110), componente });
+            overlays.push({ abierto: () => !quitado, render: () => componente.render(110), componente, opciones });
             return { hide: () => (quitado = true), setHidden() {} };
         },
     };
@@ -112,7 +114,7 @@ function preparar({
             onTerminalInput: (f: Function) => (tecla = f),
             custom: (crear: Function, opciones?: { overlayOptions?: unknown }) =>
                 new Promise((resolver) => {
-                    let creado: Charla | undefined;
+                    let creado: Bocadillo | undefined;
                     const terminar = (valor: unknown) => {
                         // El overlay de obtenerTui() también termina enseguida.
                         if (creado !== undefined && creado === charla) {
@@ -430,6 +432,12 @@ test("null sale de su sitio junto al chat y vuelve a él, sin verse dos veces", 
         { id: "editor", fila: 35, col: 10, ancho: 100, alto: 3, borde: "dentro" },
     ]);
     await t.comandos.get("help")!.handler("modelo", t.ctx);
+    // Lo primero lo dice desde su sitio, sin moverse.
+    await t.esperar();
+    assert.deepEqual(t.lugares, []);
+    assert.match(t.escena(), /The model is the AI brain/);
+    // Para señalar el modelo en la barra, sale.
+    await t.pulsar(ENTER);
     assert.deepEqual(t.lugares, ["saliendo"]);
     await setTimeout(VIAJE);
     await t.pulsar(ESC);
@@ -438,12 +446,112 @@ test("null sale de su sitio junto al chat y vuelve a él, sin verse dos veces", 
     assert.deepEqual(t.lugares, ["saliendo", "fuera", "volviendo", "en-casa"]);
 });
 
-test("con la charla abierta null está en el panel, no junto al chat", async () => {
+const JUNTO_AL_CHAT = { id: "null", fila: 35, col: 1, ancho: 7, alto: 4 };
+
+test("el globo sale de null, que sigue junto al chat, y al elegir habla desde ahí", async () => {
+    const t = preparar();
+    t.zonas("chat", [JUNTO_AL_CHAT, { id: "editor", fila: 35, col: 10, ancho: 100, alto: 3, borde: "dentro" }]);
+    await t.pulsar(CTRL_H);
+    await setTimeout(BROTE);
+    const globo = t.charla()!;
+    const lineas = globo.render(globo.opciones.width as number);
+    // Pegado a la fila de null, con la colita sobre él.
+    assert.equal((globo.opciones.row as number) + lineas.length, JUNTO_AL_CHAT.fila);
+    assert.equal((globo.opciones.col as number) + lineas.at(-1)!.indexOf("▼"), 4);
+    // null no se ha movido.
+    assert.deepEqual(t.lugares, []);
+    await t.enCharla(..."mcp", ENTER);
+    assert.match(t.escena(), /MCP/);
+    assert.deepEqual(t.lugares, []);
+    // Hacia el chat, que es lo que señala el siguiente paso.
+    await t.pulsar(ENTER);
+    assert.equal(t.lugares[0], "saliendo");
+});
+
+test("cerrar el globo deja a null en su sitio", async () => {
     const t = preparar();
     await t.pulsar(CTRL_H);
-    assert.deepEqual(t.lugares, ["fuera"]);
     await t.enCharla(ESC);
-    assert.deepEqual(t.lugares, ["fuera", "en-casa"]);
+    assert.equal(t.charla(), undefined);
+    assert.deepEqual(t.lugares, []);
+    assert.equal(t.abiertos().length, 0);
+});
+
+test("en una lección, el globo sale de donde flota null y la siguiente empieza ahí", async () => {
+    const t = preparar();
+    t.zonas("chat", [JUNTO_AL_CHAT]);
+    await t.comandos.get("help")!.handler("modelo", t.ctx);
+    await t.pulsar(ENTER);
+    await setTimeout(VIAJE);
+    const antes = t.lugares.length;
+    void t.comandos.get("help")!.handler("", t.ctx);
+    await setTimeout(BROTE);
+    // null señala el modelo, en la barra: el globo le cuelga, con la colita hacia él.
+    const globo = t.charla()!;
+    assert.match(globo.render(globo.opciones.width as number)[0]!, /▲/);
+    assert.ok((globo.opciones.row as number) < 20);
+    // Calla: su otro globo ya no dice nada de la lección.
+    assert.doesNotMatch(t.escena(), /Right now sonnet/);
+    // El primer paso no señala nada: null vuelve a su sitio y habla desde ahí.
+    await t.enCharla(..."mcp", ENTER);
+    assert.deepEqual(t.lugares.slice(antes), ["en-casa", "volviendo"]);
+    await setTimeout(VIAJE);
+    assert.equal(t.lugares.at(-1), "en-casa");
+    assert.match(t.escena(), /MCP/);
+});
+
+test("en el sitio de null, el globo no tapa un chat de varias líneas ni un permiso", async () => {
+    const t = preparar();
+    t.zonas("chat", [JUNTO_AL_CHAT, { id: "editor", fila: 30, col: 10, ancho: 100, alto: 8, borde: "dentro" }]);
+    await t.comandos.get("help")!.handler("modelo", t.ctx);
+    await t.esperar();
+    const globo = t.abiertos().find((o) => o.render().some((l) => l.includes("AI brain")))!;
+    assert.equal(globo.opciones.row + globo.render().length, 30);
+    // La pregunta de permisos sale abajo: null se aparta arriba.
+    t.deQode.get(EVENTO_PERMISO)!({ estado: "pregunta", herramienta: "write" });
+    await setTimeout(VIAJE);
+    assert.equal(t.lugares.at(-1), "fuera");
+    t.deQode.get(EVENTO_PERMISO)!({ estado: "respondida", herramienta: "write" });
+    await setTimeout(VIAJE);
+    assert.equal(t.lugares.at(-1), "en-casa");
+});
+
+test("cerrar el globo a mitad de una lección la continúa", async () => {
+    const t = preparar();
+    await t.comandos.get("help")!.handler("modelo", t.ctx);
+    await setTimeout(VIAJE);
+    void t.comandos.get("help")!.handler("", t.ctx);
+    await setTimeout(BROTE);
+    await t.enCharla(ESC);
+    await t.esperar();
+    assert.match(t.escena(), /The model is the AI brain/);
+});
+
+test("en el último paso, cerrar el globo o preguntar manda a null a su sitio", async () => {
+    for (const teclas of [[ESC], ["\x1b[A", ENTER, "x", ENTER]]) {
+        const t = preparar();
+        await t.comandos.get("help")!.handler("compactar", t.ctx);
+        await setTimeout(VIAJE);
+        for (let i = 0; i < 3; i++) {
+            await t.pulsar(ENTER);
+        }
+        await t.pulsar(CTRL_H);
+        await t.enCharla(...teclas);
+        assert.equal(t.lugares.at(-1), "volviendo");
+        await setTimeout(VIAJE);
+        assert.equal(t.abiertos().length, 0);
+        assert.equal(t.enviados.length, teclas.length > 1 ? 1 : 0);
+    }
+});
+
+test("desde la bienvenida, el globo espera a que null llegue junto al chat", async () => {
+    const t = preparar();
+    t.deQode.get(EVENTO_CHAT)!({ estado: "abriendo" });
+    assert.deepEqual(await t.pulsar(CTRL_H), { consume: true });
+    assert.equal(t.charla(), undefined);
+    t.deQode.get(EVENTO_CHAT)!({ estado: "abierto" });
+    await t.esperar();
+    assert.ok(t.charla());
 });
 
 test("/login abre la lista de proveedores: null la explica y sigue al cerrarla", async () => {
