@@ -6,6 +6,7 @@ import { ATAJO_AYUDA, nombreDeTecla } from "../../comun/atajos.ts";
 import { EVENTO_IDIOMA, idiomaActual } from "../../comun/idioma.ts";
 import { reservarIzquierda } from "../../comun/lado.ts";
 import { ANCHO_MENU } from "../../comun/menu.ts";
+import { pintarNull } from "../../comun/null/color.ts";
 import { RESERVA_AL_LADO } from "../../comun/null/escena.ts";
 import { escapar, escaparLinea } from "../../comun/texto.ts";
 import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
@@ -167,6 +168,7 @@ export function ayuda(pi: ExtensionAPI) {
                         theme,
                         filasTerminal: () => tui.terminal.rows,
                         borde: (texto) => editor?.borderColor?.(texto) ?? theme.fg("border", texto),
+                        pintarNull: (texto) => pintarNull(tui, theme, texto),
                         hayModelo: () => hayModelo(ctx),
                         necesitaModelo: (tema) => necesitaModelo(ctx, tema),
                         entorno: process.env,

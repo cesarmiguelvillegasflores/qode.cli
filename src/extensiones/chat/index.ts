@@ -2,9 +2,9 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { Container } from "@earendil-works/pi-tui";
 import type { Component, EditorComponent, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
 import { envolver } from "../../comun/envolver.ts";
+import { pintarNull } from "../../comun/null/color.ts";
 import { dibujoMini } from "../../comun/null/tamano.ts";
 import { viajar } from "../../comun/null/viaje.ts";
-import { pintarCon } from "../../comun/papeles.ts";
 import { ANCHO_MINI } from "../../comun/pet.ts";
 import {
     buscarContenedor,
@@ -130,7 +130,7 @@ export function chat(pi: ExtensionAPI) {
     // Va por fuera de lo que haga `paneles` con ese contenedor.
     function montar(tui: TUI, contenedor: Container, ctx: ExtensionContext) {
         const mini = dibujoMini(process.env);
-        const pintar = (texto: string) => pintarCon(ctx.ui.theme, "logo", texto);
+        const pintar = (texto: string) => pintarNull(tui, ctx.ui.theme, texto);
         const seVe = () => estado === "abierto" && enCasa;
         const escondido = () => estado === "bienvenida";
         const quitar: (() => void)[] = [];

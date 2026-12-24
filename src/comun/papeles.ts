@@ -3,8 +3,11 @@ import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 // Elementos propios de qode.cli cuyo color puede elegir cada tema: los tokens de
 // Pi no los distinguen, y una paleta sola los pintaría iguales.
 export interface Papeles {
-    // «qode.cli» y null, en cualquier parte: null no cambia de color al viajar.
+    // «qode.cli», en el inicio y en la barra superior.
     logo: ThemeColor;
+    // null, en cualquier parte, o «borde» para que lleve el del chat. Se pinta
+    // con pintarNull() (null/color.ts).
+    mascota: ThemeColor | "borde";
     // El resumen de la pantalla de inicio.
     etiqueta: ThemeColor;
     dato: ThemeColor;
@@ -13,10 +16,11 @@ export interface Papeles {
     costo: ThemeColor;
 }
 
-export type Papel = keyof Papeles;
+export type Papel = Exclude<keyof Papeles, "mascota">;
 
 const COMUNES: Papeles = {
     logo: "accent",
+    mascota: "accent",
     etiqueta: "accent",
     dato: "muted",
     valor: "muted",
@@ -25,6 +29,7 @@ const COMUNES: Papeles = {
 
 const QODE: Papeles = {
     logo: "text",
+    mascota: "borde",
     etiqueta: "muted",
     dato: "syntaxNumber",
     valor: "text",

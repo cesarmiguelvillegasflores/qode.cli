@@ -1,9 +1,9 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
-import { pintarCon } from "../papeles.ts";
 import { marcar, transparentar } from "../transparencia.ts";
 import type { Zona } from "../zonas.ts";
 import { FOTOGRAMA_VIAJE, abrirCapa, mover } from "./capa.ts";
+import { pintarNull } from "./color.ts";
 import { dibujarPose, duracionDe, enCamino, poseEn } from "./movimiento.ts";
 import { trazoDe } from "./tamano.ts";
 
@@ -38,7 +38,7 @@ export function viajar({ tui, tema, desde, hasta, alLlegar }: OpcionesViaje): ()
         mover(
             capa,
             punto,
-            lineas.map((linea) => pintarCon(tema(), "logo", linea)),
+            lineas.map((linea) => pintarNull(tui, tema(), linea)),
         );
         marcar(capa.lineas);
         tui.requestRender();

@@ -64,6 +64,7 @@ test("pinta cada parte con su papel", () => {
         assert.equal(usos.get(texto), color, texto);
     }
     assert.equal([...usos].find(([texto]) => texto.includes(LOGO[2]!.trim()))?.[1], "logo");
+    assert.equal([...usos].find(([texto]) => texto === PET[2]!.trim())?.[1], "mascota");
 });
 
 test("recorta la ruta por el principio para que quepa", () => {

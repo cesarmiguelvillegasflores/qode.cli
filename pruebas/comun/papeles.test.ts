@@ -17,7 +17,7 @@ test("los temas propios de qode existen y separan el logo, las etiquetas y los d
 });
 
 test("los demás temas comparten el reparto común", () => {
-    const comunes = { logo: "accent", etiqueta: "accent", dato: "muted", valor: "muted", costo: "text" };
+    const comunes = { logo: "accent", mascota: "accent", etiqueta: "accent", dato: "muted", valor: "muted", costo: "text" };
     const otros = TEMAS.map(({ nombre }) => nombre).filter((nombre) => !PROPIOS.includes(nombre));
     for (const nombre of [...otros, "system", "mio", undefined]) {
         assert.deepEqual(papelesDe(nombre), comunes, nombre);

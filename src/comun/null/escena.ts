@@ -1,12 +1,12 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import type { OverlayHandle, TUI, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { pintarCon } from "../papeles.ts";
 import { ANCHO_PET } from "../pet.ts";
 import { marcar, transparentar } from "../transparencia.ts";
 import type { LugarNull, Zona } from "../zonas.ts";
 import { FOTOGRAMA, FOTOGRAMA_VIAJE, abrirCapa, mover } from "./capa.ts";
 import type { Capa } from "./capa.ts";
+import { pintarNull } from "./color.ts";
 import { dibujarGlobo } from "./globo.ts";
 import type { BotonGlobo, Pie } from "./globo.ts";
 import {
@@ -228,7 +228,7 @@ export class Escena {
         mover(
             this.mascota,
             punto,
-            lineas.map((l) => pintarCon(tema, "logo", l)),
+            lineas.map((l) => pintarNull(this.o.tui, tema, l)),
         );
         mover(this.globo, posicionGlobo(this.hasta), lineasGlobo);
         marcar(this.mascota.lineas);
