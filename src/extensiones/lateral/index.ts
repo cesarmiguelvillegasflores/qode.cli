@@ -30,8 +30,8 @@ const CADA_CONEXION = 1000;
 // conectando: los que declaran sus herramientas al modelo (`direct`).
 const ARRANQUE = 30_000;
 
-// La barra superior ocupa la primera fila.
-const FILA = 1;
+// La barra superior ocupa la primera fila, y otra libre los separa.
+const FILA = 2;
 
 // A la derecha de la conversación, dos paneles: el estado (proyecto, modelo,
 // modo, cambios e integraciones) y los todos del plan. Pi no tiene columnas: la
