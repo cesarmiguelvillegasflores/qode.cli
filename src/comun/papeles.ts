@@ -39,6 +39,14 @@ const PROPIOS = new Map<string | undefined, Papeles>([
     ["qode-theme-light", { ...QODE, costo: "syntaxNumber" }],
 ]);
 
+// Atenuado, el borde del chat parece más fino, pero la terminal lo mezcla con el
+// fondo: sobre el crema del tema claro queda blanquecino, y con él el logo.
+const SIN_ATENUAR = new Set<string | undefined>(["qode-theme-light"]);
+
+export function atenuaElBorde(tema: string | undefined): boolean {
+    return !SIN_ATENUAR.has(tema);
+}
+
 export function papelesDe(tema: string | undefined): Papeles {
     return PROPIOS.get(tema) ?? COMUNES;
 }

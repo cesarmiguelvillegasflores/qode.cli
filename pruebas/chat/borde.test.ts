@@ -19,3 +19,13 @@ test("atenúa el color que Pi ponga, salvo los ya suaves, y se puede deshacer", 
     deshacer();
     assert.equal(editor.borderColor!("─"), "\x1b[31m─\x1b[39m");
 });
+
+test("con el tema claro de qode no lo atenúa: se vería blanquecino", () => {
+    const azul = (t: string) => `\x1b[34m${t}\x1b[39m`;
+    const editor = { borderColor: azul } as unknown as EditorComponent;
+    let name = "qode-theme-light";
+    afinarBorde(editor, () => ({ ...tema, name }) as unknown as Theme);
+    assert.equal(editor.borderColor!("─"), azul("─"));
+    name = "qode-theme-dark";
+    assert.equal(editor.borderColor!("─"), `\x1b[2m${azul("─")}\x1b[22m`);
+});
