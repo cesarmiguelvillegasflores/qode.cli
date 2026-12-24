@@ -20,7 +20,7 @@ qode.cli is built on [pi](https://github.com/earendil-works/pi) (`@earendil-work
 - **Command menu** (`Ctrl+P`): every command grouped and searchable, with its shortcut.
 - **Shortcuts panel** (`Ctrl+K`, `F1` or `/hotkeys`): every keyboard shortcut, searchable, and runnable from the list.
 - **Panels:** pi's menus (`/settings`, `/model`, `/resume`, `/mcp`…) open in a centered panel instead of replacing the editor.
-- **Themes** (`/theme`): Catppuccin (Latte, Frappé, Macchiato, Mocha), Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine and Tokyo Night, with live preview, plus pi's `system` theme that follows your terminal.
+- **Themes** (`/theme`): qode.cli's own Qode Theme Dark and Qode Theme Light, and Catppuccin (Latte, Frappé, Macchiato, Mocha), Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine and Tokyo Night, with live preview, plus pi's `system` theme that follows your terminal.
 - **Languages** (`/language en|es`): qode.cli's own text in English or Spanish. By default it follows your system's language.
 - **`/clear`** to start a clean chat; the previous session stays saved and `/resume` brings it back.
 
@@ -131,7 +131,7 @@ Issues and suggestions are welcome. Since the project is changing quickly, pleas
 ## Credits
 
 - [pi](https://github.com/earendil-works/pi) by Earendil Works (MIT), on which qode.cli is built.
-- The themes are qode.cli's adaptations of the palettes of Catppuccin, Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine and Tokyo Night, all credit to their authors.
+- Except for its own two, the themes are qode.cli's adaptations of the palettes of Catppuccin, Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine and Tokyo Night, all credit to their authors.
 
 ## License
 

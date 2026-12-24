@@ -14,6 +14,8 @@ export interface Tema {
 
 // En el orden en que aparecen en /theme, después de system.
 export const TEMAS: readonly Tema[] = [
+    { nombre: "qode-theme-dark", titulo: "Qode Theme Dark" },
+    { nombre: "qode-theme-light", titulo: "Qode Theme Light" },
     { nombre: "catppuccin-mocha", titulo: "Catppuccin Mocha" },
     { nombre: "catppuccin-macchiato", titulo: "Catppuccin Macchiato" },
     { nombre: "catppuccin-frappe", titulo: "Catppuccin Frappé" },

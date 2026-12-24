@@ -18,8 +18,8 @@ test("el catálogo tiene exactamente los temas de paletas/", () => {
 
 test("ordena system primero, luego los de qode y al final el resto", () => {
     assert.deepEqual(
-        ordenarTemas(["mio", "light", "nord", "dark", "system", "catppuccin-mocha"]),
-        ["system", "catppuccin-mocha", "nord", "dark", "light", "mio"],
+        ordenarTemas(["mio", "light", "nord", "dark", "system", "catppuccin-mocha", "qode-theme-light", "qode-theme-dark"]),
+        ["system", "qode-theme-dark", "qode-theme-light", "catppuccin-mocha", "nord", "dark", "light", "mio"],
     );
 });
 

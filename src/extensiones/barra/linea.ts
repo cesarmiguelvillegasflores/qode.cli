@@ -1,4 +1,5 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
+import type { Papel } from "../../comun/papeles.ts";
 import { escaparLinea, recortar } from "../../comun/texto.ts";
 import type { Zona } from "../../comun/zonas.ts";
 import { textos } from "./textos.ts";
@@ -24,7 +25,7 @@ export interface Datos {
 }
 
 type Token =
-    | "accent"
+    | Extract<Papel, "logo" | "costo">
     | "dim"
     | "muted"
     | "text"
@@ -145,7 +146,7 @@ function segmentosConsumo({ contexto, costo, uso, ahora }: Consumo, compacto: bo
             prescindible: 1.5,
             derecha: true,
         },
-        { id: "costo", partes: [["text", formatearCosto(costo)]], prescindible: 2.7, derecha: true },
+        { id: "costo", partes: [["costo", formatearCosto(costo)]], prescindible: 2.7, derecha: true },
     ];
     if (uso && "ventanas" in uso && uso.ventanas.length) {
         // Todas las ventanas forman un solo segmento: se quitan juntas.
@@ -157,7 +158,7 @@ function segmentosConsumo({ contexto, costo, uso, ahora }: Consumo, compacto: bo
     } else if (uso && "gastado" in uso) {
         segmentos.push({
             id: "uso",
-            partes: [["dim", `${t.uso} `], ["text", formatearCosto(uso.gastado)]],
+            partes: [["dim", `${t.uso} `], ["costo", formatearCosto(uso.gastado)]],
             prescindible: 2.5,
             derecha: true,
         });
@@ -175,7 +176,7 @@ function armar(datos: Datos, compacto: boolean): Segmento[] {
     }
 
     return [
-        { id: "qode", partes: [["accent", NOMBRE]], prescindible: 0 },
+        { id: "qode", partes: [["logo", NOMBRE]], prescindible: 0 },
         {
             id: "carpeta",
             partes: [["text", escaparLinea(datos.carpeta)]],
@@ -255,7 +256,7 @@ export function dibujarLinea(datos: Datos, ancho: number, pintar: Pintar) {
     const segmentos = distribuir(datos, disponible);
     // Solo queda «qode» y ni siquiera cabe.
     if (!segmentos) {
-        return MARGEN + pintar("accent", recortar(NOMBRE, disponible, "final"));
+        return MARGEN + pintar("logo", recortar(NOMBRE, disponible, "final"));
     }
     const { izquierda, derecha } = grupos(segmentos);
     const linea = MARGEN + pintarGrupo(izquierda, SEPARADOR, pintar);
