@@ -29,7 +29,7 @@ test("empieza y termina presentando el logo, debajo del resumen", () => {
         [["logo", true, "resumen"], ["logo", true, "resumen"]],
     );
     const zonas = PASOS.map(({ zona }) => zona);
-    for (const id of ["qode", "carpeta", "rama", "cambio", "modelo", "editor"]) {
+    for (const id of ["qode", "carpeta", "rama", "modelo", "editor"]) {
         assert.ok(zonas.includes(id), id);
     }
     for (const accion of ["commands", "stop", "help", "exit"]) {

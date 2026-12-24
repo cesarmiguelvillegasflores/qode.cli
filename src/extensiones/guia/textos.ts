@@ -18,9 +18,6 @@ export const textos = crearTextos({
                 "The folder qode.cli works in. It reads files freely, but asks you before changing " +
                 "them or running commands.",
             rama: "The git branch you are on.",
-            cambio:
-                "The file you changed most recently and haven't committed, with its added and " +
-                "removed lines.",
             modelo: "The AI model that answers you, and how much it thinks before answering.",
             comandos: "Press Ctrl+P, or type / in the chat, to see every command, like /theme or /tour.",
             parar: "Stops qode.cli while it's working, if it's going the wrong way.",
@@ -48,9 +45,6 @@ export const textos = crearTextos({
                 "La carpeta en la que trabaja qode.cli. Lee los archivos sin pedir permiso, " +
                 "pero te pregunta antes de cambiarlos o de ejecutar comandos.",
             rama: "La rama de Git en la que estás.",
-            cambio:
-                "El último archivo que cambiaste y que aún no tiene commit, con sus líneas " +
-                "añadidas y borradas.",
             modelo:
                 "El modelo de IA que te responde y cuánto piensa antes de hacerlo.",
             comandos:

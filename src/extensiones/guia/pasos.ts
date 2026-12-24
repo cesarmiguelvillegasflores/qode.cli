@@ -27,7 +27,6 @@ export const PASOS: Paso[] = [
     { zona: "qode", texto: "barra" },
     { zona: "carpeta", texto: "carpeta" },
     { zona: "rama", texto: "rama" },
-    { zona: "cambio", texto: "cambio" },
     { zona: "modelo", texto: "modelo" },
     { zona: "atajo:commands", texto: "comandos" },
     { zona: "atajo:stop", texto: "parar" },

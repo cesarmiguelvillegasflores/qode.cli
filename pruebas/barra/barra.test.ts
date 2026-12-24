@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout } from "node:timers/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { rgbColor } from "@earendil-works/pi-tui";
 import { barra } from "../../src/extensiones/barra/index.ts";
 
 type Git = (args: string[]) => Promise<{ code: number; stdout: string }>;
@@ -27,12 +28,18 @@ function abrir(mode: string, git: Git) {
         mode,
         cwd: join(homedir(), "proyecto"),
         model: { id: "modelo-a", provider: "a", api: "a", reasoning: true },
+        getContextUsage: () => ({ tokens: 12_000, contextWindow: 200_000, percent: 6 }),
+        sessionManager: { getEntries: () => [] },
         ui: {
             custom: (crear: Function, dadas: unknown) => {
                 opciones = dadas;
                 overlay = crear(
                     { requestRender: () => redibujados++ },
-                    { fg: (_color: string, texto: string) => texto },
+                    {
+                        fg: (_color: string, texto: string) => texto,
+                        style: (texto: string) => texto,
+                        colors: { mdLink: rgbColor(0, 0, 255), warning: rgbColor(255, 255, 0), error: rgbColor(255, 0, 0) },
+                    },
                 );
                 return new Promise(() => {});
             },
@@ -41,7 +48,7 @@ function abrir(mode: string, git: Git) {
 
     return {
         ctx,
-        emitir: (evento: string) => manejadores.get(evento)?.({}, ctx),
+        emitir: (evento: string, datos: object = {}) => manejadores.get(evento)?.(datos, ctx),
         cambiarNivel: (nuevo: string) => (nivel = nuevo),
         texto: () => overlay?.render(100).join("\n"),
         opciones: () => opciones,
@@ -49,6 +56,9 @@ function abrir(mode: string, git: Git) {
         avisos,
     };
 }
+
+// El consumo que sale a la derecha con el contexto simulado.
+const CONSUMO = String.raw` +ctx ■■■■■■■■ 6% ◇ \$0\.000 $`;
 
 // Un repositorio en la rama main sin cambios.
 const enMain: Git = async (args) =>
@@ -66,10 +76,10 @@ test("se ancla arriba a la izquierda sin quitar el foco", () => {
 test("muestra la carpeta, el modelo y, cuando git responde, la rama", async () => {
     const { emitir, texto, redibujados } = abrir("tui", enMain);
     emitir("session_start");
-    assert.match(texto() ?? "", /^ qode\.cli · ~[\\/]proyecto · modelo-a medium$/);
+    assert.match(texto() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]proyecto · modelo-a medium` + CONSUMO));
 
     await setTimeout(0);
-    assert.match(texto() ?? "", /^ qode\.cli · ~[\\/]proyecto · main · modelo-a medium$/);
+    assert.match(texto() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]proyecto · main · modelo-a medium` + CONSUMO));
     assert.ok(redibujados() > 0);
 });
 
@@ -85,6 +95,8 @@ test("avisa a la guía dónde queda cada segmento, solo cuando cambia", () => {
             { id: "qode", fila: 0, col: 1, ancho: 8, alto: 1 },
             { id: "carpeta", fila: 0, col: 12, ancho: 10, alto: 1 },
             { id: "modelo", fila: 0, col: 25, ancho: 15, alto: 1 },
+            { id: "contexto", fila: 0, col: 75, ancho: 15, alto: 1 },
+            { id: "costo", fila: 0, col: 93, ancho: 6, alto: 1 },
         ],
     });
 });
@@ -95,11 +107,11 @@ test("refleja el cambio de modelo y nivel", () => {
 
     cambiarNivel("high");
     emitir("thinking_level_select");
-    assert.match(texto() ?? "", /modelo-a high$/);
+    assert.match(texto() ?? "", new RegExp(String.raw`modelo-a high` + CONSUMO));
 
     ctx.model = { id: "modelo-b", provider: "b", api: "b", reasoning: false };
     emitir("model_select");
-    assert.match(texto() ?? "", /modelo-b$/);
+    assert.match(texto() ?? "", new RegExp(String.raw`modelo-b` + CONSUMO));
 
     // El modelo de relleno de Pi sin sesión iniciada.
     ctx.model = { id: "unknown", provider: "unknown", api: "unknown", reasoning: false };
@@ -158,7 +170,7 @@ test("sin git solo falta la rama", async () => {
     });
     emitir("session_start");
     await setTimeout(0);
-    assert.match(texto() ?? "", /^ qode\.cli · ~[\\/]proyecto · modelo-a medium$/);
+    assert.match(texto() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]proyecto · modelo-a medium` + CONSUMO));
 });
 
 test("no hace nada fuera de la interfaz", () => {
@@ -168,4 +180,21 @@ test("no hace nada fuera de la interfaz", () => {
         emitir("tool_result");
         assert.equal(texto(), undefined);
     }
+});
+
+test("muestra el uso de la suscripción que llega en las cabeceras", () => {
+    const { emitir, texto } = abrir("tui", enMain);
+    emitir("session_start");
+    emitir("after_provider_response", {
+        status: 200,
+        headers: {
+            "anthropic-ratelimit-unified-5h-utilization": "0.1",
+            "anthropic-ratelimit-unified-7d-utilization": "0.4",
+        },
+    });
+    assert.match(texto() ?? "", /ctx 6% ◇ \$0\.000 ◇ 5h 10% ◇ 7d 40% $/);
+
+    // Al cambiar de modelo, el uso del proveedor anterior ya no vale.
+    emitir("model_select");
+    assert.match(texto() ?? "", /◇ \$0\.000 $/);
 });
