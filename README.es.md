@@ -101,7 +101,7 @@ qode --help                                    # todas las opciones (las de pi)
 ### Interfaz
 
 - **Barra superior**: carpeta, rama, modelo y nivel de razonamiento, además de lo que llevas consumido: contexto, costo, velocidad de respuesta (tokens por segundo) y el uso de tu plan con cuándo se reinicia (Anthropic, ChatGPT/Codex y OpenRouter).
-- **Paneles laterales**, en terminales de al menos 110 columnas y 20 filas.
+- **Paneles laterales**, en terminales de al menos 114 columnas y 20 filas.
   - **STATS**: proyecto, rama, modelo, modo, la sesión actual (haz clic en ella para abrir las sesiones), y tus servidores MCP y plugins (`●` listo, `◐` conectando, `○` no disponible).
   - **CAMBIOS**: los archivos que el agente editó en esta sesión, marcados con `✦`, y todo lo demás sin confirmar.
   - **TASKS**: los pasos del trabajo en curso o del plan aprobado. Solo aparece cuando hay pasos.

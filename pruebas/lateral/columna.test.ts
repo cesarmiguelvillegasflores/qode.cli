@@ -61,21 +61,34 @@ test("STATS enseña el proyecto, la sesión y las integraciones", () => {
     const inicio = lineas.findIndex((linea) => linea.startsWith("╭"));
     const fin = lineas.findIndex((linea) => linea.startsWith("╰")) + 1;
     assert.deepEqual(lineas.slice(inicio, fin), [
-        "╭─ ■ STATS ──────────────────────────────────╮",
-        "│ Project                                    │",
-        "│  ~/proyecto                                │",
-        "│  Branch   main                             │",
-        "│  Model    modelo-a · high                  │",
-        "│  Mode     plan                             │",
-        "│                                            │",
-        "│ Session                              alt+r │",
-        "│  Arreglar el login                         │",
-        "│                                            │",
-        "│ Integrations                               │",
-        "│  MCP      ● docs  ○ sentry                 │",
-        "│  Plugins  ● omarchy                        │",
-        "╰────────────────────────────────────────────╯",
+        "╭─ ■ STATS ────────────────────────────────────────╮",
+        "│                                                  │",
+        "│  Project                                         │",
+        "│   ~/proyecto                                     │",
+        "│   Branch   main                                  │",
+        "│   Model    modelo-a · high                       │",
+        "│   Mode     plan                                  │",
+        "│                                                  │",
+        "│  Session                                  alt+r  │",
+        "│   Arreglar el login                              │",
+        "│                                                  │",
+        "│  Integrations                                    │",
+        "│   MCP      ● docs  ○ sentry                      │",
+        "│   Plugins  ● omarchy                             │",
+        "│                                                  │",
+        "╰──────────────────────────────────────────────────╯",
     ]);
+});
+
+test("hay aire encima y debajo del contenido solo si nada pierde sitio", () => {
+    const conAire = (alto: number) => /^│ +│$/.test(dibujar({}, pasos(8, 1), alto).lineas[1]!);
+    assert.equal(conAire(60), true);
+    assert.equal(conAire(30), false);
+    for (let alto = 18; alto < 60; alto++) {
+        if (conAire(alto)) {
+            assert.match(dibujar({}, pasos(8, 1), alto).texto, /Integrations[^]*4\.ts/);
+        }
+    }
 });
 
 test("empiezan arriba, haya los paneles que haya", () => {
@@ -161,8 +174,8 @@ test("los todos van debajo de los demás, y sin pasos no están", () => {
 });
 
 test("una sesión sin mensajes es nueva, y con poco alto cabe en una fila con su atajo", () => {
-    assert.match(dibujar({ sesion: "" }).texto, /Session +alt\+r │\n│  New session /);
-    assert.match(dibujar({ sesion: "a".repeat(90) }, [], ALTO_MINIMO).texto, /│  Session  a+… +alt\+r │/);
+    assert.match(dibujar({ sesion: "" }).texto, /Session +alt\+r +│\n│ +New session /);
+    assert.match(dibujar({ sesion: "a".repeat(90) }, [], ALTO_MINIMO).texto, /│ +Session  a+… +alt\+r +│/);
 });
 
 test("los botones caen en la sesión y en cada cambio, y los títulos no se pulsan", () => {
@@ -211,7 +224,7 @@ test("lo demás se estrecha una sola vez, aunque unas partes midan otras", () =>
 });
 
 test("solo se ve con sitio", () => {
-    assert.equal(hayHueco(110, 24), true);
-    assert.equal(hayHueco(109, 50), false);
+    assert.equal(hayHueco(114, 24), true);
+    assert.equal(hayHueco(113, 50), false);
     assert.equal(hayHueco(200, 15), false);
 });
