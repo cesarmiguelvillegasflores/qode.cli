@@ -92,7 +92,7 @@ export function dibujarColumna(
     if (enBarra.length === 0) {
         return paneles;
     }
-    const barra = dibujarBarra(enBarra, alto, trazo, theme, borde);
+    const barra = dibujarBarra(enBarra, trazo, theme);
     const col = desplegados.length > 0 ? ANCHO + SEPARACION : 0;
     const zona = { fila: 0, col, ancho: ANCHO_BARRA, alto: barra.lineas.length };
     return {
@@ -104,7 +104,7 @@ export function dibujarColumna(
                     : paneles.lineas[i] + " ".repeat(SEPARACION)) +
                 (barra.lineas[i] ?? " ".repeat(ANCHO_BARRA)),
         ),
-        zonas: [...paneles.zonas, { id: "contraidos", ...zona, borde: "dentro" }],
+        zonas: [...paneles.zonas, { id: "contraidos", ...zona }],
         botones: [
             ...paneles.botones,
             ...barra.botones.map((boton): Boton => ({ ...boton, col, ancho: ANCHO_BARRA })),

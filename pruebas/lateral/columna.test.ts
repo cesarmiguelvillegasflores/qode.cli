@@ -130,23 +130,19 @@ test("cada panel se contrae por su cuenta y su icono pasa a la barra", () => {
 
     const conTodos = solo("estado");
     assert.deepEqual(ids(conTodos), ["tareas", "contraidos"]);
-    assert.match(conTodos.texto, /Todos ▸[^]*│ +alt\+s +│/);
+    assert.match(conTodos.texto, /╮ [^]*  alt\+s  /);
     assert.doesNotMatch(conTodos.texto, /Status/);
 
     const conEstado = solo("todos");
     assert.deepEqual(ids(conEstado), ["estado", "contraidos"]);
-    assert.match(conEstado.texto, /│ +alt\+t +│/);
+    assert.match(conEstado.texto, /  alt\+t  /);
     assert.doesNotMatch(conEstado.texto, /Paso/);
 
     const barra = solo("estado", "todos");
     assert.deepEqual(ids(barra), ["contraidos"]);
     assert.match(barra.texto, /alt\+s[^]*alt\+t/);
-    assert.equal(visibleWidth(barra.lineas[0]!), 12);
-    // La barra llega siempre abajo, haya o no paneles a su lado.
-    for (const { lineas } of [conTodos, conEstado, barra]) {
-        assert.equal(lineas.length, 50);
-        assert.match(lineas.at(-1)!, /╰─{10}╯$/);
-    }
+    assert.equal(visibleWidth(barra.lineas[0]!), 10);
+    assert.doesNotMatch(barra.texto, /[╭╮╰╯│─]/);
 });
 
 test("sin plan aprobado no hay icono de los todos", () => {

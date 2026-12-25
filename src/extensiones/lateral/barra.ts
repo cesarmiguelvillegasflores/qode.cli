@@ -7,35 +7,27 @@ import { ICONOS } from "./iconos.ts";
 import { TECLAS } from "./paneles.ts";
 import type { Panel } from "./paneles.ts";
 
-export const ANCHO_BARRA = 12;
-const INTERIOR_BARRA = ANCHO_BARRA - 2;
+// Los iconos miden 8 columnas como mucho, con una libre a cada lado.
+export const ANCHO_BARRA = 10;
 
 export function dibujarIcono(panel: Panel, trazo: Trazo): string[] {
     return dibujarPuntos(ICONOS[panel].map((fila) => [...fila].map((pixel) => pixel === "#")), trazo);
 }
 
 /**
- * La barra con los paneles contraídos, de `alto` filas: el icono de cada uno y su
- * atajo debajo.
+ * La barra con los paneles contraídos, sin bordes ni fondo: el icono de cada uno
+ * y su atajo debajo. El resto de su alto, hasta abajo, queda vacío.
  */
-export function dibujarBarra(
-    paneles: readonly Panel[],
-    alto: number,
-    trazo: Trazo,
-    theme: Theme,
-    borde: (texto: string) => string,
-) {
-    const lineas = [borde(`╭${"─".repeat(INTERIOR_BARRA)}╮`)];
+export function dibujarBarra(paneles: readonly Panel[], trazo: Trazo, theme: Theme) {
+    const lineas: string[] = [];
     const botones: { panel: Panel; fila: number; alto: number }[] = [];
     const agregar = (texto = "") => {
-        const libre = INTERIOR_BARRA - visibleWidth(texto);
+        const libre = ANCHO_BARRA - visibleWidth(texto);
         const izquierda = Math.floor(libre / 2);
-        lineas.push(
-            borde("│") + " ".repeat(izquierda) + texto + " ".repeat(libre - izquierda) + borde("│"),
-        );
+        lineas.push(" ".repeat(izquierda) + texto + " ".repeat(libre - izquierda));
     };
     for (const panel of paneles) {
-        if (lineas.length > 1) {
+        if (lineas.length > 0) {
             agregar();
         }
         const fila = lineas.length;
@@ -43,9 +35,5 @@ export function dibujarBarra(
         agregar(theme.fg("muted", nombreDeTecla(TECLAS[panel])));
         botones.push({ panel, fila, alto: lineas.length - fila });
     }
-    while (lineas.length < alto - 1) {
-        agregar();
-    }
-    lineas.push(borde(`╰${"─".repeat(INTERIOR_BARRA)}╯`));
     return { lineas, botones };
 }
