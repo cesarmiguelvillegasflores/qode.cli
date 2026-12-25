@@ -38,6 +38,9 @@ const ARRANQUE = 30_000;
 
 // La barra superior ocupa la primera fila, y otra libre los separa.
 const FILA = 2;
+// La columna libre entre la conversación y los paneles va en el overlay: si no,
+// Pi alarga sobre ella el fondo de los mensajes, solo en las filas del overlay.
+const MARGEN = 1;
 
 // undefined hasta que se leen de qode.json.
 let contraidos: Contraidos | undefined;
@@ -184,7 +187,7 @@ export function lateral(pi: ExtensionAPI) {
                 const visible = seVe();
                 if (visible) {
                     // Pi lee las opciones después de esto, en cada fotograma.
-                    opciones.width = ancho();
+                    opciones.width = MARGEN + ancho();
                 } else {
                     avisarZonas([]);
                 }
@@ -209,17 +212,18 @@ export function lateral(pi: ExtensionAPI) {
                     avisarZonas(
                         columna.zonas.map((zona) => ({ ...zona, fila: zona.fila + FILA, col: zona.col + col })),
                     );
-                    return columna.lineas;
+                    return columna.lineas.map((linea) => " ".repeat(MARGEN) + linea);
                 },
                 invalidate() {},
                 // Lo que no atiende, como la rueda, llega a la conversación.
                 handleMouse(evento) {
+                    const x = evento.x - MARGEN;
                     const boton = columna.botones.find(
                         ({ fila, col, ancho, alto }) =>
                             evento.y >= fila &&
                             evento.y < fila + alto &&
-                            evento.x >= col &&
-                            evento.x < col + ancho,
+                            x >= col &&
+                            x < col + ancho,
                     );
                     if (
                         !boton ||
