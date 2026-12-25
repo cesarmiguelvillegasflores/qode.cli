@@ -12,17 +12,17 @@ const MARCA = "■";
 
 /**
  * Un panel con el título en el borde de arriba, como el del chat, y en su esquina
- * derecha el atajo que lo contrae. Los dos van pintados y tienen que caber.
+ * derecha su atajo, si tiene. Los dos van pintados y tienen que caber.
  */
 export function encuadrar(
     theme: Theme,
     borde: (texto: string) => string,
     titulo: string,
-    atajo: string,
+    atajo: string | undefined,
     lineas: readonly Linea[],
 ): string[] {
     const cabecera = ` ${theme.fg("accent", MARCA)} ${titulo} `;
-    const esquina = ` ${atajo} `;
+    const esquina = atajo === undefined ? "" : ` ${atajo} `;
     const rayas = Math.max(0, ANCHO - 4 - visibleWidth(cabecera) - visibleWidth(esquina));
     return [
         `${borde("╭─")}${cabecera}${borde("─".repeat(rayas))}${esquina}${borde("─╮")}`,

@@ -41,7 +41,7 @@ test("con todo en pantalla explica cada parte de la interfaz", () => {
     assert.deepEqual(textosDe(con(() => true)), [
         "saludo",
         "barra", "carpeta", "rama", "modelo", "razonamiento", "contexto", "costo", "velocidad", "uso",
-        "estado", "integraciones", "tareas", "cambios", "sesiones", "contraidos",
+        "estado", "sesion", "integraciones", "tareas", "cambios",
         "datos", "comandos", "parar", "ayuda", "salir",
         "editor", "modo",
         "despedida",
@@ -49,7 +49,7 @@ test("con todo en pantalla explica cada parte de la interfaz", () => {
 });
 
 test("sin los paneles de la derecha, no los explica", () => {
-    const delPanel = ["estado", "cambios", "integraciones", "tareas"];
+    const delPanel = ["estado", "sesion", "integraciones", "tareas", "cambios"];
     const textos = textosDe(con((id) => !delPanel.includes(id)));
     assert.ok(delPanel.every((id) => !textos.includes(id)));
 });

@@ -12,26 +12,21 @@ export interface Peticion {
 export const SEPARACION_FILAS = 1;
 
 /**
- * Cuántas filas tiene cada panel. Los que no caben ni en su altura mínima faltan
- * en el resultado; el `preferido` es el primero en tener sitio.
+ * Cuántas filas tiene cada panel. Los que no caben ni en su altura mínima, contando
+ * de arriba abajo, faltan en el resultado: solo pasa con menos filas que las que
+ * exige `hayHueco()`.
  */
-export function repartir(peticiones: readonly Peticion[], alto: number, preferido?: Panel): Map<Panel, number> {
+export function repartir(peticiones: readonly Peticion[], alto: number): Map<Panel, number> {
     let libre = alto + SEPARACION_FILAS;
-    const caben = new Set<Peticion>();
-    const porOrden = [
-        ...peticiones.filter(({ panel }) => panel === preferido),
-        ...peticiones.filter(({ panel }) => panel !== preferido),
-    ];
-    for (const peticion of porOrden) {
-        const filas = peticion.alturas[0]! + SEPARACION_FILAS;
-        if (filas <= libre) {
-            libre -= filas;
-            caben.add(peticion);
+    const caben = peticiones.filter(({ alturas }) => {
+        const filas = alturas[0]! + SEPARACION_FILAS;
+        if (filas > libre) {
+            return false;
         }
-    }
-    const altos = new Map(
-        peticiones.filter((peticion) => caben.has(peticion)).map(({ panel, alturas }) => [panel, alturas[0]!]),
-    );
+        libre -= filas;
+        return true;
+    });
+    const altos = new Map(caben.map(({ panel, alturas }) => [panel, alturas[0]!]));
     const crecer = ({ panel, alturas }: Peticion, hasta: number) => {
         const actual = altos.get(panel)!;
         const mayor = alturas.findLast((filas) => filas <= hasta && filas - actual <= libre) ?? actual;
@@ -41,11 +36,7 @@ export function repartir(peticiones: readonly Peticion[], alto: number, preferid
         }
     };
     // Primero, todos cómodos; después, lo que sobra, de arriba abajo.
-    for (const peticion of porOrden.filter((una) => caben.has(una))) {
-        crecer(peticion, peticion.comodo);
-    }
-    for (const peticion of peticiones.filter((una) => caben.has(una))) {
-        crecer(peticion, Infinity);
-    }
+    caben.forEach((peticion) => crecer(peticion, peticion.comodo));
+    caben.forEach((peticion) => crecer(peticion, Infinity));
     return altos;
 }

@@ -4,14 +4,10 @@ import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ponerIdioma } from "../../src/comun/idioma.ts";
 import type { Tarea } from "../../src/comun/tareas.ts";
 import { ANCHO } from "../../src/extensiones/lateral/caja.ts";
-import { anchoAlLado, anchoDeColumna, dibujarColumna, disponer, hayHueco } from "../../src/extensiones/lateral/columna.ts";
+import { FILAS_MINIMAS, anchoAlLado, dibujarColumna, hayHueco } from "../../src/extensiones/lateral/columna.ts";
 import type { Contenido } from "../../src/extensiones/lateral/columna.ts";
 import type { Estado } from "../../src/extensiones/lateral/estado.ts";
-import type { Panel } from "../../src/extensiones/lateral/paneles.ts";
-import { PANELES } from "../../src/extensiones/lateral/paneles.ts";
 import type { ArchivoVisto } from "../../src/extensiones/lateral/cambios.ts";
-import type { Sesion } from "../../src/extensiones/lateral/sesiones.ts";
-import { braille } from "../../src/comun/puntos.ts";
 
 afterEach(() => ponerIdioma("en"));
 
@@ -28,6 +24,7 @@ const ESTADO: Estado = {
     modelo: "modelo-a",
     nivel: "high",
     modo: "plan",
+    sesion: "Arreglar el login",
     mcp: [{ nombre: "docs", estado: "lista" }, { nombre: "sentry", estado: "caida" }],
     plugins: [{ nombre: "omarchy", estado: "lista" }],
 };
@@ -38,15 +35,6 @@ const pasos = (n: number, actual: number): Tarea[] =>
         estado: i < actual ? "completed" : i === actual ? "in_progress" : "pending",
     }));
 
-const AHORA = Date.UTC(2026, 0, 20);
-const SESIONES: Sesion[] = Array.from({ length: 12 }, (_, i) => ({
-    id: `s${i}`,
-    titulo: `Sesión ${i}.`,
-    conNombre: false,
-    modificada: AHORA - i * 3_600_000,
-    actual: i === 0,
-}));
-
 const ARCHIVOS: ArchivoVisto[] = Array.from({ length: 5 }, (_, i) => ({
     ruta: `/p/${i}.ts`,
     visible: `${i}.ts`,
@@ -54,36 +42,34 @@ const ARCHIVOS: ArchivoVisto[] = Array.from({ length: 5 }, (_, i) => ({
     cambio: { ruta: `${i}.ts`, tipo: "modificado", mas: i, menos: 0 },
 }));
 
-function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, cerrados: Panel[] = ["cambios", "sesiones"], mas: Partial<Contenido> = {}) {
-    const contenido: Contenido = {
-        estado: { ...ESTADO, ...cambio },
-        tareas,
-        archivos: ARCHIVOS,
-        sesiones: SESIONES,
-        contraidos: new Set(cerrados),
-        ahora: AHORA,
-        ...mas,
-    };
-    const columna = dibujarColumna(contenido, alto, braille, theme, (t) => t);
+// Las filas de la columna en la terminal más baja con paneles.
+const ALTO_MINIMO = FILAS_MINIMAS - 2;
+
+function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, mas: Partial<Contenido> = {}, arriba = 0) {
+    const contenido: Contenido = { estado: { ...ESTADO, ...cambio }, tareas, archivos: ARCHIVOS, ...mas };
+    const columna = dibujarColumna(contenido, alto, theme, (t) => t, arriba);
     assert.ok(columna.lineas.length <= alto, `${columna.lineas.length} filas en ${alto}`);
     const lineas = columna.lineas.map(stripTerminalSequences);
     for (const linea of lineas) {
-        assert.equal(visibleWidth(linea), anchoDeColumna(disponer(contenido, alto, theme)), JSON.stringify(linea));
+        assert.equal(visibleWidth(linea), ANCHO, JSON.stringify(linea));
     }
-    return { ...columna, lineas, texto: lineas.join("\n") };
+    return { ...columna, crudo: columna.lineas.join("\n"), lineas, texto: lineas.join("\n") };
 }
 
-test("el estado enseña el proyecto y las integraciones", () => {
-    const lineas = dibujar().lineas.map((linea) => linea.slice(0, ANCHO));
+test("STATS enseña el proyecto, la sesión y las integraciones", () => {
+    const lineas = dibujar().lineas;
     const inicio = lineas.findIndex((linea) => linea.startsWith("╭"));
     const fin = lineas.findIndex((linea) => linea.startsWith("╰")) + 1;
     assert.deepEqual(lineas.slice(inicio, fin), [
-        "╭─ ■ Status ▸ ───────────────── alt+s ─╮",
+        "╭─ ■ STATS ────────────────────────────╮",
         "│ Project                              │",
         "│  ~/proyecto                          │",
-        "│  Branch  main                        │",
-        "│  Model   modelo-a · high             │",
-        "│  Mode    plan                        │",
+        "│  Branch   main                       │",
+        "│  Model    modelo-a · high            │",
+        "│  Mode     plan                       │",
+        "│                                      │",
+        "│ Session                        alt+r │",
+        "│  Arreglar el login                   │",
         "│                                      │",
         "│ Integrations                         │",
         "│  MCP      ● docs  ○ sentry           │",
@@ -92,44 +78,30 @@ test("el estado enseña el proyecto y las integraciones", () => {
     ]);
 });
 
-test("los paneles y los iconos de la barra quedan centrados en el alto", () => {
-    const alto = 51;
-    const libres = (lineas: string[]) => {
-        const llena = (linea: string) => linea.trim() !== "";
-        return [lineas.findIndex(llena), alto - 1 - lineas.findLastIndex(llena)] as const;
-    };
-    for (const cerrados of [[], ["cambios", "sesiones"], ["estado", "todos", "cambios"], [...PANELES]] as Panel[][]) {
-        const { lineas } = dibujar({}, pasos(3, 1), alto, cerrados);
-        const conPaneles = cerrados.length < PANELES.length;
-        const grupos = [
-            ...(conPaneles ? [lineas.map((linea) => linea.slice(0, ANCHO))] : []),
-            ...(cerrados.length > 0 ? [lineas.map((linea) => linea.slice(conPaneles ? ANCHO : 0))] : []),
-        ];
-        for (const grupo of grupos) {
-            const [encima, debajo] = libres(grupo);
-            // Los iconos pueden tener filas vacías en el dibujo.
-            assert.ok(Math.abs(encima - debajo) <= 2, `${encima} encima y ${debajo} debajo`);
-        }
+test("se centran en la pantalla entera, contando las filas de encima, sin invadirlas", () => {
+    const arriba = 2;
+    for (let alto = ALTO_MINIMO; alto < 70; alto++) {
+        const { lineas } = dibujar({}, [], alto, {}, arriba);
+        const fila = lineas.findIndex((linea) => linea.trim() !== "");
+        const encima = arriba + fila;
+        const debajo = alto - lineas.length;
+        assert.ok(fila === 0 || debajo - encima === 0 || debajo - encima === 1, `${encima} y ${debajo} en ${alto}`);
     }
 });
 
-test("se centran en la pantalla entera, contando las filas de encima, sin invadirlas", () => {
-    const contenido: Contenido = {
-        estado: ESTADO,
-        tareas: [],
-        archivos: ARCHIVOS,
-        sesiones: SESIONES,
-        contraidos: new Set(PANELES),
-        ahora: AHORA,
-    };
-    const arriba = 2;
-    for (let alto = 18; alto < 70; alto++) {
-        const { zonas, lineas } = dibujarColumna(contenido, alto, braille, theme, (t) => t, arriba);
-        const { fila, alto: filas } = zonas.find(({ id }) => id === "contraidos")!;
-        const encima = arriba + fila;
-        const debajo = alto - fila - filas;
-        assert.ok(lineas.length <= alto);
-        assert.ok(fila === 0 || debajo - encima === 0 || debajo - encima === 1, `${encima} y ${debajo} en ${alto}`);
+test("los tres paneles se ven siempre que hay columna", () => {
+    for (const idioma of ["en", "es"] as const) {
+        ponerIdioma(idioma);
+        for (let alto = ALTO_MINIMO; alto < 60; alto++) {
+            for (const tareas of [[], pasos(1, 0), pasos(12, 5)]) {
+                for (const archivos of [undefined, [], ARCHIVOS]) {
+                    const ids = dibujar({}, tareas, alto, { archivos }).zonas.map(({ id }) => id);
+                    for (const zona of ["estado", "sesion", "tareas", "cambios"]) {
+                        assert.ok(ids.includes(zona), `${zona} en ${alto}`);
+                    }
+                }
+            }
+        }
     }
 });
 
@@ -139,7 +111,8 @@ test("cada zona empieza en su título", () => {
         const { fila, col, ancho } = zonas.find((zona) => zona.id === id)!;
         return lineas[fila]!.slice(col, col + ancho);
     };
-    assert.match(trozo("estado"), /Status/);
+    assert.match(trozo("estado"), /STATS/);
+    assert.match(trozo("sesion"), /Session/);
     assert.match(trozo("integraciones"), /Integrations/);
     assert.match(trozo("tareas"), /Todos/);
 });
@@ -167,6 +140,7 @@ test("nada se sale aunque los nombres sean larguísimos o anchos, en los dos idi
                 carpeta: largo,
                 rama: largo,
                 modelo: largo,
+                sesion: largo,
                 nivel: "minimal",
                 mcp: [{ nombre: largo, estado: "lista" }, { nombre: `a\x1b[2J${largo}`, estado: "caida" }],
             },
@@ -179,74 +153,41 @@ test("los todos tachan lo hecho y llevan la cuenta", () => {
     const tareas = pasos(3, 1);
     tareas[1]!.nota = "a medias";
     const { texto } = dibujar({}, tareas);
-    assert.match(texto, /■ Todos ▸ · 1 of 3 ─/);
+    assert.match(texto, /■ Todos · 1 of 3 ─/);
     assert.match(texto, /✓ ~Paso 1\.~[^]*◐ Paso 2\. · a medias[^]*○ Paso 3\./);
 });
 
-test("cada panel se contrae por su cuenta y su icono pasa a la barra", () => {
-    const zonasDe: Record<Panel, string> = { estado: "estado", todos: "tareas", cambios: "cambios", sesiones: "sesiones" };
-    const teclas: Record<Panel, RegExp> = { estado: /alt\+s/, todos: /alt\+t/, cambios: /alt\+a/, sesiones: /alt\+r/ };
-    for (let i = 0; i < 2 ** PANELES.length; i++) {
-        const cerrados = PANELES.filter((_, bit) => i & (1 << bit));
-        const { zonas, texto, botones } = dibujar({}, pasos(3, 1), 60, cerrados);
-        for (const panel of PANELES) {
-            const cerrado = cerrados.includes(panel);
-            assert.equal(zonas.some(({ id }) => id === zonasDe[panel]), !cerrado);
-            assert.match(texto, teclas[panel]);
-            assert.equal(botones.filter((boton) => boton.panel === panel && boton.opcion === undefined).length, 1);
-        }
-        assert.equal(zonas.some(({ id }) => id === "contraidos"), cerrados.length > 0);
-    }
-    assert.doesNotMatch(dibujar({}, [], 60, [...PANELES]).texto, /[╭╮╰╯│─]/);
-});
-
-test("sin plan aprobado los todos dicen cómo conseguirlos, y también se contraen", () => {
-    assert.match(dibujar().texto, /■ Todos ▸ ─+ alt\+t ─╮.*\n│ No steps yet\.[^]*shift\+tab/);
+test("sin pasos los todos dicen cómo conseguirlos", () => {
+    assert.match(dibujar().texto, /■ Todos ─+╮\n│ No steps yet\.[^]*shift\+tab/);
     ponerIdioma("es");
     assert.match(dibujar().texto, /Aún no hay pasos\./);
-    assert.match(dibujar({}, [], 50, ["todos"]).texto, /  alt\+t  /);
 });
 
-test("los botones caen en el título de cada panel, en su icono y en cada sesión", () => {
-    const { botones, lineas } = dibujar({}, pasos(3, 1), 60, ["todos"]);
-    const trozo = (panel: Panel, opcion?: string) => {
-        const { fila, alto, col, ancho } = botones.find((uno) => uno.panel === panel && uno.opcion === opcion)!;
-        return lineas.slice(fila, fila + alto).map((linea) => linea.slice(col, col + ancho));
-    };
-    assert.match(trozo("estado").join(), /^╭─ ■ Status ▸/);
-    assert.equal(trozo("todos").length, 5);
-    assert.match(trozo("todos").at(-1)!, /alt\+t/);
-    assert.match(trozo("cambios").join(), /■ Changes ▸ · 5/);
-    assert.match(trozo("cambios", "/p/1.ts").join(), /✦ 1\.ts +\+1/);
-    assert.match(trozo("sesiones", "new").join(), /\+ New session/);
-    assert.match(trozo("sesiones", "s0").join(), /● Sesión 0\. +now/);
-    assert.match(trozo("sesiones", "s3").join(), /  Sesión 3\. +3h/);
-    assert.match(trozo("sesiones", "all").join(), /\/resume/);
+test("una sesión sin mensajes es nueva, y con poco alto cabe en una fila con su atajo", () => {
+    assert.match(dibujar({ sesion: "" }).texto, /Session +alt\+r │\n│  New session /);
+    assert.match(dibujar({ sesion: "a".repeat(90) }, [], ALTO_MINIMO).texto, /│  Session  a+… +alt\+r │/);
 });
 
-test("la sesión elegida siempre está a la vista y resaltada", () => {
-    for (const { id, titulo } of SESIONES) {
-        const foco = { panel: "sesiones", opcion: id } as const;
-        const contraidos = new Set<Panel>(["estado", "todos", "cambios"]);
-        const columna = dibujarColumna(
-            { estado: ESTADO, tareas: [], archivos: ARCHIVOS, sesiones: SESIONES, contraidos, foco, ahora: AHORA },
-            9,
-            braille,
-            theme,
-            (t) => t,
-        );
-        assert.match(columna.lineas.join("\n"), new RegExp(`\\x1b\\[7m. ${titulo}`));
+test("los botones caen en la sesión y en cada cambio, y los títulos no se pulsan", () => {
+    for (const alto of [ALTO_MINIMO, 60]) {
+        const { botones, lineas } = dibujar({}, pasos(3, 1), alto);
+        const trozos = botones.map(({ accion, fila, alto }) => [
+            accion.tipo === "cambio" ? accion.opcion : accion.tipo,
+            lineas.slice(fila, fila + alto).join("\n"),
+        ]);
+        const de = new Map(trozos as [string, string][]);
+        assert.match(de.get("sesiones")!, /Session[^]*Arreglar el/);
+        assert.match(de.get("/p/0.ts")!, /✦ 0\.ts/);
+        assert.match(de.get("all")!, /ctrl\+r/);
+        assert.ok(trozos.every(([, trozo]) => !trozo!.includes("■")));
     }
 });
 
-test("si no caben todos, el último que se desplegó se ve y otro espera en la barra", () => {
-    const visibles = (preferido: Panel) => {
-        const { texto } = dibujar({}, pasos(8, 1), 18, [], { preferido });
-        return ["Status ▸", "Todos ▸", "Changes ▸", "Sessions ▸"].filter((titulo) => texto.includes(titulo));
-    };
-    assert.deepEqual(visibles("estado"), ["Status ▸", "Todos ▸"]);
-    assert.deepEqual(visibles("sesiones"), ["Status ▸", "Sessions ▸"]);
-    assert.deepEqual(visibles("cambios"), ["Status ▸", "Changes ▸"]);
+test("el cambio elegido siempre está a la vista y resaltado", () => {
+    for (const { ruta, visible } of ARCHIVOS) {
+        const { crudo } = dibujar({}, [], ALTO_MINIMO, { foco: { opcion: ruta } });
+        assert.match(crudo, new RegExp(`\\x1b\\[7m. ${visible}`));
+    }
 });
 
 test("si no caben todos los pasos, enseña los de alrededor del actual", () => {
@@ -259,29 +200,17 @@ test("si no caben todos los pasos, enseña los de alrededor del actual", () => {
 });
 
 test("con poco alto resume el estado antes que los todos, y nunca se pasa", () => {
-    assert.doesNotMatch(dibujar({}, pasos(4, 0), 16).texto, /Integrations/);
-    assert.match(dibujar({}, pasos(4, 0), 16).texto, /Paso 4\./);
+    assert.doesNotMatch(dibujar({}, pasos(2, 0), 20).texto, /Integrations/);
+    assert.match(dibujar({}, pasos(2, 0), 20).texto, /Paso 2\./);
     for (let alto = 0; alto < 60; alto++) {
-        for (let i = 0; i < 2 ** PANELES.length; i++) {
-            const cerrados = PANELES.filter((_, bit) => i & (1 << bit));
-            for (const preferido of PANELES) {
-                for (const idioma of ["en", "es"] as const) {
-                    ponerIdioma(idioma);
-                    const { zonas } = dibujar({}, pasos(12, 5), alto, cerrados, { preferido });
-                    // Con las filas mínimas de la terminal, el último abierto siempre se ve.
-                    if (alto >= 18 && !cerrados.includes(preferido)) {
-                        assert.ok(zonas.some(({ id }) => id === (preferido === "todos" ? "tareas" : preferido)));
-                    }
-                }
-            }
-        }
+        dibujar({}, pasos(12, 5), alto);
     }
 });
 
 test("lo demás se estrecha una sola vez, aunque unas partes midan otras", () => {
-    const ancho = anchoAlLado(130, 130, ANCHO);
+    const ancho = anchoAlLado(130, 130);
     assert.ok(ancho + ANCHO < 130);
-    assert.equal(anchoAlLado(ancho, 130, ANCHO), ancho);
+    assert.equal(anchoAlLado(ancho, 130), ancho);
 });
 
 test("solo se ve con sitio", () => {

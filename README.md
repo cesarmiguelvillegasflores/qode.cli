@@ -101,11 +101,11 @@ qode --help                                    # every option (pi's)
 ### Interface
 
 - **Top bar**: folder, branch, model and thinking level, plus what you have consumed: context, cost, answer speed (tokens per second) and your plan's usage with when it resets (Anthropic, ChatGPT/Codex and OpenRouter).
-- **Side panels**, in terminals of at least 110 columns and 20 rows. Each one collapses into an icon with its shortcut or a click on its title.
-  - **Status**: project, branch, model, mode, and your MCP servers and plugins (`●` ready, `◐` connecting, `○` unavailable).
+- **Side panels**, in terminals of at least 110 columns and 20 rows.
+  - **STATS**: project, branch, model, mode, the current session (click it to open the sessions), and your MCP servers and plugins (`●` ready, `◐` connecting, `○` unavailable).
   - **Todos**: the steps of the current work or of the approved plan.
   - **Changes**: the files the agent edited in this session, marked `✦`, and everything else not yet committed.
-  - **Sessions**: your conversations in this project, to switch between them.
+- **Sessions** (`Alt+R`): your conversations in this project, in a centered panel. Enter opens the chosen one and `Tab` renames it.
 - **Command menu** (`Ctrl+P`) and **shortcuts panel** (`Ctrl+K`): everything you can do, searchable and runnable from the list.
 - **Centered menus**: `/settings`, `/model`, `/resume`, `/mcp`… open over the conversation instead of replacing the chat.
 
@@ -141,10 +141,8 @@ qode --help                                    # every option (pi's)
 | `Shift+Tab` | Switch mode: manual, auto or plan (also `/mode`) |
 | `Shift+↑`, `Shift+↓` | Raise or lower the thinking level |
 | `Ctrl+R` | Review and edit uncommitted changes (also `/qode:changes`) |
-| `Alt+S` | Collapse or expand the Status panel (also `/qode:status`) |
-| `Alt+T` | Collapse or expand the Todos panel (also `/qode:todos`) |
 | `Alt+A` | Choose a change in the Changes panel (also `/qode:changes-panel`) |
-| `Alt+R` | Switch session in the Sessions panel (also `/qode:sessions`) |
+| `Alt+R` | Open or rename a session (also `/qode:sessions`) |
 | `Esc` | Stop the agent |
 | `Ctrl+D` | Exit |
 | `/login` | Connect a model provider |
@@ -163,7 +161,7 @@ Pi's own shortcuts and commands also work; the shortcuts panel and the command m
 
 qode.cli uses pi's agent directory, `~/.pi/agent` (or the one in `PI_CODING_AGENT_DIR`). If you already use pi, qode.cli shares its credentials, models, settings, extensions and sessions. qode.cli adds three files there:
 
-- `qode.json`: the language chosen with `/language`, the side panels you left collapsed and whether you have seen the welcome.
+- `qode.json`: the language chosen with `/language` and whether you have seen the welcome.
 - `qode-uso.json`: the last known usage of your plans, so the top bar shows it as soon as qode.cli opens.
 - `qode-permisos.json`: the permissions you saved, per project, and the rules that forbid. It is never read from the project itself. It takes `allow` and `deny`, each with `bash` (commands) and `tools`, at the top for every project or inside `projects`.
 

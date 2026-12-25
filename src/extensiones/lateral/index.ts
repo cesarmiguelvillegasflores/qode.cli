@@ -1,39 +1,33 @@
-import { SessionManager, getAgentDir } from "@earendil-works/pi-coding-agent";
-import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey, parseKey } from "@earendil-works/pi-tui";
 import type { Component, OverlayOptions, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
-import { rutaDeAjustes } from "../../comun/ajustes.ts";
 import { EVENTO_GUARDADO, EVENTO_VER_CAMBIOS } from "../../comun/archivos.ts";
 import type { AvisoVerCambios } from "../../comun/archivos.ts";
+import { TECLA_PANEL_CAMBIOS } from "../../comun/atajos.ts";
 import { leerCambios } from "../../comun/cambios.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
-import { ejecutar } from "../../comun/ejecutar.ts";
 import { envolver } from "../../comun/envolver.ts";
 import { leerRama } from "../../comun/git.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { modeloReal } from "../../comun/modelo.ts";
 import { modoActual } from "../../comun/modo.ts";
-import { trazoDe } from "../../comun/null/tamano.ts";
+import { EVENTO_VER_SESIONES, primerMensajeDe, tituloDeSesion } from "../../comun/sesion.ts";
 import { EVENTO_TAREAS } from "../../comun/tareas.ts";
 import type { AvisoTareas, Tarea } from "../../comun/tareas.ts";
-import { escaparLinea } from "../../comun/texto.ts";
 import { buscarContenedor, componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
 import { EVENTO_CHAT, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoChat, AvisoZonas, Zona } from "../../comun/zonas.ts";
-import { guardarContraidos, leerContraidos } from "./ajuste.ts";
-import { VER_CAMBIOS, editadosPorIa, reunir } from "./cambios.ts";
+import { ANCHO } from "./caja.ts";
+import { VER_CAMBIOS, editadosPorIa, listaDeCambios, reunir } from "./cambios.ts";
 import type { ArchivoVisto } from "./cambios.ts";
-import { COLUMNAS_MINIMAS, FILAS_MINIMAS, anchoAlLado, anchoDeColumna, dibujarColumna, disponer, hayHueco, listaDe } from "./columna.ts";
-import type { Boton, Columna, Contenido, Disposicion } from "./columna.ts";
+import { COLUMNAS_MINIMAS, FILAS_MINIMAS, anchoAlLado, dibujarColumna, hayHueco } from "./columna.ts";
+import type { Accion, Columna, Contenido } from "./columna.ts";
 import type { Estado } from "./estado.ts";
 import type { Integracion } from "./integracion.ts";
 import { mover, vigente } from "./lista.ts";
 import { estadoDe, leerServidores } from "./mcp.ts";
-import { COMANDOS, CON_LISTA, PANELES, TECLAS } from "./paneles.ts";
-import type { Contraidos, Panel } from "./paneles.ts";
 import { leerPlugins } from "./plugins.ts";
-import { NUEVA, VER_TODAS, resumir } from "./sesiones.ts";
-import type { Sesion } from "./sesiones.ts";
 import { textos } from "./textos.ts";
 
 // Por si algo cambia desde fuera: el usuario edita, confirma o toca /mcp.
@@ -50,40 +44,18 @@ const FILA = 2;
 // Pi alarga sobre ella el fondo de los mensajes, solo en las filas del overlay.
 const MARGEN = 1;
 
-// undefined hasta que se leen de qode.json.
-let contraidos: Contraidos | undefined;
-let preferido: Panel | undefined;
-// Las últimas que se leyeron, para enseñarlas ya al cambiar de sesión.
-let sesiones: { carpeta: string; lista: readonly Sesion[] } | undefined;
-
 // Una columna a la derecha, de la barra superior al final de la pantalla, con los
-// paneles: el estado (proyecto, modelo, modo, cambios e integraciones), los todos
-// del plan, los cambios y las sesiones del proyecto. Pi no tiene
-// columnas: todo lo suyo, también el chat, se dibuja más estrecho y los paneles son
-// un overlay en el hueco. Los contraídos quedan en una barra con su icono, en el
-// borde derecho.
+// paneles: STATS (proyecto, modelo, modo, sesión e integraciones), los todos y los
+// cambios. Siempre están los tres. Pi no tiene columnas: todo lo suyo, también el
+// chat, se dibuja más estrecho y los paneles son un overlay en el hueco.
 export function lateral(pi: ExtensionAPI) {
     let abierto = false;
     let tareas: readonly Tarea[] = [];
     let redibujar = () => {};
     let deshacer = () => {};
-    // Todo el proceso comparte los contraídos: pi ejecuta esta función otra vez
-    // en cada sesión, y si no se pudieron guardar tienen que durar igual.
-    const queContraidos = () => (contraidos ??= leerContraidos(rutaDeAjustes()));
 
-    // El panel que tiene el teclado y la opción en la que está.
+    // Con el teclado en la lista de cambios, el archivo en el que está.
     let foco: Contenido["foco"];
-
-    function guardar(ctx: ExtensionContext, nuevos: Contraidos) {
-        contraidos = nuevos;
-        redibujar();
-        try {
-            guardarContraidos(rutaDeAjustes(), nuevos);
-        } catch (error) {
-            const motivo = error instanceof Error ? error.message : String(error);
-            ctx.ui.notify(textos().sinGuardar(escaparLinea(motivo)), "warning");
-        }
-    }
 
     pi.events.on(EVENTO_CHAT, (datos) => {
         // En la portada solo están la barra y la tarjeta. Sale a la vez que el
@@ -109,17 +81,10 @@ export function lateral(pi: ExtensionAPI) {
             estado: lector.leer(),
             tareas,
             archivos: lector.archivos(),
-            sesiones: sesiones?.carpeta === ctx.cwd ? sesiones.lista : undefined,
-            contraidos: queContraidos(),
-            preferido,
             foco,
-            ahora: Date.now(),
         });
-        const disposicion = () => disponer(contenido(), tui.terminal.rows - FILA, ctx.ui.theme);
-        const ancho = () => anchoDeColumna(disposicion());
 
-        const estrechar = (total: number) =>
-            seVe() ? anchoAlLado(total, tui.terminal.columns, ancho()) : total;
+        const estrechar = (total: number) => (seVe() ? anchoAlLado(total, tui.terminal.columns) : total);
         // Todo lo que dibuja Pi: la conversación, lo que hace el agente, el chat
         // (o la pregunta que haya en su sitio) y el pie. Por fuera de las capas
         // de `chat`, que así ya recibe el ancho que queda.
@@ -139,83 +104,41 @@ export function lateral(pi: ExtensionAPI) {
                 columna.soltar(elEditor() ?? null);
             }
         };
-        const tomar = (panel: Panel) => {
-            // En la sesión actual, para que un Enter de más no cree otra. En los
-            // cambios, el primero.
-            foco = { panel, opcion: panel === "sesiones" ? ctx.sessionManager.getSessionId() : undefined };
-            columna.tomar();
-            redibujar();
-        };
-        // Contrae el panel si está a la vista. Si no, lo despliega y le da
-        // prioridad, por si no caben todos.
-        const alternar = (panel: Panel) => {
-            const nuevos = new Set(queContraidos());
-            if (disposicion().altos.has(panel)) {
-                if (foco?.panel === panel) {
-                    soltar();
-                }
-                nuevos.add(panel);
-            } else {
-                nuevos.delete(panel);
-                preferido = panel;
-            }
-            guardar(ctx, nuevos);
-            lector.mirarSesiones();
-        };
-        const noCabe = () => ctx.ui.notify(textos().noCabe(COLUMNAS_MINIMAS, FILAS_MINIMAS), "info");
-        // El atajo o el comando de un panel. Los que tienen una lista pasan por
-        // tres estados: contraído, con el teclado y, otra vez, contraído.
-        const pulsar = (panel: Panel) => {
+        // El atajo o el comando de los cambios: toma el teclado, y otra vez lo suelta.
+        alternarCambios = () => {
             if (!cabe()) {
-                noCabe();
-            } else if (!CON_LISTA.has(panel)) {
-                alternar(panel);
-            } else if (foco?.panel === panel) {
-                alternar(panel);
+                ctx.ui.notify(textos().noCabe(COLUMNAS_MINIMAS, FILAS_MINIMAS), "info");
+            } else if (foco) {
+                soltar();
             } else {
-                if (!disposicion().altos.has(panel)) {
-                    alternar(panel);
-                }
-                tomar(panel);
+                foco = { opcion: undefined };
+                columna.tomar();
+                redibujar();
             }
         };
-        const verTodas = () => {
-            const editor = elEditor();
-            if (editor) {
-                void ejecutar(editor, "resume");
-            }
-        };
-        const elegir = (panel: Panel, opcion: string) => {
+        const hacer = (accion: Accion) => {
             soltar();
-            if (panel === "cambios") {
-                const aviso: AvisoVerCambios = opcion === VER_CAMBIOS ? {} : { ruta: opcion };
-                pi.events.emit(EVENTO_VER_CAMBIOS, aviso);
-            } else if (opcion === VER_TODAS) {
-                verTodas();
+            if (accion.tipo === "sesiones") {
+                pi.events.emit(EVENTO_VER_SESIONES, undefined);
             } else {
-                // Pi solo deja cambiar de sesión desde un comando.
-                pi.sendUserMessage(`/${COMANDOS.sesiones} ${opcion}`, { expandPromptTemplates: true });
+                const aviso: AvisoVerCambios = accion.opcion === VER_CAMBIOS ? {} : { ruta: accion.opcion };
+                pi.events.emit(EVENTO_VER_CAMBIOS, aviso);
             }
         };
-        const columna = poner(tui, ctx, {
-            seVe,
-            contenido,
-            disposicion,
-            alPulsar: ({ panel, opcion }) => (opcion === undefined ? alternar(panel) : elegir(panel, opcion)),
-        });
+        const columna = poner(tui, ctx, { seVe, contenido, alPulsar: hacer });
 
-        // Con el teclado en una lista. Lo que no es suyo vuelve al chat, para que
+        // Con el teclado en los cambios. Lo que no es suyo vuelve al chat, para que
         // escribir o abrir un menú no exija salir antes.
-        const enLaLista = (datos: string, { panel, opcion }: NonNullable<typeof foco>) => {
-            const lista = listaDe(panel, contenido(), ctx.ui.theme);
+        const enLaLista = (datos: string, { opcion }: NonNullable<typeof foco>) => {
+            const lista = listaDeCambios(lector.archivos(), ctx.ui.theme);
             const teclas = getKeybindings();
-            if (!lista || !seVe() || !disposicion().altos.has(panel)) {
+            if (!seVe()) {
                 soltar();
                 return undefined;
             }
             const elegida = vigente(lista, opcion);
             const ir = (pasos: number) => {
-                foco = { panel, opcion: mover(lista, elegida, pasos) };
+                foco = { opcion: mover(lista, elegida, pasos) };
                 redibujar();
             };
             if (teclas.matches(datos, "tui.select.cancel")) {
@@ -230,7 +153,7 @@ export function lateral(pi: ExtensionAPI) {
                 ir(Infinity);
             } else if (teclas.matches(datos, "tui.select.confirm")) {
                 if (elegida !== undefined && !isKeyRepeat(datos)) {
-                    elegir(panel, elegida);
+                    hacer({ tipo: "cambio", opcion: elegida });
                 }
             } else {
                 if (parseKey(datos) !== undefined || datos.startsWith("\x1b[200~")) {
@@ -254,17 +177,14 @@ export function lateral(pi: ExtensionAPI) {
             if (!abierto || (!foco && !enElChat())) {
                 return undefined;
             }
-            const panel = PANELES.find((uno) => matchesKey(datos, TECLAS[uno]));
-            if (!panel) {
+            if (!matchesKey(datos, TECLA_PANEL_CAMBIOS)) {
                 return foco && enLaLista(datos, foco);
             }
-            if (isKeyRepeat(datos)) {
-                return { consume: true };
+            if (!isKeyRepeat(datos)) {
+                alternarCambios();
             }
-            pulsar(panel);
             return { consume: true };
         });
-        pulsarPanel = pulsar;
         deshacer = () => {
             capas.forEach((quitar) => quitar());
             foco = undefined;
@@ -277,58 +197,28 @@ export function lateral(pi: ExtensionAPI) {
         deshacer();
         deshacer = () => {};
         redibujar = () => {};
-        pulsarPanel = () => {};
+        alternarCambios = () => {};
     });
 
-    let pulsarPanel = (_panel: Panel) => {};
+    let alternarCambios = () => {};
     function registrar() {
-        for (const panel of PANELES) {
-            pi.registerCommand(COMANDOS[panel], {
-                description: textos().descripciones[panel],
-                handler: async (argumentos, ctx) => {
-                    const cual = argumentos.trim();
-                    if (panel === "sesiones" && cual !== "") {
-                        await cambiarDeSesion(cual, ctx);
-                    } else {
-                        pulsarPanel(panel);
-                    }
-                },
-            });
-        }
+        pi.registerCommand("qode:changes-panel", {
+            description: textos().elegirCambio,
+            handler: async () => alternarCambios(),
+        });
     }
     registrar();
     pi.events.on(EVENTO_IDIOMA, registrar);
 
-    async function cambiarDeSesion(id: string, ctx: ExtensionCommandContext) {
-        const t = textos();
-        const destino = id === NUEVA ? undefined : (await listarSesiones(ctx)).find((una) => una.id === id);
-        if (id !== NUEVA && !destino) {
-            ctx.ui.notify(t.sinSesion(escaparLinea(id)), "warning");
-            return;
-        }
-        if (id === ctx.sessionManager.getSessionId()) {
-            ctx.ui.notify(t.yaEsta, "info");
-            return;
-        }
-        // Pi detiene al agente al cambiar.
-        if (!ctx.isIdle() && !(await ctx.ui.confirm(t.cambiando.titulo, t.cambiando.detalle))) {
-            return;
-        }
-        await (destino ? ctx.switchSession(destino.path) : ctx.newSession());
-    }
-
     function poner(
         tui: TUI,
         ctx: ExtensionContext,
-        { seVe, contenido, disposicion, alPulsar }: {
+        { seVe, contenido, alPulsar }: {
             seVe: () => boolean;
             contenido: () => Contenido;
-            disposicion: () => Disposicion;
-            alPulsar: (boton: Boton) => void;
+            alPulsar: (accion: Accion) => void;
         },
     ) {
-        const ancho = () => anchoDeColumna(disposicion());
-        const trazo = trazoDe(process.env);
         let columna: Columna = { lineas: [], zonas: [], botones: [] };
         let zonasAvisadas = "";
 
@@ -341,14 +231,12 @@ export function lateral(pi: ExtensionAPI) {
         };
         const opciones: OverlayOptions = {
             anchor: "top-right",
+            width: MARGEN + ANCHO,
             margin: { top: FILA, right: 1 },
             nonCapturing: true,
             visible: () => {
                 const visible = seVe();
-                if (visible) {
-                    // Pi lee las opciones después de esto, en cada fotograma.
-                    opciones.width = MARGEN + ancho();
-                } else {
+                if (!visible) {
                     avisarZonas([]);
                 }
                 return visible;
@@ -364,12 +252,11 @@ export function lateral(pi: ExtensionAPI) {
                     columna = dibujarColumna(
                         contenido(),
                         rows - FILA,
-                        trazo,
                         theme,
                         (texto) => editor?.borderColor?.(texto) ?? theme.fg("border", texto),
                         FILA,
                     );
-                    const col = columns - ancho() - 1;
+                    const col = columns - ANCHO - 1;
                     avisarZonas(
                         columna.zonas.map((zona) => ({ ...zona, fila: zona.fila + FILA, col: zona.col + col })),
                     );
@@ -394,7 +281,7 @@ export function lateral(pi: ExtensionAPI) {
                         return undefined;
                     }
                     if (evento.type === "click") {
-                        alPulsar(boton);
+                        alPulsar(boton.accion);
                     }
                     return { handled: true };
                 },
@@ -424,6 +311,8 @@ export function lateral(pi: ExtensionAPI) {
         let servidores: string[] = [];
         let mcp: Integracion[] = [];
         const pendientes = new Set<string>();
+        // No cambia una vez escrito.
+        let primerMensaje: string | undefined;
         let plugins: Integracion[] = [];
 
         // Nunca dos veces a la vez: un aviso que llega durante una lectura la
@@ -490,20 +379,6 @@ export function lateral(pi: ExtensionAPI) {
             }
         });
 
-        // Pi lee entero cada archivo de sesión: solo con el panel a la vista.
-        const mirarSesiones = deUnaEnUna(async () => {
-            const lista = resumir(await listarSesiones(ctx), ctx.sessionManager.getSessionId());
-            if (activo) {
-                sesiones = { carpeta: ctx.cwd, lista };
-            }
-        });
-        releerSesiones = () => {
-            if (!queContraidos().has("sesiones")) {
-                void mirarSesiones();
-            }
-        };
-        releerSesiones();
-
         const mirarTodo = () => {
             void mirarGit();
             void mirarIntegraciones();
@@ -524,12 +399,15 @@ export function lateral(pi: ExtensionAPI) {
         return {
             leer: (): Estado => {
                 const modelo = modeloReal(ctx);
+                const { sessionManager } = ctx;
+                primerMensaje ??= primerMensajeDe(sessionManager.getEntries());
                 return {
                     carpeta,
                     rama,
                     modelo: modelo?.id,
                     nivel: modelo?.reasoning ? pi.getThinkingLevel() : undefined,
                     modo: modoActual(),
+                    sesion: tituloDeSesion(sessionManager.getSessionName(), primerMensaje ?? ""),
                     mcp,
                     plugins,
                 };
@@ -538,10 +416,8 @@ export function lateral(pi: ExtensionAPI) {
                 activo = false;
                 relojes.forEach((reloj) => clearInterval(reloj));
                 releerGit = () => {};
-                releerSesiones = () => {};
             },
             archivos: () => archivos,
-            mirarSesiones: () => releerSesiones(),
         };
     }
 
@@ -554,14 +430,6 @@ export function lateral(pi: ExtensionAPI) {
     pi.events.on(EVENTO_GUARDADO, () => releerGit());
     pi.on("input", () => releerGit());
 
-    // Pi guarda una sesión nueva con la primera respuesta.
-    let releerSesiones = () => {};
-    pi.on("agent_end", () => releerSesiones());
-    pi.on("session_info_changed", () => releerSesiones());
-}
-
-// Las de este proyecto, de la más reciente a la más antigua.
-function listarSesiones({ cwd, sessionManager }: ExtensionContext) {
-    // Con --no-session no hay carpeta: valen las guardadas de otras veces.
-    return SessionManager.list(cwd, sessionManager.getSessionDir() || undefined);
+    // Al cambiar el nombre de la sesión.
+    pi.on("session_info_changed", () => redibujar());
 }

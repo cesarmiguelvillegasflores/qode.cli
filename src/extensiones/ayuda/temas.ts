@@ -98,7 +98,7 @@ export const TEMAS: readonly Tema[] = [
             ".pi and files with keys. Plan: nothing can be changed; the agent reads, runs simple " +
             "read-only commands (git status, git diff…), and presents a plan, which the user approves " +
             "to go on in manual or auto mode, or rejects to keep planning. The todos, in the panel on the " +
-            "right, are the steps of the approved plan or of any longer work, which the agent ticks off as it goes. Alt+S and Alt+T collapse and expand the Status and Todos panels: a collapsed one becomes an icon in a narrow bar on the right. Alt+A opens the Changes panel there, with the files the agent edited in this session (marked ✦) and the other uncommitted ones: choosing one shows its changes, and E opens it in qode.cli's editor (Ctrl+S saves, Esc closes). Alt+R opens the Sessions panel, with this project's sessions: arrows and Enter, or a click, switch to one. Ctrl+R or " +
+            "right, are the steps of the approved plan or of any longer work, which the agent ticks off as it goes. Alt+A gives the keyboard to the Changes panel there, with the files the agent edited in this session (marked ✦) and the other uncommitted ones: choosing one shows its changes, and E opens it in qode.cli's editor (Ctrl+S saves, Esc closes). The STATS panel, above them, shows the project, model, mode, session and integrations. These panels always stay open, in terminals of at least 110x20. Ctrl+R or " +
             "/qode:changes reviews every change not yet committed in git, file by file, and E edits the open one. In every mode, reading " +
             "files that may hold keys or passwords (.env, private keys…) always asks. Session " +
             "permissions reset with /new, /resume, /fork and /reload. With -p " +
@@ -111,7 +111,7 @@ export const TEMAS: readonly Tema[] = [
         grupo: "usar",
         datos:
             "A session is a saved conversation (a JSONL file under ~/.pi/agent/sessions/, grouped by " +
-            "folder). /new starts an empty session; /resume opens a picker of earlier ones; " +
+            "folder). /new starts an empty session; /resume opens a picker of earlier ones; Alt+R, /qode:sessions or a click on the session in the STATS panel opens this project's sessions, where Enter opens one and Tab renames it; " +
             "`qode --continue` reopens the latest one in the current folder. A session is a tree: " +
             "/tree lets the user go back to an earlier message and continue from there, creating a " +
             "branch, without losing the other path. /fork copies the history up to an earlier user " +

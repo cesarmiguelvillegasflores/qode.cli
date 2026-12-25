@@ -99,7 +99,6 @@ export function listaDeCambios(archivos: readonly ArchivoVisto[] | undefined, th
     const t = textos();
     const sinConfirmar = (archivos ?? []).flatMap(({ cambio }) => cambio ?? []);
     return {
-        arriba: [],
         medio: (archivos ?? []).map(({ ruta, visible, deLaIa, cambio }) => {
             const lineas = cambio && !cambio.opaco ? pintarLineas(cambio, theme) : "";
             const nombre = recortar(escaparLinea(visible), INTERIOR - 2 - visibleWidth(lineas) - 2, "inicio");

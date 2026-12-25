@@ -28,11 +28,10 @@ export const TECLA_MODO = "shift+tab" satisfies KeyId;
 // /resume, para renombrar.
 export const TECLA_CAMBIOS = "ctrl+r" satisfies KeyId;
 
-// Contraen y despliegan los paneles de la derecha (extensión `lateral`); a los que
-// tienen una lista también les dan el teclado.
-export const TECLA_ESTADO = "alt+s" satisfies KeyId;
-export const TECLA_TODOS = "alt+t" satisfies KeyId;
+// Le da el teclado al panel de cambios de la derecha (extensión `lateral`).
 export const TECLA_PANEL_CAMBIOS = "alt+a" satisfies KeyId;
+
+// Abre las sesiones del proyecto (extensión `sesiones`).
 export const TECLA_SESIONES = "alt+r" satisfies KeyId;
 
 // Las teclas de fábrica de Pi que qode quita a sus acciones: porque las usa él

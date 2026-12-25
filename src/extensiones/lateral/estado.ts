@@ -1,5 +1,6 @@
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
+import { TECLA_SESIONES, nombreDeTecla } from "../../comun/atajos.ts";
 import { COLOR_NIVEL } from "../../comun/modelo.ts";
 import type { Nivel } from "../../comun/modelo.ts";
 import { COLOR_MODO } from "../../comun/modo.ts";
@@ -9,6 +10,7 @@ import type { Zona } from "../../comun/zonas.ts";
 import { INTERIOR } from "./caja.ts";
 import type { Linea } from "./caja.ts";
 import type { Integracion } from "./integracion.ts";
+import { aLosLados } from "./lista.ts";
 import { textos } from "./textos.ts";
 
 export interface Estado {
@@ -18,6 +20,8 @@ export interface Estado {
     // Solo en modelos con razonamiento.
     nivel?: Nivel | undefined;
     modo: Modo;
+    // El título de la sesión, vacío mientras no tenga.
+    sesion: string;
     mcp: readonly Integracion[];
     plugins: readonly Integracion[];
 }
@@ -49,7 +53,7 @@ export function dibujarEstado(estado: Estado, detalle: Detalle, theme: Theme) {
     const zonas: ZonaDeEstado[] = [];
 
     const titulo = (texto: string) => lineas.push(theme.fg("muted", texto));
-    const etiquetas = [t.rama, t.modelo, t.modo];
+    const etiquetas = [t.rama, t.modelo, t.modo, t.sesion];
     const sangriaDato = SANGRIA.length + Math.max(...etiquetas.map(visibleWidth)) + 2;
     const libre = INTERIOR - sangriaDato;
     const etiqueta = (texto: string) => theme.fg("muted", SANGRIA + texto.padEnd(sangriaDato - SANGRIA.length));
@@ -79,13 +83,24 @@ export function dibujarEstado(estado: Estado, detalle: Detalle, theme: Theme) {
         titulo(texto);
         lineas.push(...contenido.map((linea) => SANGRIA + linea));
     };
+    const atajo = theme.fg("muted", nombreDeTecla(TECLA_SESIONES));
+    const nombre = (ancho: number) => {
+        const texto = recortar(escaparLinea(estado.sesion) || t.sesionNueva, ancho, "final");
+        return theme.fg(estado.sesion === "" ? "dim" : "text", texto);
+    };
     if (detalle === "completo") {
+        seccion("sesion", t.sesion, [nombre(DISPONIBLE)]);
+        // El atajo que abre las sesiones, a la derecha de su título.
+        lineas[lineas.length - 2] = aLosLados(lineas.at(-2)!, atajo);
         const listas = [["MCP", estado.mcp], ["Plugins", estado.plugins]] as const;
         seccion(
             "integraciones",
             t.integraciones,
             listas.flatMap(([nombre, lista]) => dibujarLista(nombre, lista, theme)),
         );
+    } else {
+        zonas.push({ id: "sesion", fila: lineas.length, col: 0, ancho: INTERIOR, alto: 1 });
+        lineas.push(aLosLados(etiqueta(t.sesion) + nombre(libre - visibleWidth(atajo) - 2), atajo));
     }
     return { lineas, zonas };
 }
