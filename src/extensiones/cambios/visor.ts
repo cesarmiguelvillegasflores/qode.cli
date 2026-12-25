@@ -63,6 +63,7 @@ export class Visor {
     private izquierda = 0;
     // El cursor manda sobre el desplazamiento, salvo tras la rueda.
     private seguirCursor = true;
+    private resaltado: Tramo | undefined;
     // Del último dibujo.
     private alto = 1;
     private ancho = 1;
@@ -79,6 +80,10 @@ export class Visor {
     /** Las filas de una página, con una de la anterior. */
     get pagina() {
         return Math.max(1, this.alto - 1);
+    }
+
+    get leyendoElegido() {
+        return this.elegido !== undefined && !this.leido;
     }
 
     /** Sus filas, si ya se leyó y se puede ver. */
@@ -120,6 +125,7 @@ export class Visor {
             this.izquierda = 0;
         }
         this.seguirCursor = true;
+        this.resaltado = undefined;
         this.elegido = elegido;
         this.leer();
     }
@@ -158,6 +164,34 @@ export class Visor {
                 this.leer();
                 this.opciones.redibujar();
             });
+    }
+
+    /** Trae esas filas a la vista y atenúa las demás; sin ninguna, deja de hacerlo. */
+    resaltar(tramo: Tramo | undefined) {
+        this.resaltado = tramo;
+        const total = this.lineas?.length ?? 0;
+        if (tramo) {
+            this.arriba = Math.max(0, Math.min(tramo.desde - 1, total - this.alto));
+            this.izquierda = 0;
+            this.seguirCursor = false;
+        }
+    }
+
+    /** Dónde se ven esas filas, contando desde la primera que dibuja `dibujar()`. */
+    sitioDe({ desde, hasta }: Tramo) {
+        const arriba = this.arriba ?? 0;
+        const fila = Math.max(0, Math.min(desde - arriba, this.alto - 1));
+        const fin = Math.max(fila, Math.min(hasta - arriba, this.alto - 1));
+        return { fila: FILAS_ARRIBA + fila, alto: fin - fila + 1 };
+    }
+
+    /** El primer grupo de líneas que cambiaron. */
+    get primerCambio(): Tramo | undefined {
+        const lineas = this.lineas ?? [];
+        const cambia = ({ tipo }: LineaDiff) => tipo === "mas" || tipo === "menos";
+        const desde = lineas.findIndex(cambia);
+        const sigue = lineas.findIndex((linea, i) => i > desde && !cambia(linea));
+        return desde < 0 ? undefined : { desde, hasta: (sigue < 0 ? lineas.length : sigue) - 1 };
     }
 
     /** Mueve lo que se ve, sin el cursor. */
@@ -315,12 +349,15 @@ export class Visor {
             const indice = arriba + i;
             const enCursor = activo && indice === documento.cursor.linea;
             const signo = tipo === "mas" ? "+" : tipo === "menos" ? "-" : " ";
-            const fondo = FONDOS[tipo];
+            const { resaltado } = this;
+            const explicada = resaltado && indice >= resaltado.desde && indice <= resaltado.hasta;
+            const apagada = resaltado && !explicada;
+            const fondo = apagada ? undefined : FONDOS[tipo];
             const contenido = pintarLinea({
                 theme,
                 texto,
-                coloreada: colores[indice],
-                color: COLORES[tipo],
+                coloreada: apagada ? undefined : colores[indice],
+                color: apagada ? "dim" : tipo === "igual" ? "text" : COLORES[tipo],
                 fondo,
                 elegido: documento.elegidoEn(indice),
                 cursor: enCursor ? documento.cursor.col : undefined,
@@ -330,7 +367,8 @@ export class Visor {
             const relleno = " ".repeat(Math.max(0, this.ancho - visibleWidth(contenido)));
             const numerada =
                 theme.fg(enCursor ? "accent" : "dim", String(numero ?? "").padStart(cifras)) +
-                theme.fg(COLORES[tipo], ` ${signo} `);
+                (explicada ? theme.fg("accent", "▌") : " ") +
+                theme.fg(COLORES[tipo], `${signo} `);
             // En un sitio mínimo no cabe ni el número.
             return ancho > this.colTexto
                 ? (fondo ? theme.bg(fondo, numerada) : numerada) + contenido + (fondo ? theme.bg(fondo, relleno) : relleno)

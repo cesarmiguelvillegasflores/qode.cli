@@ -119,7 +119,8 @@ qode --help                                    # every option (pi's)
 
 ### Changes and editor
 
-- **Review changes** (`Ctrl+R` or `/qode:changes`): full screen, the files not yet committed in git, whoever changed them, by worktree (branch and folder), next to the diff of the chosen one. `Enter` goes to the diff, where `E` edits the file right there; in the list, `Tab` does.
+- **Review changes** (`Ctrl+R` or `/qode:changes`): full screen, the files not yet committed in git, whoever changed them, by worktree (branch and folder), next to the whole chosen file, with what was added and removed. `Enter` goes to the file, to move around it, select with `Shift` or the mouse, jump between changes with `[` `]` and edit it right there with `E`; in the list, `Tab` edits.
+- **null explains the changes**: press `Ctrl+N` on a file, or `N` after selecting some lines, and null goes to them and tells you what the AI did there, balloon by balloon. Then you can ask it a question with `P`. It uses your current model, apart from the conversation.
 - **Built-in editor**: syntax colors, selection with the keyboard or the mouse, copy and paste, and undo. `Ctrl+S` saves and `Esc` closes, asking first if anything is unsaved.
   - If the agent or another program changed the file meanwhile, it asks before overwriting it.
   - Your next message tells the agent which files you edited.
@@ -142,6 +143,7 @@ qode --help                                    # every option (pi's)
 | `Shift+Tab` | Switch mode: manual, auto or plan (also `/mode`) |
 | `Shift+↑`, `Shift+↓` | Raise or lower the thinking level |
 | `Ctrl+R` | Review and edit uncommitted changes (also `/qode:changes`) |
+| `Ctrl+N` | In the changes, ask null to explain the file or the selected lines |
 | `Alt+A` | Choose a change in the Changes panel (also `/qode:changes-panel`) |
 | `Alt+R` | Open or rename a session (also `/qode:sessions`) |
 | `Esc` | Stop the agent |

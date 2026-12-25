@@ -6,7 +6,8 @@ import { test } from "node:test";
 import type { TestContext } from "node:test";
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { editadosPorIa, listaDeCambios, reunir } from "../../src/extensiones/lateral/cambios.ts";
+import { editadosPorIa } from "../../src/comun/ediciones.ts";
+import { listaDeCambios, reunir } from "../../src/extensiones/lateral/cambios.ts";
 import { INTERIOR } from "../../src/extensiones/lateral/caja.ts";
 import { dibujarLista } from "../../src/extensiones/lateral/lista.ts";
 

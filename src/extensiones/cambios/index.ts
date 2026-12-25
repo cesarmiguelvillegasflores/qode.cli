@@ -6,6 +6,7 @@ import { EVENTO_EDITAR, EVENTO_GUARDADO, EVENTO_VER_CAMBIOS } from "../../comun/
 import type { AvisoEditar, AvisoGuardado, AvisoVerCambios } from "../../comun/archivos.ts";
 import { TECLA_CAMBIOS } from "../../comun/atajos.ts";
 import { leerArboles, leerEntero, sumar } from "../../comun/cambios.ts";
+import { peticionesDe } from "../../comun/ediciones.ts";
 import { editarArchivo } from "../../comun/editor/archivo.ts";
 import { leer } from "../../comun/editor/disco.ts";
 import { textos as textosDelEditor } from "../../comun/editor/textos.ts";
@@ -13,6 +14,9 @@ import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { columnasReservadas } from "../../comun/lado.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { buscarContenedor, componenteConFoco, esEditor, obtenerTui, sinPreguntas } from "../../comun/tui.ts";
+import { consultar } from "./consulta.ts";
+import { Guia } from "./guia.ts";
+import type { Anfitrion } from "./guia.ts";
 import type { Elegible } from "./lista.ts";
 import { textos } from "./textos.ts";
 import { Vista } from "./vista.ts";
@@ -22,6 +26,9 @@ import { Vista } from "./vista.ts";
 export function cambios(pi: ExtensionAPI) {
     let abierto = false;
     let contexto: ExtensionContext | undefined;
+    // null en la vista abierta, y si ya saludó desde que se abrió qode.
+    let guia: Guia | undefined;
+    let saludado = false;
 
     async function abrir(ctx: ExtensionContext, ruta?: string) {
         if (abierto) {
@@ -86,11 +93,27 @@ export function cambios(pi: ExtensionAPI) {
                 alGuardar: () => pi.events.emit(EVENTO_GUARDADO, { ruta } satisfies AvisoGuardado),
             });
         };
+        guia = undefined;
         await ctx.ui.custom<void>(
             (tui, theme, _teclas, terminar) => {
                 const editor = buscarContenedor(tui)?.children.find(esEditor);
                 const redibujar = () => tui.requestRender();
+                const crearGuia = (anfitrion: Anfitrion) =>
+                    (guia = new Guia(
+                        {
+                            tui,
+                            tema: () => ctx.ui.theme,
+                            saludar: !saludado,
+                            alSaludar: () => (saludado = true),
+                            consultar: (pedido, signal) => consultar(ctx, pedido, signal),
+                            peticionesDe: (archivo) =>
+                                peticionesDe(ctx.sessionManager.getBranch(), ctx.cwd, archivo),
+                        },
+                        anfitrion,
+                    ));
                 return new Vista({
+                    // En una lección de la ayuda, null ya está en pantalla.
+                    ...(reserva === 0 && { crearGuia }),
                     arboles,
                     inicial: ruta,
                     abrirEditor: (...pedido) => abrirEditor(theme, redibujar, ...pedido),
@@ -110,6 +133,8 @@ export function cambios(pi: ExtensionAPI) {
             },
             {
                 overlay: true,
+                // Con la vista ya puesta, null queda delante.
+                onHandle: () => guia?.aparecer(),
                 overlayOptions: {
                     // A pantalla completa. Durante una lección de la ayuda, null va
                     // a su izquierda.
@@ -129,6 +154,7 @@ export function cambios(pi: ExtensionAPI) {
     });
     pi.on("session_shutdown", () => {
         contexto = undefined;
+        guia?.cerrar();
     });
 
     pi.on("session_start", (_e, ctx) => {

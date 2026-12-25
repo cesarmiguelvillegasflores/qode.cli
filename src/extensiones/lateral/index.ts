@@ -7,6 +7,7 @@ import { EVENTO_GUARDADO, EVENTO_VER_CAMBIOS } from "../../comun/archivos.ts";
 import type { AvisoVerCambios } from "../../comun/archivos.ts";
 import { TECLA_PANEL_CAMBIOS } from "../../comun/atajos.ts";
 import { leerCambios } from "../../comun/cambios.ts";
+import { editadosPorIa } from "../../comun/ediciones.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { envolver } from "../../comun/envolver.ts";
 import { leerRama } from "../../comun/git.ts";
@@ -22,7 +23,7 @@ import { buscarContenedor, componenteConFoco, esEditor, obtenerTui } from "../..
 import { EVENTO_CHAT, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoChat, AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { ANCHO } from "./caja.ts";
-import { VER_CAMBIOS, editadosPorIa, listaDeCambios, reunir } from "./cambios.ts";
+import { VER_CAMBIOS, listaDeCambios, reunir } from "./cambios.ts";
 import type { ArchivoVisto } from "./cambios.ts";
 import { COLUMNAS_MINIMAS, FILAS_MINIMAS, anchoAlLado, dibujarColumna, hayHueco } from "./columna.ts";
 import type { Accion, Columna, Contenido } from "./columna.ts";

@@ -1,12 +1,13 @@
 import { lstatSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { SessionEntry, Theme } from "@earendil-works/pi-coding-agent";
+import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { TECLA_CAMBIOS, nombreDeTecla } from "../../comun/atajos.ts";
 import { sumar } from "../../comun/cambios.ts";
 import type { Archivo, Cambios } from "../../comun/cambios.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
-import { existe, resolverComoPi, rutaReal } from "../../comun/rutas.ts";
+import { resolver } from "../../comun/ediciones.ts";
+import { existe } from "../../comun/rutas.ts";
 import { escaparLinea, recortar } from "../../comun/texto.ts";
 import { INTERIOR } from "./caja.ts";
 import { aLosLados } from "./lista.ts";
@@ -28,51 +29,6 @@ const ULTIMOS = 5;
 
 // Lo que se puede elegir además de un archivo.
 export const VER_CAMBIOS = "all";
-
-const DE_EDITAR = new Set(["edit", "write"]);
-
-/**
- * Los archivos que el agente editó en esta sesión, del último al primero. Lo que
- * cambia con `bash` no se puede saber.
- */
-export function editadosPorIa(entradas: readonly SessionEntry[], proyecto: string): string[] {
-    const pedidas = new Map<string, string>();
-    const rutas = new Set<string>();
-    for (const entrada of entradas) {
-        if (entrada.type !== "message") {
-            continue;
-        }
-        const { message } = entrada;
-        if (message.role === "assistant") {
-            for (const parte of message.content) {
-                if (parte.type === "toolCall" && DE_EDITAR.has(parte.name)) {
-                    const ruta: unknown = parte.arguments.path;
-                    if (typeof ruta === "string") {
-                        pedidas.set(parte.id, ruta);
-                    }
-                }
-            }
-        } else if (message.role === "toolResult" && !message.isError) {
-            const pedida = pedidas.get(message.toolCallId);
-            const ruta = pedida === undefined ? undefined : resolver(pedida, proyecto);
-            if (ruta !== undefined) {
-                // Al final otra vez, si ya estaba.
-                rutas.delete(ruta);
-                rutas.add(ruta);
-            }
-        }
-    }
-    return [...rutas].reverse();
-}
-
-function resolver(ruta: string, proyecto: string) {
-    try {
-        return rutaReal(resolverComoPi(ruta, proyecto));
-    } catch {
-        // Un enlace roto o una dirección que no se entiende.
-        return undefined;
-    }
-}
 
 // Cuándo cambió. Uno borrado ya no lo dice, y va al final.
 function momento(ruta: string) {
