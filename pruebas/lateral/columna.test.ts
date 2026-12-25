@@ -113,6 +113,26 @@ test("los paneles y los iconos de la barra quedan centrados en el alto", () => {
     }
 });
 
+test("se centran en la pantalla entera, contando las filas de encima, sin invadirlas", () => {
+    const contenido: Contenido = {
+        estado: ESTADO,
+        tareas: [],
+        archivos: ARCHIVOS,
+        sesiones: SESIONES,
+        contraidos: new Set(PANELES),
+        ahora: AHORA,
+    };
+    const arriba = 2;
+    for (let alto = 18; alto < 70; alto++) {
+        const { zonas, lineas } = dibujarColumna(contenido, alto, braille, theme, (t) => t, arriba);
+        const { fila, alto: filas } = zonas.find(({ id }) => id === "contraidos")!;
+        const encima = arriba + fila;
+        const debajo = alto - fila - filas;
+        assert.ok(lineas.length <= alto);
+        assert.ok(fila === 0 || debajo - encima === 0 || debajo - encima === 1, `${encima} y ${debajo} en ${alto}`);
+    }
+});
+
 test("cada zona empieza en su título", () => {
     const { lineas, zonas } = dibujar({}, pasos(2, 0));
     const trozo = (id: string) => {
