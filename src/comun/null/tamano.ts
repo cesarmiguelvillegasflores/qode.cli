@@ -18,28 +18,33 @@ const siluetas = new Map<number, boolean[][]>();
 export function silueta(ancho: number): boolean[][] {
     let puntos = siluetas.get(ancho);
     if (!puntos) {
-        const escala = SPRITE[0]!.length / ancho;
-        const alto = Math.round(SPRITE.length / escala);
-        const escalaAlto = SPRITE.length / alto;
-        puntos = Array.from({ length: alto }, (_, y) =>
-            Array.from(
-                { length: ancho },
-                (_, x) => cubierto(x * escala, y * escalaAlto, escala, escalaAlto) >= COBERTURA,
-            ),
-        );
+        puntos = reducir(SPRITE, ancho);
         siluetas.set(ancho, puntos);
     }
     return puntos;
 }
 
+// Los puntos llenos de un sprite con ese ancho.
+export function reducir(sprite: readonly string[], ancho: number): boolean[][] {
+    const escala = sprite[0]!.length / ancho;
+    const alto = Math.round(sprite.length / escala);
+    const escalaAlto = sprite.length / alto;
+    return Array.from({ length: alto }, (_, y) =>
+        Array.from(
+            { length: ancho },
+            (_, x) => cubierto(sprite, x * escala, y * escalaAlto, escala, escalaAlto) >= COBERTURA,
+        ),
+    );
+}
+
 // Qué parte de un rectángulo del sprite está dibujada, de 0 a 1.
-function cubierto(x: number, y: number, ancho: number, alto: number) {
+function cubierto(sprite: readonly string[], x: number, y: number, ancho: number, alto: number) {
     const comun = (desde: number, largo: number, pixel: number) =>
         Math.max(0, Math.min(desde + largo, pixel + 1) - Math.max(desde, pixel));
     let area = 0;
     for (let fila = Math.floor(y); fila < y + alto; fila++) {
         for (let col = Math.floor(x); col < x + ancho; col++) {
-            if (SPRITE[fila]?.[col] === "#") {
+            if (sprite[fila]?.[col] === "#") {
                 area += comun(y, alto, fila) * comun(x, ancho, col);
             }
         }

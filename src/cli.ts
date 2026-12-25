@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { main } from "@earendil-works/pi-coding-agent";
+import { actividad } from "./extensiones/actividad/index.ts";
 import { atajos } from "./extensiones/atajos/index.ts";
 import { ayuda } from "./extensiones/ayuda/index.ts";
 import { barra } from "./extensiones/barra/index.ts";
@@ -39,6 +40,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             // hacen con el sitio del editor, y antes de las que leen teclas: en
             // la portada tiene que verlas primero.
             chat,
+            actividad,
             inicio(paquete.version),
             barra,
             lateral,
