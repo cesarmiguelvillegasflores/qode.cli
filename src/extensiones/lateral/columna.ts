@@ -3,8 +3,8 @@ import { nombreDeTecla } from "../../comun/atajos.ts";
 import type { Trazo } from "../../comun/puntos.ts";
 import type { Tarea } from "../../comun/tareas.ts";
 import type { Zona } from "../../comun/zonas.ts";
-import { listaDeArchivos } from "./archivos.ts";
-import type { ArchivoVisto } from "./archivos.ts";
+import { listaDeCambios } from "./cambios.ts";
+import type { ArchivoVisto } from "./cambios.ts";
 import { ANCHO_BARRA, dibujarBarra } from "./barra.ts";
 import { ANCHO, encuadrar } from "./caja.ts";
 import type { Linea } from "./caja.ts";
@@ -65,8 +65,8 @@ export interface Contenido {
 /** La lista de un panel que tiene algo que elegir. */
 export function listaDe(panel: Panel, contenido: Contenido, theme: Theme): Lista | undefined {
     switch (panel) {
-        case "archivos":
-            return listaDeArchivos(contenido.archivos, theme);
+        case "cambios":
+            return listaDeCambios(contenido.archivos, theme);
         case "sesiones":
             return listaDeSesiones(contenido.sesiones, contenido.ahora, theme);
         default:
@@ -133,7 +133,7 @@ export interface Columna {
 const ZONAS: Record<Panel, string> = {
     estado: "estado",
     todos: "tareas",
-    archivos: "archivos",
+    cambios: "cambios",
     sesiones: "sesiones",
 };
 
@@ -231,6 +231,6 @@ function dibujarContenido(panel: Panel, contenido: Contenido, alto: number, them
     const elegida = foco?.panel === panel ? vigente(lista, foco.opcion) : undefined;
     return {
         ...dibujarLista(lista, alto, elegida, theme),
-        ...(panel === "archivos" && archivos?.length && { cuenta: theme.fg("muted", ` · ${archivos.length}`) }),
+        ...(panel === "cambios" && archivos?.length && { cuenta: theme.fg("muted", ` · ${archivos.length}`) }),
     };
 }

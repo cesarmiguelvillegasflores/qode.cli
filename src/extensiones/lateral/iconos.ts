@@ -35,7 +35,7 @@ export const ICONOS: Record<Panel, readonly string[]> = {
         "#..........#",
         "############",
     ],
-    archivos: [
+    cambios: [
         ".#######....",
         ".#.....##...",
         ".#.....#.#..",

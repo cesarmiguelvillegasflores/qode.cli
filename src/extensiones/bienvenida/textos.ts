@@ -53,18 +53,15 @@ export const textos = crearTextos({
                 "What you've used of your provider's plan, or spent with your key. Each limit, " +
                 "like 5h (five hours) or 7d (the week), shows its percentage and, if it fits, the time until it resets. " +
                 "⚠ means it's almost used up.",
-            cambios:
-                "What's changed in this project and not yet committed in git, whoever changed it. " +
-                "Press Ctrl+R or type /qode:changes to review it file by file.",
             integraciones:
                 "What you've added to qode.cli: MCP servers, which give the agent more tools, and " +
                 "plugins. ● is ready, ◐ is connecting and ○ isn't available.",
             tareas:
                 "When you approve a plan in plan mode, its steps go here. The agent ticks them off as it goes. " +
                 "Alt+T, or a click on the title, collapses them.",
-            archivos:
+            cambios:
                 "The files changed in this project. ✦ marks the ones the agent edited in this session. Click one, " +
-                "or press Alt+A, to see its changes, and there press E to edit it yourself.",
+                "or press Alt+A, to see its changes and edit it. Ctrl+R shows them all.",
             sesiones:
                 "Your conversations in this project. Click one to go back to it, or press Alt+R and choose with " +
                 "the arrows and Enter. The one you're in has a ●.",
@@ -148,18 +145,15 @@ export const textos = crearTextos({
                 "Lo que llevas usado del plan de tu proveedor, o gastado con tu clave. Cada límite, " +
                 "como 5h (cinco horas) o 7d (la semana), muestra su porcentaje y, si cabe, cuánto falta para que se " +
                 "reinicie. ⚠ avisa de que casi se acaba.",
-            cambios:
-                "Lo que ha cambiado en este proyecto y aún no está confirmado en Git, lo haya cambiado " +
-                "quien sea. Pulsa Ctrl+R o escribe /qode:changes para revisarlo archivo por archivo.",
             integraciones:
                 "Lo que has añadido a qode.cli: servidores MCP, que dan más herramientas al agente, y " +
                 "plugins. ● está listo, ◐ se está conectando y ○ no está disponible.",
             tareas:
                 "Cuando apruebes un plan en modo plan, sus pasos van aquí. El agente los va tachando al avanzar. " +
                 "Alt+T, o un clic en el título, los contrae.",
-            archivos:
+            cambios:
                 "Los archivos cambiados en este proyecto. ✦ marca los que editó el agente en esta sesión. Haz clic " +
-                "en uno, o pulsa Alt+A, para ver sus cambios, y ahí pulsa E para editarlo tú.",
+                "en uno, o pulsa Alt+A, para ver sus cambios y editarlo. Ctrl+R los muestra todos.",
             sesiones:
                 "Tus conversaciones en este proyecto. Haz clic en una para volver a ella, o pulsa Alt+R y elige " +
                 "con las flechas y Enter. La actual lleva un ●.",

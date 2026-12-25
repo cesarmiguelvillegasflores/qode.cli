@@ -13,7 +13,7 @@ export const textos = crearTextos({
         menu: {
             buscar: "Search changed files",
             sinResultados: "No matching files",
-            ayuda: "enter see changes · esc close",
+            ayuda: "enter see changes · tab edit · esc close",
         },
         grupos: {
             modificado: "Modified",
@@ -21,7 +21,8 @@ export const textos = crearTextos({
             renombrado: "Renamed",
             borrado: "Deleted",
         } satisfies Record<TipoCambio, string>,
-        ayudaDiff: "e edit · ↑↓ scroll · ←→ file · esc back",
+        ayudaDiff: "↑↓ scroll · ←→ file · esc back",
+        editar: "e edit",
         leyendo: "Reading…",
         opaco: "Its content can't be shown: it's binary, too large or can't be read",
         sinLineas: "No line changed",
@@ -37,7 +38,7 @@ export const textos = crearTextos({
         menu: {
             buscar: "Buscar archivos cambiados",
             sinResultados: "Ningún archivo coincide",
-            ayuda: "enter ver cambios · esc cerrar",
+            ayuda: "enter ver cambios · tab editar · esc cerrar",
         },
         grupos: {
             modificado: "Modificados",
@@ -45,7 +46,8 @@ export const textos = crearTextos({
             renombrado: "Renombrados",
             borrado: "Borrados",
         },
-        ayudaDiff: "e editar · ↑↓ desplazar · ←→ archivo · esc volver",
+        ayudaDiff: "↑↓ desplazar · ←→ archivo · esc volver",
+        editar: "e editar",
         leyendo: "Leyendo…",
         opaco: "Su contenido no se puede mostrar: es binario, muy grande o no se puede leer",
         sinLineas: "No cambió ninguna línea",

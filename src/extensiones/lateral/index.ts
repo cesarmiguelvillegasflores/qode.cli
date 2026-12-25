@@ -5,7 +5,7 @@ import type { Component, OverlayOptions, TUI, TuiMouseEvent } from "@earendil-wo
 import { rutaDeAjustes } from "../../comun/ajustes.ts";
 import { EVENTO_GUARDADO, EVENTO_VER_CAMBIOS } from "../../comun/archivos.ts";
 import type { AvisoVerCambios } from "../../comun/archivos.ts";
-import { leerCambios, sumar } from "../../comun/cambios.ts";
+import { leerCambios } from "../../comun/cambios.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { ejecutar } from "../../comun/ejecutar.ts";
 import { envolver } from "../../comun/envolver.ts";
@@ -21,8 +21,8 @@ import { buscarContenedor, componenteConFoco, esEditor, obtenerTui } from "../..
 import { EVENTO_CHAT, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoChat, AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { guardarContraidos, leerContraidos } from "./ajuste.ts";
-import { VER_CAMBIOS, editadosPorIa, reunir } from "./archivos.ts";
-import type { ArchivoVisto } from "./archivos.ts";
+import { VER_CAMBIOS, editadosPorIa, reunir } from "./cambios.ts";
+import type { ArchivoVisto } from "./cambios.ts";
 import { COLUMNAS_MINIMAS, FILAS_MINIMAS, anchoAlLado, anchoDeColumna, dibujarColumna, disponer, hayHueco, listaDe } from "./columna.ts";
 import type { Boton, Columna, Contenido, Disposicion } from "./columna.ts";
 import type { Estado } from "./estado.ts";
@@ -58,7 +58,7 @@ let sesiones: { carpeta: string; lista: readonly Sesion[] } | undefined;
 
 // Una columna a la derecha, de la barra superior al final de la pantalla, con los
 // paneles: el estado (proyecto, modelo, modo, cambios e integraciones), los todos
-// del plan, los archivos cambiados y las sesiones del proyecto. Pi no tiene
+// del plan, los cambios y las sesiones del proyecto. Pi no tiene
 // columnas: todo lo suyo, también el chat, se dibuja más estrecho y los paneles son
 // un overlay en el hueco. Los contraídos quedan en una barra con su icono, en el
 // borde derecho.
@@ -141,7 +141,7 @@ export function lateral(pi: ExtensionAPI) {
         };
         const tomar = (panel: Panel) => {
             // En la sesión actual, para que un Enter de más no cree otra. En los
-            // archivos, el primero.
+            // cambios, el primero.
             foco = { panel, opcion: panel === "sesiones" ? ctx.sessionManager.getSessionId() : undefined };
             columna.tomar();
             redibujar();
@@ -187,7 +187,7 @@ export function lateral(pi: ExtensionAPI) {
         };
         const elegir = (panel: Panel, opcion: string) => {
             soltar();
-            if (panel === "archivos") {
+            if (panel === "cambios") {
                 const aviso: AvisoVerCambios = opcion === VER_CAMBIOS ? {} : { ruta: opcion };
                 pi.events.emit(EVENTO_VER_CAMBIOS, aviso);
             } else if (opcion === VER_TODAS) {
@@ -419,7 +419,6 @@ export function lateral(pi: ExtensionAPI) {
         const empezado = Date.now();
         let activo = true;
         let rama: string | undefined;
-        let cambios: Estado["cambios"];
         let archivos: ArchivoVisto[] | undefined;
         let servidores: string[] = [];
         let mcp: Integracion[] = [];
@@ -460,7 +459,6 @@ export function lateral(pi: ExtensionAPI) {
                 leerCambios(ejecutar, ctx.cwd),
             ]);
             rama = nuevaRama;
-            cambios = leidos && { archivos: leidos.archivos.length, ...sumar(leidos.archivos) };
             archivos = reunir(editadosPorIa(ctx.sessionManager.getBranch(), ctx.cwd), leidos, ctx.cwd);
         });
 
@@ -531,7 +529,6 @@ export function lateral(pi: ExtensionAPI) {
                     modelo: modelo?.id,
                     nivel: modelo?.reasoning ? pi.getThinkingLevel() : undefined,
                     modo: modoActual(),
-                    cambios,
                     mcp,
                     plugins,
                 };

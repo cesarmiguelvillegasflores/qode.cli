@@ -6,7 +6,7 @@ import { test } from "node:test";
 import type { TestContext } from "node:test";
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { editadosPorIa, listaDeArchivos, reunir } from "../../src/extensiones/lateral/archivos.ts";
+import { editadosPorIa, listaDeCambios, reunir } from "../../src/extensiones/lateral/cambios.ts";
 import { INTERIOR } from "../../src/extensiones/lateral/caja.ts";
 import { dibujarLista } from "../../src/extensiones/lateral/lista.ts";
 
@@ -74,7 +74,7 @@ test("ninguna fila se sale, y las rutas no pueden pintar en la pantalla", () => 
     const visto = (ruta: string, mas: number) => ({
         ruta, visible: ruta, deLaIa: true, cambio: { ruta, tipo: "borrado", mas, menos: 12345 } as const,
     });
-    const lista = listaDeArchivos([visto("src/" + "carpeta/".repeat(9) + "a.ts", 99999), visto("\x1b[2J日.ts", 0)], theme);
+    const lista = listaDeCambios([visto("src/" + "carpeta/".repeat(9) + "a.ts", 99999), visto("\x1b[2J日.ts", 0)], theme);
     for (const { linea } of lista.medio) {
         assert.equal(visibleWidth(linea), INTERIOR);
         assert.ok(!linea.includes("\x1b[2J"));
@@ -84,7 +84,7 @@ test("ninguna fila se sale, y las rutas no pueden pintar en la pantalla", () => 
 });
 
 test("sin archivos lo dice, y no hay nada que elegir", () => {
-    assert.deepEqual(dibujarLista(listaDeArchivos([], theme), 5, undefined, theme), {
-        lineas: ["No files changed yet"], ids: [],
+    assert.deepEqual(dibujarLista(listaDeCambios([], theme), 5, undefined, theme), {
+        lineas: ["No changes yet"], ids: [],
     });
 });

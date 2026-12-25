@@ -2,6 +2,7 @@ import { join, relative } from "node:path";
 import type { SessionEntry, Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { TECLA_CAMBIOS, nombreDeTecla } from "../../comun/atajos.ts";
+import { sumar } from "../../comun/cambios.ts";
 import type { Archivo, Cambios } from "../../comun/cambios.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { existe, resolverComoPi, rutaReal } from "../../comun/rutas.ts";
@@ -94,17 +95,13 @@ export function reunir(deLaIa: readonly string[], cambios: Cambios | undefined, 
     ];
 }
 
-export function listaDeArchivos(archivos: readonly ArchivoVisto[] | undefined, theme: Theme): Lista {
+export function listaDeCambios(archivos: readonly ArchivoVisto[] | undefined, theme: Theme): Lista {
     const t = textos();
-    const hayCambios = archivos?.some(({ cambio }) => cambio !== undefined) ?? false;
+    const sinConfirmar = (archivos ?? []).flatMap(({ cambio }) => cambio ?? []);
     return {
         arriba: [],
         medio: (archivos ?? []).map(({ ruta, visible, deLaIa, cambio }) => {
-            const { mas, menos } = cambio && !cambio.opaco ? cambio : { mas: 0, menos: 0 };
-            const lineas = [
-                ...(mas > 0 ? [theme.fg("toolDiffAdded", `+${mas}`)] : []),
-                ...(menos > 0 ? [theme.fg("toolDiffRemoved", `-${menos}`)] : []),
-            ].join(" ");
+            const lineas = cambio && !cambio.opaco ? pintarLineas(cambio, theme) : "";
             const nombre = recortar(escaparLinea(visible), INTERIOR - 2 - visibleWidth(lineas) - 2, "inicio");
             const marca = deLaIa ? theme.fg("accent", "✦") : " ";
             const pintado =
@@ -113,9 +110,20 @@ export function listaDeArchivos(archivos: readonly ArchivoVisto[] | undefined, t
                     : theme.fg(cambio ? "text" : "muted", nombre);
             return { id: ruta, linea: aLosLados(`${marca} ${pintado}`, lineas) };
         }),
-        abajo: hayCambios
-            ? [{ id: VER_CAMBIOS, linea: theme.fg("dim", t.verCambios(nombreDeTecla(TECLA_CAMBIOS))) }]
-            : [],
-        vacia: theme.fg("dim", archivos ? t.sinArchivos : t.leyendo),
+        abajo: sinConfirmar.length > 0 ? [{ id: VER_CAMBIOS, linea: pintarTotal(sinConfirmar, theme) }] : [],
+        vacia: theme.fg("dim", archivos ? t.sinCambios : t.leyendo),
     };
+}
+
+function pintarTotal(sinConfirmar: readonly Archivo[], theme: Theme) {
+    const total = pintarLineas(sumar(sinConfirmar), theme);
+    const texto = textos().verCambios(nombreDeTecla(TECLA_CAMBIOS));
+    return aLosLados(theme.fg("dim", recortar(texto, INTERIOR - visibleWidth(total) - 1, "final")), total);
+}
+
+function pintarLineas({ mas, menos }: { mas: number; menos: number }, theme: Theme) {
+    return [
+        ...(mas > 0 ? [theme.fg("toolDiffAdded", `+${mas}`)] : []),
+        ...(menos > 0 ? [theme.fg("toolDiffRemoved", `-${menos}`)] : []),
+    ].join(" ");
 }

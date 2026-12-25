@@ -15,7 +15,7 @@ import { ANCHO_EDITOR, Editor } from "./vista.ts";
 const CADA = 1500;
 
 // Edita un archivo dentro de qode.cli. Lo abren otras extensiones con
-// `EVENTO_EDITAR`: el panel Archivos y la vista de cambios. El editor de Pi no
+// `EVENTO_EDITAR`: el panel Cambios y la vista de cambios. El editor de Pi no
 // sirve: cambia los tabuladores y los finales de línea de lo que edita.
 export function editor(pi: ExtensionAPI) {
     let contexto: ExtensionContext | undefined;

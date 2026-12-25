@@ -9,7 +9,7 @@ import type { Contenido } from "../../src/extensiones/lateral/columna.ts";
 import type { Estado } from "../../src/extensiones/lateral/estado.ts";
 import type { Panel } from "../../src/extensiones/lateral/paneles.ts";
 import { PANELES } from "../../src/extensiones/lateral/paneles.ts";
-import type { ArchivoVisto } from "../../src/extensiones/lateral/archivos.ts";
+import type { ArchivoVisto } from "../../src/extensiones/lateral/cambios.ts";
 import type { Sesion } from "../../src/extensiones/lateral/sesiones.ts";
 import { braille } from "../../src/comun/puntos.ts";
 
@@ -28,7 +28,6 @@ const ESTADO: Estado = {
     modelo: "modelo-a",
     nivel: "high",
     modo: "plan",
-    cambios: { archivos: 2, mas: 70, menos: 3 },
     mcp: [{ nombre: "docs", estado: "lista" }, { nombre: "sentry", estado: "caida" }],
     plugins: [{ nombre: "omarchy", estado: "lista" }],
 };
@@ -55,7 +54,7 @@ const ARCHIVOS: ArchivoVisto[] = Array.from({ length: 5 }, (_, i) => ({
     cambio: { ruta: `${i}.ts`, tipo: "modificado", mas: i, menos: 0 },
 }));
 
-function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, cerrados: Panel[] = ["archivos", "sesiones"], mas: Partial<Contenido> = {}) {
+function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, cerrados: Panel[] = ["cambios", "sesiones"], mas: Partial<Contenido> = {}) {
     const contenido: Contenido = {
         estado: { ...ESTADO, ...cambio },
         tareas,
@@ -74,7 +73,7 @@ function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, 
     return { ...columna, lineas, texto: lineas.join("\n") };
 }
 
-test("el estado enseña el proyecto, los cambios y las integraciones", () => {
+test("el estado enseña el proyecto y las integraciones", () => {
     const lineas = dibujar().lineas.map((linea) => linea.slice(0, ANCHO));
     const fin = lineas.findIndex((linea) => linea.startsWith("╰")) + 1;
     assert.deepEqual(lineas.slice(0, fin), [
@@ -84,10 +83,6 @@ test("el estado enseña el proyecto, los cambios y las integraciones", () => {
         "│  Branch  main                        │",
         "│  Model   modelo-a · high             │",
         "│  Mode    plan                        │",
-        "│                                      │",
-        "│ Changes                              │",
-        "│  2 files · +70 -3                    │",
-        "│  /qode:changes · ctrl+r              │",
         "│                                      │",
         "│ Integrations                         │",
         "│  MCP      ● docs  ○ sentry           │",
@@ -103,16 +98,14 @@ test("cada zona empieza en su título", () => {
         return lineas[fila]!.slice(col, col + ancho);
     };
     assert.match(trozo("estado"), /Status/);
-    assert.match(trozo("cambios"), /Changes/);
     assert.match(trozo("integraciones"), /Integrations/);
     assert.match(trozo("tareas"), /Todos/);
 });
 
-test("sin repositorio, sin modelo o sin cambios lo dice o lo omite", () => {
-    const fuera = dibujar({ rama: undefined, cambios: undefined, modelo: undefined }).texto;
-    assert.doesNotMatch(fuera, /Branch|Changes|high/);
+test("sin repositorio o sin modelo lo dice o lo omite", () => {
+    const fuera = dibujar({ rama: undefined, modelo: undefined }).texto;
+    assert.doesNotMatch(fuera, /Branch|high/);
     assert.match(fuera, /none · \/login/);
-    assert.match(dibujar({ cambios: { archivos: 0, mas: 0, menos: 0 } }).texto, /Nothing to commit/);
     assert.match(dibujar({ mcp: [] }).texto, /MCP +none/);
 });
 
@@ -133,7 +126,6 @@ test("nada se sale aunque los nombres sean larguísimos o anchos, en los dos idi
                 rama: largo,
                 modelo: largo,
                 nivel: "minimal",
-                cambios: { archivos: 12345, mas: 1234567, menos: 1234567 },
                 mcp: [{ nombre: largo, estado: "lista" }, { nombre: `a\x1b[2J${largo}`, estado: "caida" }],
             },
             [{ titulo: largo, estado: "in_progress", nota: largo }, { titulo: "a\nb\x1b[31m", estado: "pending" }],
@@ -150,8 +142,8 @@ test("los todos tachan lo hecho y llevan la cuenta", () => {
 });
 
 test("cada panel se contrae por su cuenta y su icono pasa a la barra", () => {
-    const zonasDe: Record<Panel, string> = { estado: "estado", todos: "tareas", archivos: "archivos", sesiones: "sesiones" };
-    const teclas: Record<Panel, RegExp> = { estado: /alt\+s/, todos: /alt\+t/, archivos: /alt\+a/, sesiones: /alt\+r/ };
+    const zonasDe: Record<Panel, string> = { estado: "estado", todos: "tareas", cambios: "cambios", sesiones: "sesiones" };
+    const teclas: Record<Panel, RegExp> = { estado: /alt\+s/, todos: /alt\+t/, cambios: /alt\+a/, sesiones: /alt\+r/ };
     for (let i = 0; i < 2 ** PANELES.length; i++) {
         const cerrados = PANELES.filter((_, bit) => i & (1 << bit));
         const { zonas, texto, botones } = dibujar({}, pasos(3, 1), 60, cerrados);
@@ -182,8 +174,8 @@ test("los botones caen en el título de cada panel, en su icono y en cada sesió
     assert.match(trozo("estado").join(), /^╭─ ■ Status ▸/);
     assert.equal(trozo("todos").length, 5);
     assert.match(trozo("todos").at(-1)!, /alt\+t/);
-    assert.match(trozo("archivos").join(), /■ Files ▸ · 5/);
-    assert.match(trozo("archivos", "/p/1.ts").join(), /✦ 1\.ts +\+1/);
+    assert.match(trozo("cambios").join(), /■ Changes ▸ · 5/);
+    assert.match(trozo("cambios", "/p/1.ts").join(), /✦ 1\.ts +\+1/);
     assert.match(trozo("sesiones", "new").join(), /\+ New session/);
     assert.match(trozo("sesiones", "s0").join(), /● Sesión 0\. +now/);
     assert.match(trozo("sesiones", "s3").join(), /  Sesión 3\. +3h/);
@@ -193,7 +185,7 @@ test("los botones caen en el título de cada panel, en su icono y en cada sesió
 test("la sesión elegida siempre está a la vista y resaltada", () => {
     for (const { id, titulo } of SESIONES) {
         const foco = { panel: "sesiones", opcion: id } as const;
-        const contraidos = new Set<Panel>(["estado", "todos", "archivos"]);
+        const contraidos = new Set<Panel>(["estado", "todos", "cambios"]);
         const columna = dibujarColumna(
             { estado: ESTADO, tareas: [], archivos: ARCHIVOS, sesiones: SESIONES, contraidos, foco, ahora: AHORA },
             9,
@@ -208,11 +200,11 @@ test("la sesión elegida siempre está a la vista y resaltada", () => {
 test("si no caben todos, el último que se desplegó se ve y otro espera en la barra", () => {
     const visibles = (preferido: Panel) => {
         const { texto } = dibujar({}, pasos(8, 1), 18, [], { preferido });
-        return ["Status ▸", "Todos ▸", "Files ▸", "Sessions ▸"].filter((titulo) => texto.includes(titulo));
+        return ["Status ▸", "Todos ▸", "Changes ▸", "Sessions ▸"].filter((titulo) => texto.includes(titulo));
     };
     assert.deepEqual(visibles("estado"), ["Status ▸", "Todos ▸"]);
     assert.deepEqual(visibles("sesiones"), ["Status ▸", "Sessions ▸"]);
-    assert.deepEqual(visibles("archivos"), ["Status ▸", "Files ▸"]);
+    assert.deepEqual(visibles("cambios"), ["Status ▸", "Changes ▸"]);
 });
 
 test("si no caben todos los pasos, enseña los de alrededor del actual", () => {
@@ -225,8 +217,8 @@ test("si no caben todos los pasos, enseña los de alrededor del actual", () => {
 });
 
 test("con poco alto resume el estado antes que los todos, y nunca se pasa", () => {
-    assert.doesNotMatch(dibujar({}, pasos(4, 0), 20).texto, /Integrations/);
-    assert.match(dibujar({}, pasos(4, 0), 20).texto, /Paso 4\./);
+    assert.doesNotMatch(dibujar({}, pasos(4, 0), 16).texto, /Integrations/);
+    assert.match(dibujar({}, pasos(4, 0), 16).texto, /Paso 4\./);
     for (let alto = 0; alto < 60; alto++) {
         for (let i = 0; i < 2 ** PANELES.length; i++) {
             const cerrados = PANELES.filter((_, bit) => i & (1 << bit));

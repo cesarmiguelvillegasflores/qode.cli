@@ -10,7 +10,7 @@ test("recuerda los contraídos sin tocar los demás ajustes", (t) => {
     t.after(() => rmSync(carpeta, { recursive: true, force: true }));
     const ruta = join(carpeta, "qode.json");
     const leer = () => [...leerContraidos(ruta)];
-    assert.deepEqual(leer(), ["archivos", "sesiones"]);
+    assert.deepEqual(leer(), ["sesiones"]);
 
     writeFileSync(ruta, '{"language":"es"}');
     guardarContraidos(ruta, new Set(["todos"]));
@@ -19,15 +19,15 @@ test("recuerda los contraídos sin tocar los demás ajustes", (t) => {
 
     // El ajuste de antes no sabía de los paneles nuevos.
     writeFileSync(ruta, '{"collapsedPanels":["todos","otro",3]}');
-    assert.deepEqual(leer(), ["todos", "archivos", "sesiones"]);
+    assert.deepEqual(leer(), ["todos", "sesiones"]);
     guardarContraidos(ruta, new Set());
     assert.deepEqual(leer(), []);
 
     writeFileSync(ruta, '{"sidePanels":{"estado":"collapsed","todos":7}}');
-    assert.deepEqual(leer(), ["estado", "archivos", "sesiones"]);
+    assert.deepEqual(leer(), ["estado", "sesiones"]);
 
     writeFileSync(ruta, "{ dañado");
-    assert.deepEqual(leer(), ["archivos", "sesiones"]);
+    assert.deepEqual(leer(), ["sesiones"]);
     assert.throws(() => guardarContraidos(ruta, new Set()));
     assert.equal(readFileSync(ruta, "utf8"), "{ dañado");
 });

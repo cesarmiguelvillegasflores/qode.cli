@@ -1,6 +1,5 @@
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { TECLA_CAMBIOS, nombreDeTecla } from "../../comun/atajos.ts";
 import { COLOR_NIVEL } from "../../comun/modelo.ts";
 import type { Nivel } from "../../comun/modelo.ts";
 import { COLOR_MODO } from "../../comun/modo.ts";
@@ -19,14 +18,12 @@ export interface Estado {
     // Solo en modelos con razonamiento.
     nivel?: Nivel | undefined;
     modo: Modo;
-    // undefined fuera de un repositorio o mientras se leen.
-    cambios?: { archivos: number; mas: number; menos: number } | undefined;
     mcp: readonly Integracion[];
     plugins: readonly Integracion[];
 }
 
 // Cuánto se resume cuando falta alto, de menos a más.
-export const DETALLES = ["completo", "sinIntegraciones", "soloProyecto"] as const;
+export const DETALLES = ["completo", "soloProyecto"] as const;
 export type Detalle = (typeof DETALLES)[number];
 
 // `fila` cuenta desde la primera línea y `col`, desde el principio de ella.
@@ -82,9 +79,6 @@ export function dibujarEstado(estado: Estado, detalle: Detalle, theme: Theme) {
         titulo(texto);
         lineas.push(...contenido.map((linea) => SANGRIA + linea));
     };
-    if (estado.cambios && detalle !== "soloProyecto") {
-        seccion("cambios", t.cambios, dibujarCambios(estado.cambios, theme));
-    }
     if (detalle === "completo") {
         const listas = [["MCP", estado.mcp], ["Plugins", estado.plugins]] as const;
         seccion(
@@ -94,21 +88,6 @@ export function dibujarEstado(estado: Estado, detalle: Detalle, theme: Theme) {
         );
     }
     return { lineas, zonas };
-}
-
-function dibujarCambios({ archivos, mas, menos }: NonNullable<Estado["cambios"]>, theme: Theme): Linea[] {
-    const t = textos();
-    if (archivos === 0) {
-        return [theme.fg("dim", t.sinCambios)];
-    }
-    return [
-        theme.fg("text", t.archivos(archivos)) +
-            theme.fg("dim", SEPARADOR) +
-            theme.fg("toolDiffAdded", `+${mas}`) +
-            " " +
-            theme.fg("toolDiffRemoved", `-${menos}`),
-        theme.fg("dim", `/qode:changes${SEPARADOR}${nombreDeTecla(TECLA_CAMBIOS)}`),
-    ];
 }
 
 const ETIQUETA_LISTA = 9;
