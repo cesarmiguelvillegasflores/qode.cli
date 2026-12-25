@@ -76,18 +76,20 @@ qode --help                                    # todas las opciones (las de pi)
 |---|---|---|---|
 | Leer y buscar | sí | sí | sí |
 | Editar archivos del proyecto | no | pregunta | sí |
-| Comandos de solo lectura (`git status`) | sí | pregunta | pregunta |
+| Comandos de solo lectura (`git status`) | sí | sí | sí |
 | Otros comandos (`npm test`) | no | pregunta | pregunta |
 | Editar archivos fuera del proyecto | no | siempre pregunta | siempre pregunta |
 | Comandos peligrosos (`rm -rf`) | no | siempre pregunta | siempre pregunta |
 | Archivos con claves (`.env`, claves privadas) | leer: siempre pregunta | siempre pregunta | siempre pregunta |
 | Servidores MCP y otras extensiones | siempre pregunta | pregunta | pregunta |
 
-- **Cuando pregunta**, muestra exactamente lo que va a hacer, y tú lo permites una vez, lo permites durante esta sesión o lo bloqueas. «Siempre pregunta» significa que no hay opción para toda la sesión.
+- **Cuando pregunta**, muestra exactamente lo que va a hacer, y tú lo permites una vez, durante esta sesión, siempre en este proyecto (comandos y otras herramientas) o lo bloqueas. «Siempre pregunta» significa que solo se puede permitir una vez, y ningún permiso guardado lo salta.
+- **El permiso es del comando, no de todo bash**: permitir `npm test` no permite `npm publish`. De subórdenes conocidas (`git commit`, `npm run build`, `cargo test`…) se recuerda el prefijo; de lo demás, el comando exacto.
+- **Los permisos guardados** se ven y se quitan con `/permissions`. También puedes escribir reglas para prohibir en `qode-permisos.json`.
 - **Editar archivos y ejecutar comandos son permisos separados**: permitir ediciones nunca permite comandos.
 - **Los cambios en `.git` y `.pi` siempre preguntan**, también en modo auto, porque pueden ejecutar código.
 - **En modo plan** el agente investiga y te muestra un plan. Apruébalo para seguir en modo manual o auto, o sigue planeando. Sus pasos se convierten en los todos, que el agente va tachando al avanzar.
-- **Sin interfaz** (`-p`, modo JSON, entrada o salida redirigidas), todo lo que necesita permiso se bloquea, así que esos modos son de solo lectura.
+- **Sin interfaz** (`-p`, modo JSON, entrada o salida redirigidas), todo lo que necesita permiso se bloquea, así que esos modos son de solo lectura, salvo los permisos guardados y lo que indique `--allow`: `qode -p --allow "edit,npm test" "arregla las pruebas"` (`edit` es editar dentro del proyecto; `npm test *` admite más argumentos).
 
 > [!IMPORTANT]
 > Reconocer comandos peligrosos y archivos con claves es una orientación, no un entorno aislado: un comando o script que apruebes puede leer o escribir todo lo que pueda tu usuario.
@@ -145,6 +147,7 @@ qode --help                                    # todas las opciones (las de pi)
 | `Ctrl+D` | Salir |
 | `/login` | Conectar un proveedor de modelos |
 | `/model` | Elegir el modelo |
+| `/permissions` | Ver y quitar los permisos guardados |
 | `/theme [nombre]` | Elegir el tema |
 | `/language [en\|es]` | Cambiar el idioma de qode.cli |
 | `/clear` | Chat nuevo y vacío (el anterior queda guardado) |
@@ -156,10 +159,11 @@ Los atajos y comandos propios de pi también funcionan; el panel de atajos y el 
 
 ## Configuración y datos
 
-qode.cli usa la carpeta del agente de pi, `~/.pi/agent` (o la que indique `PI_CODING_AGENT_DIR`). Si ya usas pi, qode.cli comparte sus credenciales, modelos, ajustes, extensiones y sesiones. qode.cli añade ahí dos archivos:
+qode.cli usa la carpeta del agente de pi, `~/.pi/agent` (o la que indique `PI_CODING_AGENT_DIR`). Si ya usas pi, qode.cli comparte sus credenciales, modelos, ajustes, extensiones y sesiones. qode.cli añade ahí tres archivos:
 
 - `qode.json`: el idioma elegido con `/language`, los paneles laterales que dejaste contraídos y si ya viste la bienvenida.
 - `qode-uso.json`: el último uso conocido de tus planes, para que la barra superior lo muestre en cuanto se abre qode.cli.
+- `qode-permisos.json`: los permisos que guardaste, por proyecto, y las reglas para prohibir. Nunca se leen del propio proyecto. Admite `allow` y `deny`, cada uno con `bash` (comandos) y `tools` (herramientas), arriba para todos los proyectos o dentro de `projects`.
 
 Las sesiones también se guardan ahí, salvo que lo abras con `--no-session`. Igual que pi, qode.cli carga archivos de contexto como `AGENTS.md` o `CLAUDE.md` del proyecto en el que lo abres.
 

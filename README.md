@@ -76,18 +76,20 @@ qode --help                                    # every option (pi's)
 |---|---|---|---|
 | Read and search | yes | yes | yes |
 | Edit files of the project | no | asks | yes |
-| Read-only commands (`git status`) | yes | asks | asks |
+| Read-only commands (`git status`) | yes | yes | yes |
 | Other commands (`npm test`) | no | asks | asks |
 | Edit files outside the project | no | always asks | always asks |
 | Dangerous commands (`rm -rf`) | no | always asks | always asks |
 | Files with keys (`.env`, private keys) | read: always asks | always asks | always asks |
 | MCP servers and other extensions | always asks | asks | asks |
 
-- **When it asks**, it shows exactly what it will do, and you allow it once, allow it for this session, or block it. "Always asks" means there is no option for the whole session.
+- **When it asks**, it shows exactly what it is going to do, and you allow it once, for this session, always in this project (commands and other tools), or block it. "Always asks" means it can only be allowed once, and no saved permission skips it.
+- **A permission covers that command, not all of bash**: allowing `npm test` does not allow `npm publish`. For known subcommands (`git commit`, `npm run build`, `cargo test`…) the prefix is remembered; otherwise, the exact command.
+- **Saved permissions** are listed and removed with `/permissions`. You can also write rules that forbid in `qode-permisos.json`.
 - **Editing files and running commands are separate permissions**: allowing edits never allows commands.
 - **Changes to `.git` and `.pi` always ask**, also in auto mode, because they can run code.
 - **In plan mode** the agent investigates and shows you a plan. Approve it to carry on in manual or auto mode, or keep planning. Its steps become the todos, which the agent ticks off as it goes.
-- **Without an interface** (`-p`, JSON mode, piped input or output), everything that needs permission is blocked, so those modes are read-only.
+- **Without an interface** (`-p`, JSON mode, piped input or output), everything that needs permission is blocked, so those modes are read-only. The exceptions are the saved permissions and what `--allow` lists: `qode -p --allow "edit,npm test" "fix the tests"` (`edit` means editing inside the project; `npm test *` accepts more arguments).
 
 > [!IMPORTANT]
 > Recognizing dangerous commands and files with keys is a guide, not a sandbox: a command or script you approve can read or write anything your user can.
@@ -145,6 +147,7 @@ qode --help                                    # every option (pi's)
 | `Ctrl+D` | Exit |
 | `/login` | Connect a model provider |
 | `/model` | Choose the model |
+| `/permissions` | See and remove the saved permissions |
 | `/theme [name]` | Choose the theme |
 | `/language [en\|es]` | Change qode.cli's language |
 | `/clear` | New, empty chat (the previous one stays saved) |
@@ -156,10 +159,11 @@ Pi's own shortcuts and commands also work; the shortcuts panel and the command m
 
 ## Configuration and data
 
-qode.cli uses pi's agent directory, `~/.pi/agent` (or the one in `PI_CODING_AGENT_DIR`). If you already use pi, qode.cli shares its credentials, models, settings, extensions and sessions. qode.cli adds two files there:
+qode.cli uses pi's agent directory, `~/.pi/agent` (or the one in `PI_CODING_AGENT_DIR`). If you already use pi, qode.cli shares its credentials, models, settings, extensions and sessions. qode.cli adds three files there:
 
 - `qode.json`: the language chosen with `/language`, the side panels you left collapsed and whether you have seen the welcome.
 - `qode-uso.json`: the last known usage of your plans, so the top bar shows it as soon as qode.cli opens.
+- `qode-permisos.json`: the permissions you saved, per project, and the rules that forbid. It is never read from the project itself. It takes `allow` and `deny`, each with `bash` (commands) and `tools`, at the top for every project or inside `projects`.
 
 Sessions are saved there too, unless you start with `--no-session`. Like pi, qode.cli loads context files such as `AGENTS.md` or `CLAUDE.md` from the project you open it in.
 
