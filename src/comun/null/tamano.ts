@@ -1,5 +1,5 @@
 import { ANCHO_MINI, ANCHO_PET, SPRITE } from "../pet.ts";
-import { braille, octante } from "../puntos.ts";
+import { braille, dibujarPuntos, octante } from "../puntos.ts";
 import type { Trazo } from "../puntos.ts";
 
 // null a cualquier tamaño entre el entero y la miniatura, calculado siempre
@@ -50,21 +50,10 @@ function cubierto(x: number, y: number, ancho: number, alto: number) {
 // null con ese ancho, corrido dentro de la primera celda: hasta 1 punto a la
 // derecha y hasta 3 abajo.
 export function dibujarTamano(ancho: number, trazo: Trazo, derecha = 0, abajo = 0): string[] {
-    const puntos = silueta(ancho);
-    return Array.from({ length: Math.ceil((abajo + puntos.length) / 4) }, (_, fila) =>
-        Array.from({ length: Math.ceil((derecha + ancho) / 2) }, (_, col) => {
-            let bits = 0;
-            for (let i = 0; i < 8; i++) {
-                const y = fila * 4 + (i >> 1) - abajo;
-                const x = col * 2 + (i & 1) - derecha;
-                bits |= puntos[y]?.[x] ? 1 << i : 0;
-            }
-            return trazo(bits);
-        }).join(""),
-    );
+    return dibujarPuntos(silueta(ancho), trazo, derecha, abajo);
 }
 
-// Con qué caracteres dibujarlo: octantes, que son macizos, en las terminales
+// Con qué caracteres dibujar puntos: octantes, que son macizos, en las terminales
 // que los dibujan ellas mismas sin depender de la fuente; si no, los mismos
 // puntos en braille. No hay forma de preguntarlo: se reconocen por su entorno,
 // que también heredan los multiplexores.

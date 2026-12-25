@@ -16,7 +16,8 @@ export const textos = crearTextos({
             barra: "This is the top bar. Where you are goes on the left, and what you've used on the right.",
             estado:
                 "This panel sums up where you are and what qode.cli is working with: the project, " +
-                "the model, the mode, your changes and what you've added.",
+                "the model, the mode, your changes and what you've added. " +
+                "Alt+S, or a click on its title, collapses it.",
             carpeta:
                 "The folder qode.cli works in. It reads files freely, but unless you say otherwise it " +
                 "asks you before changing them or running commands.",
@@ -60,7 +61,10 @@ export const textos = crearTextos({
                 "plugins. ● is ready, ◐ is connecting and ○ isn't available.",
             tareas:
                 "The steps of the plan you approved in plan mode. The agent ticks them off as it goes. " +
-                "Click the title to fold them.",
+                "Alt+T, or a click on the title, collapses them.",
+            contraidos:
+                "Here are the panels you've collapsed, each with its shortcut. Press it, or click the " +
+                "icon, to bring the panel back.",
             datos:
                 "A summary of this session: qode.cli's version, the folder, the git branch and how " +
                 "many tools the agent can use, like reading files or running commands.",
@@ -100,7 +104,8 @@ export const textos = crearTextos({
                 "llevas consumido.",
             estado:
                 "Este panel resume dónde estás y con qué trabaja qode.cli: el proyecto, el modelo, " +
-                "el modo, tus cambios y lo que has añadido.",
+                "el modo, tus cambios y lo que has añadido. " +
+                "Alt+S, o un clic en su título, lo contrae.",
             carpeta:
                 "La carpeta en la que trabaja qode.cli. Lee los archivos sin pedir permiso, pero, si " +
                 "no le dices otra cosa, te pregunta antes de cambiarlos o de ejecutar comandos.",
@@ -145,7 +150,10 @@ export const textos = crearTextos({
                 "plugins. ● está listo, ◐ se está conectando y ○ no está disponible.",
             tareas:
                 "Los pasos del plan que aprobaste en modo plan. El agente los va tachando al avanzar. " +
-                "Haz clic en el título para plegarlos.",
+                "Alt+T, o un clic en el título, los contrae.",
+            contraidos:
+                "Aquí están los paneles que has contraído, cada uno con su atajo. Púlsalo, o haz clic " +
+                "en el icono, para desplegar el panel.",
             datos:
                 "Un resumen de esta sesión: la versión de qode.cli, la carpeta, la rama de Git y " +
                 "cuántas herramientas puede usar el agente, como leer archivos o ejecutar comandos.",

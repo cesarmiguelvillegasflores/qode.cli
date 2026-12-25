@@ -16,6 +16,14 @@ export const textos = crearTextos({
         otras: (n: number) => `+${n} more`,
         todos: "Todos",
         cuenta: (hechas: number, total: number) => `${hechas} of ${total}`,
+        descripciones: {
+            estado: "Collapse or expand the Status panel",
+            todos: "Collapse or expand the Todos panel",
+        },
+        noCabe: (columnas: number, filas: number) =>
+            `The side panels need a terminal of at least ${columnas}×${filas}`,
+        sinTodos: "There are no todos yet: they appear when you approve a plan",
+        sinGuardar: (error: string) => `This lasts until you close qode.cli, it couldn't be saved: ${error}`,
         antes: (n: number) => `↑ ${n} more`,
         despues: (n: number) => `↓ ${n} more`,
     },
@@ -34,6 +42,14 @@ export const textos = crearTextos({
         otras: (n) => `+${n} más`,
         todos: "Todos",
         cuenta: (hechas, total) => `${hechas} de ${total}`,
+        descripciones: {
+            estado: "Contraer o desplegar el panel Estado",
+            todos: "Contraer o desplegar el panel Todos",
+        },
+        noCabe: (columnas, filas) =>
+            `Los paneles laterales necesitan una terminal de al menos ${columnas}×${filas}`,
+        sinTodos: "Aún no hay todos: aparecen al aprobar un plan",
+        sinGuardar: (error) => `Durará hasta que cierres qode.cli, no se pudo guardar: ${error}`,
         antes: (n) => `↑ ${n} más`,
         despues: (n) => `↓ ${n} más`,
     },

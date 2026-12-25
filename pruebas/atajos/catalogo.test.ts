@@ -41,6 +41,8 @@ test("usa las teclas del usuario y omite las acciones sin tecla", () => {
         "Keyboard shortcuts",
         "Learn with null", "Switch mode: plan, manual or auto",
         "Review uncommitted changes",
+        "Collapse or expand Status",
+        "Collapse or expand Todos",
         "New session",
         "Think more",
         "Think less",

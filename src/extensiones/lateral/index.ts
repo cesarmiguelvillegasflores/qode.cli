@@ -1,24 +1,32 @@
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
+import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
+import type { OverlayOptions, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
+import { rutaDeAjustes } from "../../comun/ajustes.ts";
 import { leerCambios, sumar } from "../../comun/cambios.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { envolver } from "../../comun/envolver.ts";
 import { leerRama } from "../../comun/git.ts";
+import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { modeloReal } from "../../comun/modelo.ts";
 import { modoActual } from "../../comun/modo.ts";
+import { trazoDe } from "../../comun/null/tamano.ts";
 import { EVENTO_TAREAS } from "../../comun/tareas.ts";
 import type { AvisoTareas, Tarea } from "../../comun/tareas.ts";
-import { buscarContenedor, esEditor, obtenerTui } from "../../comun/tui.ts";
+import { escaparLinea } from "../../comun/texto.ts";
+import { buscarContenedor, componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
 import { EVENTO_CHAT, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoChat, AvisoZonas, Zona } from "../../comun/zonas.ts";
-import { ANCHO } from "./caja.ts";
-import { anchoAlLado, dibujarColumna, hayHueco } from "./columna.ts";
+import { guardarContraidos, leerContraidos } from "./ajuste.ts";
+import { COLUMNAS_MINIMAS, FILAS_MINIMAS, anchoAlLado, anchoDeColumna, dibujarColumna, hayHueco } from "./columna.ts";
 import type { Columna } from "./columna.ts";
 import type { Estado } from "./estado.ts";
 import type { Integracion } from "./integracion.ts";
 import { estadoDe, leerServidores } from "./mcp.ts";
+import { COMANDOS, PANELES, TECLAS } from "./paneles.ts";
+import type { Contraidos, Panel } from "./paneles.ts";
 import { leerPlugins } from "./plugins.ts";
+import { textos } from "./textos.ts";
 
 // Por si algo cambia desde fuera: el usuario edita, confirma o toca /mcp.
 const CADA = 15_000;
@@ -31,16 +39,46 @@ const ARRANQUE = 30_000;
 // La barra superior ocupa la primera fila, y otra libre los separa.
 const FILA = 2;
 
+// undefined hasta que se leen de qode.json.
+let contraidos: Contraidos | undefined;
+
 // Una columna a la derecha, de la barra superior al final de la pantalla, con dos
 // paneles: el estado (proyecto, modelo, modo, cambios e integraciones) y los todos
 // del plan. Pi no tiene columnas: todo lo suyo, también el chat, se dibuja más
-// estrecho y los paneles son un overlay en el hueco.
+// estrecho y los paneles son un overlay en el hueco. Los contraídos quedan en una
+// barra con su icono, en el borde derecho.
 export function lateral(pi: ExtensionAPI) {
     let abierto = false;
     let tareas: readonly Tarea[] = [];
-    let plegado = false;
     let redibujar = () => {};
     let deshacer = () => {};
+    // Todo el proceso comparte los contraídos: pi ejecuta esta función otra vez
+    // en cada sesión, y si no se pudieron guardar tienen que durar igual.
+    const queContraidos = () => (contraidos ??= leerContraidos(rutaDeAjustes()));
+
+    function alternar(panel: Panel, ctx: ExtensionContext, cabe: boolean) {
+        const t = textos();
+        if (!cabe) {
+            ctx.ui.notify(t.noCabe(COLUMNAS_MINIMAS, FILAS_MINIMAS), "info");
+            return;
+        }
+        if (panel === "todos" && tareas.length === 0) {
+            ctx.ui.notify(t.sinTodos, "info");
+            return;
+        }
+        const nuevos = new Set(queContraidos());
+        if (!nuevos.delete(panel)) {
+            nuevos.add(panel);
+        }
+        contraidos = nuevos;
+        redibujar();
+        try {
+            guardarContraidos(rutaDeAjustes(), nuevos);
+        } catch (error) {
+            const motivo = error instanceof Error ? error.message : String(error);
+            ctx.ui.notify(t.sinGuardar(escaparLinea(motivo)), "warning");
+        }
+    }
 
     pi.events.on(EVENTO_CHAT, (datos) => {
         // En la portada solo están la barra y la tarjeta. Sale a la vez que el
@@ -60,21 +98,37 @@ export function lateral(pi: ExtensionAPI) {
         const tui = obtenerTui(ctx);
         redibujar = () => tui.requestRender();
         const lector = leerDatos(ctx);
-        const seVe = () => abierto && hayHueco(tui.terminal.columns, tui.terminal.rows);
+        const cabe = () => hayHueco(tui.terminal.columns, tui.terminal.rows);
+        const seVe = () => abierto && cabe();
+        const ancho = () => anchoDeColumna(tareas.length > 0, queContraidos());
 
-        const estrechar = (ancho: number) =>
-            seVe() ? anchoAlLado(ancho, tui.terminal.columns) : ancho;
+        const estrechar = (total: number) =>
+            seVe() ? anchoAlLado(total, tui.terminal.columns, ancho()) : total;
         // Todo lo que dibuja Pi: la conversación, lo que hace el agente, el chat
         // (o la pregunta que haya en su sitio) y el pie. Por fuera de las capas
         // de `chat`, que así ya recibe el ancho que queda.
         const capas = tui.children.flatMap((parte) => [
-            envolver(parte, "render", (dibujar) => (ancho) => dibujar(estrechar(ancho))),
+            envolver(parte, "render", (dibujar) => (total) => dibujar(estrechar(total))),
             envolver(parte, "handleMouse", (atender) => (evento: TuiMouseEvent) => {
-                const ancho = estrechar(evento.width);
-                return evento.x < ancho ? atender({ ...evento, width: ancho }) : undefined;
+                const width = estrechar(evento.width);
+                return evento.x < width ? atender({ ...evento, width }) : undefined;
             }),
         ]);
-        const quitarPaneles = poner(tui, ctx, seVe, lector.leer);
+        const pulsar = (panel: Panel) => alternar(panel, ctx, cabe());
+        const quitarPaneles = poner(tui, ctx, { seVe, ancho, pulsar, leer: lector.leer });
+        // Pi quita este oyente con la sesión.
+        ctx.ui.onTerminalInput((datos) => {
+            const panel = PANELES.find((uno) => matchesKey(datos, TECLAS[uno]));
+            // En los menús y en la portada las teclas no son de los paneles.
+            if (!panel || !abierto || isKeyRelease(datos) || !esEditor(componenteConFoco(tui))) {
+                return undefined;
+            }
+            if (!isKeyRepeat(datos)) {
+                pulsar(panel);
+            }
+            return { consume: true };
+        });
+        pulsarPanel = pulsar;
         deshacer = () => {
             capas.forEach((quitar) => quitar());
             quitarPaneles();
@@ -86,10 +140,33 @@ export function lateral(pi: ExtensionAPI) {
         deshacer();
         deshacer = () => {};
         redibujar = () => {};
+        pulsarPanel = () => {};
     });
 
-    function poner(tui: TUI, ctx: ExtensionContext, seVe: () => boolean, leer: () => Estado) {
-        let columna: Columna = { lineas: [], zonas: [] };
+    let pulsarPanel = (_panel: Panel) => {};
+    function registrar() {
+        for (const panel of PANELES) {
+            pi.registerCommand(COMANDOS[panel], {
+                description: textos().descripciones[panel],
+                handler: async () => pulsarPanel(panel),
+            });
+        }
+    }
+    registrar();
+    pi.events.on(EVENTO_IDIOMA, registrar);
+
+    function poner(
+        tui: TUI,
+        ctx: ExtensionContext,
+        { seVe, ancho, pulsar, leer }: {
+            seVe: () => boolean;
+            ancho: () => number;
+            pulsar: (panel: Panel) => void;
+            leer: () => Estado;
+        },
+    ) {
+        const trazo = trazoDe(process.env);
+        let columna: Columna = { lineas: [], zonas: [], botones: [] };
         let zonasAvisadas = "";
 
         const avisarZonas = (zonas: Zona[]) => {
@@ -99,6 +176,21 @@ export function lateral(pi: ExtensionAPI) {
                 pi.events.emit(EVENTO_ZONAS, { origen: "lateral", zonas } satisfies AvisoZonas);
             }
         };
+        const opciones: OverlayOptions = {
+            anchor: "top-right",
+            margin: { top: FILA, right: 1 },
+            nonCapturing: true,
+            visible: () => {
+                const visible = seVe();
+                if (visible) {
+                    // Pi lee las opciones después de esto, en cada fotograma.
+                    opciones.width = ancho();
+                } else {
+                    avisarZonas([]);
+                }
+                return visible;
+            },
+        };
         const overlay = tui.showOverlay(
             {
                 render() {
@@ -107,12 +199,13 @@ export function lateral(pi: ExtensionAPI) {
                     // Con un menú delante, el editor sigue en el contenedor.
                     const editor = buscarContenedor(tui)?.children.find(esEditor);
                     columna = dibujarColumna(
-                        { estado: leer(), tareas, plegado },
+                        { estado: leer(), tareas, contraidos: queContraidos() },
                         rows - FILA,
+                        trazo,
                         theme,
                         (texto) => editor?.borderColor?.(texto) ?? theme.fg("border", texto),
                     );
-                    const col = columns - ANCHO - 1;
+                    const col = columns - ancho() - 1;
                     avisarZonas(
                         columna.zonas.map((zona) => ({ ...zona, fila: zona.fila + FILA, col: zona.col + col })),
                     );
@@ -121,33 +214,27 @@ export function lateral(pi: ExtensionAPI) {
                 invalidate() {},
                 // Lo que no atiende, como la rueda, llega a la conversación.
                 handleMouse(evento) {
+                    const boton = columna.botones.find(
+                        ({ fila, col, ancho, alto }) =>
+                            evento.y >= fila &&
+                            evento.y < fila + alto &&
+                            evento.x >= col &&
+                            evento.x < col + ancho,
+                    );
                     if (
-                        evento.y !== columna.filaTodos ||
+                        !boton ||
                         evento.button !== "left" ||
                         (evento.type !== "press" && evento.type !== "click")
                     ) {
                         return undefined;
                     }
                     if (evento.type === "click") {
-                        plegado = !plegado;
-                        tui.requestRender();
+                        pulsar(boton.panel);
                     }
                     return { handled: true };
                 },
             },
-            {
-                anchor: "top-right",
-                width: ANCHO,
-                margin: { top: FILA, right: 1 },
-                nonCapturing: true,
-                visible: () => {
-                    const visible = seVe();
-                    if (!visible) {
-                        avisarZonas([]);
-                    }
-                    return visible;
-                },
-            },
+            opciones,
         );
         return () => {
             overlay.hide();

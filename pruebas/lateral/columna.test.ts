@@ -4,8 +4,10 @@ import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ponerIdioma } from "../../src/comun/idioma.ts";
 import type { Tarea } from "../../src/comun/tareas.ts";
 import { ANCHO } from "../../src/extensiones/lateral/caja.ts";
-import { anchoAlLado, dibujarColumna, hayHueco } from "../../src/extensiones/lateral/columna.ts";
+import { anchoAlLado, anchoDeColumna, dibujarColumna, hayHueco } from "../../src/extensiones/lateral/columna.ts";
 import type { Estado } from "../../src/extensiones/lateral/estado.ts";
+import type { Panel } from "../../src/extensiones/lateral/paneles.ts";
+import { braille } from "../../src/comun/puntos.ts";
 
 afterEach(() => ponerIdioma("en"));
 
@@ -32,12 +34,13 @@ const pasos = (n: number, actual: number): Tarea[] =>
         estado: i < actual ? "completed" : i === actual ? "in_progress" : "pending",
     }));
 
-function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, plegado = false) {
-    const columna = dibujarColumna({ estado: { ...ESTADO, ...cambio }, tareas, plegado }, alto, theme, (t) => t);
+function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, cerrados: Panel[] = []) {
+    const contraidos = new Set(cerrados);
+    const columna = dibujarColumna({ estado: { ...ESTADO, ...cambio }, tareas, contraidos }, alto, braille, theme, (t) => t);
     assert.ok(columna.lineas.length <= alto, `${columna.lineas.length} filas en ${alto}`);
     const lineas = columna.lineas.map(stripTerminalSequences);
     for (const linea of lineas) {
-        assert.equal(visibleWidth(linea), ANCHO, JSON.stringify(linea));
+        assert.equal(visibleWidth(linea), anchoDeColumna(tareas.length > 0, contraidos), JSON.stringify(linea));
     }
     return { ...columna, lineas, texto: lineas.join("\n") };
 }
@@ -45,7 +48,7 @@ function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, 
 test("el estado enseña el proyecto, los cambios y las integraciones", () => {
     const { lineas } = dibujar();
     assert.deepEqual(lineas, [
-        "╭─ ■ Status ───────────────────────────╮",
+        "╭─ ■ Status ▸ ─────────────────────────╮",
         "│ Project                              │",
         "│  ~/proyecto                          │",
         "│  Branch  main                        │",
@@ -112,16 +115,50 @@ test("los todos tachan lo hecho y llevan la cuenta", () => {
     const tareas = pasos(3, 1);
     tareas[1]!.nota = "a medias";
     const { texto } = dibujar({}, tareas);
-    assert.match(texto, /■ Todos ▾ · 1 of 3 ─/);
+    assert.match(texto, /■ Todos ▸ · 1 of 3 ─/);
     assert.match(texto, /✓ ~Paso 1\.~[^]*◐ Paso 2\. · a medias[^]*○ Paso 3\./);
     assert.doesNotMatch(dibujar().texto, /Todos/);
 });
 
-test("plegados solo queda el título", () => {
-    const { texto, lineas, filaTodos } = dibujar({}, pasos(3, 1), 50, true);
-    assert.match(texto, /■ Todos ▸ · 1 of 3 ─/);
-    assert.doesNotMatch(texto, /Paso/);
-    assert.match(lineas[filaTodos!]!, /Todos/);
+test("cada panel se contrae por su cuenta y su icono pasa a la barra", () => {
+    const solo = (...cerrados: Panel[]) => dibujar({}, pasos(3, 1), 50, cerrados);
+    const ids = ({ zonas }: ReturnType<typeof solo>) =>
+        zonas.map(({ id }) => id).filter((id) => ["estado", "tareas", "contraidos"].includes(id));
+
+    assert.deepEqual(ids(solo()), ["estado", "tareas"]);
+    assert.doesNotMatch(solo().texto, /alt\+/);
+
+    const conTodos = solo("estado");
+    assert.deepEqual(ids(conTodos), ["tareas", "contraidos"]);
+    assert.match(conTodos.texto, /Todos ▸[^]*alt\+s/);
+    assert.doesNotMatch(conTodos.texto, /Status|alt\+t/);
+
+    const conEstado = solo("todos");
+    assert.deepEqual(ids(conEstado), ["estado", "contraidos"]);
+    assert.match(conEstado.texto, /alt\+t/);
+    assert.doesNotMatch(conEstado.texto, /Paso/);
+
+    const barra = solo("estado", "todos");
+    assert.deepEqual(ids(barra), ["contraidos"]);
+    assert.match(barra.texto, /alt\+s[^]*alt\+t/);
+    assert.equal(visibleWidth(barra.lineas[0]!), 12);
+});
+
+test("sin plan aprobado no hay icono de los todos", () => {
+    const { texto, lineas } = dibujar({}, [], 50, ["todos"]);
+    assert.doesNotMatch(texto, /alt\+/);
+    assert.equal(visibleWidth(lineas[0]!), ANCHO);
+});
+
+test("los botones caen en el título de cada panel y en su icono", () => {
+    const { botones, lineas } = dibujar({}, pasos(3, 1), 50, ["todos"]);
+    const trozo = (panel: Panel) => {
+        const { fila, alto, col, ancho } = botones.find((boton) => boton.panel === panel)!;
+        return lineas.slice(fila, fila + alto).map((linea) => linea.slice(col, col + ancho));
+    };
+    assert.match(trozo("estado").join(), /^╭─ ■ Status ▸/);
+    assert.equal(trozo("todos").length, 6);
+    assert.match(trozo("todos").at(-1)!, /alt\+t/);
 });
 
 test("si no caben todos los pasos, enseña los de alrededor del actual", () => {
@@ -139,16 +176,18 @@ test("con poco alto resume el estado antes que los todos, y nunca se pasa", () =
     for (let alto = -3; alto < 45; alto++) {
         if (alto >= 0) {
             dibujar({}, pasos(12, 5), alto);
-            dibujar({}, pasos(12, 5), alto, true);
+            dibujar({}, pasos(12, 5), alto, ["estado"]);
+            dibujar({}, pasos(12, 5), alto, ["todos"]);
+            dibujar({}, pasos(12, 5), alto, ["estado", "todos"]);
         }
     }
     assert.deepEqual(dibujar({}, [], 3).lineas, []);
 });
 
 test("lo demás se estrecha una sola vez, aunque unas partes midan otras", () => {
-    const ancho = anchoAlLado(130, 130);
+    const ancho = anchoAlLado(130, 130, ANCHO);
     assert.ok(ancho + ANCHO < 130);
-    assert.equal(anchoAlLado(ancho, 130), ancho);
+    assert.equal(anchoAlLado(ancho, 130, ANCHO), ancho);
 });
 
 test("solo se ve con sitio", () => {
