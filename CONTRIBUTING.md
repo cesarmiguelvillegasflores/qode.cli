@@ -1,6 +1,11 @@
-**English** · [Español](CONTRIBUTING.es.md)
+<div align="center">
 
-# Contributing to qode.cli
+<h1>Contributing to qode.cli</h1>
+
+<a href="CONTRIBUTING.md"><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/idioma-en-activo-oscuro.svg"><img alt="English" src="imagenes/idioma-en-activo-claro.svg"></picture></a>
+<a href="CONTRIBUTING.es.md"><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/idioma-es-oscuro.svg"><img alt="Español" src="imagenes/idioma-es-claro.svg"></picture></a>
+
+</div>
 
 Issues and suggestions are welcome [on GitHub](https://github.com/cesarmiguelvillegasflores/qode.cli/issues). The project is changing quickly, so please open an issue to talk about larger changes before sending a pull request.
 
