@@ -367,6 +367,7 @@ export function lateral(pi: ExtensionAPI) {
                         trazo,
                         theme,
                         (texto) => editor?.borderColor?.(texto) ?? theme.fg("border", texto),
+                        FILA,
                     );
                     const col = columns - ancho() - 1;
                     avisarZonas(

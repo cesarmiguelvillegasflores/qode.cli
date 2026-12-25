@@ -137,13 +137,17 @@ const ZONAS: Record<Panel, string> = {
     sesiones: "sesiones",
 };
 
-// Las filas libres encima de algo para que quede centrado en `alto`.
-const filasEncima = (filas: number, alto: number) => Math.max(0, Math.floor((alto - filas) / 2));
+// Las filas libres encima de algo para que quede centrado en la pantalla: las
+// `alto` de la columna y las `arriba` que tiene por encima. Si es tan alto que el
+// centro lo metería en estas, empieza donde la columna.
+const filasEncima = (filas: number, alto: number, arriba: number) =>
+    Math.max(0, Math.floor((arriba + alto - filas) / 2) - arriba);
 
 /**
  * Los paneles desplegados, uno sobre otro, y a su derecha la barra con los demás,
  * en `alto` filas como mucho. Los paneles y los iconos de la barra se centran en
- * ese alto, cada grupo por su cuenta.
+ * la pantalla, cada grupo por su cuenta; `arriba` son las filas de la pantalla que
+ * hay sobre la columna.
  */
 export function dibujarColumna(
     contenido: Contenido,
@@ -151,15 +155,16 @@ export function dibujarColumna(
     trazo: Trazo,
     theme: Theme,
     borde: (texto: string) => string,
+    arriba = 0,
 ): Columna {
     const disposicion = disponer(contenido, alto, theme);
-    const paneles = centrar(dibujarPaneles(contenido, disposicion, theme, borde), alto);
+    const paneles = centrar(dibujarPaneles(contenido, disposicion, theme, borde), alto, arriba);
     const { enBarra, altos } = disposicion;
     if (enBarra.length === 0) {
         return paneles;
     }
     const barra = dibujarBarra(enBarra, alto, trazo, theme);
-    const encima = filasEncima(barra.lineas.length, alto);
+    const encima = filasEncima(barra.lineas.length, alto, arriba);
     const col = altos.size > 0 ? ANCHO + SEPARACION : 0;
     const zona = { fila: encima, col, ancho: ANCHO_BARRA, alto: barra.lineas.length };
     return {
@@ -179,8 +184,8 @@ export function dibujarColumna(
     };
 }
 
-function centrar({ lineas, zonas, botones }: Columna, alto: number): Columna {
-    const encima = lineas.length > 0 ? filasEncima(lineas.length, alto) : 0;
+function centrar({ lineas, zonas, botones }: Columna, alto: number, arriba: number): Columna {
+    const encima = lineas.length > 0 ? filasEncima(lineas.length, alto, arriba) : 0;
     const bajar = <T extends { fila: number }>(sitio: T): T => ({ ...sitio, fila: sitio.fila + encima });
     return {
         lineas: [...Array<string>(encima).fill(" ".repeat(ANCHO)), ...lineas],
