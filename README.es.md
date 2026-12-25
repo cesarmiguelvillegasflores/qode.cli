@@ -1,8 +1,15 @@
-[English](README.md) · **Español**
+<div align="center">
 
-# qode.cli
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/logo-oscuro.svg"><img alt="qode.cli" src="imagenes/logo-claro.svg" width="420"></picture></h1>
 
-Un agente de programación que vive en tu terminal. Tú pides y él lee, ejecuta y edita el código de tu proyecto, y te pregunta antes de tocar nada, salvo que le des más libertad.
+<p><strong>Un agente de programación que vive en tu terminal</strong></p>
+
+<a href="README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/idioma-en-oscuro.svg"><img alt="English" src="imagenes/idioma-en-claro.svg"></picture></a>
+<a href="README.es.md"><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/idioma-es-activo-oscuro.svg"><img alt="Español" src="imagenes/idioma-es-activo-claro.svg"></picture></a>
+
+</div>
+
+Tú pides y él lee, ejecuta y edita el código de tu proyecto, y te pregunta antes de tocar nada, salvo que le des más libertad.
 
 > [!WARNING]
 > **qode.cli está en desarrollo activo.** Funciona y se usa a diario, pero los comandos, los atajos, los textos y la configuración pueden cambiar sin aviso. Todavía no hay versiones publicadas ni paquete de npm: por ahora se ejecuta desde un clon de este repositorio.
