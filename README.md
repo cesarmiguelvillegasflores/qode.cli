@@ -145,6 +145,7 @@ qode --help                                    # every option (pi's)
 | `Ctrl+R` | Review and edit uncommitted changes (also `/qode:changes`) |
 | `Ctrl+N` | In the changes, ask null to explain the file or the selected lines |
 | `Alt+A` | Choose a change in the Changes panel (also `/qode:changes-panel`) |
+| `Ctrl+V` | Paste a copied image: it shows as `[Image 1]` and is sent with your message |
 | `Alt+R` | Open or rename a session (also `/qode:sessions`) |
 | `Esc` | Stop the agent |
 | `Ctrl+D` | Exit |

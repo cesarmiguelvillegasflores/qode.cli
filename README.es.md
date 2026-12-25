@@ -145,6 +145,7 @@ qode --help                                    # todas las opciones (las de pi)
 | `Ctrl+R` | Revisar y editar los cambios sin confirmar (también `/qode:changes`) |
 | `Ctrl+N` | En los cambios, pedir a null que explique el archivo o las líneas señaladas |
 | `Alt+A` | Elegir un cambio en el panel Cambios (también `/qode:changes-panel`) |
+| `Ctrl+V` | Pegar una imagen copiada: sale como `[Imagen 1]` y se envía con tu mensaje |
 | `Alt+R` | Abrir o renombrar una sesión (también `/qode:sessions`) |
 | `Esc` | Detener al agente |
 | `Ctrl+D` | Salir |

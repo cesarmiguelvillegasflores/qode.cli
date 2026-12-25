@@ -35,7 +35,7 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 | Working on (in `src/extensiones/` unless noted) | Read |
 | --- | --- |
 | `permisos/`, `modos/` (plan, manual, auto), `preguntas/` (`ask_user`) | `docs/arquitectura/permisos.md` |
-| `chat/` (editor, footer, cover, null in miniature), `actividad/` | `docs/arquitectura/chat.md` |
+| `chat/` (editor, footer, cover, null in miniature), `actividad/`, `imagenes/` (pasted images) | `docs/arquitectura/chat.md` |
 | `tareas/` (`update_todos`), `procesos/` | `docs/arquitectura/tareas.md` |
 | `cambios/` (Ctrl+R, null explaining), `editor/`, `src/comun/editor/`, `src/comun/cambios.ts` | `docs/arquitectura/cambios.md` |
 | `lateral/` (STATS, CHANGES, PROCESSES, TASKS), `sesiones/`, `limpiar/`, `despedida/` | `docs/arquitectura/lateral.md` |
