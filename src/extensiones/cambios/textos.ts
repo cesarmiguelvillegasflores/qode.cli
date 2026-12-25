@@ -4,6 +4,14 @@ export const textos = crearTextos({
     en: {
         descripcion: "Review the changes not yet committed in git",
         sinGit: "This folder isn't in a git repository",
+        ofrecerRepo: (carpeta: string) =>
+            `To see the changes, this folder needs a git repository, which keeps the versions of your files. Create one in ${carpeta}?`,
+        crearRepo: "Yes, create the repository",
+        noCrearRepo: "No, leave it as it is",
+        repoCreado:
+            "Repository created. Every file shows as new until the first commit: you can ask the AI to make it, " +
+            "and from then on you'll only see what changes.",
+        repoFallido: "git couldn't create the repository. Check that git is installed and that you can write in the folder.",
         sinCambios: "There are no uncommitted changes",
         fallo: (error: string) => `The changes couldn't be shown: ${error}`,
         // Fuera de la interfaz.
@@ -53,6 +61,14 @@ export const textos = crearTextos({
     es: {
         descripcion: "Revisar los cambios sin confirmar en git",
         sinGit: "Esta carpeta no está en un repositorio de git",
+        ofrecerRepo: (carpeta) =>
+            `Para ver los cambios, esta carpeta necesita un repositorio de git, que guarda las versiones de tus archivos. ¿Crearlo en ${carpeta}?`,
+        crearRepo: "Sí, crear el repositorio",
+        noCrearRepo: "No, dejarla como está",
+        repoCreado:
+            "Repositorio creado. Todos los archivos salen como nuevos hasta el primer commit: puedes pedirle a la IA " +
+            "que lo haga, y desde entonces solo verás lo que cambie.",
+        repoFallido: "git no pudo crear el repositorio. Comprueba que git está instalado y que puedes escribir en la carpeta.",
         sinCambios: "No hay cambios sin confirmar",
         fallo: (error) => `No se pudieron mostrar los cambios: ${error}`,
         resumen: (archivos, mas, menos) =>

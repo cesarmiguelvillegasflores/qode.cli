@@ -6,6 +6,10 @@ export type Ejecutar = (
     opciones: { cwd: string; timeout: number },
 ) => Promise<{ code: number; stdout: string }>;
 
+// Se creó un repositorio en la carpeta de la sesión, que manda como dato: lo que se
+// lee de git ha cambiado.
+export const EVENTO_REPOSITORIO = "qode:repositorio";
+
 const ESPERA = 3000;
 
 // La salida de git, o undefined si falla o no hay git.

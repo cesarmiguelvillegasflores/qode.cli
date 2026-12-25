@@ -6,10 +6,12 @@ import { EVENTO_EDITAR, EVENTO_GUARDADO, EVENTO_VER_CAMBIOS } from "../../comun/
 import type { AvisoEditar, AvisoGuardado, AvisoVerCambios } from "../../comun/archivos.ts";
 import { TECLA_CAMBIOS } from "../../comun/atajos.ts";
 import { leerArboles, leerEntero, sumar } from "../../comun/cambios.ts";
+import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { peticionesDe } from "../../comun/ediciones.ts";
 import { editarArchivo } from "../../comun/editor/archivo.ts";
 import { leer } from "../../comun/editor/disco.ts";
 import { textos as textosDelEditor } from "../../comun/editor/textos.ts";
+import { EVENTO_REPOSITORIO } from "../../comun/git.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { columnasReservadas } from "../../comun/lado.ts";
 import { escaparLinea } from "../../comun/texto.ts";
@@ -18,6 +20,7 @@ import { consultar } from "./consulta.ts";
 import { Guia } from "./guia.ts";
 import type { Anfitrion } from "./guia.ts";
 import type { Elegible } from "./lista.ts";
+import { crearRepositorio, sePuedeCrear } from "./repositorio.ts";
 import { textos } from "./textos.ts";
 import { Vista } from "./vista.ts";
 
@@ -47,10 +50,32 @@ export function cambios(pi: ExtensionAPI) {
         }
     }
 
+    // Sin git no hay con qué comparar. Se crea solo si el usuario lo elige.
+    async function ofrecerRepositorio(ctx: ExtensionContext) {
+        if (ctx.mode !== "tui" || !sePuedeCrear(ctx.cwd)) {
+            return false;
+        }
+        const t = textos();
+        const opciones = [t.crearRepo, t.noCrearRepo];
+        const elegida = await ctx.ui.select(t.ofrecerRepo(escaparLinea(abreviarCarpeta(ctx.cwd))), opciones);
+        if (elegida !== t.crearRepo) {
+            return false;
+        }
+        if (!(await crearRepositorio(pi.exec.bind(pi), ctx.cwd))) {
+            throw new Error(t.repoFallido);
+        }
+        pi.events.emit(EVENTO_REPOSITORIO, ctx.cwd);
+        ctx.ui.notify(t.repoCreado, "info");
+        return true;
+    }
+
     // Con `ruta` (absoluta), directamente los cambios de ese archivo.
     async function mostrar(ctx: ExtensionContext, ruta?: string) {
         const ejecutar = pi.exec.bind(pi);
-        const arboles = await leerArboles(ejecutar, ctx.cwd);
+        let arboles = await leerArboles(ejecutar, ctx.cwd);
+        if (!arboles && ruta === undefined && (await ofrecerRepositorio(ctx))) {
+            arboles = await leerArboles(ejecutar, ctx.cwd);
+        }
         const archivos = arboles?.flatMap(({ cambios }) => cambios.archivos) ?? [];
         const t = textos();
         const tieneCambios = arboles?.some(({ cambios }) =>

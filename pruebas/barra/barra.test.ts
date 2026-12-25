@@ -24,7 +24,7 @@ function abrir(mode: string, git: Git, memoria: MemoriaDeUso = crearMemoria()) {
         on: (evento: string, funcion: Function) => manejadores.set(evento, funcion),
         exec: (_comando: string, args: string[]) => git(args),
         getThinkingLevel: () => nivel,
-        events: { emit: (_evento: string, datos: unknown) => avisos.push(datos) },
+        events: { on() {}, emit: (_evento: string, datos: unknown) => avisos.push(datos) },
     } as unknown as ExtensionAPI, memoria);
 
     const ctx = {

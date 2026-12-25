@@ -10,7 +10,7 @@ import { leerCambios } from "../../comun/cambios.ts";
 import { editadosPorIa } from "../../comun/ediciones.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { envolver } from "../../comun/envolver.ts";
-import { leerRama } from "../../comun/git.ts";
+import { EVENTO_REPOSITORIO, leerRama } from "../../comun/git.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { modeloReal } from "../../comun/modelo.ts";
 import { modoActual } from "../../comun/modo.ts";
@@ -446,6 +446,7 @@ export function lateral(pi: ExtensionAPI) {
     pi.on("turn_end", () => releerGit());
     pi.on("agent_end", () => releerGit());
     pi.events.on(EVENTO_GUARDADO, () => releerGit());
+    pi.events.on(EVENTO_REPOSITORIO, () => releerGit());
     pi.on("input", () => releerGit());
 
     // Al cambiar el nombre de la sesión.
