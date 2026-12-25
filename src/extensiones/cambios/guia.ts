@@ -28,7 +28,8 @@ const SALUDO_MINIMO = 1500;
 export interface Opciones {
     tui: TUI;
     tema: () => Theme;
-    // null saluda al aparecer; `alSaludar` cuando ya se leyó.
+    // La primera vez, null se forma en espiral y saluda; `alSaludar`, cuando ya lo hizo.
+    // Después está en su sitio desde el principio.
     saludar: boolean;
     alSaludar: () => void;
     // La respuesta según llega; undefined si no hay modelo.
@@ -90,9 +91,11 @@ export class Guia {
         }
     }
 
-    /** null se forma en espiral. Hay que llamarla con la vista ya en pantalla. */
+    /** Si toca, null se forma en espiral. Hay que llamarla con la vista ya en pantalla. */
     aparecer() {
-        this.salir(true);
+        if (this.estado?.tipo === "saludo") {
+            this.salir(true);
+        }
     }
 
     /** Explica algo: las teclas son de null. */
@@ -116,6 +119,7 @@ export class Guia {
     /** Explica un archivo, o lo señalado en él. */
     explicar(asunto: Asunto) {
         if (this.estado?.tipo === "saludo") {
+            // Sin esperar al saludo: ya sabe para qué está.
             this.o.alSaludar();
         }
         this.asunto = asunto;
@@ -155,9 +159,6 @@ export class Guia {
 
     /** null deja de explicar y vuelve a su sitio. */
     terminar() {
-        if (this.estado?.tipo === "saludo") {
-            this.o.alSaludar();
-        }
         this.pedido?.abort();
         this.pedido = undefined;
         this.cerrarGlobo();
@@ -339,8 +340,7 @@ export class Guia {
             tema,
             escenario: () => this.escenario(),
             casa: this.anfitrion.casa,
-            // Sin sitio propio, no hay de dónde salir.
-            aparicion: aparicion || this.anfitrion.casa() === undefined,
+            aparicion,
             visible: sinPreguntas(tui),
             alPulsar: (accion) => this.hacer(accion as Accion),
             alCerrar: () => {
@@ -358,20 +358,13 @@ export class Guia {
         const t = textos();
         const callado = { texto: "", pie: { ayuda: "", cuenta: "" }, callado: true };
         if (!estado) {
-            // Aparece sin nada que decir: se va a su sitio.
-            if (escena && !escena.apareciendo && !escena.volviendo) {
-                queueMicrotask(() => {
-                    if (!this.estado) {
-                        escena.volver();
-                    }
-                });
-            }
             return callado;
         }
         switch (estado.tipo) {
             case "saludo":
-                if (!escena?.apareciendo) {
-                    estado.desde ??= Date.now();
+                if (!escena?.apareciendo && estado.desde === undefined) {
+                    estado.desde = Date.now();
+                    this.o.alSaludar();
                 }
                 return { texto: t.saludo, pie: { ayuda: t.pieSaludo, cuenta: "", acciones: ["terminar"] } };
             case "aviso":

@@ -103,6 +103,12 @@ export class Visor {
         return (leido.lineas.slice(linea).find(quedan) ?? leido.lineas.findLast(quedan))?.numero;
     }
 
+    /** Hay algo señalado, pero solo espacios o líneas vacías. */
+    get senaladoVacio() {
+        const documento = this.leido?.documento;
+        return documento?.seleccion() !== undefined && documento.seleccionado().trim() === "";
+    }
+
     /** Las filas señaladas. */
     get senalado(): Tramo | undefined {
         const rango = this.leido?.documento.seleccion();

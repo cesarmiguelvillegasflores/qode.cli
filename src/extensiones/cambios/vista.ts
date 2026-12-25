@@ -181,8 +181,6 @@ export class Vista implements Component, Focusable {
             }
         } else if (matchesKey(datos, "e")) {
             this.pedirEditar(datos);
-        } else if (matchesKey(datos, "n")) {
-            this.explicar(datos);
         }
     }
 
@@ -263,7 +261,11 @@ export class Vista implements Component, Focusable {
             this.aviso = this.visor.leyendoElegido ? "" : textos().noLoVeo;
             return;
         }
-        const { senalado, primerCambio: cambio } = this.visor;
+        const { senalado, senaladoVacio, primerCambio: cambio } = this.visor;
+        if (senaladoVacio) {
+            this.aviso = textos().senaladoVacio;
+            return;
+        }
         // Se explica en el archivo, y después se suele querer mirar por él.
         this.pasarAlDiff(true);
         this.guia.explicar({ elegido, lineas, senalado, cambio });
@@ -408,11 +410,10 @@ export class Vista implements Component, Focusable {
             // En la lista, las letras son de la búsqueda.
             botones.push({ accion: "editar", texto: this.enElDiff ? t.editarDiff : t.editarLista });
         }
-        if (this.guia && elegido && !elegido.archivo.opaco) {
-            const conSenalado = this.enElDiff && this.visor.senalado !== undefined;
+        if (this.guia && elegido && !elegido.archivo.opaco && !this.visor.senaladoVacio) {
             botones.push({
                 accion: "explicar",
-                texto: !this.enElDiff ? t.explicarLista : conSenalado ? t.explicarSenalado : t.explicarDiff,
+                texto: this.visor.senalado ? t.explicarSenalado : t.explicar,
             });
         }
         const ayuda = this.enElDiff ? t.ayudaDiff(this.opciones.inicial !== undefined) : t.ayudaLista;

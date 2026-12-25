@@ -26,9 +26,9 @@ export const textos = crearTextos({
         recortado: (lineas: number) => `… ${lineas} more lines`,
         // null.
         consultar: "Ask null",
-        explicarLista: "ctrl+n explain",
-        explicarDiff: "n explain",
-        explicarSenalado: "n explain selection",
+        explicar: "ctrl+n explain file",
+        explicarSenalado: "ctrl+n explain selection",
+        senaladoVacio: "There is no code in the selection: select some lines with content",
         ayudaNull: "null is explaining · esc stop",
         saludo:
             "Boo! Is there a change from the AI you don't understand? Choose a file and press ctrl+n, " +
@@ -73,9 +73,9 @@ export const textos = crearTextos({
         sinLineas: "No cambió ninguna línea",
         recortado: (lineas) => `… ${lineas} líneas más`,
         consultar: "Pregúntale a null",
-        explicarLista: "ctrl+n explicar",
-        explicarDiff: "n explicar",
-        explicarSenalado: "n explicar lo señalado",
+        explicar: "ctrl+n explicar archivo",
+        explicarSenalado: "ctrl+n explicar lo señalado",
+        senaladoVacio: "No hay código en lo señalado: señala líneas que tengan contenido",
         ayudaNull: "null está explicando · esc terminar",
         saludo:
             "¡Bu! ¿Hay algún cambio de la IA que no entiendas? Elige un archivo y pulsa ctrl+n, " +

@@ -120,7 +120,7 @@ qode --help                                    # every option (pi's)
 ### Changes and editor
 
 - **Review changes** (`Ctrl+R` or `/qode:changes`): full screen, the files not yet committed in git, whoever changed them, by worktree (branch and folder), next to the whole chosen file, with what was added and removed. `Enter` goes to the file, to move around it, select with `Shift` or the mouse, jump between changes with `[` `]` and edit it right there with `E`; in the list, `Tab` edits.
-- **null explains the changes**: press `Ctrl+N` on a file, or `N` after selecting some lines, and null goes to them and tells you what the AI did there, balloon by balloon. Then you can ask it a question with `P`. It uses your current model, apart from the conversation.
+- **null explains the changes**: press `Ctrl+N` on a file, or after selecting some lines in it, and null goes to them and tells you what the AI did there, balloon by balloon. Then you can ask it a question with `P`. It uses your current model, apart from the conversation.
 - **Built-in editor**: syntax colors, selection with the keyboard or the mouse, copy and paste, and undo. `Ctrl+S` saves and `Esc` closes, asking first if anything is unsaved.
   - If the agent or another program changed the file meanwhile, it asks before overwriting it.
   - Your next message tells the agent which files you edited.

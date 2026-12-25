@@ -57,7 +57,7 @@ function modelo() {
     };
 }
 
-async function preparar({ saludar = false, sinModelo = false, filas = 30, columnas = 100, archivo = A } = {}) {
+async function preparar({ saludar = false, sinModelo = false, filas = 30, columnas = 100, archivo = A, diff = DIFF } = {}) {
     const overlays: any[] = [];
     const tui = {
         terminal: { rows: filas, columns: columnas },
@@ -76,7 +76,7 @@ async function preparar({ saludar = false, sinModelo = false, filas = 30, column
         arboles: [{ nombre: "r", rama: "main", cambios: { raiz: "/r", base: "x", archivos: [archivo] } }],
         abrirEditor: async () => "no",
         releer: async () => undefined,
-        leerDiff: async () => (archivo.opaco ? undefined : DIFF),
+        leerDiff: async () => (archivo.opaco ? undefined : diff),
         colorear: () => [],
         copiar: () => {},
         crearGuia: (anfitrion) =>
@@ -135,6 +135,7 @@ async function preparar({ saludar = false, sinModelo = false, filas = 30, column
 test("aparece en espiral, saluda una vez y vuelve a su sitio con cualquier tecla, que también vale", async () => {
     const v = await preparar({ saludar: true });
     assert.equal((v.guia() as any).escena.apareciendo, true);
+    assert.equal(v.estado.saludos, 0);
     await v.pasar(DURACION_APARICION + 100);
     assert.match(await v.globo(), /Boo!/);
     (v.guia() as any).estado.desde -= 5000;
@@ -170,7 +171,7 @@ test("explica en nubes que van llegando, resalta sus filas y avanza a tu ritmo",
     assert.doesNotMatch(v.ver(), /2▌/);
     assert.equal(v.estado.cerrada, false);
     // Otra vez, sin volver a pedirlo.
-    await v.pulsar("n");
+    await v.pulsar(CTRL_N);
     assert.match(await v.globo(), /Resumen/);
     assert.equal(v.pedidos.length, 1);
     v.cerrar();
@@ -180,8 +181,8 @@ test("explica en nubes que van llegando, resalta sus filas y avanza a tu ritmo",
 test("explica lo señalado", async () => {
     const v = await preparar();
     await v.pulsar(ENTER, "\x1b[1;2B");
-    assert.match(v.ver(), /n explain selection/);
-    await v.pulsar("n");
+    assert.match(v.ver(), /ctrl\+n explain selection/);
+    await v.pulsar(CTRL_N);
     assert.match(v.pedidos[0]!.mensaje, /rows 2-2\./);
     v.cerrar();
 });
@@ -209,7 +210,7 @@ test("Esc cancela lo que estaba pidiendo, y cerrar la vista también", async () 
     assert.equal(v.pedidos[0]!.signal.aborted, true);
     await v.decir("[-] Tarde.", undefined);
     assert.equal(v.guia().hablando, false);
-    await v.pulsar("n");
+    await v.pulsar(CTRL_N);
     v.cerrar();
     assert.equal(v.pedidos[1]!.signal.aborted, true);
     assert.equal(v.abiertos().length, 0);
@@ -265,4 +266,34 @@ test("en terminales pequeñas nada se sale, y sin sitio propio se deshace al ter
             v.cerrar();
         }
     }
+});
+
+test("después de la primera vez ya está en su sitio, sin espiral", async () => {
+    const v = await preparar();
+    assert.equal(v.abiertos().length, 0);
+    assert.match(v.ver(), /Ask null/);
+    v.cerrar();
+    // Donde no tiene sitio, viene y se va sin ella.
+    const estrecha = await preparar({ columnas: 60, filas: 16 });
+    await estrecha.pulsar(CTRL_N);
+    assert.equal((estrecha.guia() as any).escena.apareciendo, false);
+    await estrecha.pulsar(ESC);
+    assert.equal(estrecha.abiertos().length, 0);
+    estrecha.cerrar();
+});
+
+test("lo señalado sin contenido no se explica, y la letra n ya no hace nada", async () => {
+    const v = await preparar({ diff: ["@@ -1 +1,4 @@", "+", "+   ", "+algo", " tres"] });
+    await v.pulsar(ENTER, "n");
+    assert.equal(v.pedidos.length, 0);
+    assert.match(v.ver(), /ctrl\+n explain file/);
+    await v.pulsar("\x1b[1;2B", "\x1b[1;2B");
+    assert.doesNotMatch(v.ver(), /ctrl\+n explain/);
+    await v.pulsar(CTRL_N);
+    assert.match(v.ver(), /no code in the selection/);
+    assert.equal(v.pedidos.length, 0);
+    // Con una línea más ya hay algo que explicar.
+    await v.pulsar("\x1b[1;2B", CTRL_N);
+    assert.match(v.pedidos[0]!.mensaje, /rows 1-3\./);
+    v.cerrar();
 });
