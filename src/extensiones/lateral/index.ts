@@ -3,6 +3,8 @@ import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@e
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey, parseKey } from "@earendil-works/pi-tui";
 import type { Component, OverlayOptions, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
 import { rutaDeAjustes } from "../../comun/ajustes.ts";
+import { EVENTO_GUARDADO, EVENTO_VER_CAMBIOS } from "../../comun/archivos.ts";
+import type { AvisoVerCambios } from "../../comun/archivos.ts";
 import { leerCambios, sumar } from "../../comun/cambios.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { ejecutar } from "../../comun/ejecutar.ts";
@@ -19,6 +21,8 @@ import { buscarContenedor, componenteConFoco, esEditor, obtenerTui } from "../..
 import { EVENTO_CHAT, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoChat, AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { guardarContraidos, leerContraidos } from "./ajuste.ts";
+import { VER_CAMBIOS, editadosPorIa, reunir } from "./archivos.ts";
+import type { ArchivoVisto } from "./archivos.ts";
 import { COLUMNAS_MINIMAS, FILAS_MINIMAS, anchoAlLado, anchoDeColumna, dibujarColumna, disponer, hayHueco, listaDe } from "./columna.ts";
 import type { Boton, Columna, Contenido, Disposicion } from "./columna.ts";
 import type { Estado } from "./estado.ts";
@@ -54,9 +58,10 @@ let sesiones: { carpeta: string; lista: readonly Sesion[] } | undefined;
 
 // Una columna a la derecha, de la barra superior al final de la pantalla, con los
 // paneles: el estado (proyecto, modelo, modo, cambios e integraciones), los todos
-// del plan y las sesiones del proyecto. Pi no tiene columnas: todo lo suyo, también el chat, se dibuja más
-// estrecho y los paneles son un overlay en el hueco. Los contraídos quedan en una
-// barra con su icono, en el borde derecho.
+// del plan, los archivos cambiados y las sesiones del proyecto. Pi no tiene
+// columnas: todo lo suyo, también el chat, se dibuja más estrecho y los paneles son
+// un overlay en el hueco. Los contraídos quedan en una barra con su icono, en el
+// borde derecho.
 export function lateral(pi: ExtensionAPI) {
     let abierto = false;
     let tareas: readonly Tarea[] = [];
@@ -103,6 +108,7 @@ export function lateral(pi: ExtensionAPI) {
         const contenido = (): Contenido => ({
             estado: lector.leer(),
             tareas,
+            archivos: lector.archivos(),
             sesiones: sesiones?.carpeta === ctx.cwd ? sesiones.lista : undefined,
             contraidos: queContraidos(),
             preferido,
@@ -134,8 +140,9 @@ export function lateral(pi: ExtensionAPI) {
             }
         };
         const tomar = (panel: Panel) => {
-            // En la sesión actual, para que un Enter de más no cree otra.
-            foco = { panel, opcion: ctx.sessionManager.getSessionId() };
+            // En la sesión actual, para que un Enter de más no cree otra. En los
+            // archivos, el primero.
+            foco = { panel, opcion: panel === "sesiones" ? ctx.sessionManager.getSessionId() : undefined };
             columna.tomar();
             redibujar();
         };
@@ -178,9 +185,12 @@ export function lateral(pi: ExtensionAPI) {
                 void ejecutar(editor, "resume");
             }
         };
-        const elegir = (opcion: string) => {
+        const elegir = (panel: Panel, opcion: string) => {
             soltar();
-            if (opcion === VER_TODAS) {
+            if (panel === "archivos") {
+                const aviso: AvisoVerCambios = opcion === VER_CAMBIOS ? {} : { ruta: opcion };
+                pi.events.emit(EVENTO_VER_CAMBIOS, aviso);
+            } else if (opcion === VER_TODAS) {
                 verTodas();
             } else {
                 // Pi solo deja cambiar de sesión desde un comando.
@@ -191,7 +201,7 @@ export function lateral(pi: ExtensionAPI) {
             seVe,
             contenido,
             disposicion,
-            alPulsar: ({ panel, opcion }) => (opcion === undefined ? alternar(panel) : elegir(opcion)),
+            alPulsar: ({ panel, opcion }) => (opcion === undefined ? alternar(panel) : elegir(panel, opcion)),
         });
 
         // Con el teclado en una lista. Lo que no es suyo vuelve al chat, para que
@@ -220,7 +230,7 @@ export function lateral(pi: ExtensionAPI) {
                 ir(Infinity);
             } else if (teclas.matches(datos, "tui.select.confirm")) {
                 if (elegida !== undefined && !isKeyRepeat(datos)) {
-                    elegir(elegida);
+                    elegir(panel, elegida);
                 }
             } else {
                 if (parseKey(datos) !== undefined || datos.startsWith("\x1b[200~")) {
@@ -410,6 +420,7 @@ export function lateral(pi: ExtensionAPI) {
         let activo = true;
         let rama: string | undefined;
         let cambios: Estado["cambios"];
+        let archivos: ArchivoVisto[] | undefined;
         let servidores: string[] = [];
         let mcp: Integracion[] = [];
         const pendientes = new Set<string>();
@@ -450,6 +461,7 @@ export function lateral(pi: ExtensionAPI) {
             ]);
             rama = nuevaRama;
             cambios = leidos && { archivos: leidos.archivos.length, ...sumar(leidos.archivos) };
+            archivos = reunir(editadosPorIa(ctx.sessionManager.getBranch(), ctx.cwd), leidos, ctx.cwd);
         });
 
         const mirarConexiones = () => {
@@ -530,6 +542,7 @@ export function lateral(pi: ExtensionAPI) {
                 releerGit = () => {};
                 releerSesiones = () => {};
             },
+            archivos: () => archivos,
             mirarSesiones: () => releerSesiones(),
         };
     }
@@ -537,7 +550,10 @@ export function lateral(pi: ExtensionAPI) {
     // Momentos en que pueden haber cambiado los archivos o la rama.
     let releerGit = () => {};
     pi.on("tool_result", () => releerGit());
+    // Al acabar el turno, Pi ya apuntó en la sesión lo que editó el agente.
+    pi.on("turn_end", () => releerGit());
     pi.on("agent_end", () => releerGit());
+    pi.events.on(EVENTO_GUARDADO, () => releerGit());
     pi.on("input", () => releerGit());
 
     // Pi guarda una sesión nueva con la primera respuesta.

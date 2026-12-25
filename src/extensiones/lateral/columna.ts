@@ -3,6 +3,8 @@ import { nombreDeTecla } from "../../comun/atajos.ts";
 import type { Trazo } from "../../comun/puntos.ts";
 import type { Tarea } from "../../comun/tareas.ts";
 import type { Zona } from "../../comun/zonas.ts";
+import { listaDeArchivos } from "./archivos.ts";
+import type { ArchivoVisto } from "./archivos.ts";
 import { ANCHO_BARRA, dibujarBarra } from "./barra.ts";
 import { ANCHO, encuadrar } from "./caja.ts";
 import type { Linea } from "./caja.ts";
@@ -50,6 +52,7 @@ export interface Contenido {
     estado: Estado;
     tareas: readonly Tarea[];
     // undefined mientras se leen.
+    archivos: readonly ArchivoVisto[] | undefined;
     sesiones: readonly Sesion[] | undefined;
     contraidos: Contraidos;
     // El último que se desplegó: si no caben todos, es el primero.
@@ -61,7 +64,14 @@ export interface Contenido {
 
 /** La lista de un panel que tiene algo que elegir. */
 export function listaDe(panel: Panel, contenido: Contenido, theme: Theme): Lista | undefined {
-    return panel === "sesiones" ? listaDeSesiones(contenido.sesiones, contenido.ahora, theme) : undefined;
+    switch (panel) {
+        case "archivos":
+            return listaDeArchivos(contenido.archivos, theme);
+        case "sesiones":
+            return listaDeSesiones(contenido.sesiones, contenido.ahora, theme);
+        default:
+            return undefined;
+    }
 }
 
 export interface Disposicion {
@@ -120,7 +130,12 @@ export interface Columna {
 }
 
 // La zona de cada panel, para que null lo señale.
-const ZONAS: Record<Panel, string> = { estado: "estado", todos: "tareas", sesiones: "sesiones" };
+const ZONAS: Record<Panel, string> = {
+    estado: "estado",
+    todos: "tareas",
+    archivos: "archivos",
+    sesiones: "sesiones",
+};
 
 /**
  * Los paneles desplegados, uno sobre otro, y a su derecha la barra con los demás,
@@ -212,6 +227,10 @@ function dibujarContenido(panel: Panel, contenido: Contenido, alto: number, them
         const { tareas } = contenido;
         return { lineas: dibujarTodos(tareas, alto, theme), cuenta: cuentaDeTodos(tareas, theme) };
     }
-    const { foco } = contenido;
-    return dibujarLista(lista, alto, foco?.panel === panel ? vigente(lista, foco.opcion) : undefined, theme);
+    const { foco, archivos } = contenido;
+    const elegida = foco?.panel === panel ? vigente(lista, foco.opcion) : undefined;
+    return {
+        ...dibujarLista(lista, alto, elegida, theme),
+        ...(panel === "archivos" && archivos?.length && { cuenta: theme.fg("muted", ` · ${archivos.length}`) }),
+    };
 }

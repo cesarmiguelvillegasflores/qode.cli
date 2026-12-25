@@ -41,7 +41,7 @@ test("con todo en pantalla explica cada parte de la interfaz", () => {
     assert.deepEqual(textosDe(con(() => true)), [
         "saludo",
         "barra", "carpeta", "rama", "modelo", "razonamiento", "contexto", "costo", "velocidad", "uso",
-        "estado", "cambios", "integraciones", "tareas", "sesiones", "contraidos",
+        "estado", "cambios", "integraciones", "tareas", "archivos", "sesiones", "contraidos",
         "datos", "comandos", "parar", "ayuda", "salir",
         "editor", "modo",
         "despedida",

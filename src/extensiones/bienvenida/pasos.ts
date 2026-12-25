@@ -58,6 +58,7 @@ export const PASOS: Paso[] = [
     { zona: "cambios", texto: "cambios" },
     { zona: "integraciones", texto: "integraciones" },
     { zona: "tareas", texto: "tareas" },
+    { zona: "archivos", texto: "archivos" },
     { zona: "sesiones", texto: "sesiones" },
     { zona: "contraidos", texto: "contraidos" },
     // La tarjeta del inicio.

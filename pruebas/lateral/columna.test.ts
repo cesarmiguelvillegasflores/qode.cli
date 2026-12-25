@@ -9,6 +9,7 @@ import type { Contenido } from "../../src/extensiones/lateral/columna.ts";
 import type { Estado } from "../../src/extensiones/lateral/estado.ts";
 import type { Panel } from "../../src/extensiones/lateral/paneles.ts";
 import { PANELES } from "../../src/extensiones/lateral/paneles.ts";
+import type { ArchivoVisto } from "../../src/extensiones/lateral/archivos.ts";
 import type { Sesion } from "../../src/extensiones/lateral/sesiones.ts";
 import { braille } from "../../src/comun/puntos.ts";
 
@@ -47,10 +48,18 @@ const SESIONES: Sesion[] = Array.from({ length: 12 }, (_, i) => ({
     actual: i === 0,
 }));
 
-function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, cerrados: Panel[] = ["sesiones"], mas: Partial<Contenido> = {}) {
+const ARCHIVOS: ArchivoVisto[] = Array.from({ length: 5 }, (_, i) => ({
+    ruta: `/p/${i}.ts`,
+    visible: `${i}.ts`,
+    deLaIa: i < 2,
+    cambio: { ruta: `${i}.ts`, tipo: "modificado", mas: i, menos: 0 },
+}));
+
+function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, cerrados: Panel[] = ["archivos", "sesiones"], mas: Partial<Contenido> = {}) {
     const contenido: Contenido = {
         estado: { ...ESTADO, ...cambio },
         tareas,
+        archivos: ARCHIVOS,
         sesiones: SESIONES,
         contraidos: new Set(cerrados),
         ahora: AHORA,
@@ -141,8 +150,8 @@ test("los todos tachan lo hecho y llevan la cuenta", () => {
 });
 
 test("cada panel se contrae por su cuenta y su icono pasa a la barra", () => {
-    const zonasDe: Record<Panel, string> = { estado: "estado", todos: "tareas", sesiones: "sesiones" };
-    const teclas: Record<Panel, RegExp> = { estado: /alt\+s/, todos: /alt\+t/, sesiones: /alt\+r/ };
+    const zonasDe: Record<Panel, string> = { estado: "estado", todos: "tareas", archivos: "archivos", sesiones: "sesiones" };
+    const teclas: Record<Panel, RegExp> = { estado: /alt\+s/, todos: /alt\+t/, archivos: /alt\+a/, sesiones: /alt\+r/ };
     for (let i = 0; i < 2 ** PANELES.length; i++) {
         const cerrados = PANELES.filter((_, bit) => i & (1 << bit));
         const { zonas, texto, botones } = dibujar({}, pasos(3, 1), 60, cerrados);
@@ -165,7 +174,7 @@ test("sin plan aprobado los todos dicen cómo conseguirlos, y también se contra
 });
 
 test("los botones caen en el título de cada panel, en su icono y en cada sesión", () => {
-    const { botones, lineas } = dibujar({}, pasos(3, 1), 50, ["todos"]);
+    const { botones, lineas } = dibujar({}, pasos(3, 1), 60, ["todos"]);
     const trozo = (panel: Panel, opcion?: string) => {
         const { fila, alto, col, ancho } = botones.find((uno) => uno.panel === panel && uno.opcion === opcion)!;
         return lineas.slice(fila, fila + alto).map((linea) => linea.slice(col, col + ancho));
@@ -173,6 +182,8 @@ test("los botones caen en el título de cada panel, en su icono y en cada sesió
     assert.match(trozo("estado").join(), /^╭─ ■ Status ▸/);
     assert.equal(trozo("todos").length, 5);
     assert.match(trozo("todos").at(-1)!, /alt\+t/);
+    assert.match(trozo("archivos").join(), /■ Files ▸ · 5/);
+    assert.match(trozo("archivos", "/p/1.ts").join(), /✦ 1\.ts +\+1/);
     assert.match(trozo("sesiones", "new").join(), /\+ New session/);
     assert.match(trozo("sesiones", "s0").join(), /● Sesión 0\. +now/);
     assert.match(trozo("sesiones", "s3").join(), /  Sesión 3\. +3h/);
@@ -182,9 +193,9 @@ test("los botones caen en el título de cada panel, en su icono y en cada sesió
 test("la sesión elegida siempre está a la vista y resaltada", () => {
     for (const { id, titulo } of SESIONES) {
         const foco = { panel: "sesiones", opcion: id } as const;
-        const contraidos = new Set<Panel>(["estado", "todos"]);
+        const contraidos = new Set<Panel>(["estado", "todos", "archivos"]);
         const columna = dibujarColumna(
-            { estado: ESTADO, tareas: [], sesiones: SESIONES, contraidos, foco, ahora: AHORA },
+            { estado: ESTADO, tareas: [], archivos: ARCHIVOS, sesiones: SESIONES, contraidos, foco, ahora: AHORA },
             9,
             braille,
             theme,
@@ -197,10 +208,11 @@ test("la sesión elegida siempre está a la vista y resaltada", () => {
 test("si no caben todos, el último que se desplegó se ve y otro espera en la barra", () => {
     const visibles = (preferido: Panel) => {
         const { texto } = dibujar({}, pasos(8, 1), 18, [], { preferido });
-        return ["Status ▸", "Todos ▸", "Sessions ▸"].filter((titulo) => texto.includes(titulo));
+        return ["Status ▸", "Todos ▸", "Files ▸", "Sessions ▸"].filter((titulo) => texto.includes(titulo));
     };
     assert.deepEqual(visibles("estado"), ["Status ▸", "Todos ▸"]);
     assert.deepEqual(visibles("sesiones"), ["Status ▸", "Sessions ▸"]);
+    assert.deepEqual(visibles("archivos"), ["Status ▸", "Files ▸"]);
 });
 
 test("si no caben todos los pasos, enseña los de alrededor del actual", () => {

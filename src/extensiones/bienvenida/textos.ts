@@ -62,6 +62,9 @@ export const textos = crearTextos({
             tareas:
                 "When you approve a plan in plan mode, its steps go here. The agent ticks them off as it goes. " +
                 "Alt+T, or a click on the title, collapses them.",
+            archivos:
+                "The files changed in this project. ✦ marks the ones the agent edited in this session. Click one, " +
+                "or press Alt+A, to see its changes, and there press E to edit it yourself.",
             sesiones:
                 "Your conversations in this project. Click one to go back to it, or press Alt+R and choose with " +
                 "the arrows and Enter. The one you're in has a ●.",
@@ -154,6 +157,9 @@ export const textos = crearTextos({
             tareas:
                 "Cuando apruebes un plan en modo plan, sus pasos van aquí. El agente los va tachando al avanzar. " +
                 "Alt+T, o un clic en el título, los contrae.",
+            archivos:
+                "Los archivos cambiados en este proyecto. ✦ marca los que editó el agente en esta sesión. Haz clic " +
+                "en uno, o pulsa Alt+A, para ver sus cambios, y ahí pulsa E para editarlo tú.",
             sesiones:
                 "Tus conversaciones en este proyecto. Haz clic en una para volver a ella, o pulsa Alt+R y elige " +
                 "con las flechas y Enter. La actual lleva un ●.",

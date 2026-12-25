@@ -3,7 +3,7 @@ import type { Panel } from "./paneles.ts";
 
 export const textos = crearTextos({
     en: {
-        paneles: { estado: "Status", todos: "Todos", sesiones: "Sessions" } satisfies Record<Panel, string>,
+        paneles: { estado: "Status", todos: "Todos", archivos: "Files", sesiones: "Sessions" } satisfies Record<Panel, string>,
         proyecto: "Project",
         rama: "Branch",
         modelo: "Model",
@@ -19,8 +19,11 @@ export const textos = crearTextos({
         descripciones: {
             estado: "Collapse or expand the Status panel",
             todos: "Collapse or expand the Todos panel",
+            archivos: "Collapse or expand the Files panel",
             sesiones: "Collapse or expand the Sessions panel, or switch to a session by its id",
         } satisfies Record<Panel, string>,
+        sinArchivos: "No files changed yet",
+        verCambios: (tecla: string) => `See all changes · ${tecla}`,
         nuevaSesion: "New session",
         sinMensajes: "No messages",
         verTodas: "See all · /resume",
@@ -41,7 +44,7 @@ export const textos = crearTextos({
         despues: (n: number) => `↓ ${n} more`,
     },
     es: {
-        paneles: { estado: "Estado", todos: "Todos", sesiones: "Sesiones" },
+        paneles: { estado: "Estado", todos: "Todos", archivos: "Archivos", sesiones: "Sesiones" },
         proyecto: "Proyecto",
         rama: "Rama",
         modelo: "Modelo",
@@ -57,8 +60,11 @@ export const textos = crearTextos({
         descripciones: {
             estado: "Contraer o desplegar el panel Estado",
             todos: "Contraer o desplegar el panel Todos",
+            archivos: "Contraer o desplegar el panel Archivos",
             sesiones: "Contraer o desplegar el panel Sesiones, o cambiar a una sesión por su id",
         },
+        sinArchivos: "Aún no hay archivos cambiados",
+        verCambios: (tecla) => `Ver todos los cambios · ${tecla}`,
         nuevaSesion: "Nueva sesión",
         sinMensajes: "Sin mensajes",
         verTodas: "Ver todas · /resume",

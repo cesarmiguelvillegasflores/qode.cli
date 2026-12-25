@@ -14,11 +14,13 @@ export interface Lista {
     arriba: readonly Opcion[];
     medio: readonly Opcion[];
     abajo: readonly Opcion[];
+    // Lo que dice cuando no hay nada que elegir.
+    vacia?: Linea;
 }
 
 const todas = ({ arriba, medio, abajo }: Lista) => [...arriba, ...medio, ...abajo];
 
-export const filasDe = (lista: Lista) => todas(lista).length;
+export const filasDe = (lista: Lista) => todas(lista).length || 1;
 
 /** La opción que hay a `pasos` de la elegida, sin salirse de la lista. */
 export function mover(lista: Lista, elegida: string | undefined, pasos: number): string | undefined {
@@ -38,7 +40,10 @@ export function vigente(lista: Lista, elegida: string | undefined): string | und
  * Las opciones que caben en `alto` filas, con la elegida entre ellas y resaltada.
  */
 export function dibujarLista(lista: Lista, alto: number, elegida: string | undefined, theme: Theme) {
-    const { arriba, medio, abajo } = lista;
+    const { arriba, medio, abajo, vacia } = lista;
+    if (vacia !== undefined && todas(lista).length === 0) {
+        return { lineas: [vacia].slice(0, Math.max(0, alto)), ids: [] };
+    }
     const sitio = Math.max(0, alto - arriba.length - abajo.length);
     const indice = medio.findIndex(({ id }) => id === elegida);
     // La elegida, en el centro mientras haya más por los dos lados.
