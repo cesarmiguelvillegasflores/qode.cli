@@ -3,7 +3,7 @@ import type { Panel } from "./paneles.ts";
 
 export const textos = crearTextos({
     en: {
-        paneles: { estado: "STATS", cambios: "CHANGES", todos: "TO-DOS" } satisfies Record<Panel, string>,
+        paneles: { estado: "STATS", cambios: "CHANGES", todos: "TASKS" } satisfies Record<Panel, string>,
         proyecto: "Project",
         rama: "Branch",
         modelo: "Model",
@@ -25,7 +25,7 @@ export const textos = crearTextos({
         despues: (n: number) => `↓ ${n} more`,
     },
     es: {
-        paneles: { estado: "STATS", cambios: "CAMBIOS", todos: "TO-DOS" },
+        paneles: { estado: "STATS", cambios: "CAMBIOS", todos: "TASKS" },
         proyecto: "Proyecto",
         rama: "Rama",
         modelo: "Modelo",

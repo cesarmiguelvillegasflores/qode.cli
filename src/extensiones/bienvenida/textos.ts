@@ -57,7 +57,7 @@ export const textos = crearTextos({
                 "plugins. ● is ready, ◐ is connecting and ○ isn't available.",
             tareasOcultas:
                 "When the agent takes on work with several steps, or you approve a plan, one more panel " +
-                "appears under this one with its to-dos, ticked off as it goes.",
+                "appears under this one with its tasks, ticked off as it goes.",
             tareas:
                 "The steps of longer work, or of a plan you approve, go here. The agent ticks them off as it goes.",
             cambios:

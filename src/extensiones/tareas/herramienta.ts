@@ -16,7 +16,7 @@ interface Detalles {
 export function herramientaTareas(leer: () => readonly Tarea[], guardar: (tareas: Tarea[]) => void) {
     return defineTool<ReturnType<typeof crearParametros>, Detalles>({
         name: HERRAMIENTA_TAREAS,
-        label: "Todos",
+        label: "Tasks",
         description:
             "Write and update the todo list the user sees, with the steps of the current work. Returns the " +
             "whole list; call it with no arguments to read it.",

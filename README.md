@@ -90,7 +90,7 @@ qode --help                                    # every option (pi's)
 - **Changes to `.git` and `.pi` always ask**, also in auto mode, because they can run code.
 - **When it has a doubt** that only you can settle, it asks you with options to choose from, or you write your own answer.
 - **In plan mode** the agent investigates and shows you a plan. Approve it to carry on in manual or auto mode, or keep planning. Its steps become the todos.
-- **Todos**: in work with several steps, with or without a plan, the agent writes them down and ticks them off as it goes.
+- **Tasks**: in work with several steps, with or without a plan, the agent writes them down and ticks them off as it goes.
 - **Without an interface** (`-p`, JSON mode, piped input or output), everything that needs permission is blocked, so those modes are read-only. The exceptions are the saved permissions and what `--allow` lists: `qode -p --allow "edit,npm test" "fix the tests"` (`edit` means editing inside the project; `npm test *` accepts more arguments).
 
 > [!IMPORTANT]
@@ -104,7 +104,7 @@ qode --help                                    # every option (pi's)
 - **Side panels**, in terminals of at least 110 columns and 20 rows.
   - **STATS**: project, branch, model, mode, the current session (click it to open the sessions), and your MCP servers and plugins (`●` ready, `◐` connecting, `○` unavailable).
   - **CHANGES**: the files the agent edited in this session, marked `✦`, and everything else not yet committed.
-  - **TO-DOS**: the steps of the current work or of the approved plan. It only appears while there are steps.
+  - **TASKS**: the steps of the current work or of the approved plan. It only appears while there are steps.
 - **Sessions** (`Alt+R`): your conversations in this project, in a centered panel. Enter opens the chosen one and `Tab` renames it.
 - **Command menu** (`Ctrl+P`) and **shortcuts panel** (`Ctrl+K`): everything you can do, searchable and runnable from the list.
 - **Centered menus**: `/settings`, `/model`, `/resume`, `/mcp`… open over the conversation instead of replacing the chat.

@@ -110,7 +110,7 @@ test("cada zona empieza en su título", () => {
     assert.match(trozo("estado"), /STATS/);
     assert.match(trozo("sesion"), /Session/);
     assert.match(trozo("integraciones"), /Integrations/);
-    assert.match(trozo("tareas"), /TO-DOS/);
+    assert.match(trozo("tareas"), /TASKS/);
 });
 
 test("sin repositorio o sin modelo lo dice o lo omite", () => {
@@ -149,7 +149,7 @@ test("los todos tachan lo hecho y llevan la cuenta", () => {
     const tareas = pasos(3, 1);
     tareas[1]!.nota = "a medias";
     const { texto } = dibujar({}, tareas);
-    assert.match(texto, /■ TO-DOS · 1 of 3 ─/);
+    assert.match(texto, /■ TASKS · 1 of 3 ─/);
     assert.match(texto, /✓ ~Paso 1\.~[^]*◐ Paso 2\. · a medias[^]*○ Paso 3\./);
 });
 
