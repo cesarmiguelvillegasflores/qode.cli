@@ -82,7 +82,8 @@ export const TEMAS: readonly Tema[] = [
             "Tools are the actions the model can request. pi enables read, bash, edit and write by " +
             "default, and qode.cli also enables grep, find and ls, unless the defaultTools setting " +
             "in settings.json removes them (for example [\"-grep\"]) or lists the tools to use; " +
-            "extensions and MCP servers can add more. qode.cli has three modes, shown below the chat; " +
+            "extensions and MCP servers can add more. When a decision is the user's, the model can ask with ask_user: options to choose from, or a " +
+            "written answer; Esc leaves it unanswered and stops it. qode.cli has three modes, shown below the chat; " +
             "Shift+Tab switches between them and /mode [plan|manual|auto] chooses one. Every session " +
             "starts in manual. Manual: read, grep, find and ls run freely; any other tool shows what it will do (the path and diff, the " +
             "command or the input) and asks: Allow once, Allow for this session, Always allow in " +

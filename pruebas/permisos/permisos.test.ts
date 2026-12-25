@@ -168,6 +168,7 @@ const TABLA: [accion: string, herramienta: string, input: object, porModo: Recor
     ["mover claves", "bash", { command: "cp .env b" }, { plan: "N", manual: "U", auto: "U" }],
     ["herramienta MCP", "mcp__web__search", { q: "x" }, { plan: "U", manual: "P", auto: "P" }],
     ["marcar los todos", "update_todos", {}, { plan: "S", manual: "S", auto: "S" }],
+    ["preguntar al usuario", "ask_user", {}, { plan: "S", manual: "S", auto: "S" }],
     ["presentar el plan", "present_plan", { plan: "x" }, { plan: "S", manual: "S", auto: "S" }],
 ];
 

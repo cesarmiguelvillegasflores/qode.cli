@@ -88,6 +88,7 @@ qode --help                                    # every option (pi's)
 - **Saved permissions** are listed and removed with `/permissions`. You can also write rules that forbid in `qode-permisos.json`.
 - **Editing files and running commands are separate permissions**: allowing edits never allows commands.
 - **Changes to `.git` and `.pi` always ask**, also in auto mode, because they can run code.
+- **When it has a doubt** that only you can settle, it asks you with options to choose from, or you write your own answer.
 - **In plan mode** the agent investigates and shows you a plan. Approve it to carry on in manual or auto mode, or keep planning. Its steps become the todos, which the agent ticks off as it goes.
 - **Without an interface** (`-p`, JSON mode, piped input or output), everything that needs permission is blocked, so those modes are read-only. The exceptions are the saved permissions and what `--allow` lists: `qode -p --allow "edit,npm test" "fix the tests"` (`edit` means editing inside the project; `npm test *` accepts more arguments).
 

@@ -18,6 +18,7 @@ import { limpiar } from "./extensiones/limpiar/index.ts";
 import { modos } from "./extensiones/modos/index.ts";
 import { paneles } from "./extensiones/paneles/index.ts";
 import { permisos } from "./extensiones/permisos/index.ts";
+import { preguntas } from "./extensiones/preguntas/index.ts";
 import { razonamiento } from "./extensiones/razonamiento/index.ts";
 import { tareas } from "./extensiones/tareas/index.ts";
 import { argumentosConTemas, temas } from "./extensiones/temas/index.ts";
@@ -34,6 +35,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             idioma,
             permisos,
             busqueda,
+            preguntas,
             temas,
             paneles,
             // Después de los paneles, porque dibuja por fuera de lo que ellos
