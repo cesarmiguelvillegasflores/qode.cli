@@ -2,6 +2,7 @@ import { relative, sep } from "node:path";
 import { isToolCallEventType } from "@earendil-works/pi-coding-agent";
 import type { ToolCallEvent } from "@earendil-works/pi-coding-agent";
 import { HERRAMIENTA_PLAN } from "../../comun/modo.ts";
+import { HERRAMIENTA_PREGUNTA } from "../../comun/pregunta.ts";
 import { HERRAMIENTA_TAREAS } from "../../comun/tareas.ts";
 import { escapar } from "../../comun/texto.ts";
 import type { Clase } from "./decision.ts";
@@ -21,9 +22,9 @@ export interface Solicitud {
 
 type Llamada = Pick<ToolCallEvent, "toolName" | "input">;
 
-// Además de leer, estas no cambian nada: present_plan solo le pregunta al usuario
+// Además de leer, estas no cambian nada: present_plan y ask_user solo le preguntan al usuario
 // y update_todos solo cambia la lista que él ve.
-const LIBRES = new Set(["find", "ls", HERRAMIENTA_PLAN, HERRAMIENTA_TAREAS]);
+const LIBRES = new Set(["find", "ls", HERRAMIENTA_PLAN, HERRAMIENTA_PREGUNTA, HERRAMIENTA_TAREAS]);
 
 // Carpetas del proyecto desde las que se ejecuta código sin pasar por bash: los
 // hooks de Git y las extensiones de Pi.

@@ -88,6 +88,7 @@ qode --help                                    # todas las opciones (las de pi)
 - **Los permisos guardados** se ven y se quitan con `/permissions`. También puedes escribir reglas para prohibir en `qode-permisos.json`.
 - **Editar archivos y ejecutar comandos son permisos separados**: permitir ediciones nunca permite comandos.
 - **Los cambios en `.git` y `.pi` siempre preguntan**, también en modo auto, porque pueden ejecutar código.
+- **Cuando tiene una duda** que solo tú puedes resolver, te pregunta con opciones para elegir, o escribes tu respuesta.
 - **En modo plan** el agente investiga y te muestra un plan. Apruébalo para seguir en modo manual o auto, o sigue planeando. Sus pasos se convierten en los todos, que el agente va tachando al avanzar.
 - **Sin interfaz** (`-p`, modo JSON, entrada o salida redirigidas), todo lo que necesita permiso se bloquea, así que esos modos son de solo lectura, salvo los permisos guardados y lo que indique `--allow`: `qode -p --allow "edit,npm test" "arregla las pruebas"` (`edit` es editar dentro del proyecto; `npm test *` admite más argumentos).
 

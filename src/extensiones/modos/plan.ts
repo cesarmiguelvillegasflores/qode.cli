@@ -46,7 +46,7 @@ export function herramientaPlan(alAprobar: (modo: Exclude<Modo, "plan">, pasos: 
             "Plan mode is on: investigate and propose, but change nothing. edit, write and any command " +
                 "that is not read-only are blocked until the user approves a plan",
             "In plan mode, explore with read, grep, find, ls and simple read-only commands such as git " +
-                "status, git diff or git log. If something important is ambiguous, ask the user before planning",
+                "status, git diff or git log. If something important is ambiguous, ask the user with ask_user before planning",
             `When the request needs changes, finish by calling ${HERRAMIENTA_PLAN} with the whole plan, ` +
                 "instead of writing it as a message or asking for approval yourself. If it needs no " +
                 "changes, such as a question, just answer",

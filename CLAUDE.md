@@ -67,6 +67,8 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 - `plan.ts` is `present_plan`, the tool the model ends a plan with. It is active only in plan mode, and the mode's instructions are its description and `promptGuidelines`, so they enter and leave the prompt with it, even halfway through a turn. Approving changes the mode and the agent goes on in the same turn; keeping planning (or Esc) returns `terminate: true`, which stops it. What the model reads is in English and not translated.
 - `typebox`, for the tool's parameters, must be the same version pi uses: change it when updating pi.
 
+**Questions** (`src/extensiones/preguntas/`) is `ask_user`, with which the model asks the user to pick one of 2 to 4 options or write an answer, through `ctx.ui.select` and `ctx.ui.input`. Closing it returns `terminate: true`, like keeping planning. Without an interface it is taken out of the active tools. It never needs permission.
+
 **Todos** (`src/extensiones/tareas/`) are the steps of the approved plan. `present_plan` takes them as `steps`; on approval `modos` emits `EVENTO_PLAN` and `tareas` turns them into the list, which the model updates with `update_todos` (active only while there is a list) and `lateral` draws, told by `EVENTO_TAREAS` (types in `src/comun/tareas.ts`).
 
 - The state lives in the `details` of the tool results, so `lista.ts` rebuilds it, validating it, from the session's current branch on `session_start` and `session_tree`: `/resume`, `/fork` and `/tree` keep it.
