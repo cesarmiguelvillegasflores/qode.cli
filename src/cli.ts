@@ -9,6 +9,7 @@ import { cambios } from "./extensiones/cambios/index.ts";
 import { chat } from "./extensiones/chat/index.ts";
 import { comandos } from "./extensiones/comandos/index.ts";
 import { despedida } from "./extensiones/despedida/index.ts";
+import { editor } from "./extensiones/editor/index.ts";
 import { idioma } from "./extensiones/idioma/index.ts";
 import { inicio } from "./extensiones/inicio/index.ts";
 import { lateral } from "./extensiones/lateral/index.ts";
@@ -45,6 +46,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             modos,
             tareas,
             cambios,
+            editor,
             bienvenida,
             // Antes que el menú de comandos, que también ejecuta /hotkeys: debe
             // ver la tecla que lo abre.

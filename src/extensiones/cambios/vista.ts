@@ -30,6 +30,9 @@ interface Fila extends Elemento {
 
 export interface Opciones {
     archivos: readonly Archivo[];
+    // El que se abre ya, sin pasar por la lista: al salir de él se cierra todo.
+    inicial?: Archivo | undefined;
+    editar: (archivo: Archivo, linea: number | undefined) => void;
     // undefined si su contenido no se puede mostrar.
     leerDiff: (archivo: Archivo) => Promise<string[] | undefined>;
     theme: Theme;
@@ -91,6 +94,10 @@ export class Vista implements Component, Focusable {
             },
             cerrar: opciones.cerrar,
         });
+        if (opciones.inicial) {
+            const { ruta } = opciones.inicial;
+            this.abrir(this.filas.findIndex(({ archivo }) => archivo.ruta === ruta));
+        }
     }
 
     get focused() {
@@ -122,7 +129,16 @@ export class Vista implements Component, Focusable {
                 this.opciones.cerrar();
             }
         } else if (teclas.matches(datos, "tui.select.cancel")) {
+            if (this.opciones.inicial) {
+                this.opciones.cerrar();
+            }
             this.abierto = undefined;
+        } else if (matchesKey(datos, "e")) {
+            const { archivo } = this.filas[abierto.indice]!;
+            if (archivo.tipo !== "borrado" && !isKeyRepeat(datos)) {
+                // Por la primera línea que cambió.
+                this.opciones.editar(archivo, abierto.lineas?.find(({ tipo }) => tipo === "mas")?.numero);
+            }
         } else if (matchesKey(datos, "left")) {
             this.abrir(abierto.indice - 1);
         } else if (matchesKey(datos, "right")) {
