@@ -31,7 +31,7 @@ const TABLA: Record<Clase, Record<Modo, Decision>> = {
     editar: { plan: "bloquear", manual: "preguntar", auto: "permitir" },
     editarDelicado: { plan: "bloquear", manual: "preguntar-siempre", auto: "preguntar-siempre" },
     editarFuera: { plan: "bloquear", manual: "preguntar-siempre", auto: "preguntar-siempre" },
-    comandoLectura: { plan: "permitir", manual: "preguntar", auto: "preguntar" },
+    comandoLectura: { plan: "permitir", manual: "permitir", auto: "permitir" },
     comando: { plan: "bloquear", manual: "preguntar", auto: "preguntar" },
     comandoClaves: { plan: "bloquear", manual: "preguntar-siempre", auto: "preguntar-siempre" },
     comandoPeligroso: { plan: "bloquear", manual: "preguntar-siempre", auto: "preguntar-siempre" },

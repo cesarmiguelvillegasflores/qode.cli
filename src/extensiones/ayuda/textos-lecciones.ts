@@ -34,7 +34,7 @@ export const textosLecciones = crearTextos({
             comandos: "This is the command menu. Look around; when you close it, we'll carry on.",
             atajos: "These are the keyboard shortcuts. When you close them, we'll carry on.",
             permiso: (i: Info) =>
-                `${i.herramienta ?? "A tool"} needs your permission: allow once, for the session, or block. You decide.`,
+                `${i.herramienta ?? "A tool"} needs your permission: allow once, for the session, always, or block. You decide.`,
             otra: "I'll wait here until you close this, and we'll carry on.",
         },
         agente: {
@@ -135,7 +135,7 @@ export const textosLecciones = crearTextos({
                 { manual: ", and that asks you first…", auto: "…", plan: ", so first it will propose a plan…" }[e.modo],
             permiso: (i: Info) =>
                 `This is a permission request for ${i.herramienta ?? "a tool"}: allow once, allow for ` +
-                "the whole session, or block. You decide.",
+                "the whole session, always in this project (commands), or block. You decide.",
             fin: (_i: Info, e: Estado): string =>
                 (e.historial.vio("permiso")
                     ? "That's how you stay in control. "
@@ -252,7 +252,7 @@ export const textosLecciones = crearTextos({
             comandos: "Este es el menú de comandos. Mira lo que quieras; cuando lo cierres, seguimos.",
             atajos: "Estos son los atajos de teclado. Cuando los cierres, seguimos.",
             permiso: (i) =>
-                `${i.herramienta ?? "Una herramienta"} necesita tu permiso: una vez, para la sesión o bloquear. Tú decides.`,
+                `${i.herramienta ?? "Una herramienta"} necesita tu permiso: una vez, para la sesión, siempre o bloquear. Tú decides.`,
             otra: "Te espero aquí hasta que cierres esto, y seguimos.",
         },
         agente: {
@@ -356,7 +356,7 @@ export const textosLecciones = crearTextos({
                 { manual: ", y eso te lo pregunta antes…", auto: "…", plan: ", así que antes propondrá un plan…" }[e.modo],
             permiso: (i) =>
                 `Esto es una petición de permiso para ${i.herramienta ?? "una herramienta"}: permitir ` +
-                "una vez, permitir toda la sesión o bloquear. Tú decides.",
+                "una vez, toda la sesión, siempre en este proyecto (comandos) o bloquear. Tú decides.",
             fin: (_i, e) =>
                 (e.historial.vio("permiso")
                     ? "Así mantienes el control. "

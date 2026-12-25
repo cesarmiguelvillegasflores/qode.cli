@@ -5,6 +5,7 @@ import { HERRAMIENTA_PLAN } from "../../comun/modo.ts";
 import { HERRAMIENTA_TAREAS } from "../../comun/tareas.ts";
 import { escapar } from "../../comun/texto.ts";
 import type { Clase } from "./decision.ts";
+import { ARCHIVO_PERMISOS } from "./guardados.ts";
 import { esPeligroso } from "./peligrosos.ts";
 import { raizReal, ubicar } from "./rutas.ts";
 import type { Ubicacion } from "./rutas.ts";
@@ -65,8 +66,9 @@ function solicitarArchivo(
 
     switch (ubicacion.tipo) {
         case "dentro": {
+            const nombre = ubicacion.destino.split(sep).at(-1);
             const carpetas = relative(raizReal(proyecto), ubicacion.destino).toLowerCase().split(sep);
-            return llevaAClaves(ruta, ubicacion) || carpetas.some((c) => CON_CODIGO.has(c))
+            return llevaAClaves(ruta, ubicacion) || nombre === ARCHIVO_PERMISOS || carpetas.some((c) => CON_CODIGO.has(c))
                 ? { clase: "editarDelicado", pregunta: t.delicado(herramienta), detalle }
                 : { clase: "editar", pregunta: t.permitir(herramienta), detalle: escapar(ruta) };
         }

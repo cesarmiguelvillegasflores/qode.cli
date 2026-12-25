@@ -85,9 +85,12 @@ export const TEMAS: readonly Tema[] = [
             "extensions and MCP servers can add more. qode.cli has three modes, shown below the chat; " +
             "Shift+Tab switches between them and /mode [plan|manual|auto] chooses one. Every session " +
             "starts in manual. Manual: read, grep, find and ls run freely; any other tool shows what it will do (the path and diff, the " +
-            "command or the input) and asks: Allow once, Allow for this session, or Block. Esc " +
-            "blocks too. write and edit share the session permission, and bash has its own, so " +
-            "allowing files never allows commands. Writing or editing outside the project folder, " +
+            "command or the input) and asks: Allow once, Allow for this session, Always allow in " +
+            "this project (commands and other tools, saved outside the project; /permissions removes " +
+            "it), or Block. Read-only commands such as git status run without asking. Esc " +
+            "blocks too. write and edit share the session permission, and each command has its own " +
+            "(allowing npm test does not allow npm publish), so allowing files never allows " +
+            "commands. Writing or editing outside the project folder, " +
             "and commands that look destructive (deleting files, discarding git changes, force " +
             "pushes…), always ask, without the session option; this is a safety net, not a " +
             "sandbox. Auto: like manual, but editing files inside the project does not ask, except .git, " +
@@ -98,7 +101,8 @@ export const TEMAS: readonly Tema[] = [
             "/qode:changes reviews every change not yet committed in git, file by file, and E edits the open one. In every mode, reading " +
             "files that may hold keys or passwords (.env, private keys…) always asks. Session " +
             "permissions reset with /new, /resume, /fork and /reload. With -p " +
-            "(print mode, no interface) only reading is allowed. Ctrl+O expands or collapses tool " +
+            "(print mode, no interface) only reading is allowed, plus the saved permissions and what " +
+            "--allow lists (--allow \"edit,npm test\"). Ctrl+O expands or collapses tool " +
             "output.",
     },
     {

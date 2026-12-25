@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
@@ -19,23 +21,27 @@ afterEach(() => ponerIdioma("en"));
 const plano = (_color: unknown, texto: string) => texto;
 
 test("los permisos en español: una vez, sesión, bloquear y Esc", async () => {
-    const { unaVez, sesion, bloquear } = textosPermisos();
+    const { unaVez, sesion, bloquear, siempreAqui } = textosPermisos();
     let manejador: Function = () => {};
     let respuesta: string | undefined;
     let preguntas = 0;
+    // Que no lea los permisos de quien ejecuta las pruebas.
+    process.env["PI_CODING_AGENT_DIR"] = join(tmpdir(), "qode-sin-permisos");
     permisos({
         on: (e: string, f: Function) => e === "tool_call" && (manejador = f),
-        events: { emit() {} },
+        registerFlag() {},
+        registerCommand() {},
+        events: { emit() {}, on() {} },
     } as unknown as ExtensionAPI);
     const llamar = async (dada: string | undefined) => {
         respuesta = dada;
-        const r = await manejador({ toolName: "bash", input: { command: "ls" } }, {
+        const r = await manejador({ toolName: "bash", input: { command: "npm test > x" } }, {
             cwd: process.cwd(),
             hasUI: true,
             ui: {
                 select: async (_titulo: string, opciones: string[]) => {
                     preguntas++;
-                    assert.deepEqual(opciones, [unaVez, sesion, bloquear]);
+                    assert.deepEqual(opciones, [unaVez, sesion, siempreAqui("npm test > x"), bloquear]);
                     return respuesta;
                 },
             },

@@ -44,6 +44,7 @@ const CONOCIDOS: [grupo: IdGrupo, comandos: Conocido[]][] = [
             { nombre: "new", accion: "app.session.new" },
             { nombre: "clear" },
             { nombre: "mode", teclas: [TECLA_MODO] },
+            { nombre: "permissions" },
             { nombre: "qode:changes", teclas: [TECLA_CAMBIOS] },
             { nombre: "qode:status", teclas: [TECLA_ESTADO] },
             { nombre: "qode:todos", teclas: [TECLA_TODOS] },
