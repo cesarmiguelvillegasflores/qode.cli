@@ -65,10 +65,6 @@ export function lateral(pi: ExtensionAPI) {
             ctx.ui.notify(t.noCabe(COLUMNAS_MINIMAS, FILAS_MINIMAS), "info");
             return;
         }
-        if (panel === "todos" && tareas.length === 0) {
-            ctx.ui.notify(t.sinTodos, "info");
-            return;
-        }
         const nuevos = new Set(queContraidos());
         if (!nuevos.delete(panel)) {
             nuevos.add(panel);
@@ -103,7 +99,7 @@ export function lateral(pi: ExtensionAPI) {
         const lector = leerDatos(ctx);
         const cabe = () => hayHueco(tui.terminal.columns, tui.terminal.rows);
         const seVe = () => abierto && cabe();
-        const ancho = () => anchoDeColumna(tareas.length > 0, queContraidos());
+        const ancho = () => anchoDeColumna(queContraidos());
 
         const estrechar = (total: number) =>
             seVe() ? anchoAlLado(total, tui.terminal.columns, ancho()) : total;

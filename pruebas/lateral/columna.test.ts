@@ -40,14 +40,15 @@ function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, 
     assert.ok(columna.lineas.length <= alto, `${columna.lineas.length} filas en ${alto}`);
     const lineas = columna.lineas.map(stripTerminalSequences);
     for (const linea of lineas) {
-        assert.equal(visibleWidth(linea), anchoDeColumna(tareas.length > 0, contraidos), JSON.stringify(linea));
+        assert.equal(visibleWidth(linea), anchoDeColumna(contraidos), JSON.stringify(linea));
     }
     return { ...columna, lineas, texto: lineas.join("\n") };
 }
 
 test("el estado enseña el proyecto, los cambios y las integraciones", () => {
     const { lineas } = dibujar();
-    assert.deepEqual(lineas, [
+    const fin = lineas.findIndex((linea) => linea.startsWith("╰")) + 1;
+    assert.deepEqual(lineas.slice(0, fin), [
         "╭─ ■ Status ▸ ───────────────── alt+s ─╮",
         "│ Project                              │",
         "│  ~/proyecto                          │",
@@ -117,7 +118,6 @@ test("los todos tachan lo hecho y llevan la cuenta", () => {
     const { texto } = dibujar({}, tareas);
     assert.match(texto, /■ Todos ▸ · 1 of 3 ─/);
     assert.match(texto, /✓ ~Paso 1\.~[^]*◐ Paso 2\. · a medias[^]*○ Paso 3\./);
-    assert.doesNotMatch(dibujar().texto, /Todos/);
 });
 
 test("cada panel se contrae por su cuenta y su icono pasa a la barra", () => {
@@ -145,10 +145,14 @@ test("cada panel se contrae por su cuenta y su icono pasa a la barra", () => {
     assert.doesNotMatch(barra.texto, /[╭╮╰╯│─]/);
 });
 
-test("sin plan aprobado no hay icono de los todos", () => {
-    const { texto, lineas } = dibujar({}, [], 50, ["todos"]);
-    assert.doesNotMatch(texto, /alt\+t/);
-    assert.equal(visibleWidth(lineas[0]!), ANCHO);
+test("sin plan aprobado los todos dicen cómo conseguirlos, y también se contraen", () => {
+    assert.match(dibujar().texto, /■ Todos ▸ ─+ alt\+t ─╮\n│ No steps yet\.[^]*shift\+tab/);
+    ponerIdioma("es");
+    assert.match(dibujar().texto, /Aún no hay pasos\./);
+    assert.match(dibujar({}, [], 50, ["todos"]).texto, /  alt\+t  /);
+    for (let alto = 0; alto < 30; alto++) {
+        dibujar({}, [], alto);
+    }
 });
 
 test("los botones caen en el título de cada panel y en su icono", () => {

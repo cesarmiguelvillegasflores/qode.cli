@@ -1,5 +1,6 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { TECLA_MODO, nombreDeTecla } from "../../comun/atajos.ts";
 import { completadas, indiceActual } from "../../comun/tareas.ts";
 import type { Tarea } from "../../comun/tareas.ts";
 import { escaparLinea } from "../../comun/texto.ts";
@@ -10,6 +11,9 @@ import { textos } from "./textos.ts";
 // Lo que sigue al título del panel.
 export function cuentaDeTodos(tareas: readonly Tarea[], theme: Theme) {
     const t = textos();
+    if (tareas.length === 0) {
+        return "";
+    }
     return theme.fg("muted", ` · ${t.cuenta(completadas(tareas), tareas.length)}`);
 }
 
@@ -30,9 +34,14 @@ function dibujarTarea({ titulo, estado, nota }: Tarea, theme: Theme): Linea[] {
 
 /**
  * La lista en `alto` filas como mucho. Si no cabe, enseña el paso actual con
- * los que quepan alrededor, y cuántos hay antes y después.
+ * los que quepan alrededor, y cuántos hay antes y después. Sin pasos, dice cómo
+ * conseguirlos.
  */
 export function dibujarTodos(tareas: readonly Tarea[], alto: number, theme: Theme): Linea[] {
+    if (tareas.length === 0) {
+        const aviso = wrapTextWithAnsi(textos().sinTodos(nombreDeTecla(TECLA_MODO)), INTERIOR);
+        return aviso.slice(0, Math.max(0, alto)).map((linea) => theme.fg("muted", linea));
+    }
     const bloques = tareas.map((tarea) => dibujarTarea(tarea, theme));
     const filas = (desde: number, hasta: number) =>
         bloques.slice(desde, hasta).reduce((total, bloque) => total + bloque.length, 0) +

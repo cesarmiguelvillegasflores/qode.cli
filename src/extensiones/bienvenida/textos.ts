@@ -60,7 +60,7 @@ export const textos = crearTextos({
                 "What you've added to qode.cli: MCP servers, which give the agent more tools, and " +
                 "plugins. ● is ready, ◐ is connecting and ○ isn't available.",
             tareas:
-                "The steps of the plan you approved in plan mode. The agent ticks them off as it goes. " +
+                "When you approve a plan in plan mode, its steps go here. The agent ticks them off as it goes. " +
                 "Alt+T, or a click on the title, collapses them.",
             contraidos:
                 "Here are the panels you've collapsed, each with its shortcut. Press it, or click the " +
@@ -149,7 +149,7 @@ export const textos = crearTextos({
                 "Lo que has añadido a qode.cli: servidores MCP, que dan más herramientas al agente, y " +
                 "plugins. ● está listo, ◐ se está conectando y ○ no está disponible.",
             tareas:
-                "Los pasos del plan que aprobaste en modo plan. El agente los va tachando al avanzar. " +
+                "Cuando apruebes un plan en modo plan, sus pasos van aquí. El agente los va tachando al avanzar. " +
                 "Alt+T, o un clic en el título, los contrae.",
             contraidos:
                 "Aquí están los paneles que has contraído, cada uno con su atajo. Púlsalo, o haz clic " +

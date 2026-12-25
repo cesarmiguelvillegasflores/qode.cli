@@ -26,17 +26,15 @@ export function hayHueco(columnas: number, filas: number) {
     return columnas >= COLUMNAS_MINIMAS && filas >= FILAS_MINIMAS;
 }
 
-/** Los paneles que hay, a un lado y otro: sin un plan aprobado no hay todos. */
-export function repartirPaneles(hayTodos: boolean, contraidos: Contraidos) {
-    const paneles = PANELES.filter((panel) => panel !== "todos" || hayTodos);
+function repartirPaneles(contraidos: Contraidos) {
     return {
-        desplegados: paneles.filter((panel) => !contraidos.has(panel)),
-        enBarra: paneles.filter((panel) => contraidos.has(panel)),
+        desplegados: PANELES.filter((panel) => !contraidos.has(panel)),
+        enBarra: PANELES.filter((panel) => contraidos.has(panel)),
     };
 }
 
-export function anchoDeColumna(hayTodos: boolean, contraidos: Contraidos) {
-    const { desplegados, enBarra } = repartirPaneles(hayTodos, contraidos);
+export function anchoDeColumna(contraidos: Contraidos) {
+    const { desplegados, enBarra } = repartirPaneles(contraidos);
     const anchos = [...(desplegados.length > 0 ? [ANCHO] : []), ...(enBarra.length > 0 ? [ANCHO_BARRA] : [])];
     return anchos.reduce((total, ancho) => total + SEPARACION + ancho);
 }
@@ -87,7 +85,7 @@ export function dibujarColumna(
     theme: Theme,
     borde: (texto: string) => string,
 ): Columna {
-    const { desplegados, enBarra } = repartirPaneles(contenido.tareas.length > 0, contenido.contraidos);
+    const { desplegados, enBarra } = repartirPaneles(contenido.contraidos);
     const paneles = dibujarDesplegados(contenido, desplegados, alto, theme, borde);
     if (enBarra.length === 0) {
         return paneles;
