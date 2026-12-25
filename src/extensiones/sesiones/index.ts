@@ -129,12 +129,24 @@ export function sesiones(pi: ExtensionAPI) {
             ctx.ui.notify(t.sinSesion(escaparLinea(id)), "warning");
             return;
         }
-        // Pi detiene al agente al cambiar.
-        if (!ctx.isIdle() && !(await ctx.ui.confirm(t.cambiando.titulo, t.cambiando.detalle))) {
-            return;
-        }
         await (destino ? ctx.switchSession(destino.path) : ctx.newSession());
     }
+
+    // Pi detiene al agente al cambiar de sesión, sin avisar. Pasan por aquí el panel, /new,
+    // /clear y /resume.
+    pi.on("session_before_switch", async (_e, ctx) => {
+        if (ctx.mode !== "tui" || ctx.isIdle()) {
+            return undefined;
+        }
+        // Con `confirm`, las respuestas saldrían siempre en inglés.
+        const { titulo, detalle, si, no } = textos().cambiando;
+        if ((await ctx.ui.select(`${titulo}\n\n${detalle}`, [si, no])) === si) {
+            return undefined;
+        }
+        // /new y /resume ya quitaron el indicador de que trabaja.
+        ctx.ui.setWorkingVisible(true);
+        return { cancel: true };
+    });
 
     pi.events.on(EVENTO_VER_SESIONES, () => {
         // Con un clic se puede pedir también durante una pregunta.

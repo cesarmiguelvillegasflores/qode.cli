@@ -27,6 +27,8 @@ export const textos = crearTextos({
         cambiando: {
             titulo: "Stop the agent and switch session?",
             detalle: "It's still working. What it has done so far is saved in this session.",
+            si: "Yes, stop it and switch",
+            no: "No, let it continue",
         },
     },
     es: {
@@ -55,6 +57,8 @@ export const textos = crearTextos({
         cambiando: {
             titulo: "¿Detener al agente y cambiar de sesión?",
             detalle: "Sigue trabajando. Lo que ha hecho hasta ahora queda guardado en esta sesión.",
+            si: "Sí, detenerlo y cambiar",
+            no: "No, que siga",
         },
     },
 });

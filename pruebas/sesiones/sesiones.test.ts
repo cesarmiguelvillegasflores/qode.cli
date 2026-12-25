@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { ponerIdioma } from "../../src/comun/idioma.ts";
 import { primerMensajeDe, tituloDeSesion } from "../../src/comun/sesion.ts";
+import { sesiones } from "../../src/extensiones/sesiones/index.ts";
 import { antiguedad, resumir } from "../../src/extensiones/sesiones/sesiones.ts";
 import type { Sesion } from "../../src/extensiones/sesiones/sesiones.ts";
 import { Vista } from "../../src/extensiones/sesiones/vista.ts";
@@ -151,4 +152,27 @@ test("nada se sale, en los dos idiomas y a cualquier ancho", () => {
         v.pulsar(TAB);
         [20, 40, 78].forEach(v.ver);
     }
+});
+
+test("antes de cambiar de sesión pregunta solo si el agente trabaja, y al negarse sigue", async () => {
+    let antes: any;
+    sesiones({
+        on: (evento: string, f: unknown) => evento === "session_before_switch" && (antes = f),
+        events: { on() {} },
+        registerCommand() {},
+    } as any);
+    const cambiar = async (libre: boolean, respuesta: boolean, mode = "tui") => {
+        let preguntas = 0;
+        let trabajando = 0;
+        const resultado = await antes({ reason: "new" }, {
+            mode,
+            isIdle: () => libre,
+            ui: { select: async (_t: string, [si, no]: string[]) => (preguntas++, respuesta ? si : no), setWorkingVisible: () => trabajando++ },
+        });
+        return [resultado?.cancel === true, preguntas, trabajando];
+    };
+    assert.deepEqual(await cambiar(true, false), [false, 0, 0]);
+    assert.deepEqual(await cambiar(false, true), [false, 1, 0]);
+    assert.deepEqual(await cambiar(false, false), [true, 1, 1]);
+    assert.deepEqual(await cambiar(false, false, "print"), [false, 0, 0]);
 });
