@@ -47,7 +47,7 @@ const ARCHIVOS: ArchivoVisto[] = Array.from({ length: 5 }, (_, i) => ({
 const ALTO_MINIMO = FILAS_MINIMAS - 2;
 
 function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, mas: Partial<Contenido> = {}) {
-    const contenido: Contenido = { estado: { ...ESTADO, ...cambio }, tareas, archivos: ARCHIVOS, ...mas };
+    const contenido: Contenido = { estado: { ...ESTADO, ...cambio }, tareas, procesos: [], archivos: ARCHIVOS, ...mas };
     const columna = dibujarColumna(contenido, alto, theme, (t) => t);
     assert.ok(columna.lineas.length <= alto, `${columna.lineas.length} filas en ${alto}`);
     const lineas = columna.lineas.map(stripTerminalSequences);
@@ -164,6 +164,26 @@ test("los paneles van pegados, con lo que hay en cada uno en su esquina", () => 
     assert.match(dibujar({}, [], 50, { archivos: [] }).texto, /■ CHANGES ─+ alt\+a ─╮/);
 });
 
+const servidores = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ pid: i, comando: `npm run dev${i}`, desde: Date.now() - 119_000 }));
+
+test("los procesos dicen qué son y cuánto llevan, y sin ellos no está su panel", () => {
+    const { texto } = dibujar({}, pasos(2, 0), 50, { procesos: servidores(2) });
+    assert.match(texto, /■ CHANGES [^]*■ PROCESSES ─+ 2 running ─╮\n│ ● npm run dev0 +2m │\n│ ● npm run dev1 +2m │[^]*■ TASKS /);
+    assert.doesNotMatch(dibujar().texto, /PROCESSES/);
+    const largo = [{ pid: 1, comando: `a\x1b[2J\n${"日x".repeat(60)}`, desde: 0 }];
+    dibujar({}, [], 50, { procesos: largo });
+});
+
+test("los cuatro paneles caben en la terminal más baja, y dice cuántos procesos faltan", () => {
+    const { texto, zonas } = dibujar({}, pasos(12, 5), ALTO_MINIMO, { procesos: servidores(9) });
+    for (const zona of ["estado", "cambios", "procesos", "tareas"]) {
+        assert.ok(zonas.some(({ id }) => id === zona), zona);
+    }
+    assert.match(texto, /9 running/);
+    assert.match(dibujar({}, [], 24, { procesos: servidores(30) }).texto, /dev0 [^]*↓ \d+ more/);
+});
+
 test("los todos van debajo de los demás, y sin pasos no están", () => {
     const ids = (tareas: Tarea[]) =>
         dibujar({}, tareas).zonas.map(({ id }) => id).filter((id) => ["estado", "cambios", "tareas"].includes(id));
@@ -222,7 +242,7 @@ test("lo demás se estrecha una sola vez, aunque unas partes midan otras", () =>
 });
 
 test("solo se ve con sitio", () => {
-    assert.equal(hayHueco(114, 24), true);
+    assert.equal(hayHueco(114, 21), true);
     assert.equal(hayHueco(113, 50), false);
     assert.equal(hayHueco(200, 15), false);
 });

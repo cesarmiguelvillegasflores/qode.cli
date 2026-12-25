@@ -13,6 +13,8 @@ import { leerRama } from "../../comun/git.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { modeloReal } from "../../comun/modelo.ts";
 import { modoActual } from "../../comun/modo.ts";
+import { EVENTO_PROCESOS } from "../../comun/procesos.ts";
+import type { AvisoProcesos, Proceso } from "../../comun/procesos.ts";
 import { EVENTO_VER_SESIONES, primerMensajeDe, tituloDeSesion } from "../../comun/sesion.ts";
 import { EVENTO_TAREAS } from "../../comun/tareas.ts";
 import type { AvisoTareas, Tarea } from "../../comun/tareas.ts";
@@ -47,11 +49,12 @@ const MARGEN = 1;
 
 // Una columna a la derecha, de la barra superior al final de la pantalla, con los
 // paneles: STATS (proyecto, modelo, modo, sesión e integraciones), los cambios
-// y, si hay pasos, los todos. Pi no tiene columnas: todo lo suyo, también el
+// y, si hay, los procesos en segundo plano y los todos. Pi no tiene columnas: todo lo suyo, también el
 // chat, se dibuja más estrecho y los paneles son un overlay en el hueco.
 export function lateral(pi: ExtensionAPI) {
     let abierto = false;
     let tareas: readonly Tarea[] = [];
+    let procesos: readonly Proceso[] = [];
     let redibujar = () => {};
     let deshacer = () => {};
 
@@ -68,6 +71,10 @@ export function lateral(pi: ExtensionAPI) {
         tareas = (datos as AvisoTareas).tareas;
         redibujar();
     });
+    pi.events.on(EVENTO_PROCESOS, (datos) => {
+        procesos = (datos as AvisoProcesos).procesos;
+        redibujar();
+    });
 
     pi.on("session_start", (_e, ctx) => {
         if (ctx.mode !== "tui") {
@@ -81,6 +88,7 @@ export function lateral(pi: ExtensionAPI) {
         const contenido = (): Contenido => ({
             estado: lector.leer(),
             tareas,
+            procesos,
             archivos: lector.archivos(),
             foco,
         });

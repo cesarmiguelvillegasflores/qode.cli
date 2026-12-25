@@ -3,7 +3,7 @@ import type { Panel } from "./paneles.ts";
 
 export const textos = crearTextos({
     en: {
-        paneles: { estado: "STATS", cambios: "CHANGES", todos: "TASKS" } satisfies Record<Panel, string>,
+        paneles: { estado: "STATS", cambios: "CHANGES", procesos: "PROCESSES", todos: "TASKS" } satisfies Record<Panel, string>,
         proyecto: "Project",
         ruta: "Path",
         rama: "Branch",
@@ -15,6 +15,7 @@ export const textos = crearTextos({
         ninguna: "none",
         otras: (n: number) => `+${n} more`,
         archivos: (n: number) => `${n} ${n === 1 ? "file" : "files"}`,
+        enMarcha: (n: number) => `${n} running`,
         cuenta: (hechas: number, total: number) => `${hechas} of ${total}`,
         elegirCambio: "Choose a change in the Changes panel",
         sinCambios: "No changes yet",
@@ -26,7 +27,7 @@ export const textos = crearTextos({
         despues: (n: number) => `↓ ${n} more`,
     },
     es: {
-        paneles: { estado: "ESTADO", cambios: "CAMBIOS", todos: "TAREAS" },
+        paneles: { estado: "ESTADO", cambios: "CAMBIOS", procesos: "PROCESOS", todos: "TAREAS" },
         proyecto: "Proyecto",
         ruta: "Ruta",
         rama: "Rama",
@@ -38,6 +39,7 @@ export const textos = crearTextos({
         ninguna: "ninguno",
         otras: (n) => `+${n} más`,
         archivos: (n) => `${n} ${n === 1 ? "archivo" : "archivos"}`,
+        enMarcha: (n) => `${n} en marcha`,
         cuenta: (hechas, total) => `${hechas} de ${total}`,
         elegirCambio: "Elegir un cambio en el panel Cambios",
         sinCambios: "Aún no hay cambios",

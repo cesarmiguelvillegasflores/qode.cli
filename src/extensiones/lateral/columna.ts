@@ -1,5 +1,6 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { TECLA_PANEL_CAMBIOS, nombreDeTecla } from "../../comun/atajos.ts";
+import type { Proceso } from "../../comun/procesos.ts";
 import type { Tarea } from "../../comun/tareas.ts";
 import type { Zona } from "../../comun/zonas.ts";
 import { listaDeCambios } from "./cambios.ts";
@@ -11,6 +12,7 @@ import type { Estado, ZonaDeEstado } from "./estado.ts";
 import { dibujarLista, filasDe, vigente } from "./lista.ts";
 import { PANELES } from "./paneles.ts";
 import type { Panel } from "./paneles.ts";
+import { dibujarProcesos } from "./procesos.ts";
 import { repartir } from "./reparto.ts";
 import type { Peticion } from "./reparto.ts";
 import { textos } from "./textos.ts";
@@ -18,13 +20,13 @@ import { cuentaDeTodos, dibujarTodos } from "./todos.ts";
 
 // Con menos columnas, la conversación las necesita; con menos filas, no caben.
 export const COLUMNAS_MINIMAS = 114;
-export const FILAS_MINIMAS = 20;
+export const FILAS_MINIMAS = 21;
 // Los dos bordes de un panel.
 const BORDES = 2;
-// Las líneas de una lista con las que ya se puede usar (con ellas caben los tres
+// Las líneas de una lista con las que ya se puede usar (con ellas caben todos los
 // paneles en FILAS_MINIMAS), y las que se quieren ver antes de que otro panel ocupe
 // más.
-const LINEAS_MINIMAS = 2;
+const LINEAS_MINIMAS: Record<Exclude<Panel, "estado">, number> = { cambios: 2, procesos: 1, todos: 2 };
 const LINEAS_COMODAS = 6;
 
 export function hayHueco(columnas: number, filas: number) {
@@ -44,6 +46,7 @@ export function anchoAlLado(ancho: number, columnas: number) {
 export interface Contenido {
     estado: Estado;
     tareas: readonly Tarea[];
+    procesos: readonly Proceso[];
     // undefined mientras se leen.
     archivos: readonly ArchivoVisto[] | undefined;
     // Con el teclado en la lista de cambios, el archivo en el que está.
@@ -52,7 +55,13 @@ export interface Contenido {
 
 // Las filas de cada panel, con sus bordes.
 function disponer(contenido: Contenido, alto: number, theme: Theme): ReadonlyMap<Panel, number> {
-    const visibles = PANELES.filter((panel) => panel !== "todos" || contenido.tareas.length > 0);
+    const { archivos, procesos, tareas } = contenido;
+    const filasDeLista = {
+        cambios: filasDe(listaDeCambios(archivos, theme)),
+        procesos: procesos.length,
+        todos: dibujarTodos(tareas, Infinity, theme).length,
+    };
+    const visibles = PANELES.filter((panel) => panel === "estado" || filasDeLista[panel] > 0);
     const peticiones = visibles.map((panel): Peticion => {
         if (panel === "estado") {
             const alturas = DETALLES.map(
@@ -61,11 +70,8 @@ function disponer(contenido: Contenido, alto: number, theme: Theme): ReadonlyMap
             alturas.sort((a, b) => a - b);
             return { panel, alturas, comodo: alturas[0]! };
         }
-        const lineas =
-            panel === "cambios"
-                ? filasDe(listaDeCambios(contenido.archivos, theme))
-                : dibujarTodos(contenido.tareas, Infinity, theme).length;
-        const minimo = Math.min(lineas, LINEAS_MINIMAS);
+        const lineas = filasDeLista[panel];
+        const minimo = Math.min(lineas, LINEAS_MINIMAS[panel]);
         return {
             panel,
             alturas: Array.from({ length: lineas - minimo + 1 }, (_, i) => minimo + i + BORDES),
@@ -98,8 +104,9 @@ export interface Columna {
 // La zona de cada panel, para que null lo señale.
 const ZONAS: Record<Panel, string> = {
     estado: "estado",
-    todos: "tareas",
     cambios: "cambios",
+    procesos: "procesos",
+    todos: "tareas",
 };
 
 /** Los paneles, uno sobre otro desde arriba, en `alto` filas como mucho. */
@@ -141,7 +148,7 @@ interface Dibujo {
 }
 
 function dibujarContenido(panel: Panel, contenido: Contenido, alto: number, theme: Theme): Dibujo {
-    const { estado, tareas, archivos, foco } = contenido;
+    const { estado, tareas, procesos, archivos, foco } = contenido;
     switch (panel) {
         case "estado": {
             const opciones = DETALLES.map((detalle) => dibujarEstado(estado, detalle, theme));
@@ -152,6 +159,8 @@ function dibujarContenido(panel: Panel, contenido: Contenido, alto: number, them
                 botones: sesion.map(({ fila, alto }) => ({ accion: { tipo: "sesiones" }, fila, alto })),
             };
         }
+        case "procesos":
+            return { lineas: dibujarProcesos(procesos, alto, theme), cuenta: textos().enMarcha(procesos.length) };
         case "todos":
             return { lineas: dibujarTodos(tareas, alto, theme), cuenta: cuentaDeTodos(tareas) };
         case "cambios": {

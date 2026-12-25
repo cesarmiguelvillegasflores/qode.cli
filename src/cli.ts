@@ -20,6 +20,7 @@ import { modos } from "./extensiones/modos/index.ts";
 import { paneles } from "./extensiones/paneles/index.ts";
 import { permisos } from "./extensiones/permisos/index.ts";
 import { preguntas } from "./extensiones/preguntas/index.ts";
+import { procesos } from "./extensiones/procesos/index.ts";
 import { razonamiento } from "./extensiones/razonamiento/index.ts";
 import { sesiones } from "./extensiones/sesiones/index.ts";
 import { tareas } from "./extensiones/tareas/index.ts";
@@ -55,6 +56,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             razonamiento,
             modos,
             tareas,
+            procesos,
             cambios,
             sesiones,
             editor,
