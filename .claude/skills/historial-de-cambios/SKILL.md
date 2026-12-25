@@ -1,6 +1,6 @@
 ---
 name: historial-de-cambios
-description: Mantiene el historial de git de qode_cli con un commit por cada cambio notable, cada funcionalidad en su propia rama y worktree para que las sesiones en paralelo no se pisen, y la integración en la rama dev. Úsala sin que te lo pidan al empezar a cambiar código en una sesión (para crear el worktree de la funcionalidad), en cuanto termines y verifiques una funcionalidad, un cambio visible para el usuario o una refactorización completa, aunque el usuario no diga "commit". Úsala también cuando el usuario diga que algo no le gustó y quiere cambiarlo por completo ("no me gustó", "quítalo", "hazlo de otra forma", "vuelve a como estaba"), o cuando pida volver o restaurar a un commit, versión o estado anterior. Úsala también cuando el usuario diga que una funcionalidad ya quedó ("ya quedó", "listo", "intégralo", "pásalo a dev"), para integrarla en dev y borrar su worktree y su rama, y cuando pida publicar o pasar dev a main. No la uses para ediciones sueltas a mitad de una tarea.
+description: Mantiene el historial de git de qode_cli con un commit por cada cambio notable, trabajando siempre en la rama dev. Úsala sin que te lo pidan al empezar a cambiar código en una sesión (para hacerlo en la carpeta de dev), y en cuanto termines y verifiques una funcionalidad, un cambio visible para el usuario o una refactorización completa, aunque el usuario no diga "commit". Úsala también cuando el usuario diga que algo no le gustó y quiere cambiarlo por completo ("no me gustó", "quítalo", "hazlo de otra forma", "vuelve a como estaba"), cuando pida volver o restaurar a un commit, versión o estado anterior, y cuando pida publicar o pasar dev a main. No la uses para ediciones sueltas a mitad de una tarea.
 ---
 
 # Historial de cambios
@@ -12,84 +12,18 @@ registrado. Que cada commit sea un paso con sentido es lo que hace posible las
 dos cosas: un commit por cada edición llena el historial de ruido, y uno que
 mezcla dos funcionalidades no se puede revertir por separado.
 
-## Una funcionalidad, una rama y un worktree
+## Todo en la rama dev
 
-El usuario abre varias sesiones de agentes a la vez, cada una con una
-funcionalidad. Si todas usaran la misma carpeta, al cambiar una de rama le
-cambiarían los archivos a las demás a mitad de trabajo. Por eso cada
-funcionalidad vive en su propia rama y en su propia carpeta (un *worktree*:
-otra carpeta del mismo repositorio, con otra rama abierta y el historial
-compartido), y todas se combinan en la rama `dev`, que el usuario prueba en
-`~/Projects/qode_cli-dev` para ver que todo funciona integrado. `dev` está
-también en GitHub (`origin/dev`); `main` no se toca salvo que el usuario lo
-pida. La carpeta principal (`~/Projects/qode_cli`) se queda en `main`: no
-trabajes en ella.
+Se trabaja directamente en `dev`, abierta en `~/Projects/qode_cli-dev`: ahí se
+edita, se verifica, se hace commit y lo prueba el usuario (el comando `qode`
+ejecuta esa carpeta). No crees ramas ni worktrees por funcionalidad salvo que el
+usuario lo pida. `dev` está también en GitHub (`origin/dev`); `main` no se toca
+salvo que lo pida, y su carpeta (`~/Projects/qode_cli`) no es para trabajar.
 
-Git no deja abrir la misma rama en dos carpetas. Por eso nunca cambies de rama
-en una carpeta que no sea la tuya, ni toques worktrees o ramas de otras
-sesiones: `git worktree list` muestra cuáles hay.
-
-### Al empezar
-
-Antes de la primera edición de código de la sesión:
-
-1. Mira `git worktree list` y la carpeta actual. Si ya estás en el worktree de
-   esta funcionalidad (por ejemplo, porque la sesión sigue una anterior), sigue
-   en él.
-2. Si no, crea la rama desde `dev` en un worktree hermano del repositorio, con
-   un nombre corto en español que describa la funcionalidad:
-
-   ```bash
-   git worktree add -b menu-comandos ../qode_cli-menu-comandos dev
-   cd ../qode_cli-menu-comandos && npm ci
-   ```
-
-   Cada worktree necesita su propio `node_modules`.
-3. Trabaja, verifica y haz commit solo en esa carpeta. Díselo al usuario: la
-   carpeta y la rama, para que sepa dónde probarla. Mientras la funcionalidad
-   no esté terminada, el usuario la revisa ahí (ejecuta `node src/cli.ts` en
-   ese worktree); solo cuando la da por buena se integra en `dev`.
-
-Si `dev` no existe, créala desde `main` (`git branch dev main`) y avisa.
-
-### Al terminar: integrar en dev
-
-Cuando el usuario diga que la funcionalidad ya quedó:
-
-1. En el worktree de la funcionalidad, comprueba que no queda nada sin
-   confirmar (`git status`); si queda algo, haz su commit.
-2. Trae `dev` a tu rama, para resolver los conflictos aquí y no dejar `dev`
-   rota ni un momento: `git merge dev`. Al resolver un conflicto, conserva lo
-   de las dos partes salvo que se contradigan.
-3. Verifica la compatibilidad, no solo que no haya conflictos: `npm run
-   typecheck`, `npm test`, y abre qode en tmux para comprobar que tu
-   funcionalidad y las que ya había en `dev` funcionan juntas. Busca también
-   incompatibilidades que git no ve: textos o atajos que otra funcionalidad
-   cambió, la lista de extensiones de `src/cli.ts`, `src/comun/`, `CLAUDE.md`.
-   Si algo no cuadra, arréglalo y haz commit en tu rama.
-4. Integra en la carpeta donde está abierta `dev` (`git worktree list`; suele
-   ser `~/Projects/qode_cli-dev`). Si allí hay cambios sin confirmar, no son
-   tuyos: para y pregunta. Si no:
-
-   ```bash
-   git -C ../qode_cli-dev merge --no-ff menu-comandos
-   ```
-
-   El mensaje sigue el formato de siempre, con asunto `Integrar «<funcionalidad>»
-   en dev` y un cuerpo que diga qué aporta y qué se ajustó para que encaje.
-   Vuelve a pasar typecheck y pruebas en esa carpeta.
-5. Borra tu worktree y tu rama, que ya están en `dev`:
-
-   ```bash
-   git -C ../qode_cli-dev worktree remove ../qode_cli-menu-comandos
-   git -C ../qode_cli-dev branch -d menu-comandos
-   ```
-
-   `worktree remove` y `branch -d` se niegan si queda algo sin confirmar o sin
-   integrar: no los fuerces, revisa qué queda. Después la carpeta de la sesión
-   ya no existe; trabaja desde la de `dev` si hace falta algo más.
-6. Cuenta al usuario el hash del merge, qué ajustaste y que puede probarlo en
-   `~/Projects/qode_cli-dev`. No hagas push salvo que te lo pida.
+Antes de la primera edición, mira `git status` en esa carpeta. Si hay cambios sin
+confirmar que no son tuyos, pueden ser del usuario o de otra sesión abierta a la
+vez: no los toques ni los incluyas en tus commits, y si están en los archivos que
+vas a cambiar, pregunta antes.
 
 ## Publicar en main
 
@@ -153,8 +87,7 @@ No hagas push salvo que te lo pida.
 2. Revisa `git status` y `git diff`. Incluye solo los archivos del cambio: si
    hay cambios ajenos (del usuario o de otra tarea), déjalos fuera y menciónalo.
    Nunca incluyas secretos (`.env`, credenciales, `.claude/settings.local.json`).
-3. Haz commit en la rama de la funcionalidad, nunca directamente en `main` ni
-   en `dev` (salvo el merge de integración).
+3. Haz commit en `dev`, nunca directamente en `main`.
 4. Si hay dos cambios notables sin confirmar y sus archivos se separan bien,
    haz un commit por cada uno.
 5. Haz el commit con un heredoc para conservar los saltos de línea, y comunica
@@ -214,9 +147,9 @@ Cuando el usuario dice que algo no le gustó y quiere cambiarlo por completo:
 Si el usuario solo quiere ajustar algo (no rehacerlo), no reviertas: cambia el
 código y haz commit del ajuste.
 
-Si la funcionalidad ya está integrada en `dev`, revierte en la carpeta de `dev`
-su commit de integración: `git revert -m 1 --no-edit <hash-del-merge>`
-(`-m 1` indica que se conserva el lado de `dev`).
+Las funcionalidades antiguas entraron en `dev` con un commit de integración:
+revierte ese commit con `git revert -m 1 --no-edit <hash-del-merge>` (`-m 1`
+indica que se conserva el lado de `dev`).
 
 ## Restaurar un estado anterior
 
