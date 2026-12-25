@@ -69,7 +69,7 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 
 **Questions** (`src/extensiones/preguntas/`) is `ask_user`, with which the model asks the user to pick one of 2 to 4 options or write an answer, through `ctx.ui.select` and `ctx.ui.input`. Closing it returns `terminate: true`, like keeping planning. Without an interface it is taken out of the active tools. It never needs permission.
 
-**Todos** (`src/extensiones/tareas/`) are the steps of the approved plan. `present_plan` takes them as `steps`; on approval `modos` emits `EVENTO_PLAN` and `tareas` turns them into the list, which the model updates with `update_todos` (active only while there is a list) and `lateral` draws, told by `EVENTO_TAREAS` (types in `src/comun/tareas.ts`).
+**Todos** (`src/extensiones/tareas/`) are the steps of the current work: the model writes them with `update_todos` (`replace` starts another list), or they come from an approved plan. `present_plan` takes them as `steps`; on approval `modos` emits `EVENTO_PLAN` and `tareas` turns them into the list, which the model updates with `update_todos` (active outside plan mode, where the steps go in the plan; `modos` tells the mode with `EVENTO_MODO`) and `lateral` draws, told by `EVENTO_TAREAS` (types in `src/comun/tareas.ts`).
 
 - The state lives in the `details` of the tool results, so `lista.ts` rebuilds it, validating it, from the session's current branch on `session_start` and `session_tree`: `/resume`, `/fork` and `/tree` keep it.
 

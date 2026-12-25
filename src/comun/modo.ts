@@ -22,6 +22,10 @@ export const ESTADO_MODO = "qode-modo";
 
 let actual: Modo = MODO_INICIAL;
 
+// Se emite por `pi.events` al cambiar de modo, para las herramientas que
+// dependen de él.
+export const EVENTO_MODO = "qode:modo";
+
 export function modoActual() {
     return actual;
 }

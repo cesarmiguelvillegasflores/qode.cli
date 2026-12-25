@@ -89,7 +89,8 @@ qode --help                                    # todas las opciones (las de pi)
 - **Editar archivos y ejecutar comandos son permisos separados**: permitir ediciones nunca permite comandos.
 - **Los cambios en `.git` y `.pi` siempre preguntan**, también en modo auto, porque pueden ejecutar código.
 - **Cuando tiene una duda** que solo tú puedes resolver, te pregunta con opciones para elegir, o escribes tu respuesta.
-- **En modo plan** el agente investiga y te muestra un plan. Apruébalo para seguir en modo manual o auto, o sigue planeando. Sus pasos se convierten en los todos, que el agente va tachando al avanzar.
+- **En modo plan** el agente investiga y te muestra un plan. Apruébalo para seguir en modo manual o auto, o sigue planeando. Sus pasos se convierten en los todos.
+- **Todos**: en un trabajo de varios pasos, con o sin plan, el agente los apunta y los va tachando al avanzar.
 - **Sin interfaz** (`-p`, modo JSON, entrada o salida redirigidas), todo lo que necesita permiso se bloquea, así que esos modos son de solo lectura, salvo los permisos guardados y lo que indique `--allow`: `qode -p --allow "edit,npm test" "arregla las pruebas"` (`edit` es editar dentro del proyecto; `npm test *` admite más argumentos).
 
 > [!IMPORTANT]
@@ -102,7 +103,7 @@ qode --help                                    # todas las opciones (las de pi)
 - **Barra superior**: carpeta, rama, modelo y nivel de razonamiento, además de lo que llevas consumido: contexto, costo, velocidad de respuesta (tokens por segundo) y el uso de tu plan con cuándo se reinicia (Anthropic, ChatGPT/Codex y OpenRouter).
 - **Paneles laterales**, en terminales de al menos 110 columnas y 20 filas. Cada uno se contrae en un icono con su atajo o con un clic en su título.
   - **Estado**: proyecto, rama, modelo, modo, y tus servidores MCP y plugins (`●` listo, `◐` conectando, `○` no disponible).
-  - **Todos**: los pasos del plan aprobado.
+  - **Todos**: los pasos del trabajo en curso o del plan aprobado.
   - **Cambios**: los archivos que el agente editó en esta sesión, marcados con `✦`, y todo lo demás sin confirmar.
   - **Sesiones**: tus conversaciones en este proyecto, para cambiar de una a otra.
 - **Menú de comandos** (`Ctrl+P`) y **panel de atajos** (`Ctrl+K`): todo lo que puedes hacer, con búsqueda y ejecutable desde la lista.

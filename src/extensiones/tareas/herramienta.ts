@@ -18,10 +18,12 @@ export function herramientaTareas(leer: () => readonly Tarea[], guardar: (tareas
         name: HERRAMIENTA_TAREAS,
         label: "Todos",
         description:
-            "Update the todo list the user sees, made of the steps of the plan they approved. Returns the " +
+            "Write and update the todo list the user sees, with the steps of the current work. Returns the " +
             "whole list; call it with no arguments to read it.",
-        promptSnippet: "Mark the steps of the approved plan as you work on them",
+        promptSnippet: "Keep a todo list of multi-step work, which the user sees",
         promptGuidelines: [
+            `For work of 3 or more steps, write the list with ${HERRAMIENTA_TAREAS} before starting; not for ` +
+                "questions or single changes. If the list belongs to other work, start a new one with replace",
             `Keep the todo list true with ${HERRAMIENTA_TAREAS}: mark a step in_progress right before ` +
                 "starting it and completed as soon as it is really done, one at a time. You can close a " +
                 "step and start the next in the same call. If more work turns up, add it as a step",
@@ -30,8 +32,8 @@ export function herramientaTareas(leer: () => readonly Tarea[], guardar: (tareas
         defaultActive: false,
         // Cada llamada parte de la lista que dejó la anterior.
         executionMode: "sequential",
-        async execute(_id, { updates = [], add = [] }) {
-            const tareas = aplicar(leer(), updates, add);
+        async execute(_id, { updates = [], add = [], replace = false }) {
+            const tareas = aplicar(replace ? [] : leer(), updates, add);
             guardar(tareas);
             return { content: [{ type: "text", text: describir(tareas) }], details: { tareas } };
         },
@@ -59,6 +61,9 @@ export function herramientaTareas(leer: () => readonly Tarea[], guardar: (tareas
 
 function crearParametros() {
     return Type.Object({
+        replace: Type.Optional(
+            Type.Boolean({ description: "Discard the current list first; the new one is what add says" }),
+        ),
         updates: Type.Optional(
             Type.Array(
                 Type.Object({

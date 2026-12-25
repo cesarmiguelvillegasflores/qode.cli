@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { EVENTO_MODO, ponerModo } from "../../src/comun/modo.ts";
 import { EVENTO_PLAN, EVENTO_TAREAS, HERRAMIENTA_TAREAS, indiceActual } from "../../src/comun/tareas.ts";
 import type { Tarea } from "../../src/comun/tareas.ts";
 import { tareas } from "../../src/extensiones/tareas/index.ts";
@@ -30,6 +31,7 @@ function preparar(rama: unknown[] = [], activas = ["read"]) {
     return {
         estado,
         lista: () => listas.at(-1)!,
+        cambiarModo: () => oyentes.get(EVENTO_MODO)!(),
         aprobar: (pasos: string[]) => oyentes.get(EVENTO_PLAN)!({ pasos }),
         irA: (otra: unknown[]) => {
             estado.rama = otra;
@@ -40,10 +42,10 @@ function preparar(rama: unknown[] = [], activas = ["read"]) {
     };
 }
 
-test("sin plan no hay lista ni herramienta, y al aprobarlo aparecen", async () => {
-    const t = preparar([], ["read", HERRAMIENTA_TAREAS]);
+test("sin plan hay herramienta, y al aprobarlo sus pasos son la lista", async () => {
+    const t = preparar();
     assert.deepEqual(t.lista(), []);
-    assert.deepEqual(t.estado.activas, ["read"]);
+    assert.deepEqual(t.estado.activas, ["read", HERRAMIENTA_TAREAS]);
     t.aprobar(["Leer", " ", "Cambiar"]);
     assert.deepEqual(t.lista().map(({ titulo, estado }) => [titulo, estado]), [
         ["Leer", "pending"],
@@ -91,7 +93,6 @@ test("la lista sale de la rama actual de la sesión", () => {
     assert.deepEqual(t.lista(), crearTareas(["A", "B"]));
     t.irA([]);
     assert.deepEqual(t.lista(), []);
-    assert.deepEqual(t.estado.activas, ["read"]);
 });
 
 test("un plan nuevo sustituye al anterior y uno sin aprobar no", () => {
@@ -107,4 +108,25 @@ test("lo que no se entiende de la sesión se ignora", () => {
     assert.deepEqual(recuperar([rara]), crearTareas(["B"]));
     // De una versión anterior, que no guardaba los pasos.
     assert.deepEqual(recuperar([resultado("present_plan", { aprobado: "auto" })]), []);
+});
+
+test("el modelo escribe su lista sin plan y empieza otra con replace", async () => {
+    const t = preparar();
+    await t.marcar({ add: ["A", "B"] });
+    await t.marcar({ add: ["C"] });
+    assert.deepEqual(t.lista(), crearTareas(["A", "B", "C"]));
+    await t.marcar({ replace: true, add: ["D"], updates: [{ step: 1, status: "in_progress" }] });
+    assert.deepEqual(t.lista(), [{ titulo: "D", estado: "in_progress" }]);
+    await t.marcar({ replace: true });
+    assert.deepEqual(t.lista(), []);
+});
+
+test("en el modo plan no tiene la herramienta", () => {
+    const t = preparar();
+    ponerModo("plan");
+    t.cambiarModo();
+    assert.deepEqual(t.estado.activas, ["read"]);
+    ponerModo("manual");
+    t.cambiarModo();
+    assert.deepEqual(t.estado.activas, ["read", HERRAMIENTA_TAREAS]);
 });

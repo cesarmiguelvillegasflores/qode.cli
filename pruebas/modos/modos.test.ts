@@ -35,7 +35,7 @@ function preparar({ mode = "tui", activas = ["read", "edit"] } = {}) {
         setActiveTools: (nombres: string[]) => (estado.activas = nombres),
         events: {
             on: (evento: string, f: Function) => oyentes.set(evento, f),
-            emit: (evento: string, datos: unknown) => emitidos.push([evento, datos]),
+            emit: (evento: string, datos: unknown) => evento === EVENTO_PLAN && emitidos.push([evento, datos]),
         },
     } as unknown as ExtensionAPI);
     const ctx = {
