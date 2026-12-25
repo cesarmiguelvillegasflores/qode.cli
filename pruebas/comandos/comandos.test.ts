@@ -95,7 +95,10 @@ function abrir(mode = "tui") {
 test("ctrl+p abre el menú; filtrar y enter ejecuta el comando", async () => {
     const t = abrir();
     assert.deepEqual(await t.pulsar(CTRL_P), { consume: true });
-    assert.deepEqual(t.posicion(), { anchor: "center", width: 66, offsetX: 0 });
+    const { visible, ...posicion } = t.posicion() as Record<string, unknown>;
+    assert.deepEqual(posicion, { anchor: "center", width: 66, offsetX: 0 });
+    // Se esconde mientras haya una pregunta.
+    assert.equal(typeof visible, "function");
     assert.match(t.menu()!.render(80).join("\n"), /Suggested[^]*Switch model[^]*New session[^]*Extensions[^]*\/mia/);
     for (const letra of "new") {
         await t.enMenu(letra);

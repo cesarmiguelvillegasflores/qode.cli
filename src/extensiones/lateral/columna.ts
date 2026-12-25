@@ -3,12 +3,21 @@ import { nombreDeTecla } from "../../comun/atajos.ts";
 import type { Trazo } from "../../comun/puntos.ts";
 import type { Tarea } from "../../comun/tareas.ts";
 import type { Zona } from "../../comun/zonas.ts";
+import { listaDeCambios } from "./cambios.ts";
+import type { ArchivoVisto } from "./cambios.ts";
 import { ANCHO_BARRA, dibujarBarra } from "./barra.ts";
 import { ANCHO, encuadrar } from "./caja.ts";
+import type { Linea } from "./caja.ts";
 import { DETALLES, dibujarEstado } from "./estado.ts";
-import type { Estado } from "./estado.ts";
+import type { Estado, ZonaDeEstado } from "./estado.ts";
+import { dibujarLista, filasDe, vigente } from "./lista.ts";
+import type { Lista } from "./lista.ts";
 import { PANELES, TECLAS } from "./paneles.ts";
 import type { Contraidos, Panel } from "./paneles.ts";
+import { SEPARACION_FILAS, repartir } from "./reparto.ts";
+import type { Peticion } from "./reparto.ts";
+import { listaDeSesiones } from "./sesiones.ts";
+import type { Sesion } from "./sesiones.ts";
 import { textos } from "./textos.ts";
 import { cuentaDeTodos, dibujarTodos } from "./todos.ts";
 
@@ -19,24 +28,13 @@ export const FILAS_MINIMAS = 20;
 const SEPARACION = 1;
 // Los dos bordes de un panel.
 const BORDES = 2;
-// Los todos que se quieren ver antes de resumir el estado.
-const TODOS_COMODOS = 6;
+// Las líneas de una lista con las que ya se puede usar, y las que se quieren ver
+// antes de que otro panel ocupe más.
+const LINEAS_MINIMAS = 3;
+const LINEAS_COMODAS = 6;
 
 export function hayHueco(columnas: number, filas: number) {
     return columnas >= COLUMNAS_MINIMAS && filas >= FILAS_MINIMAS;
-}
-
-function repartirPaneles(contraidos: Contraidos) {
-    return {
-        desplegados: PANELES.filter((panel) => !contraidos.has(panel)),
-        enBarra: PANELES.filter((panel) => contraidos.has(panel)),
-    };
-}
-
-export function anchoDeColumna(contraidos: Contraidos) {
-    const { desplegados, enBarra } = repartirPaneles(contraidos);
-    const anchos = [...(desplegados.length > 0 ? [ANCHO] : []), ...(enBarra.length > 0 ? [ANCHO_BARRA] : [])];
-    return anchos.reduce((total, ancho) => total + SEPARACION + ancho);
 }
 
 /**
@@ -53,12 +51,69 @@ export function anchoAlLado(ancho: number, columnas: number, columna: number) {
 export interface Contenido {
     estado: Estado;
     tareas: readonly Tarea[];
+    // undefined mientras se leen.
+    archivos: readonly ArchivoVisto[] | undefined;
+    sesiones: readonly Sesion[] | undefined;
     contraidos: Contraidos;
+    // El último que se desplegó: si no caben todos, es el primero.
+    preferido?: Panel | undefined;
+    // El panel que tiene el teclado y la opción en la que está.
+    foco?: { panel: Panel; opcion: string | undefined } | undefined;
+    ahora: number;
 }
 
-// Lo que se puede pulsar para contraer un panel o desplegarlo.
+/** La lista de un panel que tiene algo que elegir. */
+export function listaDe(panel: Panel, contenido: Contenido, theme: Theme): Lista | undefined {
+    switch (panel) {
+        case "cambios":
+            return listaDeCambios(contenido.archivos, theme);
+        case "sesiones":
+            return listaDeSesiones(contenido.sesiones, contenido.ahora, theme);
+        default:
+            return undefined;
+    }
+}
+
+export interface Disposicion {
+    // Las filas de cada panel a la vista, con sus bordes.
+    altos: ReadonlyMap<Panel, number>;
+    // Los contraídos y los que no caben.
+    enBarra: readonly Panel[];
+}
+
+/** Qué paneles se ven desplegados, con cuánto alto, y cuáles van en la barra. */
+export function disponer(contenido: Contenido, alto: number, theme: Theme): Disposicion {
+    const peticiones = PANELES.filter((panel) => !contenido.contraidos.has(panel)).map((panel): Peticion => {
+        if (panel === "estado") {
+            const alturas = DETALLES.map(
+                (detalle) => dibujarEstado(contenido.estado, detalle, theme).lineas.length + BORDES,
+            );
+            alturas.sort((a, b) => a - b);
+            return { panel, alturas, comodo: alturas[0]! };
+        }
+        const lista = listaDe(panel, contenido, theme);
+        const lineas = lista ? filasDe(lista) : dibujarTodos(contenido.tareas, Infinity, theme).length;
+        const minimo = Math.min(lineas, LINEAS_MINIMAS);
+        return {
+            panel,
+            alturas: Array.from({ length: lineas - minimo + 1 }, (_, i) => minimo + i + BORDES),
+            comodo: Math.min(lineas, LINEAS_COMODAS) + BORDES,
+        };
+    });
+    const altos = repartir(peticiones, alto, contenido.preferido);
+    return { altos, enBarra: PANELES.filter((panel) => !altos.has(panel)) };
+}
+
+export function anchoDeColumna({ altos, enBarra }: Disposicion) {
+    const anchos = [...(altos.size > 0 ? [ANCHO] : []), ...(enBarra.length > 0 ? [ANCHO_BARRA] : [])];
+    return anchos.reduce((total, ancho) => total + SEPARACION + ancho);
+}
+
+// Lo que se puede pulsar: el título de un panel o su icono, que lo contraen o lo
+// despliegan, o una opción de su lista.
 export interface Boton {
     panel: Panel;
+    opcion?: string;
     fila: number;
     col: number;
     ancho: number;
@@ -74,9 +129,17 @@ export interface Columna {
     botones: Boton[];
 }
 
+// La zona de cada panel, para que null lo señale.
+const ZONAS: Record<Panel, string> = {
+    estado: "estado",
+    todos: "tareas",
+    cambios: "cambios",
+    sesiones: "sesiones",
+};
+
 /**
- * Los paneles desplegados, uno sobre otro, y a su derecha la barra con los
- * contraídos, en `alto` filas como mucho.
+ * Los paneles desplegados, uno sobre otro, y a su derecha la barra con los demás,
+ * en `alto` filas como mucho.
  */
 export function dibujarColumna(
     contenido: Contenido,
@@ -85,13 +148,14 @@ export function dibujarColumna(
     theme: Theme,
     borde: (texto: string) => string,
 ): Columna {
-    const { desplegados, enBarra } = repartirPaneles(contenido.contraidos);
-    const paneles = dibujarDesplegados(contenido, desplegados, alto, theme, borde);
+    const disposicion = disponer(contenido, alto, theme);
+    const paneles = dibujarPaneles(contenido, disposicion, theme, borde);
+    const { enBarra, altos } = disposicion;
     if (enBarra.length === 0) {
         return paneles;
     }
-    const barra = dibujarBarra(enBarra, trazo, theme);
-    const col = desplegados.length > 0 ? ANCHO + SEPARACION : 0;
+    const barra = dibujarBarra(enBarra, alto, trazo, theme);
+    const col = altos.size > 0 ? ANCHO + SEPARACION : 0;
     const zona = { fila: 0, col, ancho: ANCHO_BARRA, alto: barra.lineas.length };
     return {
         lineas: Array.from(
@@ -110,52 +174,63 @@ export function dibujarColumna(
     };
 }
 
-function dibujarDesplegados(
-    { estado, tareas }: Contenido,
-    desplegados: readonly Panel[],
-    alto: number,
+function dibujarPaneles(
+    contenido: Contenido,
+    { altos }: Disposicion,
     theme: Theme,
     borde: (texto: string) => string,
 ): Columna {
     const columna: Columna = { lineas: [], zonas: [], botones: [] };
-    const conTodos = desplegados.includes("todos");
-    // La flecha dice hacia dónde se contrae.
-    const titulo = (texto: string) => theme.fg("accent", theme.bold(`${texto} ▸`));
-    const atajo = (panel: Panel) => theme.fg("muted", nombreDeTecla(TECLAS[panel]));
-    const poner = (panel: Panel, id: string, lineas: string[]) => {
+    const t = textos();
+    for (const [panel, filas] of altos) {
         if (columna.lineas.length > 0) {
-            columna.lineas.push(" ".repeat(ANCHO));
+            columna.lineas.push(...Array<string>(SEPARACION_FILAS).fill(" ".repeat(ANCHO)));
         }
+        const { lineas, cuenta, ids = [], zonas = [] } = dibujarContenido(panel, contenido, filas - BORDES, theme);
+        // La flecha dice hacia dónde se contrae.
+        const titulo = theme.fg("accent", theme.bold(`${t.paneles[panel]} ▸`)) + (cuenta ?? "");
+        const atajo = theme.fg("muted", nombreDeTecla(TECLAS[panel]));
+        // Con el teclado, el borde lo dice.
+        const suyo = contenido.foco?.panel === panel ? (texto: string) => theme.fg("accent", texto) : borde;
         const fila = columna.lineas.length;
-        columna.lineas.push(...lineas);
-        columna.zonas.push({ id, fila, col: 0, ancho: ANCHO, alto: lineas.length, borde: "dentro" });
-        columna.botones.push({ panel, fila, col: 0, ancho: ANCHO, alto: 1 });
-    };
-
-    if (desplegados.includes("estado")) {
-        // Todas las líneas que ocuparían los todos, sin límite de alto.
-        const enteros = conTodos ? dibujarTodos(tareas, Infinity, theme).length : 0;
-        const paraTodos = conTodos ? 1 + BORDES + Math.min(enteros, TODOS_COMODOS) : 0;
-        const opciones = DETALLES.map((detalle) => dibujarEstado(estado, detalle, theme));
-        const cabe = (minimo: number) =>
-            opciones.find(({ lineas }) => lineas.length + BORDES + minimo <= alto);
-        const elegido = cabe(paraTodos) ?? cabe(0);
-        if (!elegido) {
-            // Ni resumido: con las filas de `hayHueco` siempre cabe.
-            return columna;
-        }
-        poner("estado", "estado", encuadrar(theme, borde, titulo(textos().estado), atajo("estado"), elegido.lineas));
-        // Con el marco por fuera de los bordes del panel.
+        columna.lineas.push(...encuadrar(theme, suyo, titulo, atajo, lineas));
+        const sitio = { col: 0, ancho: ANCHO };
         columna.zonas.push(
-            ...elegido.zonas.map((zona): Zona => ({ ...zona, fila: zona.fila + 1, col: 0, ancho: ANCHO })),
+            { id: ZONAS[panel], fila, ...sitio, alto: lineas.length + BORDES, borde: "dentro" },
+            // Con el marco por fuera de los bordes del panel.
+            ...zonas.map((zona): Zona => ({ ...zona, fila: fila + 1 + zona.fila, ...sitio })),
+        );
+        columna.botones.push(
+            { panel, fila, ...sitio, alto: 1 },
+            ...ids.map((opcion, i): Boton => ({ panel, opcion, fila: fila + 1 + i, ...sitio, alto: 1 })),
         );
     }
-
-    const separacion = columna.lineas.length > 0 ? 1 : 0;
-    const resto = alto - columna.lineas.length - separacion - BORDES;
-    if (conTodos && resto >= 1) {
-        const cabecera = titulo(textos().todos) + cuentaDeTodos(tareas, theme);
-        poner("todos", "tareas", encuadrar(theme, borde, cabecera, atajo("todos"), dibujarTodos(tareas, resto, theme)));
-    }
     return columna;
+}
+
+interface Dibujo {
+    lineas: Linea[];
+    // Lo que sigue al título.
+    cuenta?: string;
+    // La opción de cada línea, si es una lista.
+    ids?: string[];
+    zonas?: ZonaDeEstado[];
+}
+
+function dibujarContenido(panel: Panel, contenido: Contenido, alto: number, theme: Theme): Dibujo {
+    if (panel === "estado") {
+        const opciones = DETALLES.map((detalle) => dibujarEstado(contenido.estado, detalle, theme));
+        return opciones.find(({ lineas }) => lineas.length <= alto) ?? opciones.at(-1)!;
+    }
+    const lista = listaDe(panel, contenido, theme);
+    if (!lista) {
+        const { tareas } = contenido;
+        return { lineas: dibujarTodos(tareas, alto, theme), cuenta: cuentaDeTodos(tareas, theme) };
+    }
+    const { foco, archivos } = contenido;
+    const elegida = foco?.panel === panel ? vigente(lista, foco.opcion) : undefined;
+    return {
+        ...dibujarLista(lista, alto, elegida, theme),
+        ...(panel === "cambios" && archivos?.length && { cuenta: theme.fg("muted", ` · ${archivos.length}`) }),
+    };
 }

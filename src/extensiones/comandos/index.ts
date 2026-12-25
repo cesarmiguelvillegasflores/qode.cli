@@ -7,13 +7,13 @@ import type { AvisoComando } from "../../comun/comando.ts";
 import { desplazamientoX } from "../../comun/lado.ts";
 import { ANCHO_MENU, Menu } from "../../comun/menu.ts";
 import type { Accion } from "../../comun/menu.ts";
-import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
+import { componenteConFoco, esEditor, obtenerTui, sinPreguntas } from "../../comun/tui.ts";
 import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { transparentar } from "../../comun/transparencia.ts";
 import { filtrarComandos, leerComandos } from "./catalogo.ts";
 import type { Comando } from "./catalogo.ts";
-import { ejecutar, escribir } from "./editor.ts";
+import { ejecutar, escribir } from "../../comun/ejecutar.ts";
 import { textos } from "./textos.ts";
 
 interface Eleccion {
@@ -113,6 +113,7 @@ export function comandos(pi: ExtensionAPI) {
                     overlayOptions: {
                         anchor: "center",
                         width: ANCHO_MENU,
+                        visible: sinPreguntas(obtenerTui(ctx)),
                         // Durante una lección de la ayuda, null va a su izquierda.
                         offsetX: desplazamientoX(ANCHO_MENU, obtenerTui(ctx).terminal.columns),
                     },

@@ -1,10 +1,13 @@
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import type { OverlayOptions, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
+import { SessionManager, getAgentDir } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey, parseKey } from "@earendil-works/pi-tui";
+import type { Component, OverlayOptions, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
 import { rutaDeAjustes } from "../../comun/ajustes.ts";
-import { leerCambios, sumar } from "../../comun/cambios.ts";
+import { EVENTO_GUARDADO, EVENTO_VER_CAMBIOS } from "../../comun/archivos.ts";
+import type { AvisoVerCambios } from "../../comun/archivos.ts";
+import { leerCambios } from "../../comun/cambios.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
+import { ejecutar } from "../../comun/ejecutar.ts";
 import { envolver } from "../../comun/envolver.ts";
 import { leerRama } from "../../comun/git.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
@@ -18,14 +21,19 @@ import { buscarContenedor, componenteConFoco, esEditor, obtenerTui } from "../..
 import { EVENTO_CHAT, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoChat, AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { guardarContraidos, leerContraidos } from "./ajuste.ts";
-import { COLUMNAS_MINIMAS, FILAS_MINIMAS, anchoAlLado, anchoDeColumna, dibujarColumna, hayHueco } from "./columna.ts";
-import type { Columna } from "./columna.ts";
+import { VER_CAMBIOS, editadosPorIa, reunir } from "./cambios.ts";
+import type { ArchivoVisto } from "./cambios.ts";
+import { COLUMNAS_MINIMAS, FILAS_MINIMAS, anchoAlLado, anchoDeColumna, dibujarColumna, disponer, hayHueco, listaDe } from "./columna.ts";
+import type { Boton, Columna, Contenido, Disposicion } from "./columna.ts";
 import type { Estado } from "./estado.ts";
 import type { Integracion } from "./integracion.ts";
+import { mover, vigente } from "./lista.ts";
 import { estadoDe, leerServidores } from "./mcp.ts";
-import { COMANDOS, PANELES, TECLAS } from "./paneles.ts";
+import { COMANDOS, CON_LISTA, PANELES, TECLAS } from "./paneles.ts";
 import type { Contraidos, Panel } from "./paneles.ts";
 import { leerPlugins } from "./plugins.ts";
+import { NUEVA, VER_TODAS, resumir } from "./sesiones.ts";
+import type { Sesion } from "./sesiones.ts";
 import { textos } from "./textos.ts";
 
 // Por si algo cambia desde fuera: el usuario edita, confirma o toca /mcp.
@@ -44,12 +52,16 @@ const MARGEN = 1;
 
 // undefined hasta que se leen de qode.json.
 let contraidos: Contraidos | undefined;
+let preferido: Panel | undefined;
+// Las últimas que se leyeron, para enseñarlas ya al cambiar de sesión.
+let sesiones: { carpeta: string; lista: readonly Sesion[] } | undefined;
 
-// Una columna a la derecha, de la barra superior al final de la pantalla, con dos
-// paneles: el estado (proyecto, modelo, modo, cambios e integraciones) y los todos
-// del plan. Pi no tiene columnas: todo lo suyo, también el chat, se dibuja más
-// estrecho y los paneles son un overlay en el hueco. Los contraídos quedan en una
-// barra con su icono, en el borde derecho.
+// Una columna a la derecha, de la barra superior al final de la pantalla, con los
+// paneles: el estado (proyecto, modelo, modo, cambios e integraciones), los todos
+// del plan, los cambios y las sesiones del proyecto. Pi no tiene
+// columnas: todo lo suyo, también el chat, se dibuja más estrecho y los paneles son
+// un overlay en el hueco. Los contraídos quedan en una barra con su icono, en el
+// borde derecho.
 export function lateral(pi: ExtensionAPI) {
     let abierto = false;
     let tareas: readonly Tarea[] = [];
@@ -59,23 +71,17 @@ export function lateral(pi: ExtensionAPI) {
     // en cada sesión, y si no se pudieron guardar tienen que durar igual.
     const queContraidos = () => (contraidos ??= leerContraidos(rutaDeAjustes()));
 
-    function alternar(panel: Panel, ctx: ExtensionContext, cabe: boolean) {
-        const t = textos();
-        if (!cabe) {
-            ctx.ui.notify(t.noCabe(COLUMNAS_MINIMAS, FILAS_MINIMAS), "info");
-            return;
-        }
-        const nuevos = new Set(queContraidos());
-        if (!nuevos.delete(panel)) {
-            nuevos.add(panel);
-        }
+    // El panel que tiene el teclado y la opción en la que está.
+    let foco: Contenido["foco"];
+
+    function guardar(ctx: ExtensionContext, nuevos: Contraidos) {
         contraidos = nuevos;
         redibujar();
         try {
             guardarContraidos(rutaDeAjustes(), nuevos);
         } catch (error) {
             const motivo = error instanceof Error ? error.message : String(error);
-            ctx.ui.notify(t.sinGuardar(escaparLinea(motivo)), "warning");
+            ctx.ui.notify(textos().sinGuardar(escaparLinea(motivo)), "warning");
         }
     }
 
@@ -99,7 +105,18 @@ export function lateral(pi: ExtensionAPI) {
         const lector = leerDatos(ctx);
         const cabe = () => hayHueco(tui.terminal.columns, tui.terminal.rows);
         const seVe = () => abierto && cabe();
-        const ancho = () => anchoDeColumna(queContraidos());
+        const contenido = (): Contenido => ({
+            estado: lector.leer(),
+            tareas,
+            archivos: lector.archivos(),
+            sesiones: sesiones?.carpeta === ctx.cwd ? sesiones.lista : undefined,
+            contraidos: queContraidos(),
+            preferido,
+            foco,
+            ahora: Date.now(),
+        });
+        const disposicion = () => disponer(contenido(), tui.terminal.rows - FILA, ctx.ui.theme);
+        const ancho = () => anchoDeColumna(disposicion());
 
         const estrechar = (total: number) =>
             seVe() ? anchoAlLado(total, tui.terminal.columns, ancho()) : total;
@@ -113,24 +130,145 @@ export function lateral(pi: ExtensionAPI) {
                 return evento.x < width ? atender({ ...evento, width }) : undefined;
             }),
         ]);
-        const pulsar = (panel: Panel) => alternar(panel, ctx, cabe());
-        const quitarPaneles = poner(tui, ctx, { seVe, ancho, pulsar, leer: lector.leer });
-        // Pi quita este oyente con la sesión.
-        ctx.ui.onTerminalInput((datos) => {
-            const panel = PANELES.find((uno) => matchesKey(datos, TECLAS[uno]));
-            // En los menús y en la portada las teclas no son de los paneles.
-            if (!panel || !abierto || isKeyRelease(datos) || !esEditor(componenteConFoco(tui))) {
+        const elEditor = () => buscarContenedor(tui)?.children.find(esEditor);
+        const enElChat = () => esEditor(componenteConFoco(tui));
+
+        const soltar = () => {
+            if (foco) {
+                foco = undefined;
+                columna.soltar(elEditor() ?? null);
+            }
+        };
+        const tomar = (panel: Panel) => {
+            // En la sesión actual, para que un Enter de más no cree otra. En los
+            // cambios, el primero.
+            foco = { panel, opcion: panel === "sesiones" ? ctx.sessionManager.getSessionId() : undefined };
+            columna.tomar();
+            redibujar();
+        };
+        // Contrae el panel si está a la vista. Si no, lo despliega y le da
+        // prioridad, por si no caben todos.
+        const alternar = (panel: Panel) => {
+            const nuevos = new Set(queContraidos());
+            if (disposicion().altos.has(panel)) {
+                if (foco?.panel === panel) {
+                    soltar();
+                }
+                nuevos.add(panel);
+            } else {
+                nuevos.delete(panel);
+                preferido = panel;
+            }
+            guardar(ctx, nuevos);
+            lector.mirarSesiones();
+        };
+        const noCabe = () => ctx.ui.notify(textos().noCabe(COLUMNAS_MINIMAS, FILAS_MINIMAS), "info");
+        // El atajo o el comando de un panel. Los que tienen una lista pasan por
+        // tres estados: contraído, con el teclado y, otra vez, contraído.
+        const pulsar = (panel: Panel) => {
+            if (!cabe()) {
+                noCabe();
+            } else if (!CON_LISTA.has(panel)) {
+                alternar(panel);
+            } else if (foco?.panel === panel) {
+                alternar(panel);
+            } else {
+                if (!disposicion().altos.has(panel)) {
+                    alternar(panel);
+                }
+                tomar(panel);
+            }
+        };
+        const verTodas = () => {
+            const editor = elEditor();
+            if (editor) {
+                void ejecutar(editor, "resume");
+            }
+        };
+        const elegir = (panel: Panel, opcion: string) => {
+            soltar();
+            if (panel === "cambios") {
+                const aviso: AvisoVerCambios = opcion === VER_CAMBIOS ? {} : { ruta: opcion };
+                pi.events.emit(EVENTO_VER_CAMBIOS, aviso);
+            } else if (opcion === VER_TODAS) {
+                verTodas();
+            } else {
+                // Pi solo deja cambiar de sesión desde un comando.
+                pi.sendUserMessage(`/${COMANDOS.sesiones} ${opcion}`, { expandPromptTemplates: true });
+            }
+        };
+        const columna = poner(tui, ctx, {
+            seVe,
+            contenido,
+            disposicion,
+            alPulsar: ({ panel, opcion }) => (opcion === undefined ? alternar(panel) : elegir(panel, opcion)),
+        });
+
+        // Con el teclado en una lista. Lo que no es suyo vuelve al chat, para que
+        // escribir o abrir un menú no exija salir antes.
+        const enLaLista = (datos: string, { panel, opcion }: NonNullable<typeof foco>) => {
+            const lista = listaDe(panel, contenido(), ctx.ui.theme);
+            const teclas = getKeybindings();
+            if (!lista || !seVe() || !disposicion().altos.has(panel)) {
+                soltar();
                 return undefined;
             }
-            if (!isKeyRepeat(datos)) {
-                pulsar(panel);
+            const elegida = vigente(lista, opcion);
+            const ir = (pasos: number) => {
+                foco = { panel, opcion: mover(lista, elegida, pasos) };
+                redibujar();
+            };
+            if (teclas.matches(datos, "tui.select.cancel")) {
+                soltar();
+            } else if (teclas.matches(datos, "tui.select.up")) {
+                ir(-1);
+            } else if (teclas.matches(datos, "tui.select.down")) {
+                ir(1);
+            } else if (matchesKey(datos, "home")) {
+                ir(-Infinity);
+            } else if (matchesKey(datos, "end")) {
+                ir(Infinity);
+            } else if (teclas.matches(datos, "tui.select.confirm")) {
+                if (elegida !== undefined && !isKeyRepeat(datos)) {
+                    elegir(panel, elegida);
+                }
+            } else {
+                if (parseKey(datos) !== undefined || datos.startsWith("\x1b[200~")) {
+                    soltar();
+                }
+                return undefined;
             }
+            return { consume: true };
+        };
+        // Pi quita este oyente con la sesión.
+        ctx.ui.onTerminalInput((datos) => {
+            if (isKeyRelease(datos)) {
+                return undefined;
+            }
+            // Una pregunta de permiso, por ejemplo, se queda con el teclado.
+            if (foco && !columna.enfocada()) {
+                foco = undefined;
+            }
+            // En los menús las teclas son suyas. En la portada, `chat` lo abre
+            // antes con cualquier tecla.
+            if (!abierto || (!foco && !enElChat())) {
+                return undefined;
+            }
+            const panel = PANELES.find((uno) => matchesKey(datos, TECLAS[uno]));
+            if (!panel) {
+                return foco && enLaLista(datos, foco);
+            }
+            if (isKeyRepeat(datos)) {
+                return { consume: true };
+            }
+            pulsar(panel);
             return { consume: true };
         });
         pulsarPanel = pulsar;
         deshacer = () => {
             capas.forEach((quitar) => quitar());
-            quitarPaneles();
+            foco = undefined;
+            columna.quitar();
             lector.detener();
         };
     });
@@ -147,23 +285,49 @@ export function lateral(pi: ExtensionAPI) {
         for (const panel of PANELES) {
             pi.registerCommand(COMANDOS[panel], {
                 description: textos().descripciones[panel],
-                handler: async () => pulsarPanel(panel),
+                handler: async (argumentos, ctx) => {
+                    const cual = argumentos.trim();
+                    if (panel === "sesiones" && cual !== "") {
+                        await cambiarDeSesion(cual, ctx);
+                    } else {
+                        pulsarPanel(panel);
+                    }
+                },
             });
         }
     }
     registrar();
     pi.events.on(EVENTO_IDIOMA, registrar);
 
+    async function cambiarDeSesion(id: string, ctx: ExtensionCommandContext) {
+        const t = textos();
+        const destino = id === NUEVA ? undefined : (await listarSesiones(ctx)).find((una) => una.id === id);
+        if (id !== NUEVA && !destino) {
+            ctx.ui.notify(t.sinSesion(escaparLinea(id)), "warning");
+            return;
+        }
+        if (id === ctx.sessionManager.getSessionId()) {
+            ctx.ui.notify(t.yaEsta, "info");
+            return;
+        }
+        // Pi detiene al agente al cambiar.
+        if (!ctx.isIdle() && !(await ctx.ui.confirm(t.cambiando.titulo, t.cambiando.detalle))) {
+            return;
+        }
+        await (destino ? ctx.switchSession(destino.path) : ctx.newSession());
+    }
+
     function poner(
         tui: TUI,
         ctx: ExtensionContext,
-        { seVe, ancho, pulsar, leer }: {
+        { seVe, contenido, disposicion, alPulsar }: {
             seVe: () => boolean;
-            ancho: () => number;
-            pulsar: (panel: Panel) => void;
-            leer: () => Estado;
+            contenido: () => Contenido;
+            disposicion: () => Disposicion;
+            alPulsar: (boton: Boton) => void;
         },
     ) {
+        const ancho = () => anchoDeColumna(disposicion());
         const trazo = trazoDe(process.env);
         let columna: Columna = { lineas: [], zonas: [], botones: [] };
         let zonasAvisadas = "";
@@ -198,7 +362,7 @@ export function lateral(pi: ExtensionAPI) {
                     // Con un menú delante, el editor sigue en el contenedor.
                     const editor = buscarContenedor(tui)?.children.find(esEditor);
                     columna = dibujarColumna(
-                        { estado: leer(), tareas, contraidos: queContraidos() },
+                        contenido(),
                         rows - FILA,
                         trazo,
                         theme,
@@ -229,16 +393,21 @@ export function lateral(pi: ExtensionAPI) {
                         return undefined;
                     }
                     if (evento.type === "click") {
-                        pulsar(boton.panel);
+                        alPulsar(boton);
                     }
                     return { handled: true };
                 },
             },
             opciones,
         );
-        return () => {
-            overlay.hide();
-            avisarZonas([]);
+        return {
+            tomar: () => overlay.focus(),
+            soltar: (target: Component | null) => overlay.unfocus({ target }),
+            enfocada: () => overlay.isFocused(),
+            quitar: () => {
+                overlay.hide();
+                avisarZonas([]);
+            },
         };
     }
 
@@ -250,7 +419,7 @@ export function lateral(pi: ExtensionAPI) {
         const empezado = Date.now();
         let activo = true;
         let rama: string | undefined;
-        let cambios: Estado["cambios"];
+        let archivos: ArchivoVisto[] | undefined;
         let servidores: string[] = [];
         let mcp: Integracion[] = [];
         const pendientes = new Set<string>();
@@ -290,7 +459,7 @@ export function lateral(pi: ExtensionAPI) {
                 leerCambios(ejecutar, ctx.cwd),
             ]);
             rama = nuevaRama;
-            cambios = leidos && { archivos: leidos.archivos.length, ...sumar(leidos.archivos) };
+            archivos = reunir(editadosPorIa(ctx.sessionManager.getBranch(), ctx.cwd), leidos, ctx.cwd);
         });
 
         const mirarConexiones = () => {
@@ -320,6 +489,20 @@ export function lateral(pi: ExtensionAPI) {
             }
         });
 
+        // Pi lee entero cada archivo de sesión: solo con el panel a la vista.
+        const mirarSesiones = deUnaEnUna(async () => {
+            const lista = resumir(await listarSesiones(ctx), ctx.sessionManager.getSessionId());
+            if (activo) {
+                sesiones = { carpeta: ctx.cwd, lista };
+            }
+        });
+        releerSesiones = () => {
+            if (!queContraidos().has("sesiones")) {
+                void mirarSesiones();
+            }
+        };
+        releerSesiones();
+
         const mirarTodo = () => {
             void mirarGit();
             void mirarIntegraciones();
@@ -346,7 +529,6 @@ export function lateral(pi: ExtensionAPI) {
                     modelo: modelo?.id,
                     nivel: modelo?.reasoning ? pi.getThinkingLevel() : undefined,
                     modo: modoActual(),
-                    cambios,
                     mcp,
                     plugins,
                 };
@@ -355,13 +537,30 @@ export function lateral(pi: ExtensionAPI) {
                 activo = false;
                 relojes.forEach((reloj) => clearInterval(reloj));
                 releerGit = () => {};
+                releerSesiones = () => {};
             },
+            archivos: () => archivos,
+            mirarSesiones: () => releerSesiones(),
         };
     }
 
     // Momentos en que pueden haber cambiado los archivos o la rama.
     let releerGit = () => {};
     pi.on("tool_result", () => releerGit());
+    // Al acabar el turno, Pi ya apuntó en la sesión lo que editó el agente.
+    pi.on("turn_end", () => releerGit());
     pi.on("agent_end", () => releerGit());
+    pi.events.on(EVENTO_GUARDADO, () => releerGit());
     pi.on("input", () => releerGit());
+
+    // Pi guarda una sesión nueva con la primera respuesta.
+    let releerSesiones = () => {};
+    pi.on("agent_end", () => releerSesiones());
+    pi.on("session_info_changed", () => releerSesiones());
+}
+
+// Las de este proyecto, de la más reciente a la más antigua.
+function listarSesiones({ cwd, sessionManager }: ExtensionContext) {
+    // Con --no-session no hay carpeta: valen las guardadas de otras veces.
+    return SessionManager.list(cwd, sessionManager.getSessionDir() || undefined);
 }

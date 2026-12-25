@@ -2,6 +2,7 @@ import type { Component, Focusable, OverlayOptions, TUI, TuiMouseEvent, TuiMouse
 import { enmarcar, ladoDelMarco } from "../marco.ts";
 import type { Colita } from "../marco.ts";
 import { transparentar } from "../transparencia.ts";
+import { sinPreguntas } from "../tui.ts";
 import type { Zona } from "../zonas.ts";
 import { FOTOGRAMA_VIAJE } from "./capa.ts";
 import type { Pantalla } from "./movimiento.ts";
@@ -101,6 +102,7 @@ export class Bocadillo implements Component, Focusable {
         const medidas = () => brotar(this.sitio(), this.alto, this.avance());
         const fila = () => this.fila();
         this.opciones = {
+            visible: sinPreguntas(opciones.tui),
             get width() {
                 return medidas().ancho;
             },

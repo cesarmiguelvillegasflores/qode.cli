@@ -52,6 +52,18 @@ export function buscarContenedor(tui: TUI) {
     return contenedor;
 }
 
+// Para la opción `visible` de un overlay que toma el teclado. Si llega una pregunta
+// del agente, como un permiso, Pi la pone en el sitio del editor y le da el foco:
+// con el overlay delante, una tecla la respondería sin verla. Mientras dura, el
+// overlay se esconde, y al terminar vuelve con su foco.
+export function sinPreguntas(tui: TUI) {
+    return () => {
+        const enSuSitio = buscarContenedor(tui)?.children ?? [];
+        const foco = componenteConFoco(tui);
+        return enSuSitio.some(esEditor) || !enSuSitio.some((componente) => componente === foco);
+    };
+}
+
 // Donde Pi dibuja la cabecera y la conversación, por encima de todo lo demás.
 export function buscarDocumento(tui: TUI): Container | undefined {
     const [documento] = tui.children;

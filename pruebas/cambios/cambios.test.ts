@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
+import type { TuiMouseEvent } from "@earendil-works/pi-tui";
 import type { Archivo } from "../../src/comun/cambios.ts";
 import { ponerIdioma } from "../../src/comun/idioma.ts";
 import { cambios } from "../../src/extensiones/cambios/index.ts";
@@ -22,10 +23,13 @@ const theme = {
     bold: (texto: string) => texto,
 } as any;
 
-function preparar(archivos: Archivo[], diffs: Record<string, string[] | undefined> = {}, filas = 30) {
+function preparar(archivos: Archivo[], diffs: Record<string, string[] | undefined> = {}, filas = 30, inicial?: Archivo) {
     let cerrada = false;
+    const editados: [string, number | undefined][] = [];
     const vista = new Vista({
         archivos,
+        inicial,
+        editar: ({ ruta }, linea) => editados.push([ruta, linea]),
         leerDiff: async ({ ruta }) => diffs[ruta],
         theme,
         filasTerminal: () => filas,
@@ -43,6 +47,11 @@ function preparar(archivos: Archivo[], diffs: Record<string, string[] | undefine
     return {
         ver,
         cerrada: () => cerrada,
+        editados,
+        clic: (x: number) => {
+            const { length } = vista.render(80);
+            vista.handleMouse({ type: "click", button: "left", x, y: length - 2, height: length } as TuiMouseEvent);
+        },
         pulsar: async (...teclas: string[]) => {
             for (const tecla of teclas) {
                 vista.handleInput(tecla);
@@ -129,4 +138,33 @@ test("sin cambios o sin git avisa en vez de abrir", async () => {
     codigo = 0;
     await handler("", ctx);
     assert.deepEqual(avisos, [textos().sinGit, textos().sinCambios]);
+});
+
+test("se puede abrir ya en un archivo, y «e» lo edita por su primer cambio", async () => {
+    const borrado: Archivo = { ruta: "z.ts", tipo: "borrado", mas: 0, menos: 1 };
+    const diffs = { "src/a.ts": ["@@ -4 +4,2 @@", " igual", "+dos"], "z.ts": ["@@ -1 +0,0 @@", "-x"] };
+    const v = preparar([B, A, borrado], diffs, 30, A);
+    // La primera tecla da tiempo a leer el diff.
+    await v.pulsar("\x1b[A", "e");
+    assert.deepEqual(v.editados, [["src/a.ts", 5]]);
+    // Un archivo borrado no se puede editar.
+    await v.pulsar(DERECHA, DERECHA, "e");
+    assert.match(v.ver(), /z\.ts/);
+    assert.equal(v.editados.length, 1);
+    await v.pulsar("\x1b");
+    assert.equal(v.cerrada(), true);
+});
+
+test("también se edita desde la lista con Tab y pulsando el botón del diff", async () => {
+    const borrado: Archivo = { ruta: "z.ts", tipo: "borrado", mas: 0, menos: 1 };
+    const v = preparar([A, borrado], { "src/a.ts": ["@@ -4 +4,2 @@", " igual", "+dos"], "z.ts": [] });
+    await v.pulsar("\t");
+    assert.deepEqual(v.editados, [["src/a.ts", undefined]]);
+    await v.pulsar(ENTER);
+    const pie = v.ver().split("\n").at(-2)!;
+    v.clic(pie.indexOf("e edit"));
+    v.clic(pie.indexOf("scroll"));
+    assert.deepEqual(v.editados.slice(1), [["src/a.ts", 5]]);
+    await v.pulsar(DERECHA);
+    assert.doesNotMatch(v.ver(), /e edit/);
 });

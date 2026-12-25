@@ -30,6 +30,9 @@ interface Fila extends Elemento {
 
 export interface Opciones {
     archivos: readonly Archivo[];
+    // El que se abre ya, sin pasar por la lista: al salir de él se cierra todo.
+    inicial?: Archivo | undefined;
+    editar: (archivo: Archivo, linea: number | undefined) => void;
     // undefined si su contenido no se puede mostrar.
     leerDiff: (archivo: Archivo) => Promise<string[] | undefined>;
     theme: Theme;
@@ -55,6 +58,8 @@ export class Vista implements Component, Focusable {
     private desde = 0;
     private alto = 1;
     private total = 0;
+    // Las columnas del botón de editar en el último dibujo.
+    private boton: { desde: number; hasta: number } | undefined;
     // Partir las líneas de un diff largo en cada fotograma sería lento.
     private preparado: { de: Abierto; ancho: number; filas: string[] } | undefined;
 
@@ -87,10 +92,16 @@ export class Vista implements Component, Focusable {
             alElegir: (fila, accion) => {
                 if (accion === "confirmar") {
                     this.abrir(this.filas.indexOf(fila));
+                } else {
+                    this.editar(fila.archivo);
                 }
             },
             cerrar: opciones.cerrar,
         });
+        if (opciones.inicial) {
+            const { ruta } = opciones.inicial;
+            this.abrir(this.filas.findIndex(({ archivo }) => archivo.ruta === ruta));
+        }
     }
 
     get focused() {
@@ -122,7 +133,14 @@ export class Vista implements Component, Focusable {
                 this.opciones.cerrar();
             }
         } else if (teclas.matches(datos, "tui.select.cancel")) {
+            if (this.opciones.inicial) {
+                this.opciones.cerrar();
+            }
             this.abierto = undefined;
+        } else if (matchesKey(datos, "e")) {
+            if (!isKeyRepeat(datos)) {
+                this.editarAbierto(abierto);
+            }
         } else if (matchesKey(datos, "left")) {
             this.abrir(abierto.indice - 1);
         } else if (matchesKey(datos, "right")) {
@@ -149,7 +167,24 @@ export class Vista implements Component, Focusable {
         if (evento.type === "wheel" && evento.wheelDelta) {
             this.mover(evento.wheelDelta);
         }
+        const { boton } = this;
+        const enElBoton =
+            boton && evento.y === evento.height - 2 && evento.x >= boton.desde && evento.x < boton.hasta;
+        if (evento.type === "click" && evento.button === "left" && enElBoton) {
+            this.editarAbierto(this.abierto);
+        }
         return { handled: true };
+    }
+
+    private editarAbierto({ indice, lineas }: Abierto) {
+        // Por la primera línea que cambió.
+        this.editar(this.filas[indice]!.archivo, lineas?.find(({ tipo }) => tipo === "mas")?.numero);
+    }
+
+    private editar(archivo: Archivo, linea?: number) {
+        if (archivo.tipo !== "borrado") {
+            this.opciones.editar(archivo, linea);
+        }
     }
 
     private mover(filas: number) {
@@ -197,14 +232,28 @@ export class Vista implements Component, Focusable {
         const cuenta = pintarLineas(theme, archivo);
         const ruta = recortar(escaparLinea(archivo.ruta), interior - visibleWidth(cuenta) - 2, "inicio");
         const posicion = `${abierto.indice + 1}/${this.filas.length}`;
-        const ayuda = recortar(textos().ayudaDiff, interior - posicion.length - 2, "final");
+        const t = textos();
+        // Lo que ya no está no se puede editar.
+        const editar = archivo.tipo === "borrado" ? "" : ` ${t.editar} `;
+        const anchoBoton = visibleWidth(editar);
+        const conBoton = editar !== "" && anchoBoton + posicion.length + 2 <= interior;
+        const desde = ladoDelMarco(anchoTotal) + margen;
+        this.boton = conBoton ? { desde, hasta: desde + anchoBoton } : undefined;
+        const ayuda = recortar(
+            t.ayudaDiff,
+            Math.max(0, interior - posicion.length - 2 - (conBoton ? anchoBoton + 2 : 0)),
+            "final",
+        );
+        const pie =
+            (conBoton ? `${theme.bg("selectedBg", theme.fg("accent", theme.bold(editar)))}  ` : "") +
+            theme.fg("dim", ayuda);
         return enmarcar(
             [
                 linea(aLosLados(theme.fg("accent", theme.bold(ruta)), cuenta, interior)),
                 linea(),
                 ...visibles.map(linea),
                 linea(),
-                linea(theme.fg("dim", aLosLados(ayuda, posicion, interior))),
+                linea(aLosLados(pie, theme.fg("dim", posicion), interior)),
             ],
             anchoTotal,
             borde,
