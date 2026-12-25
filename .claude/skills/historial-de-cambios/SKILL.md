@@ -1,6 +1,6 @@
 ---
 name: historial-de-cambios
-description: Mantiene el historial de git de qode_cli con un commit por cada cambio notable, cada funcionalidad en su propia rama y worktree para que las sesiones en paralelo no se pisen, y la integración en la rama dev. Úsala sin que te lo pidan al empezar a cambiar código en una sesión (para crear el worktree de la funcionalidad), en cuanto termines y verifiques una funcionalidad, un cambio visible para el usuario o una refactorización completa, aunque el usuario no diga "commit". Úsala también cuando el usuario diga que algo no le gustó y quiere cambiarlo por completo ("no me gustó", "quítalo", "hazlo de otra forma", "vuelve a como estaba"), o cuando pida volver o restaurar a un commit, versión o estado anterior. Úsala también cuando el usuario diga que una funcionalidad ya quedó ("ya quedó", "listo", "intégralo", "pásalo a dev"), para integrarla en dev y borrar su worktree y su rama. No la uses para ediciones sueltas a mitad de una tarea.
+description: Mantiene el historial de git de qode_cli con un commit por cada cambio notable, cada funcionalidad en su propia rama y worktree para que las sesiones en paralelo no se pisen, y la integración en la rama dev. Úsala sin que te lo pidan al empezar a cambiar código en una sesión (para crear el worktree de la funcionalidad), en cuanto termines y verifiques una funcionalidad, un cambio visible para el usuario o una refactorización completa, aunque el usuario no diga "commit". Úsala también cuando el usuario diga que algo no le gustó y quiere cambiarlo por completo ("no me gustó", "quítalo", "hazlo de otra forma", "vuelve a como estaba"), o cuando pida volver o restaurar a un commit, versión o estado anterior. Úsala también cuando el usuario diga que una funcionalidad ya quedó ("ya quedó", "listo", "intégralo", "pásalo a dev"), para integrarla en dev y borrar su worktree y su rama, y cuando pida publicar o pasar dev a main. No la uses para ediciones sueltas a mitad de una tarea.
 ---
 
 # Historial de cambios
@@ -90,6 +90,42 @@ Cuando el usuario diga que la funcionalidad ya quedó:
    ya no existe; trabaja desde la de `dev` si hace falta algo más.
 6. Cuenta al usuario el hash del merge, qué ajustaste y que puede probarlo en
    `~/Projects/qode_cli-dev`. No hagas push salvo que te lo pida.
+
+## Publicar en main
+
+Solo cuando el usuario lo pida. `main` es lo que instala cualquier usuario: solo
+lleva lo necesario para usar la app, sin pruebas, skills ni documentación
+técnica. Se publica con la lista de lo que entra, no de lo que se quita, para
+que un archivo nuevo de desarrollo no llegue por descuido.
+
+1. Comprueba que `dev` pasa typecheck y pruebas, y que `README.md` y
+   `README.es.md` están al día y dicen lo mismo.
+2. En la carpeta de `main` (`~/Projects/qode_cli`), estas dos órdenes no deben
+   mostrar nada. Si la segunda muestra un arreglo hecho solo en `main`, para:
+   publicar lo borraría; llévalo antes a `dev` con `git cherry-pick`.
+
+   ```bash
+   git status --short
+   git log --oneline --no-merges dev..main
+   ```
+
+3. Publica:
+
+   ```bash
+   git merge --no-ff --no-commit -s ours dev
+   git rm -rq .
+   git checkout dev -- src package.json package-lock.json LICENSE .gitignore README.md README.es.md
+   git commit
+   ```
+
+   El asunto es `Publicar dev en main` y el cuerpo resume lo que trae para el
+   usuario. Si la app necesita un archivo nuevo fuera de `src/`, añádelo a esta
+   lista y a la de `CLAUDE.md`.
+4. Prueba `main` como un usuario: clónala en una carpeta temporal, `npm install
+   --omit=dev` y ábrela en tmux. Haz push solo si te lo pide.
+
+Nunca integres `main` en `dev`: borraría allí las pruebas, las skills y la
+documentación técnica.
 
 ## Cuándo hacer commit
 

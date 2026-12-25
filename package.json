@@ -1,9 +1,10 @@
 {
     "name": "qode.cli",
     "version": "0.1.0",
-    "description": "A coding agent for the terminal, built on pi, that asks before it changes anything (in development)",
+    "description": "A coding agent and harness for the terminal, built on pi, that asks before it changes anything (in development)",
     "keywords": [
         "coding-agent",
+        "harness",
         "ai",
         "cli",
         "terminal",
