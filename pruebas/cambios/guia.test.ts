@@ -8,6 +8,7 @@ import { ponerIdioma } from "../../src/comun/idioma.ts";
 import { DURACION_APARICION } from "../../src/comun/null/aparicion.ts";
 import type { Pedido } from "../../src/extensiones/cambios/consulta.ts";
 import { Guia } from "../../src/extensiones/cambios/guia.ts";
+import { Recuerdo } from "../../src/extensiones/cambios/recuerdo.ts";
 import { Vista } from "../../src/extensiones/cambios/vista.ts";
 
 afterEach(() => ponerIdioma("en"));
@@ -57,7 +58,7 @@ function modelo() {
     };
 }
 
-async function preparar({ saludar = false, sinModelo = false, filas = 30, columnas = 100, archivo = A, diff = DIFF } = {}) {
+async function preparar({ saludar = false, sinModelo = false, filas = 30, columnas = 100, archivo = A, diff = DIFF, recuerdo = new Recuerdo() } = {}) {
     const overlays: any[] = [];
     const tui = {
         terminal: { rows: filas, columns: columnas },
@@ -88,6 +89,7 @@ async function preparar({ saludar = false, sinModelo = false, filas = 30, column
                     alSaludar: () => void estado.saludos++,
                     consultar: (pedido, signal) => (sinModelo ? undefined : ia.consultar(pedido, signal)),
                     peticionesDe: () => [],
+                    recuerdo,
                 },
                 anfitrion,
             )),
@@ -296,4 +298,34 @@ test("lo señalado sin contenido no se explica, y la letra n ya no hace nada", a
     await v.pulsar("\x1b[1;2B", CTRL_N);
     assert.match(v.pedidos[0]!.mensaje, /rows 1-3\./);
     v.cerrar();
+});
+
+test("al volver a abrir los cambios repite lo ya explicado sin gastar, salvo que cambiara", async () => {
+    const recuerdo = new Recuerdo();
+    const primera = await preparar({ recuerdo });
+    await primera.pulsar(CTRL_N);
+    await primera.decir("[-] Lo de siempre.\n", undefined);
+    await primera.pulsar(ESC);
+    primera.cerrar();
+
+    const segunda = await preparar({ recuerdo, archivo: { ...A } });
+    await segunda.pulsar(CTRL_N);
+    assert.match(await segunda.globo(), /Lo de siempre/);
+    assert.equal(segunda.pedidos.length, 0);
+    segunda.cerrar();
+
+    const cambiada = await preparar({ recuerdo, diff: ["@@ -1,3 +1,3 @@", " uno", "-dos", "+OTRO", " tres"] });
+    await cambiada.pulsar(CTRL_N);
+    assert.equal(cambiada.pedidos.length, 1);
+    // A medias no se recuerda.
+    await cambiada.decir("[-] Empieza.\n");
+    await cambiada.pulsar(ESC, CTRL_N);
+    assert.equal(cambiada.pedidos.length, 2);
+    cambiada.cerrar();
+
+    ponerIdioma("es");
+    const traducida = await preparar({ recuerdo });
+    await traducida.pulsar(CTRL_N);
+    assert.equal(traducida.pedidos.length, 1);
+    traducida.cerrar();
 });

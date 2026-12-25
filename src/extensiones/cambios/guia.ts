@@ -2,7 +2,6 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { OverlayHandle, TUI } from "@earendil-works/pi-tui";
 import { TECLA_CAMBIOS, TECLA_NULL } from "../../comun/atajos.ts";
-import type { Archivo } from "../../comun/cambios.ts";
 import type { Peticion } from "../../comun/ediciones.ts";
 import { idiomaActual } from "../../comun/idioma.ts";
 import { Bocadillo } from "../../comun/null/bocadillo.ts";
@@ -19,6 +18,7 @@ import { LectorDePartes, crearPeticion } from "./explicacion.ts";
 import type { Parte } from "./explicacion.ts";
 import type { Elegible } from "./lista.ts";
 import { Pregunta } from "./pregunta.ts";
+import type { Recuerdo } from "./recuerdo.ts";
 import { textos } from "./textos.ts";
 import type { Tramo } from "./visor.ts";
 
@@ -35,6 +35,8 @@ export interface Opciones {
     // La respuesta según llega; undefined si no hay modelo.
     consultar: (pedido: Pedido, signal: AbortSignal) => AsyncIterable<string> | undefined;
     peticionesDe: (ruta: string) => Peticion[];
+    // Dura más que la vista: repetir una explicación no gasta.
+    recuerdo: Recuerdo;
 }
 
 // Lo que null necesita de la vista donde está.
@@ -80,8 +82,6 @@ export class Guia {
     private pedido: AbortController | undefined;
     private globo: OverlayHandle | undefined;
     private cerrada = false;
-    // Repetir una explicación no gasta. Al cambiar, el archivo es otro objeto.
-    private readonly sabidas = new WeakMap<Archivo, Map<string, Parte[]>>();
 
     constructor(opciones: Opciones, anfitrion: Anfitrion) {
         this.o = opciones;
@@ -124,9 +124,9 @@ export class Guia {
         }
         this.asunto = asunto;
         this.pregunta = undefined;
-        const sabida = this.sabidas.get(asunto.elegido.archivo)?.get(this.clave());
+        const sabida = this.o.recuerdo.buscar(this.redactar(asunto));
         if (sabida) {
-            this.presentar({ tipo: "nubes", partes: sabida, i: 0, terminado: true });
+            this.presentar({ tipo: "nubes", partes: [...sabida], i: 0, terminado: true });
         } else {
             void this.pedir();
         }
@@ -222,7 +222,6 @@ export class Guia {
         if (!asunto) {
             return;
         }
-        const { elegido, lineas, senalado } = asunto;
         this.pedido?.abort();
         const pedido = new AbortController();
         this.pedido = pedido;
@@ -244,23 +243,14 @@ export class Guia {
         };
         const t = textos();
         try {
-            const respuesta = this.o.consultar(
-                crearPeticion({
-                    archivo: elegido.archivo,
-                    lineas,
-                    senalado,
-                    peticiones: this.o.peticionesDe(elegido.ruta),
-                    pregunta,
-                    idioma: idiomaActual(),
-                }),
-                pedido.signal,
-            );
+            const redactado = this.redactar(asunto, pregunta);
+            const respuesta = this.o.consultar(redactado, pedido.signal);
             if (!respuesta) {
                 this.presentar({ tipo: "aviso", texto: t.sinModelo, reintentar: false });
                 return;
             }
             this.presentar({ tipo: "nubes", partes, i: 0, terminado: false });
-            const lector = new LectorDePartes(lineas.length);
+            const lector = new LectorDePartes(asunto.lineas.length);
             for await (const trozo of respuesta) {
                 if (pedido.signal.aborted) {
                     return;
@@ -276,8 +266,7 @@ export class Guia {
             }
             poner(ultimas, true);
             if (!pregunta) {
-                const suyas = this.sabidas.get(elegido.archivo) ?? new Map<string, Parte[]>();
-                this.sabidas.set(elegido.archivo, suyas.set(this.clave(), partes));
+                this.o.recuerdo.guardar(redactado, partes);
             }
         } catch (error) {
             if (!pedido.signal.aborted) {
@@ -287,9 +276,16 @@ export class Guia {
         }
     }
 
-    private clave() {
-        const senalado = this.asunto?.senalado;
-        return `${idiomaActual()} ${senalado ? `${senalado.desde}-${senalado.hasta}` : "entero"}`;
+    // Lo que se le pide al modelo.
+    private redactar({ elegido, lineas, senalado }: Asunto, pregunta?: { texto: string; antes: string }) {
+        return crearPeticion({
+            archivo: elegido.archivo,
+            lineas,
+            senalado,
+            peticiones: this.o.peticionesDe(elegido.ruta),
+            pregunta,
+            idioma: idiomaActual(),
+        });
     }
 
     private abrirPregunta(antes: Extract<Estado, { tipo: "nubes" }>) {

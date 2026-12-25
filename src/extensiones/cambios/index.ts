@@ -20,9 +20,13 @@ import { consultar } from "./consulta.ts";
 import { Guia } from "./guia.ts";
 import type { Anfitrion } from "./guia.ts";
 import type { Elegible } from "./lista.ts";
+import { Recuerdo } from "./recuerdo.ts";
 import { crearRepositorio, sePuedeCrear } from "./repositorio.ts";
 import { textos } from "./textos.ts";
 import { Vista } from "./vista.ts";
+
+// Fuera de la extensión, que pi vuelve a crear con cada sesión: dura lo que qode abierto.
+const recuerdo = new Recuerdo();
 
 // Lo que hay sin confirmar en git, con el diff de cada archivo: /qode:changes o
 // Ctrl+R.
@@ -128,6 +132,7 @@ export function cambios(pi: ExtensionAPI) {
                         {
                             tui,
                             tema: () => ctx.ui.theme,
+                            recuerdo,
                             saludar: !saludado,
                             alSaludar: () => (saludado = true),
                             consultar: (pedido, signal) => consultar(ctx, pedido, signal),
