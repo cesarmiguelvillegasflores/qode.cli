@@ -4,17 +4,19 @@ import type {
     ExtensionAPI,
     ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
-import { costoDeSesion } from "./costo.ts";
 import { ARCHIVO_USO, crearMemoria } from "./memoria.ts";
 import type { MemoriaDeUso } from "./memoria.ts";
 import { colorEnDegradado } from "./degradado.ts";
 import { consultarUso, planDe, sePuedeConsultar } from "./planes.ts";
-import { modeloReal } from "./sesion.ts";
 import { usoDeCabeceras, usoVigente } from "./uso.ts";
 import type { Uso } from "./uso.ts";
+import { crearVelocimetro } from "./velocidad.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
+import { consumoDeSesion } from "../../comun/consumo.ts";
 import { leerRama } from "../../comun/git.ts";
 import { idiomaActual } from "../../comun/idioma.ts";
+import { modeloReal } from "../../comun/modelo.ts";
+import { pintarCon } from "../../comun/papeles.ts";
 import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoZonas } from "../../comun/zonas.ts";
 import { dibujarLinea, zonasDeLinea } from "./linea.ts";
@@ -39,6 +41,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
     let lineas: string[] | undefined;
     let anchoDibujado = 0;
     let idiomaDibujado = idiomaActual();
+    let logoDibujado: string | undefined;
     let zonasAvisadas = "";
     let redibujar = () => {};
     let activa = false;
@@ -50,6 +53,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
     // Lo gastado en los mensajes ya guardados y en el que se está escribiendo.
     let costoGuardado = 0;
     let costoEnCurso = 0;
+    const velocimetro = crearVelocimetro();
     let pendiente: ReturnType<typeof setTimeout> | undefined;
     let ultimoEnVivo = 0;
     let reloj: ReturnType<typeof setInterval> | undefined;
@@ -59,7 +63,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
         redibujar();
     }
 
-    // Dice a la guía dónde quedó cada segmento, solo cuando cambia.
+    // Dice a la bienvenida dónde quedó cada segmento, solo cuando cambia.
     function avisarZonas(ancho: number) {
         const zonas = zonasDeLinea(datos, ancho);
         const clave = claveDeZonas(zonas);
@@ -81,12 +85,13 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
     // terminar un mensaje, no mientras se escribe.
     function leerConsumo(ctx: ExtensionContext, recontar = true) {
         if (recontar) {
-            costoGuardado = costoDeSesion(ctx.sessionManager.getEntries());
+            costoGuardado = consumoDeSesion(ctx.sessionManager.getEntries()).costo;
         }
         datos.consumo = modeloReal(ctx)
             ? {
                   contexto: ctx.getContextUsage()?.percent ?? null,
                   costo: costoGuardado + costoEnCurso,
+                  velocidad: velocimetro.velocidad,
                   uso: usoVigente(uso, Date.now()),
                   ahora: Date.now(),
               }
@@ -222,14 +227,17 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
                 return {
                     render(ancho) {
                         const idioma = idiomaActual();
-                        if (!lineas || ancho !== anchoDibujado || idioma !== idiomaDibujado) {
+                        // Puede cambiar con el borde del chat, sin avisar.
+                        const logo = pintarCon(tui, theme, "logo", "■");
+                        if (!lineas || ancho !== anchoDibujado || idioma !== idiomaDibujado || logo !== logoDibujado) {
                             anchoDibujado = ancho;
                             idiomaDibujado = idioma;
+                            logoDibujado = logo;
                             lineas = [
                                 dibujarLinea(datos, ancho, (color, texto) =>
                                     typeof color === "number"
                                         ? theme.style(texto, { fg: colorEnDegradado(theme.colors, color) })
-                                        : theme.fg(color, texto),
+                                        : pintarCon(tui, theme, color, texto),
                                 ),
                             ];
                             avisarZonas(ancho);
@@ -274,6 +282,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
         if (activa) {
             // El uso era del proveedor anterior.
             recordarUso(ctx);
+            velocimetro.olvidar();
             leerConsumo(ctx);
             void consultarPlan(ctx);
         }
@@ -294,8 +303,16 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
             leerConsumo(ctx);
         }
     }
+    pi.on("message_start", (e) => {
+        if (e.message.role === "assistant") {
+            velocimetro.empezar();
+        }
+    });
     pi.on("message_end", (e, ctx) => {
         costoEnCurso = 0;
+        if (e.message.role === "assistant") {
+            velocimetro.terminar(e.message);
+        }
         releerConsumo(e, ctx);
     });
     pi.on("session_compact", releerConsumo);
@@ -311,6 +328,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
         if (!activa) {
             return;
         }
+        velocimetro.escribir();
         const usoMensaje = (e.message as { usage?: { cost?: { total?: number } } }).usage;
         costoEnCurso = usoMensaje?.cost?.total ?? costoEnCurso;
         leerEnVivo(ctx);

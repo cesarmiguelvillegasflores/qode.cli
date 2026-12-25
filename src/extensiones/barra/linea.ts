@@ -1,4 +1,9 @@
+import type { ThemeColor } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
+import { formatearCosto, formatearTiempo, formatearVelocidad } from "../../comun/formato.ts";
+import { COLOR_NIVEL } from "../../comun/modelo.ts";
+import type { Nivel } from "../../comun/modelo.ts";
+import type { Papel } from "../../comun/papeles.ts";
 import { escaparLinea, recortar } from "../../comun/texto.ts";
 import type { Zona } from "../../comun/zonas.ts";
 import { textos } from "./textos.ts";
@@ -9,6 +14,8 @@ export interface Consumo {
     // Porcentaje de la ventana de contexto, o null si aún no se conoce.
     contexto: number | null;
     costo: number;
+    // Tokens por segundo de la última respuesta, o null si aún no hay ninguna.
+    velocidad?: number | null;
     uso?: Uso | undefined;
     // Momento con el que se calcula cuánto falta para cada reinicio.
     ahora: number;
@@ -19,30 +26,29 @@ export interface Datos {
     rama?: string | undefined;
     modelo?: string | undefined;
     // Solo en modelos con razonamiento.
-    nivel?: string | undefined;
+    nivel?: Nivel | undefined;
     consumo?: Consumo | undefined;
 }
 
 type Token =
-    | "accent"
-    | "dim"
-    | "muted"
-    | "text"
-    | "scrollbarTrack";
+    | Extract<Papel, "logo" | "costo">
+    | Extract<ThemeColor, "dim" | "muted" | "text" | "scrollbarTrack" | `thinking${string}`>;
 // Un número es un punto del degradado de las barras, de 0 (vacío) a 1 (lleno).
 export type Color = Token | number;
 export type Pintar = (color: Color, texto: string) => string;
 
 type Parte = [Color, string];
 
-// Nombre de cada segmento en las zonas que la barra publica para la guía.
+// Nombre de cada segmento en las zonas que la barra publica para la bienvenida.
 export type IdSegmento =
     | "qode"
     | "carpeta"
     | "rama"
     | "modelo"
+    | "razonamiento"
     | "contexto"
     | "costo"
+    | "velocidad"
     | "uso";
 
 interface Segmento {
@@ -92,19 +98,6 @@ export function celdasLlenas(porcentaje: number) {
     return Math.round((acotado / 100) * CELDAS);
 }
 
-export function formatearCosto(costo: number) {
-    return `$${costo.toFixed(costo < 10 ? 3 : 2)}`;
-}
-
-/** «45m», «2h13m» o «3d4h»: lo que falta para que se reinicie una ventana. */
-export function formatearRestante(ms: number) {
-    const minutos = Math.max(0, Math.ceil(ms / 60_000));
-    if (minutos < 60) return `${minutos}m`;
-    const horas = Math.floor(minutos / 60);
-    if (horas < 24) return `${horas}h${String(minutos % 60).padStart(2, "0")}m`;
-    return `${Math.floor(horas / 24)}d${horas % 24}h`;
-}
-
 const ACOTAR = (n: number) => Math.min(1, Math.max(0, n));
 
 // «ctx ■■■■■■■■ 72%»: cada celda llena lleva el color de su punto del
@@ -128,12 +121,12 @@ function medidor(nombre: string, porcentaje: number, compacto: boolean): Parte[]
 function medidorDeVentana(ventana: Ventana, ahora: number, compacto: boolean): Parte[] {
     const partes = medidor(ventana.nombre ?? textos().uso, ventana.porcentaje, compacto);
     if (!compacto && ventana.reinicio !== undefined && ventana.reinicio > ahora) {
-        partes.push(["dim", ` ${formatearRestante(ventana.reinicio - ahora)}`]);
+        partes.push(["dim", ` ${formatearTiempo(ventana.reinicio - ahora)}`]);
     }
     return partes;
 }
 
-function segmentosConsumo({ contexto, costo, uso, ahora }: Consumo, compacto: boolean): Segmento[] {
+function segmentosConsumo({ contexto, costo, velocidad, uso, ahora }: Consumo, compacto: boolean): Segmento[] {
     const t = textos();
     const segmentos: Segmento[] = [
         {
@@ -145,8 +138,17 @@ function segmentosConsumo({ contexto, costo, uso, ahora }: Consumo, compacto: bo
             prescindible: 1.5,
             derecha: true,
         },
-        { id: "costo", partes: [["text", formatearCosto(costo)]], prescindible: 2.7, derecha: true },
+        { id: "costo", partes: [["costo", formatearCosto(costo)]], prescindible: 2.7, derecha: true },
     ];
+    if (velocidad !== undefined) {
+        // Lo primero que se quita: es lo menos necesario.
+        segmentos.push({
+            id: "velocidad",
+            partes: [[velocidad === null ? "dim" : "muted", formatearVelocidad(velocidad)]],
+            prescindible: 3.5,
+            derecha: true,
+        });
+    }
     if (uso && "ventanas" in uso && uso.ventanas.length) {
         // Todas las ventanas forman un solo segmento: se quitan juntas.
         const partes = uso.ventanas.flatMap((ventana, i) => [
@@ -157,7 +159,7 @@ function segmentosConsumo({ contexto, costo, uso, ahora }: Consumo, compacto: bo
     } else if (uso && "gastado" in uso) {
         segmentos.push({
             id: "uso",
-            partes: [["dim", `${t.uso} `], ["text", formatearCosto(uso.gastado)]],
+            partes: [["dim", `${t.uso} `], ["costo", formatearCosto(uso.gastado)]],
             prescindible: 2.5,
             derecha: true,
         });
@@ -170,12 +172,9 @@ function armar(datos: Datos, compacto: boolean): Segmento[] {
     const modelo: Parte[] = datos.modelo
         ? [["text", escaparLinea(datos.modelo)]]
         : [["dim", textos().sinModelo]];
-    if (datos.modelo && datos.nivel) {
-        modelo.push(["muted", ` ${escaparLinea(datos.nivel)}`]);
-    }
 
     return [
-        { id: "qode", partes: [["accent", NOMBRE]], prescindible: 0 },
+        { id: "qode", partes: [["logo", NOMBRE]], prescindible: 0 },
         {
             id: "carpeta",
             partes: [["text", escaparLinea(datos.carpeta)]],
@@ -192,6 +191,15 @@ function armar(datos: Datos, compacto: boolean): Segmento[] {
               ]
             : []),
         { id: "modelo", partes: modelo, prescindible: 1 },
+        ...(datos.modelo && datos.nivel
+            ? [
+                  {
+                      id: "razonamiento",
+                      partes: [[COLOR_NIVEL[datos.nivel], datos.nivel]],
+                      prescindible: 1.2,
+                  } satisfies Segmento,
+              ]
+            : []),
         ...(datos.consumo ? segmentosConsumo(datos.consumo, compacto) : []),
     ];
 }
@@ -255,7 +263,7 @@ export function dibujarLinea(datos: Datos, ancho: number, pintar: Pintar) {
     const segmentos = distribuir(datos, disponible);
     // Solo queda «qode» y ni siquiera cabe.
     if (!segmentos) {
-        return MARGEN + pintar("accent", recortar(NOMBRE, disponible, "final"));
+        return MARGEN + pintar("logo", recortar(NOMBRE, disponible, "final"));
     }
     const { izquierda, derecha } = grupos(segmentos);
     const linea = MARGEN + pintarGrupo(izquierda, SEPARADOR, pintar);

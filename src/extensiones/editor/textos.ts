@@ -1,0 +1,61 @@
+import { crearTextos } from "../../comun/idioma.ts";
+import type { Motivo } from "./disco.ts";
+
+export const textos = crearTextos({
+    en: {
+        noSeAbre: (ruta: string, motivo: string) => `${ruta} can't be edited here: ${motivo}`,
+        motivos: {
+            noExiste: "it no longer exists",
+            noEsArchivo: "it isn't a regular file",
+            grande: "it's larger than 1 MB",
+            binario: "it's binary",
+            codificacion: "it isn't UTF-8 text",
+            lineaLarga: "it has lines that are too long",
+            ilegible: "it can't be read",
+        } satisfies Record<Motivo, string>,
+        fallo: (error: string) => `The editor failed: ${error}`,
+        posicion: (linea: number, col: number) => `Ln ${linea}, Col ${col}`,
+        ayuda: "ctrl+s save · esc close · ctrl+z/y undo/redo · shift+arrows select · ctrl+c/x/v copy/cut/paste",
+        guardado: "Saved",
+        copiado: "Copied",
+        recargado: "It changed outside: reloaded",
+        cambioFuera: "It changed outside while you were editing it",
+        noSeGuarda: (error: string) => `It couldn't be saved: ${error}`,
+        sinGuardar: "You have unsaved changes",
+        opciones: {
+            guardar: "Save",
+            descartar: "Discard",
+            seguir: "Keep editing",
+            sobrescribir: "Overwrite",
+            recargar: "Reload and lose mine",
+        },
+    },
+    es: {
+        noSeAbre: (ruta, motivo) => `${ruta} no se puede editar aquí: ${motivo}`,
+        motivos: {
+            noExiste: "ya no existe",
+            noEsArchivo: "no es un archivo normal",
+            grande: "ocupa más de 1 MB",
+            binario: "es binario",
+            codificacion: "no es texto UTF-8",
+            lineaLarga: "tiene líneas demasiado largas",
+            ilegible: "no se puede leer",
+        },
+        fallo: (error) => `Error en el editor: ${error}`,
+        posicion: (linea, col) => `Lín ${linea}, Col ${col}`,
+        ayuda: "ctrl+s guardar · esc cerrar · ctrl+z/y deshacer/rehacer · shift+flechas elegir · ctrl+c/x/v copiar/cortar/pegar",
+        guardado: "Guardado",
+        copiado: "Copiado",
+        recargado: "Cambió por fuera: recargado",
+        cambioFuera: "Cambió por fuera mientras lo editabas",
+        noSeGuarda: (error) => `No se pudo guardar: ${error}`,
+        sinGuardar: "Tienes cambios sin guardar",
+        opciones: {
+            guardar: "Guardar",
+            descartar: "Descartar",
+            seguir: "Seguir editando",
+            sobrescribir: "Sobrescribir",
+            recargar: "Recargar y perder los míos",
+        },
+    },
+});

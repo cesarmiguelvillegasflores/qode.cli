@@ -1,15 +1,25 @@
 #!/usr/bin/env node
 import { main } from "@earendil-works/pi-coding-agent";
+import { actividad } from "./extensiones/actividad/index.ts";
 import { atajos } from "./extensiones/atajos/index.ts";
 import { ayuda } from "./extensiones/ayuda/index.ts";
 import { barra } from "./extensiones/barra/index.ts";
-import { guia } from "./extensiones/guia/index.ts";
+import { busqueda } from "./extensiones/busqueda/index.ts";
+import { bienvenida } from "./extensiones/bienvenida/index.ts";
+import { cambios } from "./extensiones/cambios/index.ts";
+import { chat } from "./extensiones/chat/index.ts";
 import { comandos } from "./extensiones/comandos/index.ts";
+import { despedida } from "./extensiones/despedida/index.ts";
+import { editor } from "./extensiones/editor/index.ts";
 import { idioma } from "./extensiones/idioma/index.ts";
 import { inicio } from "./extensiones/inicio/index.ts";
+import { lateral } from "./extensiones/lateral/index.ts";
 import { limpiar } from "./extensiones/limpiar/index.ts";
+import { modos } from "./extensiones/modos/index.ts";
 import { paneles } from "./extensiones/paneles/index.ts";
 import { permisos } from "./extensiones/permisos/index.ts";
+import { razonamiento } from "./extensiones/razonamiento/index.ts";
+import { tareas } from "./extensiones/tareas/index.ts";
 import { argumentosConTemas, temas } from "./extensiones/temas/index.ts";
 import paquete from "../package.json" with { type: "json" };
 
@@ -23,17 +33,31 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             // La primera: fija el idioma con el que se registran las demás.
             idioma,
             permisos,
+            busqueda,
             temas,
+            paneles,
+            // Después de los paneles, porque dibuja por fuera de lo que ellos
+            // hacen con el sitio del editor, y antes de las que leen teclas: en
+            // la portada tiene que verlas primero.
+            chat,
+            actividad,
             inicio(paquete.version),
             barra,
-            guia,
+            lateral,
+            razonamiento,
+            modos,
+            tareas,
+            cambios,
+            editor,
+            bienvenida,
             // Antes que el menú de comandos, que también ejecuta /hotkeys: debe
             // ver la tecla que lo abre.
             atajos,
             comandos,
             ayuda,
-            paneles,
             limpiar,
+            // La última: escribe en la terminal cuando las demás ya la soltaron.
+            despedida,
         ],
     });
 }

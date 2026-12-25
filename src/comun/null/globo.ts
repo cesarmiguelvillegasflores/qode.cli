@@ -1,5 +1,6 @@
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { RAYA_ABAJO, RAYA_ARRIBA, RAYA_DERECHA, RAYA_IZQUIERDA } from "../marco.ts";
+import { RAYA_DERECHA, RAYA_IZQUIERDA, rayasDelMarco } from "../marco.ts";
+import type { Colita } from "../marco.ts";
 import { escapar } from "../texto.ts";
 
 type Color = "borderAccent" | "accent" | "text" | "muted" | "dim";
@@ -109,7 +110,8 @@ export function lineasDelPie(pie: Pie, ancho: number): string[] {
 
 // El globo de la mascota, con borde redondeado: el texto en un ancho de como
 // mucho `anchoTexto` o el pie (o lo que dejen `columnas`), una línea en blanco y el
-// pie. La primera columna es la colita (◀) hacia la mascota, a su izquierda.
+// pie. La primera columna es la colita (◀) hacia la mascota, a su izquierda,
+// salvo que `colita` la ponga en el borde de arriba o en el de abajo.
 // Ninguna línea supera `columnas`.
 export function dibujarGlobo(
     texto: string,
@@ -122,9 +124,10 @@ export function dibujarGlobo(
         destacado?: boolean;
         // Se llena con dónde quedan los botones del pie.
         botones?: BotonGlobo[];
+        colita?: Colita;
     } = {},
 ): string[] {
-    const { destacado = false, botones } = extras;
+    const { destacado = false, botones, colita } = extras;
     // En algunos idiomas el pie no cabe en `ANCHO_TEXTO`: el globo se ensancha.
     const anchoPie = Math.max(
         pie.ancho ?? 0,
@@ -144,8 +147,10 @@ export function dibujarGlobo(
     const borde = (texto: string) => pintar(destacado ? "accent" : "borderAccent", texto);
     const fila = (contenido: string, medida: number) =>
         borde(`${RAYA_IZQUIERDA} `) + contenido + " ".repeat(Math.max(0, ancho - medida)) + borde(` ${RAYA_DERECHA}`);
+    // Los bordes y un espacio a cada lado.
+    const { arriba, abajo } = rayasDelMarco(ancho + 4, borde, colita);
     const cuerpo = [
-        ` ${borde(RAYA_ARRIBA.repeat(ancho + 2))} `,
+        arriba,
         ...lineas.map((linea) => fila(pintar("text", linea), visibleWidth(linea))),
         fila("", 0),
         ...armarPie(pie, ancho).map((trozos) => {
@@ -154,19 +159,24 @@ export function dibujarGlobo(
             );
             return fila(texto, medida);
         }),
-        ` ${borde(RAYA_ABAJO.repeat(ancho + 2))} `,
+        abajo,
     ];
     if (botones) {
         // Tras el borde de arriba, el texto y la línea en blanco; cada línea
-        // empieza con la colita (o su hueco), la raya y un espacio.
+        // empieza con la colita (o su hueco) si va a la izquierda, la raya y
+        // un espacio.
+        const antes = colita ? 2 : 3;
         const primera = 1 + lineas.length + 1;
         armarPie(pie, ancho).forEach((trozos, i) => {
             for (const { texto, col, accion } of trozos) {
                 if (accion !== undefined) {
-                    botones.push({ fila: primera + i, col: 3 + col, ancho: visibleWidth(texto), accion });
+                    botones.push({ fila: primera + i, col: antes + col, ancho: visibleWidth(texto), accion });
                 }
             }
         });
+    }
+    if (colita) {
+        return cuerpo;
     }
     return cuerpo.map((linea, i) => (i === FILA_COLITA ? borde("◀") : " ") + linea);
 }

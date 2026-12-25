@@ -1,4 +1,4 @@
-// Lecturas de git que comparten la barra superior y la pantalla de inicio.
+// Lecturas de git que comparten varias extensiones.
 
 export type Ejecutar = (
     comando: string,
@@ -9,11 +9,11 @@ export type Ejecutar = (
 const ESPERA = 3000;
 
 // La salida de git, o undefined si falla o no hay git.
-export async function git(ejecutar: Ejecutar, carpeta: string, args: string[]) {
+export async function git(ejecutar: Ejecutar, carpeta: string, args: string[], espera = ESPERA) {
     try {
         const { code, stdout } = await ejecutar("git", args, {
             cwd: carpeta,
-            timeout: ESPERA,
+            timeout: espera,
         });
         return code === 0 ? stdout : undefined;
     } catch {

@@ -1,0 +1,81 @@
+import { crearTextos } from "../../comun/idioma.ts";
+import type { Panel } from "./paneles.ts";
+
+export const textos = crearTextos({
+    en: {
+        paneles: { estado: "Status", todos: "Todos", cambios: "Changes", sesiones: "Sessions" } satisfies Record<Panel, string>,
+        proyecto: "Project",
+        rama: "Branch",
+        modelo: "Model",
+        sinModelo: "none · /login",
+        modo: "Mode",
+        integraciones: "Integrations",
+        ninguna: "none",
+        otras: (n: number) => `+${n} more`,
+        cuenta: (hechas: number, total: number) => `${hechas} of ${total}`,
+        descripciones: {
+            estado: "Collapse or expand the Status panel",
+            todos: "Collapse or expand the Todos panel",
+            cambios: "Collapse or expand the Changes panel",
+            sesiones: "Collapse or expand the Sessions panel, or switch to a session by its id",
+        } satisfies Record<Panel, string>,
+        sinCambios: "No changes yet",
+        verCambios: (tecla: string) => `See all · ${tecla}`,
+        nuevaSesion: "New session",
+        sinMensajes: "No messages",
+        verTodas: "See all · /resume",
+        leyendo: "Reading…",
+        ahora: "now",
+        sinSesion: (id: string) => `There's no session "${id}" in this project`,
+        yaEsta: "You're already in that session",
+        cambiando: {
+            titulo: "Stop the agent and switch session?",
+            detalle: "It's still working. What it has done so far is saved in this session.",
+        },
+        noCabe: (columnas: number, filas: number) =>
+            `The side panels need a terminal of at least ${columnas}×${filas}`,
+        sinTodos: (tecla: string) =>
+            `No steps yet. Switch to plan mode (${tecla}) and ask for something: when you approve the plan, its steps will appear here.`,
+        sinGuardar: (error: string) => `This lasts until you close qode.cli, it couldn't be saved: ${error}`,
+        antes: (n: number) => `↑ ${n} more`,
+        despues: (n: number) => `↓ ${n} more`,
+    },
+    es: {
+        paneles: { estado: "Estado", todos: "Todos", cambios: "Cambios", sesiones: "Sesiones" },
+        proyecto: "Proyecto",
+        rama: "Rama",
+        modelo: "Modelo",
+        sinModelo: "ninguno · /login",
+        modo: "Modo",
+        integraciones: "Integraciones",
+        ninguna: "ninguno",
+        otras: (n) => `+${n} más`,
+        cuenta: (hechas, total) => `${hechas} de ${total}`,
+        descripciones: {
+            estado: "Contraer o desplegar el panel Estado",
+            todos: "Contraer o desplegar el panel Todos",
+            cambios: "Contraer o desplegar el panel Cambios",
+            sesiones: "Contraer o desplegar el panel Sesiones, o cambiar a una sesión por su id",
+        },
+        sinCambios: "Aún no hay cambios",
+        verCambios: (tecla) => `Ver todos · ${tecla}`,
+        nuevaSesion: "Nueva sesión",
+        sinMensajes: "Sin mensajes",
+        verTodas: "Ver todas · /resume",
+        leyendo: "Leyendo…",
+        ahora: "ahora",
+        sinSesion: (id) => `No hay ninguna sesión «${id}» en este proyecto`,
+        yaEsta: "Ya estás en esa sesión",
+        cambiando: {
+            titulo: "¿Detener al agente y cambiar de sesión?",
+            detalle: "Sigue trabajando. Lo que ha hecho hasta ahora queda guardado en esta sesión.",
+        },
+        noCabe: (columnas, filas) =>
+            `Los paneles laterales necesitan una terminal de al menos ${columnas}×${filas}`,
+        sinTodos: (tecla) =>
+            `Aún no hay pasos. Pasa al modo plan (${tecla}) y pide algo: al aprobar el plan, sus pasos saldrán aquí.`,
+        sinGuardar: (error) => `Durará hasta que cierres qode.cli, no se pudo guardar: ${error}`,
+        antes: (n) => `↑ ${n} más`,
+        despues: (n) => `↓ ${n} más`,
+    },
+});

@@ -39,6 +39,8 @@ export interface Opciones<T extends Elemento> {
     filtrar: (elementos: T[], busqueda: string) => T[];
     // Las teclas que se muestran a la derecha, como las escribe Pi.
     teclasDe: (elemento: T) => readonly string[];
+    // Un texto ya pintado que va a la derecha en vez de las teclas.
+    alLado?: (elemento: T) => string;
     textos: { buscar: string; sinResultados: string; ayuda: string };
     // Las teclas que abren el menú, que también lo cierran.
     atajos: readonly KeyId[];
@@ -227,7 +229,7 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
     }
 
     private dibujarFila(fila: Fila<T>, ancho: number) {
-        const { theme, teclasDe } = this.opciones;
+        const { theme, teclasDe, alLado } = this.opciones;
         if (fila.tipo === "vacia") {
             return this.linea(ancho);
         }
@@ -241,8 +243,13 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
         // texto secundario ocupa lo que queda.
         const izquierda = recortar(titulo, interior, "final");
         let libre = interior - visibleWidth(izquierda);
-        const derecha = lasQueQuepan(teclasDe(fila.elemento), libre - 2);
-        libre -= derecha === "" ? 0 : visibleWidth(derecha) + 2;
+        const lado = alLado?.(fila.elemento) ?? "";
+        const derecha = alLado
+            ? visibleWidth(lado) <= libre - 2
+                ? lado
+                : ""
+            : theme.fg("muted", lasQueQuepan(teclasDe(fila.elemento), libre - 2));
+        libre -= visibleWidth(derecha) === 0 ? 0 : visibleWidth(derecha) + 2;
         const secundario = libre > 4 ? recortar(detalle, libre - 2, "final") : "";
         const medio = secundario === "" ? "" : `  ${secundario}`;
         const relleno = interior - visibleWidth(izquierda + medio + derecha);
@@ -255,7 +262,7 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
             theme.fg("text", elegida ? theme.bold(izquierda) : izquierda) +
             theme.fg(elegida ? "muted" : "dim", medio) +
             " ".repeat(Math.max(0, relleno)) +
-            theme.fg("muted", derecha) +
+            derecha +
             margen.slice(hueco.length) +
             " ".repeat(Math.max(0, resto));
         // La marca y el fondo no tocan el borde.

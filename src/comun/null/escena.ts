@@ -1,34 +1,31 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import type {
-    Component,
-    OverlayHandle,
-    OverlayOptions,
-    TUI,
-    TuiMouseEvent,
-    TuiMouseEventResult,
-} from "@earendil-works/pi-tui";
+import type { OverlayHandle, TUI, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
+import { pintarCon } from "../papeles.ts";
 import { ANCHO_PET } from "../pet.ts";
+import type { Colita } from "../marco.ts";
 import { marcar, transparentar } from "../transparencia.ts";
-import type { EstadoTarjeta, Zona } from "../zonas.ts";
+import type { LugarNull, Zona } from "../zonas.ts";
+import { sitioDelBocadillo } from "./bocadillo.ts";
+import { FOTOGRAMA, FOTOGRAMA_VIAJE, abrirCapa, mover } from "./capa.ts";
+import type { Capa } from "./capa.ts";
 import { dibujarGlobo } from "./globo.ts";
 import type { BotonGlobo, Pie } from "./globo.ts";
 import {
     ALTO_MASCOTA,
-    DURACION_VIAJE,
+    dibujarPose,
+    duracionDe,
+    enCamino,
     flotacion,
-    interpolar,
-    lineasMascota,
     medidaBloque,
+    poseEn,
     posicionGlobo,
     ubicar,
 } from "./movimiento.ts";
-import type { Medida, Pantalla, Punto } from "./movimiento.ts";
+import type { Medida, Pantalla, Pose, Punto } from "./movimiento.ts";
 import { marco } from "./piezas.ts";
 import type { Pieza } from "./piezas.ts";
-
-// Unos 20 fotogramas por segundo, solo mientras null está en escena.
-export const FOTOGRAMA = 50;
+import { TAMANO_ENTERO, trazoDe } from "./tamano.ts";
 
 // Columnas que necesita null con su globo para ponerse al lado de un panel:
 // como mínimo (con un globo estrecho) y lo que conviene reservarle.
@@ -53,11 +50,18 @@ export interface Escenario {
     // a su derecha, con el globo estrecho si hace falta. Si no cabe, va
     // debajo o encima, como con `junto`.
     alLado?: Zona;
+    // null habla desde su casa, en miniatura, sin moverse: el globo sale hacia
+    // arriba (o abajo) de esta zona, que es él con lo que el globo no debe
+    // tapar, como el chat escrito a su lado.
+    enCasa?: Zona;
     // Sin zona, dónde se pone: en el centro (por defecto), arriba a la
     // derecha o abajo en el centro.
     lugar?: "centro" | "arriba" | "abajo";
     // El globo resalta: null tiene el teclado.
     destacado?: boolean;
+    // null se queda flotando donde está, sin globo ni marco: habla en otro
+    // globo que sale de él (bocadillo.ts).
+    callado?: boolean;
 }
 
 export interface OpcionesEscena {
@@ -66,11 +70,14 @@ export interface OpcionesEscena {
     // Lo que se muestra ahora. Se pide en cada fotograma; sin escenario
     // (por ejemplo, mientras se esperan las zonas) no se dibuja nada.
     escenario: () => Escenario | undefined;
-    // La mascota de la tarjeta del inicio, si está en pantalla: null sale de
-    // ella al empezar y vuelve a ella al terminar.
+    // Su sitio (junto al chat), si está en pantalla: null sale de él al empezar
+    // y vuelve a él al terminar.
     casa?: () => Zona | undefined;
-    // Dice al inicio cómo dibujar la tarjeta mientras null está fuera.
-    avisarTarjeta?: (estado: EstadoTarjeta) => void;
+    // null ya está fuera, donde lo dejó otra escena: sale de ahí y no de su
+    // casa, a la que vuelve igual al terminar.
+    desde?: Pose;
+    // Dónde está null en cada momento, para que no se vea también en su sitio.
+    avisar?: (lugar: LugarNull) => void;
     // Al terminar, se cierre o vuelva a casa.
     alCerrar?: () => void;
     // Un clic en un botón del pie del globo (Pie.acciones). Pi solo manda el
@@ -79,41 +86,11 @@ export interface OpcionesEscena {
     alPulsar?: (accion: string) => void;
 }
 
-// Un overlay sin foco cuyas líneas y posición cambian en cada fotograma: Pi
-// guarda las opciones por referencia, así que basta con cambiarlas.
-interface Capa {
-    opciones: OverlayOptions;
-    handle: OverlayHandle;
-    lineas: string[];
-}
+const iguales = (a: Pose, b: Pose) => a.fila === b.fila && a.col === b.col && a.tamano === b.tamano;
 
-type Raton = (evento: TuiMouseEvent) => TuiMouseEventResult | undefined;
-
-function abrirCapa(tui: TUI, oculta = false, raton?: Raton): Capa {
-    const opciones: OverlayOptions = { row: 0, col: 0, width: 1, nonCapturing: true };
-    const capa = { opciones, lineas: [] as string[] } as Capa;
-    const componente: Component = {
-        render: () => capa.lineas,
-        invalidate() {},
-        ...(raton && { handleMouse: raton }),
-    };
-    capa.handle = tui.showOverlay(componente, opciones);
-    capa.handle.setHidden(oculta);
-    return capa;
-}
-
-function mover(capa: Capa, punto: Punto, lineas: string[]) {
-    capa.opciones.row = punto.fila;
-    capa.opciones.col = punto.col;
-    capa.opciones.width = Math.max(1, ...lineas.map(visibleWidth));
-    capa.lineas = lineas;
-}
-
-const iguales = (a: Punto, b: Punto) => a.fila === b.fila && a.col === b.col;
-
-// Con el dibujo del inicio en pantalla, null sale de él al empezar
-// («saliendo»), explica mientras «qode.cli» queda solo y centrado, y vuelve a
-// él al terminar («volviendo»).
+// Si tiene casa, null sale de ella al empezar («saliendo»), explica y vuelve a
+// ella al terminar («volviendo»). Si su casa es la miniatura, crece al salir y
+// encoge al volver. Entre medias puede hablar desde ella (Escenario.enCasa).
 type Fase = "saliendo" | "explicando" | "volviendo";
 
 // null en escena: flota sobre la pantalla, viaja junto a lo que explica, lo
@@ -121,13 +98,21 @@ type Fase = "saliendo" | "explicando" | "volviendo";
 // teclas: quien la usa decide cuándo cambia el escenario.
 export class Escena {
     private readonly o: OpcionesEscena;
-    private readonly comienzo = Date.now();
-    private readonly reloj: ReturnType<typeof setInterval>;
+    private readonly trazo = trazoDe(process.env);
+    // Desde cuándo flota.
+    private comienzo = Date.now();
+    private reloj: ReturnType<typeof setInterval> | undefined;
+    private ritmo = 0;
     private fase: Fase = "explicando";
     private casa: Zona | undefined;
     private preparada = false;
-    private desde: Punto | undefined;
-    private hasta: Punto | undefined;
+    // Habla desde su casa, o va hacia ella para hacerlo.
+    private enCasa = false;
+    // Ya está en ella: la miniatura la dibuja quien la tiene, no la escena.
+    private quieta = false;
+    private lugar: LugarNull = "en-casa";
+    private desde: Pose | undefined;
+    private hasta: Pose | undefined;
     private inicioViaje = 0;
     private dibujado = "";
     private clavePiezas = "";
@@ -148,8 +133,7 @@ export class Escena {
         this.globo = abrirCapa(opciones.tui, true, (evento) => this.ratonEnGlobo(evento));
         // El primer fotograma lo pide quien la crea, cuando ya puede dar su
         // escenario.
-        this.reloj = setInterval(() => this.actualizar(), FOTOGRAMA);
-        this.reloj.unref();
+        this.ponerRitmo(FOTOGRAMA);
     }
 
     get abierta() {
@@ -158,6 +142,11 @@ export class Escena {
 
     get volviendo() {
         return this.fase === "volviendo";
+    }
+
+    // Dónde flota null, o adónde está llegando; nada si está en su casa.
+    get pose(): Pose | undefined {
+        return this.enCasa ? undefined : this.hasta;
     }
 
     // Para el siguiente fotograma: la pantalla se volvió a dibujar entera.
@@ -195,30 +184,43 @@ export class Escena {
             return;
         }
         const pantalla = { filas: tui.terminal.rows, columnas: tui.terminal.columns };
-        // La primera vez que se dibuja: si está la mascota del inicio, null
-        // aparece sobre ella y el inicio deja su hueco.
+        // La primera vez que se dibuja: si null está en su sitio, sale
+        // de él.
         if (!this.preparada) {
             this.preparada = true;
             this.casa = this.o.casa?.();
-            if (this.casa) {
+            if (this.o.desde) {
+                this.desde = this.hasta = this.o.desde;
+            } else if (this.casa) {
                 this.fase = "saliendo";
-                this.desde = this.hasta = this.puntoCasa(pantalla);
-                this.inicioViaje = ahora - DURACION_VIAJE;
-                this.o.avisarTarjeta?.("sin-mascota");
+                this.desde = this.hasta = this.poseCasa(pantalla);
             }
+        }
+        // Callado sigue donde estaba.
+        if (!escenario.callado) {
+            this.enCasa = escenario.enCasa !== undefined && this.casa !== undefined;
+        }
+        if (this.fase === "volviendo") {
+            this.enCasa = false;
+        } else if (this.quieta && !this.enCasa) {
+            this.fase = "saliendo";
         }
 
         const tema = this.o.tema();
         const lado = escenario.alLado ? ladoLibre(escenario.alLado, pantalla) : undefined;
         let botones: BotonGlobo[] = [];
-        const dibujar = (anchoTexto?: number) =>
+        const dibujar = (anchoTexto?: number, colita?: Colita) =>
             dibujarGlobo(
                 escenario.texto,
                 escenario.pie,
-                (lado?.columnas ?? pantalla.columnas) - ANCHO_PET - 1,
+                colita ? pantalla.columnas : (lado?.columnas ?? pantalla.columnas) - ANCHO_PET - 1,
                 (color, texto) => tema.fg(color, texto),
                 anchoTexto,
-                { ...(escenario.destacado && { destacado: true }), botones: (botones = []) },
+                {
+                    ...(escenario.destacado && { destacado: true }),
+                    ...(colita && { colita }),
+                    botones: (botones = []),
+                },
             );
         const medir = (lineas: string[]) =>
             medidaBloque({ ancho: Math.max(0, ...lineas.map(visibleWidth)), alto: lineas.length });
@@ -231,46 +233,66 @@ export class Escena {
             lineasGlobo = dibujar(pantalla.columnas);
             bloque = medir(lineasGlobo);
         }
-        const destino =
-            this.fase === "volviendo"
-                ? this.puntoCasa(pantalla)
-                : ubicarEscenario(escenario, bloque, pantalla);
+        let puntoGlobo: Punto | undefined;
+        if (this.enCasa && escenario.enCasa) {
+            ({ lineas: lineasGlobo, punto: puntoGlobo } = globoEnCasa(escenario.enCasa, pantalla, dibujar));
+        }
+        const destino: Pose =
+            this.fase === "volviendo" || this.enCasa
+                ? this.poseCasa(pantalla)
+                : escenario.callado && this.hasta
+                  ? dentroDe(this.hasta, pantalla)
+                  : { ...ubicarEscenario(escenario, bloque, pantalla), tamano: TAMANO_ENTERO };
         if (!this.hasta || !this.desde) {
             this.desde = this.hasta = destino;
-            this.inicioViaje = ahora - DURACION_VIAJE;
+        } else if (this.quieta && this.enCasa) {
+            // Su sitio se movió con el chat: ya está en él, no viaja.
+            this.desde = this.hasta = destino;
         } else if (!iguales(destino, this.hasta)) {
-            this.desde = interpolar(this.desde, this.hasta, (ahora - this.inicioViaje) / DURACION_VIAJE);
+            this.desde = enCamino(this.desde, this.hasta, ahora - this.inicioViaje);
             this.hasta = destino;
             this.inicioViaje = ahora;
         }
-        const viajando = ahora - this.inicioViaje < DURACION_VIAJE;
-        const posicion = interpolar(this.desde, this.hasta, (ahora - this.inicioViaje) / DURACION_VIAJE);
+        const viajando = ahora - this.inicioViaje < duracionDe(this.desde, this.hasta);
+        const pose = enCamino(this.desde, this.hasta, ahora - this.inicioViaje);
+        this.ponerRitmo(viajando ? FOTOGRAMA_VIAJE : FOTOGRAMA);
 
         if (!viajando && this.fase === "volviendo") {
-            // Ya está sobre su dibujo: el inicio vuelve a pintarlo.
+            // Ya está en su sitio, donde se vuelve a dibujar.
             this.cerrar();
             return;
         }
         if (!viajando && this.fase === "saliendo") {
             this.fase = "explicando";
-            this.o.avisarTarjeta?.("solo-logo");
+            this.comienzo = ahora;
         }
+        this.quieta = this.enCasa && !viajando;
+        this.decir(
+            this.quieta
+                ? "en-casa"
+                : this.enCasa || this.fase === "volviendo"
+                  ? "volviendo"
+                  : this.fase === "saliendo"
+                    ? "saliendo"
+                    : "fuera",
+        );
 
-        // Al volver se posa en reposo, como está en el dibujo.
-        const subida = this.fase === "volviendo" ? 0 : flotacion(ahora - this.comienzo);
+        // Solo flota cuando ya está fuera: sale y vuelve a su sitio en reposo.
+        const subida = this.fase === "explicando" && !this.enCasa ? flotacion(ahora - this.comienzo) : 0;
+        const { punto, lineas } = dibujarPose(pose, subida, this.trazo);
         mover(
             this.mascota,
-            posicion,
-            lineasMascota(subida).map((l) => tema.fg("accent", l)),
+            punto,
+            lineas.map((l) => pintarCon(this.o.tui, tema, "logo", l)),
         );
-        mover(this.globo, posicionGlobo(this.hasta), lineasGlobo);
+        mover(this.globo, puntoGlobo ?? posicionGlobo(this.hasta), lineasGlobo);
         marcar(this.mascota.lineas);
         marcar(lineasGlobo);
         this.botones = botones;
         // El globo y el marco, solo mientras null explica algo.
-        const explicando = this.fase === "explicando" && !viajando;
+        const explicando = this.fase === "explicando" && !viajando && !escenario.callado;
         this.ponerPiezas(
-            escenario.zona && this.fase === "explicando" && !escenario.sinMarco
+            escenario.zona && this.fase === "explicando" && !escenario.sinMarco && !escenario.callado
                 ? marco(escenario.zona, pantalla.filas, pantalla.columnas)
                 : [],
         );
@@ -281,30 +303,29 @@ export class Escena {
             this.globo.opciones,
             lineasGlobo,
             explicando,
+            this.quieta,
         ]);
         this.globoVisible = explicando;
         if (clave !== this.dibujado) {
             this.dibujado = clave;
-            this.mascota.handle.setHidden(false);
+            this.mascota.handle.setHidden(this.quieta);
             this.globo.handle.setHidden(!explicando);
             tui.requestRender();
         }
     }
 
-    // Termina: si null salió del inicio, antes vuelve a su dibujo, con
-    // «qode.cli» otra vez en su sitio.
+    // Termina: si null salió de su sitio, antes vuelve a él.
     volver() {
         if (this.cerrada || this.fase === "volviendo") {
             return;
         }
-        // Si la tarjeta ya no se ve (la conversación la desplazó), no hay
-        // adónde volver.
-        if (!this.casa || (this.o.casa && !this.o.casa())) {
+        // Si su sitio ya no se ve (la terminal encogió), no hay adónde volver.
+        // Y si ya está en él, tampoco.
+        if (this.quieta || !this.casa || (this.o.casa && !this.o.casa())) {
             this.cerrar();
             return;
         }
         this.fase = "volviendo";
-        this.o.avisarTarjeta?.("sin-mascota");
         this.actualizar();
     }
 
@@ -318,10 +339,16 @@ export class Escena {
         for (const handle of [this.mascota.handle, this.globo.handle, ...this.piezas]) {
             handle.hide();
         }
-        if (this.casa) {
-            this.o.avisarTarjeta?.("completa");
-        }
+        this.decir("en-casa");
         this.o.alCerrar?.();
+    }
+
+    // Avisa de dónde está null, si cambió.
+    private decir(lugar: LugarNull) {
+        if (lugar !== this.lugar) {
+            this.lugar = lugar;
+            this.o.avisar?.(lugar);
+        }
     }
 
     // Un clic en un botón del pie. Se atiende al soltar (Pi lo manda como
@@ -363,15 +390,53 @@ export class Escena {
         });
     }
 
-    // null justo sobre su dibujo en la tarjeta del inicio.
-    private puntoCasa(pantalla: Pantalla) {
-        const zona = this.o.casa?.() ?? this.casa!;
-        return ubicar(zona, true, { ancho: ANCHO_PET, alto: ALTO_MASCOTA }, pantalla);
+    // Cada cuánto se dibuja: más a menudo mientras viaja.
+    private ponerRitmo(ms: number) {
+        if (ms === this.ritmo) {
+            return;
+        }
+        this.ritmo = ms;
+        clearInterval(this.reloj);
+        this.reloj = setInterval(() => this.actualizar(), ms);
+        this.reloj.unref();
+    }
+
+    private poseCasa(pantalla: Pantalla) {
+        return poseEn(this.o.casa?.() ?? this.casa!, pantalla);
     }
 }
 
 function limitar(valor: number, maximo: number) {
     return Math.max(0, Math.min(valor, maximo));
+}
+
+// El globo que sale de null en su casa. Dónde va la colita depende de lo que
+// mida. Si no cabe, se ensancha para ocupar menos filas.
+function globoEnCasa(
+    zona: Zona,
+    pantalla: Pantalla,
+    dibujar: (anchoTexto: number | undefined, colita: Colita) => string[],
+): { lineas: string[]; punto: Punto } {
+    const con = (anchoTexto?: number) => {
+        const ancho = Math.max(0, ...dibujar(anchoTexto, { lado: "abajo", col: 1 }).map(visibleWidth));
+        const sitio = sitioDelBocadillo(zona, pantalla, ancho);
+        return { sitio, lineas: dibujar(anchoTexto, sitio.colita) };
+    };
+    let { sitio, lineas } = con();
+    if (lineas.length > sitio.altoMaximo) {
+        ({ sitio, lineas } = con(pantalla.columnas));
+    }
+    const fila = sitio.colita.lado === "abajo" ? zona.fila - lineas.length : zona.fila + zona.alto;
+    return { lineas, punto: { fila: Math.max(0, fila), col: sitio.col } };
+}
+
+// La misma pose, o lo más cerca que quepa si la terminal encogió.
+function dentroDe(pose: Pose, pantalla: Pantalla): Pose {
+    return {
+        fila: limitar(pose.fila, pantalla.filas - ALTO_MASCOTA),
+        col: limitar(pose.col, pantalla.columnas - ANCHO_PET),
+        tamano: TAMANO_ENTERO,
+    };
 }
 
 // Dónde va el bloque de null y el globo.

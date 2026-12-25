@@ -14,7 +14,7 @@ export interface Info {
     // La última herramienta que usó el agente (o que pide permiso).
     herramienta?: string;
     // Las teclas de Pi, que el usuario puede cambiar.
-    teclas: { modelo: string; razonamiento: string };
+    teclas: { modelo: string };
 }
 
 export interface PasoLeccion {
@@ -100,7 +100,7 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
         case "contexto":
             return sin([
                 paso((t) => t.contexto.que),
-                paso((t) => t.contexto.pie, { zona: "pie" }),
+                paso((t) => t.contexto.barra, { zona: "contexto" }),
                 paso((t) => t.contexto.session, { zona: "editor", hecho: (e) => e.historial.envio("/session") }),
                 paso((t) => t.contexto.consejo),
             ]);
@@ -113,17 +113,20 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
             }
             return sin([
                 paso((t) => t.razonamiento.que),
-                paso((t) => t.razonamiento.barra, { zona: "modelo" }),
+                paso((t) => t.razonamiento.barra, { zona: "razonamiento" }),
                 paso((t) => t.razonamiento.cambiar, {
-                    zona: "modelo",
+                    zona: "razonamiento",
                     hecho: (e) => e.historial.hubo("razonamiento") && e.pantalla === "chat",
                 }),
-                paso((t) => t.razonamiento.borde, { zona: "editor" }),
+                paso((t) => t.razonamiento.color, { zona: "razonamiento" }),
             ]);
         case "herramientas":
             return con([
                 paso((t) => t.herramientas.que),
                 paso((t) => t.herramientas.carpeta, { zona: "carpeta" }),
+                paso((t) => t.herramientas.modos, { zona: "modo" }),
+                // En auto no preguntaría, y en plan no podría crear el archivo.
+                paso((t) => t.herramientas.manual, { zona: "modo", hecho: (e) => e.modo === "manual" }),
                 paso((t) => t.herramientas.pedir, { zona: "editor", hecho: (e) => e.historial.envio() }),
                 // Si el agente responde sin pedir permiso, no hay nada que explicar.
                 paso((t) => t.herramientas.espera, {
@@ -142,7 +145,7 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
         case "compactar":
             return sin([
                 paso((t) => t.compactar.que),
-                paso((t) => t.compactar.pie, { zona: "pie" }),
+                paso((t) => t.compactar.barra, { zona: "contexto" }),
                 paso((t) => t.compactar.manual, { zona: "editor" }),
             ]);
         case "comandos":

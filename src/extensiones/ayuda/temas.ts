@@ -22,8 +22,8 @@ export const TEMAS: readonly Tema[] = [
             "a model, the model answers with text and tool calls (read files, run bash commands, " +
             "edit or write files), qode.cli runs the tools and sends the results back, turn after " +
             "turn, until the model has nothing left to do. The model can only act through its " +
-            "tools. Esc stops the agent while it is working. In qode.cli every tool except read, " +
-            "grep, find and ls asks the user for permission first.",
+            "tools. Esc stops the agent while it is working. In qode.cli's default mode, manual, " +
+            "every tool except read, grep, find and ls asks the user for permission first.",
     },
     {
         id: "modelo",
@@ -31,8 +31,9 @@ export const TEMAS: readonly Tema[] = [
         datos:
             "The model (an LLM) is the AI that reads the conversation and writes the answers; the " +
             "agent is the program around it. /model or Ctrl+L opens the model selector; " +
-            "/scoped-models chooses which models to cycle through. qode.cli's top bar shows the " +
-            "current model and its thinking level on the right. Models differ in quality, speed, " +
+            "/scoped-models chooses which models to cycle through. The current " +
+            "model and its thinking level are in qode.cli's top bar and, if the terminal is " +
+            "wide enough, in the status panel on the right. Models differ in quality, speed, " +
             "price and context window size, and a model is only available once its provider is " +
             "connected (/login).",
     },
@@ -57,9 +58,10 @@ export const TEMAS: readonly Tema[] = [
             "characters each). Providers charge per token. The context window is the maximum number " +
             "of tokens a model can take in one request: the system prompt, context files " +
             "(AGENTS.md/CLAUDE.md), tool definitions, skill descriptions and the active " +
-            "conversation, including every tool result. pi's footer shows the context usage and " +
-            "the accumulated usage and cost. Large tool outputs (big files, long logs) fill the " +
-            "context fast. Near the limit pi compacts the conversation automatically; /new starts " +
+            "conversation, including every tool result. The right side of qode.cli's top bar " +
+            "shows the context usage, the accumulated cost and the plan's usage when the provider " +
+            "reports it; /session shows the tokens. Large tool outputs (big files, long " +
+            "logs) fill the context fast. Near the limit pi compacts the conversation automatically; /new starts " +
             "with an empty context.",
     },
     {
@@ -69,23 +71,33 @@ export const TEMAS: readonly Tema[] = [
             "The thinking level sets how much the model reasons before answering: off, minimal, " +
             "low, medium, high, and on some models xhigh or max. More thinking helps with hard " +
             "problems but is slower and uses more tokens. /thinking selects the level and " +
-            "Shift+Tab cycles through the levels the model supports; Ctrl+T shows or hides the " +
-            "thinking blocks. The color of the chat box border shows the current level, and " +
-            "qode.cli's top bar shows it next to the model. Models without reasoning have no levels.",
+            "Shift+Up and Shift+Down raise and lower it among the levels the model supports (they " +
+            "replace pi's Shift+Tab); Ctrl+T shows or hides the thinking blocks. qode.cli's top " +
+            "bar shows the current level next to the model, in a color that changes with it. Models without reasoning have no levels.",
     },
     {
         id: "herramientas",
         grupo: "usar",
         datos:
             "Tools are the actions the model can request. pi enables read, bash, edit and write by " +
-            "default; extensions and MCP servers can add more. qode.cli's permissions: read, grep, " +
-            "find and ls run freely; any other tool shows what it will do (the path and diff, the " +
+            "default, and qode.cli also enables grep, find and ls, unless the defaultTools setting " +
+            "in settings.json removes them (for example [\"-grep\"]) or lists the tools to use; " +
+            "extensions and MCP servers can add more. qode.cli has three modes, shown below the chat; " +
+            "Shift+Tab switches between them and /mode [plan|manual|auto] chooses one. Every session " +
+            "starts in manual. Manual: read, grep, find and ls run freely; any other tool shows what it will do (the path and diff, the " +
             "command or the input) and asks: Allow once, Allow for this session, or Block. Esc " +
             "blocks too. write and edit share the session permission, and bash has its own, so " +
             "allowing files never allows commands. Writing or editing outside the project folder, " +
             "and commands that look destructive (deleting files, discarding git changes, force " +
             "pushes…), always ask, without the session option; this is a safety net, not a " +
-            "sandbox. Session permissions reset with /new, /resume, /fork and /reload. With -p " +
+            "sandbox. Auto: like manual, but editing files inside the project does not ask, except .git, " +
+            ".pi and files with keys. Plan: nothing can be changed; the agent reads, runs simple " +
+            "read-only commands (git status, git diff…), and presents a plan, which the user approves " +
+            "to go on in manual or auto mode, or rejects to keep planning. The steps of the approved plan " +
+            "are the todos, in the panel on the right, which the agent ticks off as it goes. Alt+S and Alt+T collapse and expand the Status and Todos panels: a collapsed one becomes an icon in a narrow bar on the right. Alt+A opens the Changes panel there, with the files the agent edited in this session (marked ✦) and the other uncommitted ones: choosing one shows its changes, and E opens it in qode.cli's editor (Ctrl+S saves, Esc closes). Alt+R opens the Sessions panel, with this project's sessions: arrows and Enter, or a click, switch to one. Ctrl+R or " +
+            "/qode:changes reviews every change not yet committed in git, file by file, and E edits the open one. In every mode, reading " +
+            "files that may hold keys or passwords (.env, private keys…) always asks. Session " +
+            "permissions reset with /new, /resume, /fork and /reload. With -p " +
             "(print mode, no interface) only reading is allowed. Ctrl+O expands or collapses tool " +
             "output.",
     },
@@ -119,7 +131,8 @@ export const TEMAS: readonly Tema[] = [
             "Slash commands are typed in the chat starting with /. In qode.cli: Ctrl+P opens the " +
             "command menu (type to filter, Enter runs, Tab writes the command to add arguments); " +
             "Ctrl+K or F1, or /hotkeys, opens the keyboard shortcuts panel; Ctrl+H or /help opens " +
-            "this help with null; /tour repeats the guided tour; /theme changes the colors; " +
+            "this help with null; /welcome repeats the welcome, in which null explains the whole " +
+            "screen; /theme changes the colors; " +
             "/language switches qode.cli between English and Spanish; /settings opens pi's " +
             "settings. Prompt templates and skills become commands too (/name, /skill:name). " +
             "Starting a message with `!` runs a shell command and sends its output to the model; " +
@@ -175,7 +188,7 @@ export const TEMAS: readonly Tema[] = [
         datos:
             "Extensions are TypeScript modules that add behavior to pi: commands, keyboard " +
             "shortcuts, tools, interface elements and reactions to events. qode.cli itself is pi " +
-            "plus its own extensions (permissions, start screen, top bar, themes, tour, command " +
+            "plus its own extensions (permissions, start screen, top bar, side panels, changes, themes, welcome, command " +
             "menu, shortcuts panel, language, this help…). User extensions go in " +
             "~/.pi/agent/extensions/ (a .ts file or a folder with index.ts), project extensions in " +
             ".pi/extensions/; /reload reloads them and `qode -e ./file.ts` tries one once. An " +

@@ -95,7 +95,11 @@ export const textosLecciones = crearTextos({
             que:
                 "Models read text in tokens, small pieces of words. The context window is how many " +
                 "tokens they can keep in mind at once: your messages, the answers, the files they read…",
-            pie: "Down here you see how much context this conversation uses, and what percentage of the window that is.",
+            barra: (i: Info): string =>
+                i.modelo
+                    ? "Up here, on the right of the top bar, you see what percentage of the window this conversation uses."
+                    : "Once you connect a model, the right of the top bar shows what percentage of the window " +
+                      "the conversation uses.",
             session: "Type /session and press Enter to see the details of this conversation.",
             consejo: (_i: Info, e: Estado): string =>
                 (e.historial.envio("/session") ? "Up there you have the tokens and cost of this conversation. " : "") +
@@ -107,12 +111,12 @@ export const textosLecciones = crearTextos({
                 "The thinking level is how much the model reasons before answering. More helps with " +
                 "hard problems, but it's slower and uses more tokens.",
             barra: "Up here, next to the model, you see the current level.",
-            cambiar: (i: Info) => `Press ${i.teclas.razonamiento} to change it. Try it now.`,
-            borde: (i: Info, e: Estado): string =>
+            cambiar: "Press Shift+↑ to make it think more, or Shift+↓ to think less. Try it now.",
+            color: (_i: Info, e: Estado): string =>
                 e.historial.hubo("razonamiento")
-                    ? "See? The border of the chat changes color with the level. Change it whenever you want."
-                    : `The color of the chat border shows the level. Press ${i.teclas.razonamiento} ` +
-                      "whenever you want to change it, and you'll see it change.",
+                    ? "See? The level changes color up here. Change it whenever you want."
+                    : "Each level has its own color up here. Press Shift+↑ or Shift+↓ whenever you " +
+                      "want to change it, and you'll see it change.",
             sinNiveles: (i: Info) =>
                 `${i.modelo ?? "Your current model"} doesn't let you choose how much it thinks. With a ` +
                 "model that does, you'll see the level up here, next to its name.",
@@ -120,10 +124,15 @@ export const textosLecciones = crearTextos({
         herramientas: {
             que: "Tools are the agent's hands: reading files, searching, running commands, editing and writing.",
             carpeta:
-                "qode.cli works in this folder. It reads and searches freely, but asks you before " +
-                "changing anything or running a command.",
-            pedir: "Let's see it: type «create a file prueba.txt with a greeting» and press Enter. You'll be able to say no.",
-            espera: "Watch: to create the file it has to write to your disk, and that asks you first…",
+                "qode.cli works in this folder. It reads and searches freely, but in manual mode it asks " +
+                "you before changing anything or running a command.",
+            manual: "You're in another mode now. Press Shift+Tab until it says «manual» here.",
+            pedir: (_i: Info, e: Estado): string =>
+                "Let's see it: type «create a file prueba.txt with a greeting» and press Enter." +
+                (e.modo === "manual" ? " You'll be able to say no." : ""),
+            espera: (_i: Info, e: Estado): string =>
+                "Watch: to create the file it has to write to your disk" +
+                { manual: ", and that asks you first…", auto: "…", plan: ", so first it will propose a plan…" }[e.modo],
             permiso: (i: Info) =>
                 `This is a permission request for ${i.herramienta ?? "a tool"}: allow once, allow for ` +
                 "the whole session, or block. You decide.",
@@ -132,9 +141,13 @@ export const textosLecciones = crearTextos({
                     ? "That's how you stay in control. "
                     : e.historial.envio()
                       ? "This time it didn't need to ask you. "
-                      : "Whenever the agent wants to change a file or run a command, it asks you first: " +
+                      : "In manual mode, when the agent wants to change a file or run a command, it asks you first: " +
                         "once, for the session, or block. ") +
                 "Dangerous commands and files outside this folder always ask, even if you allowed the session.",
+            modos:
+                "This is the mode. Manual asks before each change, auto edits this project without " +
+                "asking (commands still ask) and plan changes nothing until you approve its plan. " +
+                "Shift+Tab switches.",
         },
         sesiones: {
             que: "Each conversation is saved as a session, so you can come back to it later.",
@@ -148,7 +161,7 @@ export const textosLecciones = crearTextos({
             que:
                 "When the conversation gets very long, qode.cli summarizes the oldest messages to " +
                 "make room. That's compacting.",
-            pie: "It happens on its own when this percentage gets close to the limit.",
+            barra: "It happens on its own when the context percentage, on the right of the top bar, gets close to the limit.",
             manual:
                 "You can also do it yourself with /compact, and say what to keep: «/compact keep " +
                 "the decisions about the database».",
@@ -301,7 +314,11 @@ export const textosLecciones = crearTextos({
                 "Los modelos leen el texto en tokens, trocitos de palabras. La ventana de contexto es " +
                 "cuántos tokens pueden tener en mente a la vez: tus mensajes, las respuestas, los " +
                 "archivos que leen…",
-            pie: "Aquí abajo ves cuánto contexto usa esta conversación y qué porcentaje de la ventana es.",
+            barra: (i) =>
+                i.modelo
+                    ? "Aquí arriba, a la derecha de la barra, ves qué porcentaje de la ventana usa esta conversación."
+                    : "Cuando conectes un modelo, a la derecha de la barra superior verás qué porcentaje de la " +
+                      "ventana usa la conversación.",
             session: "Escribe /session y pulsa Enter para ver los detalles de esta conversación.",
             consejo: (_i, e) =>
                 (e.historial.envio("/session") ? "Ahí arriba tienes los tokens y el coste de esta conversación. " : "") +
@@ -313,12 +330,12 @@ export const textosLecciones = crearTextos({
                 "El nivel de razonamiento es cuánto piensa el modelo antes de responder. Más ayuda " +
                 "con problemas difíciles, pero tarda más y gasta más tokens.",
             barra: "Aquí arriba, junto al modelo, ves el nivel actual.",
-            cambiar: (i) => `Pulsa ${i.teclas.razonamiento} para cambiarlo. Pruébalo ahora.`,
-            borde: (i, e) =>
+            cambiar: "Pulsa Shift+↑ para que piense más o Shift+↓ para que piense menos. Pruébalo ahora.",
+            color: (_i, e) =>
                 e.historial.hubo("razonamiento")
-                    ? "¿Ves? El borde del chat cambia de color con el nivel. Cámbialo cuando quieras."
-                    : `El color del borde del chat indica el nivel. Pulsa ${i.teclas.razonamiento} ` +
-                      "cuando quieras cambiarlo y lo verás cambiar.",
+                    ? "¿Ves? El nivel cambia de color aquí arriba. Cámbialo cuando quieras."
+                    : "Cada nivel tiene su color aquí arriba. Pulsa Shift+↑ o Shift+↓ cuando quieras " +
+                      "cambiarlo y lo verás cambiar.",
             sinNiveles: (i) =>
                 `${i.modelo ?? "Tu modelo actual"} no deja elegir cuánto piensa. Con un modelo que sí, ` +
                 "verás el nivel aquí arriba, junto a su nombre.",
@@ -328,10 +345,15 @@ export const textosLecciones = crearTextos({
                 "Las herramientas son las manos del agente: leer archivos, buscar, ejecutar " +
                 "comandos, editar y escribir.",
             carpeta:
-                "qode.cli trabaja en esta carpeta. Lee y busca sin pedir permiso, pero te pregunta " +
-                "antes de cambiar algo o de ejecutar un comando.",
-            pedir: "Veámoslo: escribe «crea un archivo prueba.txt con un saludo» y pulsa Enter. Podrás decir que no.",
-            espera: "Mira: para crear el archivo tiene que escribir en tu disco, y eso te lo pregunta antes…",
+                "qode.cli trabaja en esta carpeta. Lee y busca sin pedir permiso, pero en el modo manual " +
+                "te pregunta antes de cambiar algo o de ejecutar un comando.",
+            manual: "Ahora estás en otro modo. Pulsa Shift+Tab hasta que aquí diga «manual».",
+            pedir: (_i, e) =>
+                "Veámoslo: escribe «crea un archivo prueba.txt con un saludo» y pulsa Enter." +
+                (e.modo === "manual" ? " Podrás decir que no." : ""),
+            espera: (_i, e) =>
+                "Mira: para crear el archivo tiene que escribir en tu disco" +
+                { manual: ", y eso te lo pregunta antes…", auto: "…", plan: ", así que antes propondrá un plan…" }[e.modo],
             permiso: (i) =>
                 `Esto es una petición de permiso para ${i.herramienta ?? "una herramienta"}: permitir ` +
                 "una vez, permitir toda la sesión o bloquear. Tú decides.",
@@ -340,10 +362,14 @@ export const textosLecciones = crearTextos({
                     ? "Así mantienes el control. "
                     : e.historial.envio()
                       ? "Esta vez no hizo falta preguntarte. "
-                      : "Cuando el agente quiera cambiar un archivo o ejecutar un comando, te preguntará " +
+                      : "En el modo manual, cuando el agente quiera cambiar un archivo o ejecutar un comando, te preguntará " +
                         "antes: una vez, para la sesión o bloquear. ") +
                 "Los comandos peligrosos y los archivos fuera de esta carpeta preguntan siempre, " +
                 "aunque hayas permitido la sesión.",
+            modos:
+                "Este es el modo. Manual pregunta antes de cada cambio, auto edita este proyecto sin " +
+                "preguntar (los comandos sí preguntan) y plan no cambia nada hasta que apruebas su plan. " +
+                "Shift+Tab cambia de modo.",
         },
         sesiones: {
             que: "Cada conversación se guarda como una sesión, para que puedas volver a ella más tarde.",
@@ -357,7 +383,7 @@ export const textosLecciones = crearTextos({
             que:
                 "Cuando la conversación es muy larga, qode.cli resume los mensajes más antiguos para " +
                 "hacer sitio. Eso es compactar.",
-            pie: "Pasa solo cuando este porcentaje se acerca al límite.",
+            barra: "Pasa solo cuando el porcentaje de contexto, a la derecha de la barra superior, se acerca al límite.",
             manual:
                 "También puedes hacerlo tú con /compact y decir qué conservar: «/compact conserva " +
                 "las decisiones sobre la base de datos».",
