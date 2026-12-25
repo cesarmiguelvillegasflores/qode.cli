@@ -1,0 +1,42 @@
+**English** · [Español](CONTRIBUTING.es.md)
+
+# Contributing to qode.cli
+
+Issues and suggestions are welcome [on GitHub](https://github.com/cesarmiguelvillegasflores/qode.cli/issues). The project is changing quickly, so please open an issue to talk about larger changes before sending a pull request.
+
+## Branches
+
+- `main` is what users install. It only holds the code, the package files, the license and the README files.
+- `dev` is where the work happens, with the tests and the technical documentation. Create your branch from `dev` and send your pull request to `dev`.
+
+## Set up
+
+```bash
+git clone --branch dev https://github.com/cesarmiguelvillegasflores/qode.cli.git
+cd qode.cli
+npm ci
+```
+
+## Commands
+
+```bash
+npm run typecheck                            # tsc, including the tests
+npm test                                     # every test in pruebas/
+node --test pruebas/permisos/rutas.test.ts   # a single test file
+node src/cli.ts                              # run qode.cli from the repository
+```
+
+There is no build step or linter. Before sending a change, make sure that the typecheck and the tests pass.
+
+## Architecture
+
+- Each feature is a pi extension in its own folder in `src/extensiones/`, with its tests in the matching folder of `pruebas/`.
+- Extensions do not import each other: code shared by several of them lives in `src/comun/`.
+- [`docs/adr/0001-organizar-por-extensiones.md`](docs/adr/0001-organizar-por-extensiones.md) (in Spanish) explains why, and [`CLAUDE.md`](CLAUDE.md) describes each extension in detail.
+
+## Conventions
+
+- Node runs the `.ts` files directly, so relative imports include the `.ts` extension, only erasable TypeScript syntax is allowed (no `enum`, no parameter properties) and type-only imports use `import type`.
+- Identifiers and commit messages are in Spanish.
+- User-facing text lives in each extension's `textos.ts`, in English and Spanish.
+- When a change is visible to the user, update `README.md` and `README.es.md` together: they have the same content.
