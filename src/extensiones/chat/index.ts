@@ -1,7 +1,9 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Component, Container, EditorComponent, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
+import { EVENTO_ACTIVIDAD } from "../../comun/actividad.ts";
+import type { AvisoActividad } from "../../comun/actividad.ts";
 import { envolver } from "../../comun/envolver.ts";
-import { dibujoMini } from "../../comun/null/tamano.ts";
+import { dibujoMini, trazoDe } from "../../comun/null/tamano.ts";
 import { viajar } from "../../comun/null/viaje.ts";
 import { pintarCon } from "../../comun/papeles.ts";
 import { ANCHO_MINI } from "../../comun/pet.ts";
@@ -13,14 +15,17 @@ import {
     filasBajoEditor,
     filasDesplazadas,
     obtenerTui,
+    sinPreguntas,
 } from "../../comun/tui.ts";
 import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoChat, AvisoNull, AvisoZonas, EstadoChat, Zona } from "../../comun/zonas.ts";
+import { Animacion } from "./animacion.ts";
 import { vestirBorde } from "./borde.ts";
 import { ponerCaja } from "./caja.ts";
 import { ponerPie, quitarCarpetaDelBorde } from "./pie.ts";
+import { dibujarPose, pintarPose } from "./poses.ts";
 import { efectoDe } from "./tecla.ts";
-import { COL_MINI, FILAS_JUNTO_AL_CHAT, conNull, sangriaPara } from "./zona.ts";
+import { COL_MINI, FILAS_JUNTO_AL_CHAT, cabeObjeto, conNull, sangriaPara } from "./zona.ts";
 
 // La zona de abajo: el chat, con bordes completos, y debajo una línea para el
 // modo y los estados de otras extensiones, con null en miniatura a su izquierda.
@@ -32,6 +37,11 @@ export function chat(pi: ExtensionAPI) {
     let enCasa = true;
     let redibujar = () => {};
     let deshacer = () => {};
+    let puedeAnimarse = () => false;
+    const animacion = new Animacion(
+        () => redibujar(),
+        () => puedeAnimarse(),
+    );
     let abrir = (_conEnter: boolean) => {};
     // Su dibujo en la tarjeta del inicio, de donde sale.
     let enTarjeta: Zona | undefined;
@@ -46,6 +56,8 @@ export function chat(pi: ExtensionAPI) {
         enCasa = (datos as AvisoNull).lugar === "en-casa";
         redibujar();
     });
+
+    pi.events.on(EVENTO_ACTIVIDAD, (datos) => animacion.poner((datos as AvisoActividad).actividad));
 
     function cambiar(nuevo: EstadoChat, conEnter = false) {
         estado = nuevo;
@@ -63,6 +75,10 @@ export function chat(pi: ExtensionAPI) {
             return;
         }
         redibujar = () => tui.requestRender();
+        const responde = sinPreguntas(tui);
+        // Mientras el agente espera una respuesta, no está trabajando.
+        puedeAnimarse = () =>
+            estado === "abierto" && enCasa && cabeObjeto(tui.terminal.columns) && responde();
         const anchoDelModo = ponerPie(ctx);
         const quitarZona = montar(tui, contenedor, ctx, anchoDelModo);
         let interrumpirViaje = () => {};
@@ -124,6 +140,8 @@ export function chat(pi: ExtensionAPI) {
     pi.on("session_shutdown", () => {
         deshacer();
         deshacer = () => {};
+        animacion.cerrar();
+        puedeAnimarse = () => false;
         abrir = () => {};
         redibujar = () => {};
     });
@@ -137,14 +155,36 @@ export function chat(pi: ExtensionAPI) {
         anchoDelModo: () => number,
     ) {
         const mini = dibujoMini(process.env);
+        const trazo = trazoDe(process.env);
         const pintar = (texto: string) => pintarCon(tui, ctx.ui.theme, "logo", texto);
         const seVe = () => estado === "abierto" && enCasa;
         const escondido = () => estado === "portada";
+        const sangriaDe = (ancho: number) =>
+            sangriaPara(ancho, cabeObjeto(ancho) ? animacion.columnas : 0);
         const quitar: (() => void)[] = [];
+
+        // null con lo que lleva, o quieto. Mientras el sitio del objeto se abre o se
+        // cierra, se ve la parte que cabe.
+        function filasDeNull(ancho: number): readonly string[] {
+            if (!seVe()) {
+                return [];
+            }
+            const objeto = cabeObjeto(ancho) ? animacion.columnas : 0;
+            const { actividad } = animacion;
+            return actividad && objeto > 0
+                ? pintarPose(
+                      dibujarPose(actividad, animacion.transcurrido),
+                      ANCHO_MINI + objeto,
+                      trazo,
+                      pintar,
+                      (texto) => ctx.ui.theme.fg("text", texto),
+                  )
+                : mini.map((fila) => pintar(fila) + " ".repeat(objeto));
+        }
         let avisadas = "";
 
         function avisarZonas(ancho: number, alto: number) {
-            const sangria = sangriaPara(ancho);
+            const sangria = sangriaDe(ancho);
             const debajo = filasBajoEditor(tui, ancho) ?? 1;
             const filas = tui.terminal.rows;
             const comun = { col: sangria, ancho: ancho - sangria };
@@ -166,13 +206,13 @@ export function chat(pi: ExtensionAPI) {
 
         function correr(
             componente: Component,
-            // Las filas de null que le tocan y junto a qué línea empiezan.
-            trozo: (lineas: readonly string[], ancho: number) => { filas: readonly string[]; desde: number },
+            // Qué filas de null le tocan y junto a qué línea empiezan.
+            trozo: (lineas: readonly string[], ancho: number) => { filas: [number, number?]; desde: number },
             alDibujar?: (ancho: number, alto: number) => void,
         ) {
             quitar.push(
                 envolver(componente, "render", (dibujar) => (ancho) => {
-                    const sangria = sangriaPara(ancho);
+                    const sangria = sangriaDe(ancho);
                     const lineas = dibujar(ancho - sangria);
                     alDibujar?.(ancho, lineas.length);
                     if (escondido()) {
@@ -183,10 +223,10 @@ export function chat(pi: ExtensionAPI) {
                         return lineas;
                     }
                     const { filas, desde } = trozo(lineas, ancho);
-                    return conNull(lineas, seVe() ? filas : [], desde, pintar);
+                    return conNull(lineas, filasDeNull(ancho).slice(...filas), desde, sangria);
                 }),
                 envolver(componente, "handleMouse", (atender) => (evento: TuiMouseEvent) => {
-                    const sangria = sangriaPara(evento.width);
+                    const sangria = sangriaDe(evento.width);
                     return escondido() || evento.x < sangria
                         ? undefined
                         : atender({ ...evento, x: evento.x - sangria, width: evento.width - sangria });
@@ -197,7 +237,7 @@ export function chat(pi: ExtensionAPI) {
         correr(
             contenedor,
             (lineas) => ({
-                filas: mini.slice(0, FILAS_JUNTO_AL_CHAT),
+                filas: [0, FILAS_JUNTO_AL_CHAT],
                 desde: lineas.length - FILAS_JUNTO_AL_CHAT,
             }),
             avisarZonas,
@@ -205,7 +245,7 @@ export function chat(pi: ExtensionAPI) {
         const debajo = tui.children.slice(tui.children.indexOf(contenedor) + 1);
         debajo.forEach((componente, i) =>
             correr(componente, (_lineas, ancho) => ({
-                filas: mini.slice(FILAS_JUNTO_AL_CHAT),
+                filas: [FILAS_JUNTO_AL_CHAT],
                 // Solo la primera línea que haya debajo del chat.
                 desde: -debajo.slice(0, i).reduce((n, otro) => n + otro.render(ancho).length, 0),
             })),

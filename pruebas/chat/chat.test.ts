@@ -4,6 +4,7 @@ import type { TestContext } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Container, Text, setKeybindings } from "@earendil-works/pi-tui";
 import type { Component, TuiMouseEvent } from "@earendil-works/pi-tui";
+import { EVENTO_ACTIVIDAD } from "../../src/comun/actividad.ts";
 import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS } from "../../src/comun/zonas.ts";
 import { ESTADO_MODO } from "../../src/comun/modo.ts";
 import { chat } from "../../src/extensiones/chat/index.ts";
@@ -243,4 +244,59 @@ test("al cerrar la sesión deja todo como estaba", () => {
     p.llamar("session_shutdown");
     assert.deepEqual(p.abajo().map((l) => l.trim()), ["─".repeat(100), "x".repeat(100), "─".repeat(100), "PIE"]);
     assert.deepEqual(p.arriba(), ["CABECERA", "AVISO DE PI"]);
+});
+
+test("mientras el agente trabaja, null lo representa y el chat le hace sitio", (t) => {
+    const esperar = conReloj(t);
+    const p = preparar();
+    p.iniciar("new");
+    p.emitir(EVENTO_ACTIVIDAD, { actividad: "pensando" });
+    const sangrias = Array.from({ length: 7 }, () => {
+        const col = p.abajo()[0]!.indexOf("╭");
+        esperar(25);
+        return col;
+    });
+    // De columna en columna, sin saltos.
+    assert.deepEqual(sangrias, [10, 11, 12, 13, 14, 15, 16]);
+    const antes = p.abajo().join("\n");
+    esperar(400);
+    assert.notEqual(p.abajo().join("\n"), antes);
+    assert.ok(p.abajo().every((linea) => linea.trimEnd().length <= 100));
+    p.emitir(EVENTO_ACTIVIDAD, { actividad: undefined });
+    esperar();
+    assert.equal(p.abajo()[0]!.indexOf("╭"), 10);
+    assert.ok(hayMini(p.abajo()));
+});
+
+test("null se queda quieto si el agente pregunta, y su objeto no sale si no cabe", (t) => {
+    const esperar = conReloj(t);
+    const p = preparar();
+    p.iniciar("new");
+    p.emitir(EVENTO_ACTIVIDAD, { actividad: "ejecutando" });
+    esperar();
+    assert.ok(!hayMini(p.abajo()));
+    const pregunta = new Text("¿Permitir?\nSí\nNo", 0, 0);
+    p.contenedor.children.splice(0, 1, pregunta);
+    p.estado.foco = pregunta;
+    esperar();
+    assert.match(p.abajo()[1]!, new RegExp(`${FILA_MINI}  Sí`));
+
+    const estrecho = preparar({ columnas: 60 });
+    estrecho.iniciar("new");
+    estrecho.emitir(EVENTO_ACTIVIDAD, { actividad: "ejecutando" });
+    esperar();
+    assert.equal(estrecho.abajo()[0]!.indexOf("╭"), 10);
+    assert.ok(hayMini(estrecho.abajo()));
+});
+
+test("al cerrar la sesión a medio trabajo la animación termina", (t) => {
+    const esperar = conReloj(t);
+    const p = preparar();
+    p.iniciar("new");
+    p.emitir(EVENTO_ACTIVIDAD, { actividad: "conectando" });
+    esperar();
+    p.llamar("session_shutdown");
+    p.iniciar("new");
+    esperar();
+    assert.equal(p.abajo()[0]!.indexOf("╭"), 10);
 });
