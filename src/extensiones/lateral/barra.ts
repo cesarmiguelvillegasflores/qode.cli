@@ -22,8 +22,8 @@ interface Barra {
 
 /**
  * La barra con los paneles que no están desplegados, sin bordes ni fondo: el icono
- * de cada uno y su atajo debajo. El resto de su alto, hasta abajo, queda vacío. Si
- * no caben, se juntan, y si ni así, cada icono deja su sitio al nombre del panel.
+ * de cada uno y su atajo debajo. Quien la pide la centra en su alto. Si no caben,
+ * se juntan, y si ni así, cada icono deja su sitio al nombre del panel.
  */
 export function dibujarBarra(paneles: readonly Panel[], alto: number, trazo: Trazo, theme: Theme): Barra {
     const nombres = textos().paneles;
