@@ -41,6 +41,7 @@ function preparar(
     const estado = { arboles, guardado: "", soltados: 0 };
     let cerrada = false;
     const leidos: string[] = [];
+    const copiados: string[] = [];
     const editados: [string, number | undefined][] = [];
     const vista = new Vista({
         arboles,
@@ -78,6 +79,8 @@ function preparar(
             leidos.push(ruta);
             return diffs[ruta];
         },
+        colorear: () => [],
+        copiar: (texto) => copiados.push(texto),
         theme,
         filasTerminal: () => filas,
         borde: (texto) => texto,
@@ -100,7 +103,8 @@ function preparar(
         estado,
         vista,
         leidos,
-        raton: async (type: "click" | "wheel", x: number, y: number, ancho = 100, wheelDelta?: number) => {
+        copiados,
+        raton: async (type: "press" | "drag" | "click" | "wheel", x: number, y: number, ancho = 100, wheelDelta?: number) => {
             const height = vista.render(ancho).length;
             vista.handleMouse({ type, button: "left", x, y, height, wheelDelta } as TuiMouseEvent);
             await new Promise((seguir) => setImmediate(seguir));
@@ -140,7 +144,7 @@ test("la rama y la carpeta con sus archivos y, al lado, el diff del elegido", as
 test("Enter pasa el teclado al diff, con sus teclas, y Esc lo devuelve", async () => {
     const v = preparar([A, B], DIFFS);
     await v.pulsar(ENTER, DERECHA);
-    assert.match(v.ver(), /▌ A b\.ts[^]*2\/2/);
+    assert.match(v.ver(), /▌ M src[^]*1\/2/);
     await v.pulsar(ESC);
     assert.equal(v.cerrada(), false);
     // Las letras vuelven a ser de la búsqueda.
@@ -165,12 +169,12 @@ test("se desplaza sin pasarse, también desde la lista, y Ctrl+R cierra desde el
     const v = preparar([A], { "src/a.ts": ["@@ -0,0 +1,60 @@", ...lineas] });
     await v.pulsar(ENTER);
     v.ver();
-    await v.pulsar(ABAJO);
+    await v.pulsar(...Array(25).fill(ABAJO));
     assert.doesNotMatch(v.ver(), /fila-0\./);
     assert.match(v.ver(), /fila-1\./);
-    await v.pulsar("\x1b[F");
+    await v.pulsar("\x1b[1;5F");
     assert.match(v.ver(), /fila-59\./);
-    await v.pulsar("\x1b[H");
+    await v.pulsar("\x1b[1;5H");
     assert.match(v.ver(), /fila-0\./);
     await v.pulsar(ESC, "\x1b[6~");
     assert.doesNotMatch(v.ver(), /fila-0\./);
@@ -215,7 +219,7 @@ test("el ratón elige un archivo, y la rueda mueve lo que tiene debajo", async (
     await v.raton("click", 5, fila - 1);
     assert.match(v.ver(), /tab edit/);
     // En el diff, el teclado pasa a él.
-    await v.raton("click", 60, 10);
+    await v.raton("press", 60, 10);
     assert.match(v.ver(), /e edit/);
 });
 
@@ -270,11 +274,12 @@ test("se puede abrir ya en un archivo, y «e» lo edita por su primer cambio", a
     assert.deepEqual(v.editados, [["src/a.ts", 5]]);
     // Un archivo borrado no se puede editar.
     assert.match(v.ver(), /no se abre/);
-    await v.pulsar(DERECHA, DERECHA, "e");
-    assert.match(v.ver(), /z\.ts/);
-    assert.equal(v.editados.length, 1);
-    await v.pulsar("\x1b");
+    await v.pulsar(ESC);
     assert.equal(v.cerrada(), true);
+    const otra = preparar([B, A, borrado], diffs, 30, "/r/recetas/z.ts");
+    await otra.pulsar("\x1b[A", "e");
+    assert.match(otra.ver(), /1 - x/);
+    assert.deepEqual(otra.editados, []);
 });
 
 test("también se edita desde la lista con Tab y pulsando el botón", async () => {
@@ -292,8 +297,7 @@ test("también se edita desde la lista con Tab y pulsando el botón", async () =
     await v.pulsar(ENTER);
     await v.raton("click", boton("e edit"), 28);
     assert.equal(v.editados.length, 3);
-    await v.pulsar(ABAJO);
-    await v.pulsar(DERECHA);
+    await v.pulsar(ESC, ABAJO, ENTER);
     assert.doesNotMatch(v.ver(), /e edit/);
 });
 
@@ -370,4 +374,43 @@ test("con el editor abierto tampoco se sale nada", async () => {
         await v.pulsar(ESC);
         v.ver(ancho);
     }
+});
+
+const ENTERO = {
+    "src/a.ts": ["@@ -1,6 +1,6 @@", " cero", "-uno", "+UNO", " dos", " \ttres", "+cuatro", "-cinco"],
+};
+const SHIFT_ABAJO = "\x1b[1;2B";
+
+test("se mueve por el archivo entero, señala con shift, copia y salta entre cambios", async () => {
+    const v = preparar([A], ENTERO);
+    await v.pulsar(ENTER, ABAJO);
+    // Empieza en el primer cambio.
+    await v.pulsar("\x1b[A", SHIFT_ABAJO, SHIFT_ABAJO, "\x03");
+    assert.deepEqual(v.copiados, ["uno\nUNO\n"]);
+    // Esc quita primero lo señalado.
+    await v.pulsar(ESC);
+    assert.match(v.ver(), /e edit/);
+    await v.pulsar("]", "e");
+    assert.deepEqual(v.editados, [["src/a.ts", 5]]);
+    // Desde una línea eliminada, la siguiente que queda.
+    await v.pulsar("[", "e");
+    assert.deepEqual(v.editados[1], ["src/a.ts", 2]);
+    await v.pulsar(ESC, ESC);
+    assert.equal(v.cerrada(), true);
+});
+
+test("arrastrar señala, y un clic lleva el cursor", async () => {
+    const v = preparar([A], ENTERO);
+    await v.pulsar("\x1b[A");
+    const texto = v.ver().split("\n");
+    const fila = texto.findIndex((linea) => linea.includes("- uno"));
+    const col = texto[fila]!.indexOf("uno");
+    await v.raton("press", col + 1, fila);
+    await v.raton("drag", col + 2, fila + 1);
+    await v.pulsar("\x03");
+    assert.deepEqual(v.copiados, ["no\nUN"]);
+    await v.raton("press", col, fila);
+    await v.pulsar("\x03");
+    // Sin nada señalado, ctrl+c vuelve a la lista.
+    assert.match(v.ver(), /tab edit/);
 });

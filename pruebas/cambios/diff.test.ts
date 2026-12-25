@@ -25,8 +25,8 @@ test("numera cada lado y reconoce cada línea", () => {
     ]);
 });
 
-test("muestra las secuencias de control en vez de ejecutarlas", () => {
-    assert.equal(leerLineas(["+\ta\x1b[2Jb\r"])[0]!.texto, "    a\\u001b[2Jb");
+test("quita el final de línea de Windows y ningún otro parte la línea", () => {
+    assert.equal(leerLineas(["+\ta\rb\r"])[0]!.texto, "\ta␍b");
 });
 
 test("parte las líneas largas sin perder nada ni pasarse", () => {

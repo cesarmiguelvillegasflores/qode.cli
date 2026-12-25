@@ -213,12 +213,22 @@ function lineasDe(texto: string) {
     return lineas;
 }
 
-// El diff de un archivo, como lo escribe git y sin su cabecera. undefined si no
-// se puede mostrar.
+// Con más líneas, solo se enseñan los cambios y lo que los rodea.
+const LINEAS_ENTERO = 20_000;
+
+/** El archivo entero con sus cambios, como un diff, o solo sus trozos si es muy largo. */
+export async function leerEntero(ejecutar: Ejecutar, cambios: Cambios, archivo: Archivo) {
+    const entero = await leerDiffDe(ejecutar, cambios, archivo, LINEAS_ENTERO);
+    return entero && entero.length > LINEAS_ENTERO ? leerDiffDe(ejecutar, cambios, archivo) : entero;
+}
+
+// El diff de un archivo, como lo escribe git y sin su cabecera, con `alrededor` líneas
+// sin cambios junto a las que cambiaron. undefined si no se puede mostrar.
 export async function leerDiffDe(
     ejecutar: Ejecutar,
     { raiz, base }: Cambios,
     { ruta, antes, opaco, sinSeguir }: Archivo,
+    alrededor = 3,
 ): Promise<string[] | undefined> {
     if (opaco) {
         return undefined;
@@ -232,7 +242,7 @@ export async function leerDiffDe(
         return lineas.length === 0 ? [] : [`@@ -0,0 +1,${lineas.length} @@`, ...lineas.map((l) => `+${l}`)];
     }
     const rutas = antes === undefined ? [ruta] : [antes, ruta];
-    const salida = await git(ejecutar, raiz, [...DIFF, base, "--", ...rutas], ESPERA);
+    const salida = await git(ejecutar, raiz, [...DIFF, `-U${alrededor}`, base, "--", ...rutas], ESPERA);
     if (salida === undefined) {
         return undefined;
     }

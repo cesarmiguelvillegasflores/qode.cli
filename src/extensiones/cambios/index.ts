@@ -1,10 +1,11 @@
+import { copyToClipboard, getLanguageFromPath, highlightCode } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import { EVENTO_EDITAR, EVENTO_GUARDADO, EVENTO_VER_CAMBIOS } from "../../comun/archivos.ts";
 import type { AvisoEditar, AvisoGuardado, AvisoVerCambios } from "../../comun/archivos.ts";
 import { TECLA_CAMBIOS } from "../../comun/atajos.ts";
-import { leerArboles, leerDiffDe, sumar } from "../../comun/cambios.ts";
+import { leerArboles, leerEntero, sumar } from "../../comun/cambios.ts";
 import { editarArchivo } from "../../comun/editor/archivo.ts";
 import { leer } from "../../comun/editor/disco.ts";
 import { textos as textosDelEditor } from "../../comun/editor/textos.ts";
@@ -94,7 +95,12 @@ export function cambios(pi: ExtensionAPI) {
                     inicial: ruta,
                     abrirEditor: (...pedido) => abrirEditor(theme, redibujar, ...pedido),
                     releer: () => leerArboles(ejecutar, ctx.cwd),
-                    leerDiff: ({ cambios, archivo }) => leerDiffDe(ejecutar, cambios, archivo),
+                    leerDiff: ({ cambios, archivo }) => leerEntero(ejecutar, cambios, archivo),
+                    colorear: (archivo, texto) => {
+                        const lenguaje = getLanguageFromPath(archivo);
+                        return lenguaje ? highlightCode(texto, lenguaje) : [];
+                    },
+                    copiar: (texto) => void copyToClipboard(texto).catch(() => {}),
                     theme,
                     filasTerminal: () => tui.terminal.rows,
                     borde: (texto) => editor?.borderColor?.(texto) ?? texto,

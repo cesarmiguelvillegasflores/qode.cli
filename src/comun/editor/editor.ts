@@ -1,11 +1,12 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { CURSOR_MARKER, decodePrintableKey, parseKey, visibleWidth } from "@earendil-works/pi-tui";
+import { decodePrintableKey, parseKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { escaparLinea, recortar } from "../texto.ts";
-import { celdasDe, columnaDe, mostrable, posicionEn } from "./celdas.ts";
+import { columnaDe, mostrable, posicionEn } from "./celdas.ts";
 import type { Resultado } from "./disco.ts";
 import { Documento } from "./documento.ts";
 import type { Posicion } from "./documento.ts";
+import { pintarLinea } from "./pintar.ts";
 import { textos } from "./textos.ts";
 
 // El título y una separación.
@@ -409,88 +410,17 @@ export class Editor {
         return theme.fg("dim", recortar(t.ayuda, ancho, "final"));
     }
 
-    // Lo que se ve de una línea, con sus colores, la selección y el cursor.
     private pintarLinea(indice: number) {
-        const { theme } = this.opciones;
         const { documento, izquierda, ancho } = this;
-        const texto = documento.linea(indice);
         const { cursor } = documento;
-        const rango = documento.seleccion();
-        const inicio = !rango || indice < rango[0].linea ? Infinity : indice > rango[0].linea ? 0 : rango[0].col;
-        const fin = !rango || indice > rango[1].linea ? 0 : indice < rango[1].linea ? Infinity : rango[1].col;
-        const estiloEn = leerEstilos(this.colores[indice], mostrable(texto));
-
-        const celdas = celdasDe(texto);
-        const ultima = celdas.at(-1);
-        // Una más para el cursor al final y para ver seleccionado el salto de línea.
-        const x = ultima ? ultima.x + ultima.ancho : 0;
-        celdas.push({ desde: texto.length, hasta: texto.length + 1, x, ancho: 1, texto: " " });
-
-        let salida = "";
-        let tramo = "";
-        let actual = { estilo: "", elegido: false };
-        const cerrar = () => {
-            if (tramo !== "") {
-                const pintado = actual.estilo === "" ? theme.fg("text", tramo) : `${actual.estilo}${tramo}\x1b[22;23;24;39m`;
-                salida += actual.elegido ? theme.bg("selectedBg", pintado) : pintado;
-                tramo = "";
-            }
-        };
-        for (const celda of celdas) {
-            const desde = celda.x - izquierda;
-            if (desde + celda.ancho <= 0) {
-                continue;
-            }
-            if (desde >= ancho) {
-                break;
-            }
-            // Un carácter ancho cortado por un lado no se puede dibujar a medias.
-            const visibles = Math.min(ancho, desde + celda.ancho) - Math.max(0, desde);
-            const letra = visibles === celda.ancho ? celda.texto : " ".repeat(visibles);
-            const estilo = estiloEn(celda.desde);
-            const elegido = celda.desde >= inicio && celda.desde < fin;
-            if (estilo !== actual.estilo || elegido !== actual.elegido) {
-                cerrar();
-                actual = { estilo, elegido };
-            }
-            if (this.focused && !this.pregunta && indice === cursor.linea && celda.desde === cursor.col) {
-                cerrar();
-                salida += `${CURSOR_MARKER}\x1b[7m${letra}\x1b[27m`;
-            } else {
-                tramo += letra;
-            }
-        }
-        cerrar();
-        return salida;
+        return pintarLinea({
+            theme: this.opciones.theme,
+            texto: documento.linea(indice),
+            coloreada: this.colores[indice],
+            elegido: documento.elegidoEn(indice),
+            cursor: this.focused && !this.pregunta && indice === cursor.linea ? cursor.col : undefined,
+            izquierda,
+            ancho,
+        });
     }
-}
-
-// El estilo que tiene cada posición de una línea coloreada. Sin color si no es ese
-// texto, por si el que colorea lo cambió.
-function leerEstilos(coloreada: string | undefined, texto: string): (posicion: number) => string {
-    if (coloreada === undefined) {
-        return () => "";
-    }
-    const cambios: { desde: number; estilo: string }[] = [];
-    let leido = "";
-    const activos = new Map<string, string>();
-    for (const [trozo, codigo] of coloreada.matchAll(/\x1b\[([\d;]*)m|[^\x1b]+/g)) {
-        if (codigo === undefined) {
-            leido += trozo;
-            continue;
-        }
-        const primero = Number(codigo.split(";")[0]);
-        if (primero === 0) {
-            activos.clear();
-        } else if (primero === 39 || primero === 22 || primero === 23 || primero === 24) {
-            activos.delete(primero === 22 ? "1" : primero === 23 ? "3" : primero === 24 ? "4" : "color");
-        } else {
-            activos.set(primero < 10 ? String(primero === 2 ? 1 : primero) : "color", trozo);
-        }
-        cambios.push({ desde: leido.length, estilo: [...activos.values()].join("") });
-    }
-    if (leido !== texto) {
-        return () => "";
-    }
-    return (posicion) => cambios.findLast(({ desde }) => desde <= posicion)?.estilo ?? "";
 }
