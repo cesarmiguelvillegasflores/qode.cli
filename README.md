@@ -23,7 +23,7 @@ qode.cli is built on [pi](https://github.com/earendil-works/pi) (`@earendil-work
   | MCP servers and other extensions | always asks | asks | asks |
 
   In plan mode the agent investigates and shows you a plan; approve it to carry on in manual or auto mode, or keep planning. The steps of the approved plan become the todos, which the agent ticks off as it goes; `/resume` keeps them.
-- **Side panels**, in their own column on the right of the conversation and the chat, in terminals of at least 110 columns and 20 rows. **Status** shows the project, branch, model with its thinking level, mode, uncommitted changes, and your MCP servers and plugins with their state (`●` ready, `◐` connecting, `○` unavailable). **Todos** shows the steps of the approved plan, or how to get them while there is none; both can be collapsed on their own (`Alt+S` and `Alt+T`, or a click on the title): a collapsed panel becomes an icon in a narrow bar on the right edge, until you expand it again.
+- **Side panels**, in their own column on the right of the conversation and the chat, in terminals of at least 110 columns and 20 rows. **Status** shows the project, branch, model with its thinking level, mode, uncommitted changes, and your MCP servers and plugins with their state (`●` ready, `◐` connecting, `○` unavailable). **Todos** shows the steps of the approved plan, or how to get them while there is none. **Sessions** lists your conversations in this project: click one, or press `Alt+R` and choose with the arrows and Enter, to switch to it. Each panel collapses on its own (its shortcut, or a click on its title) into an icon in a narrow bar on the right edge, until you expand it again; when they don't all fit, the ones that don't wait there too.
 - **Changes** (`Ctrl+R` or `/qode:changes`): every file not yet committed in git, whoever changed it, with the diff of each one.
 - **Permissions.** In manual mode, reading and searching (`read`, `grep`, `find`, `ls`) run freely. Anything else — writing files, running commands, tools from other extensions or MCP servers — shows exactly what it will do and asks: allow once, allow for this session, or block.
   - Writing files and running commands are separate permissions: allowing edits never allows `bash`.
@@ -110,6 +110,7 @@ qode --help                                    # every option (pi's)
 | `Shift+Tab`            | Switch mode: manual, auto or plan (also `/mode`)      |
 | `Ctrl+R`               | Review uncommitted changes (also `/qode:changes`)     |
 | `Alt+S`, `Alt+T`       | Collapse or expand Status and Todos (also `/qode:status`, `/qode:todos`) |
+| `Alt+R`                | Switch session in the Sessions panel (also `/qode:sessions`) |
 | `Esc`                  | Stop the agent                                        |
 | `Ctrl+D`               | Exit                                                  |
 | `/model`               | Choose the model                                      |

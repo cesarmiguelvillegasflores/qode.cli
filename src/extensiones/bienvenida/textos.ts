@@ -62,8 +62,11 @@ export const textos = crearTextos({
             tareas:
                 "When you approve a plan in plan mode, its steps go here. The agent ticks them off as it goes. " +
                 "Alt+T, or a click on the title, collapses them.",
+            sesiones:
+                "Your conversations in this project. Click one to go back to it, or press Alt+R and choose with " +
+                "the arrows and Enter. The one you're in has a ●.",
             contraidos:
-                "Here are the panels you've collapsed, each with its shortcut. Press it, or click the " +
+                "Here are the panels that are collapsed, each with its shortcut. Press it, or click the " +
                 "icon, to bring the panel back.",
             datos:
                 "A summary of this session: qode.cli's version, the folder, the git branch and how " +
@@ -151,8 +154,11 @@ export const textos = crearTextos({
             tareas:
                 "Cuando apruebes un plan en modo plan, sus pasos van aquí. El agente los va tachando al avanzar. " +
                 "Alt+T, o un clic en el título, los contrae.",
+            sesiones:
+                "Tus conversaciones en este proyecto. Haz clic en una para volver a ella, o pulsa Alt+R y elige " +
+                "con las flechas y Enter. La actual lleva un ●.",
             contraidos:
-                "Aquí están los paneles que has contraído, cada uno con su atajo. Púlsalo, o haz clic " +
+                "Aquí están los paneles contraídos, cada uno con su atajo. Púlsalo, o haz clic " +
                 "en el icono, para desplegar el panel.",
             datos:
                 "Un resumen de esta sesión: la versión de qode.cli, la carpeta, la rama de Git y " +

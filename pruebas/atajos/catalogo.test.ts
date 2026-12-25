@@ -43,6 +43,7 @@ test("usa las teclas del usuario y omite las acciones sin tecla", () => {
         "Review uncommitted changes",
         "Collapse or expand Status",
         "Collapse or expand Todos",
+        "Switch session in the Sessions panel",
         "New session",
         "Think more",
         "Think less",

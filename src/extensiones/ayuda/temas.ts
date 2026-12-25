@@ -94,7 +94,7 @@ export const TEMAS: readonly Tema[] = [
             ".pi and files with keys. Plan: nothing can be changed; the agent reads, runs simple " +
             "read-only commands (git status, git diff…), and presents a plan, which the user approves " +
             "to go on in manual or auto mode, or rejects to keep planning. The steps of the approved plan " +
-            "are the todos, in the panel on the right, which the agent ticks off as it goes. Alt+S and Alt+T collapse and expand the Status and Todos panels: a collapsed one becomes an icon in a narrow bar on the right. Ctrl+R or " +
+            "are the todos, in the panel on the right, which the agent ticks off as it goes. Alt+S and Alt+T collapse and expand the Status and Todos panels: a collapsed one becomes an icon in a narrow bar on the right. Alt+R opens the Sessions panel there, with this project's sessions: arrows and Enter, or a click, switch to one. Ctrl+R or " +
             "/qode:changes reviews every change not yet committed in git, file by file. In every mode, reading " +
             "files that may hold keys or passwords (.env, private keys…) always asks. Session " +
             "permissions reset with /new, /resume, /fork and /reload. With -p " +

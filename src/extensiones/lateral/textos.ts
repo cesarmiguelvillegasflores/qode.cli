@@ -1,8 +1,9 @@
 import { crearTextos } from "../../comun/idioma.ts";
+import type { Panel } from "./paneles.ts";
 
 export const textos = crearTextos({
     en: {
-        estado: "Status",
+        paneles: { estado: "Status", todos: "Todos", sesiones: "Sessions" } satisfies Record<Panel, string>,
         proyecto: "Project",
         rama: "Branch",
         modelo: "Model",
@@ -14,11 +15,22 @@ export const textos = crearTextos({
         integraciones: "Integrations",
         ninguna: "none",
         otras: (n: number) => `+${n} more`,
-        todos: "Todos",
         cuenta: (hechas: number, total: number) => `${hechas} of ${total}`,
         descripciones: {
             estado: "Collapse or expand the Status panel",
             todos: "Collapse or expand the Todos panel",
+            sesiones: "Collapse or expand the Sessions panel, or switch to a session by its id",
+        } satisfies Record<Panel, string>,
+        nuevaSesion: "New session",
+        sinMensajes: "No messages",
+        verTodas: "See all · /resume",
+        leyendo: "Reading…",
+        ahora: "now",
+        sinSesion: (id: string) => `There's no session "${id}" in this project`,
+        yaEsta: "You're already in that session",
+        cambiando: {
+            titulo: "Stop the agent and switch session?",
+            detalle: "It's still working. What it has done so far is saved in this session.",
         },
         noCabe: (columnas: number, filas: number) =>
             `The side panels need a terminal of at least ${columnas}×${filas}`,
@@ -29,7 +41,7 @@ export const textos = crearTextos({
         despues: (n: number) => `↓ ${n} more`,
     },
     es: {
-        estado: "Estado",
+        paneles: { estado: "Estado", todos: "Todos", sesiones: "Sesiones" },
         proyecto: "Proyecto",
         rama: "Rama",
         modelo: "Modelo",
@@ -41,11 +53,22 @@ export const textos = crearTextos({
         integraciones: "Integraciones",
         ninguna: "ninguno",
         otras: (n) => `+${n} más`,
-        todos: "Todos",
         cuenta: (hechas, total) => `${hechas} de ${total}`,
         descripciones: {
             estado: "Contraer o desplegar el panel Estado",
             todos: "Contraer o desplegar el panel Todos",
+            sesiones: "Contraer o desplegar el panel Sesiones, o cambiar a una sesión por su id",
+        },
+        nuevaSesion: "Nueva sesión",
+        sinMensajes: "Sin mensajes",
+        verTodas: "Ver todas · /resume",
+        leyendo: "Leyendo…",
+        ahora: "ahora",
+        sinSesion: (id) => `No hay ninguna sesión «${id}» en este proyecto`,
+        yaEsta: "Ya estás en esa sesión",
+        cambiando: {
+            titulo: "¿Detener al agente y cambiar de sesión?",
+            detalle: "Sigue trabajando. Lo que ha hecho hasta ahora queda guardado en esta sesión.",
         },
         noCabe: (columnas, filas) =>
             `Los paneles laterales necesitan una terminal de al menos ${columnas}×${filas}`,

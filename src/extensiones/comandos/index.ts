@@ -13,7 +13,7 @@ import type { AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { transparentar } from "../../comun/transparencia.ts";
 import { filtrarComandos, leerComandos } from "./catalogo.ts";
 import type { Comando } from "./catalogo.ts";
-import { ejecutar, escribir } from "./editor.ts";
+import { ejecutar, escribir } from "../../comun/ejecutar.ts";
 import { textos } from "./textos.ts";
 
 interface Eleccion {

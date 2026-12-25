@@ -7,6 +7,7 @@ import {
     TECLA_CAMBIOS,
     TECLA_ESTADO,
     TECLA_MODO,
+    TECLA_SESIONES,
     TECLA_TODOS,
 } from "../../comun/atajos.ts";
 import type { Elemento } from "../../comun/filas.ts";
@@ -45,6 +46,7 @@ const CONOCIDOS: [grupo: IdGrupo, comandos: Conocido[]][] = [
             { nombre: "qode:changes", teclas: [TECLA_CAMBIOS] },
             { nombre: "qode:status", teclas: [TECLA_ESTADO] },
             { nombre: "qode:todos", teclas: [TECLA_TODOS] },
+            { nombre: "qode:sessions", teclas: [TECLA_SESIONES] },
             { nombre: "resume", accion: "app.session.resume" },
             { nombre: "theme" },
             { nombre: "language" },
