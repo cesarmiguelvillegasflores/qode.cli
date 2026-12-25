@@ -1,6 +1,19 @@
-import type { Theme } from "@earendil-works/pi-coding-agent";
+import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import type { Archivo } from "../../comun/cambios.ts";
+import type { Archivo, TipoCambio } from "../../comun/cambios.ts";
+
+// Las letras de git.
+const LETRAS: Record<TipoCambio, [letra: string, color: ThemeColor]> = {
+    modificado: ["M", "warning"],
+    nuevo: ["A", "success"],
+    renombrado: ["R", "accent"],
+    borrado: ["D", "error"],
+};
+
+export function pintarTipo(theme: Theme, { tipo }: Pick<Archivo, "tipo">) {
+    const [letra, color] = LETRAS[tipo];
+    return theme.fg(color, letra);
+}
 
 /** «+3 -1», o nada si no se pueden contar. */
 export function pintarCuenta(theme: Theme, { mas, menos, opaco }: Pick<Archivo, "mas" | "menos" | "opaco">) {

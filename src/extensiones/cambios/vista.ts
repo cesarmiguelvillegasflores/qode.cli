@@ -4,12 +4,14 @@ import type { Component, Focusable, TuiMouseEvent, TuiMouseEventResult } from "@
 import { TECLA_CAMBIOS } from "../../comun/atajos.ts";
 import { bordeConTitulo } from "../../comun/caja.ts";
 import { sumar } from "../../comun/cambios.ts";
-import type { Archivo } from "../../comun/cambios.ts";
+import type { Arbol } from "../../comun/cambios.ts";
+import type { EditorAbierto } from "../../comun/editor/archivo.ts";
 import { recortar } from "../../comun/texto.ts";
 import { Lector } from "./lector.ts";
 import type { Opciones as OpcionesLector } from "./lector.ts";
 import { ajustar, aLosLados, pintarCuenta } from "./linea.ts";
 import { Lista } from "./lista.ts";
+import type { Elegible } from "./lista.ts";
 import { textos } from "./textos.ts";
 
 // Los dos bordes y la ayuda.
@@ -24,10 +26,14 @@ const LISTA_MINIMA = 28;
 const LISTA_MAXIMA = 50;
 
 export interface Opciones extends OpcionesLector {
-    archivos: readonly Archivo[];
-    // El que se abre ya, con el teclado en su diff: al salir de él se cierra todo.
-    inicial?: Archivo | undefined;
-    editar: (archivo: Archivo, linea: number | undefined) => void;
+    arboles: readonly Arbol[];
+    // La ruta absoluta del que se abre ya, con el teclado en su diff: al salir de él
+    // se cierra todo.
+    inicial?: string | undefined;
+    // Un editor para ese archivo, que llama a `cerrar` al acabar, o por qué no se puede.
+    abrirEditor: (elegido: Elegible, linea: number | undefined, cerrar: () => void) => Promise<EditorAbierto | string>;
+    // Los cambios que hay ahora.
+    releer: () => Promise<readonly Arbol[] | undefined>;
     theme: Theme;
     filasTerminal: () => number;
     borde: (texto: string) => string;
@@ -42,22 +48,28 @@ interface Sitio {
 }
 
 // A pantalla completa: los archivos cambiados a la izquierda y el diff del elegido
-// a la derecha. El teclado está en uno de los dos.
+// a la derecha, donde también se edita. El teclado está en uno de los dos.
 export class Vista implements Component, Focusable {
     private readonly opciones: Opciones;
+    private arboles: readonly Arbol[];
     private readonly lista: Lista;
     private readonly lector: Lector;
     private enElDiff = false;
+    // En el sitio del diff, y entonces el teclado es suyo.
+    private editando: EditorAbierto | undefined;
+    private abriendo = false;
+    private cerrada = false;
+    private aviso = "";
     private enfocada = false;
     private sitio: Sitio = { diff: 0 };
 
     constructor(opciones: Opciones) {
         this.opciones = opciones;
-        this.lista = new Lista(opciones.archivos, opciones.theme);
+        this.arboles = opciones.arboles;
+        this.lista = new Lista(opciones.arboles, opciones.theme);
         this.lector = new Lector(opciones);
-        if (opciones.inicial) {
-            this.lista.elegir(opciones.inicial);
-            this.enElDiff = true;
+        if (opciones.inicial !== undefined) {
+            this.enElDiff = this.lista.elegir(opciones.inicial);
         }
         this.lector.mostrar(this.lista.elegido);
     }
@@ -69,14 +81,29 @@ export class Vista implements Component, Focusable {
     // El cursor se dibuja en la búsqueda.
     set focused(valor: boolean) {
         this.enfocada = valor;
-        this.lista.busqueda.focused = valor && !this.enElDiff;
+        this.lista.busqueda.focused = valor && !this.enElDiff && !this.editando;
+        if (this.editando) {
+            this.editando.editor.focused = valor;
+        }
+    }
+
+    dispose() {
+        this.cerrada = true;
+        this.editando?.soltar();
+        this.editando = undefined;
     }
 
     invalidate() {
         this.lector.olvidarColores();
+        this.editando?.editor.invalidate();
     }
 
     handleInput(datos: string) {
+        if (this.editando) {
+            this.editando.editor.handleInput(datos);
+            return;
+        }
+        this.aviso = "";
         const teclas = getKeybindings();
         if (matchesKey(datos, TECLA_CAMBIOS)) {
             // Mantener pulsada la tecla que la abrió no la cierra.
@@ -88,7 +115,7 @@ export class Vista implements Component, Focusable {
         } else if (teclas.matches(datos, "tui.select.pageDown")) {
             this.lector.mover(this.lector.pagina);
         } else if (matchesKey(datos, "tab")) {
-            this.editar(datos);
+            this.pedirEditar(datos);
         } else if (this.enElDiff) {
             this.teclaDelDiff(datos);
         } else {
@@ -115,13 +142,13 @@ export class Vista implements Component, Focusable {
     private teclaDelDiff(datos: string) {
         const teclas = getKeybindings();
         if (teclas.matches(datos, "tui.select.cancel")) {
-            if (this.opciones.inicial) {
+            if (this.opciones.inicial !== undefined) {
                 this.opciones.cerrar();
             } else {
                 this.pasarAlDiff(false);
             }
         } else if (matchesKey(datos, "e")) {
-            this.editar(datos);
+            this.pedirEditar(datos);
         } else if (matchesKey(datos, "left")) {
             this.cambiar(-1);
         } else if (matchesKey(datos, "right")) {
@@ -142,8 +169,25 @@ export class Vista implements Component, Focusable {
     handleMouse(evento: TuiMouseEvent): TuiMouseEventResult | undefined {
         const { diff, boton } = this.sitio;
         // Con una sola columna, está la que tiene el teclado.
-        const sobreElDiff = diff === 0 ? this.enElDiff : evento.x >= diff;
+        const sobreElDiff = diff === 0 ? this.enElDiff || this.editando !== undefined : evento.x >= diff;
         const pie = evento.y === evento.height - 2;
+        if (this.editando) {
+            const { editor } = this.editando;
+            const pulsa = evento.type === "click" && evento.button === "left";
+            // Al arrastrar para seleccionar se puede salir de su sitio.
+            if (evento.type === "drag" || (sobreElDiff && !pie)) {
+                return editor.handleMouse({ ...evento, x: evento.x - (diff || LADOS / 2), y: evento.y - 1 });
+            }
+            if (pie && pulsa) {
+                editor.pulsarPie(evento.x - LADOS / 2);
+            } else if (pulsa && this.lista.hayArchivoEn(evento.y - 1)) {
+                // Ir a otro archivo: con cambios sin guardar, pregunta y se queda.
+                editor.salir();
+            }
+            if (this.editando || !pulsa || pie) {
+                return { handled: true };
+            }
+        }
         if (evento.type === "wheel" && evento.wheelDelta) {
             if (sobreElDiff) {
                 this.lector.mover(evento.wheelDelta);
@@ -151,11 +195,12 @@ export class Vista implements Component, Focusable {
                 this.cambiar(Math.sign(evento.wheelDelta));
             }
         } else if (evento.type === "click" && evento.button === "left") {
+            this.aviso = "";
             if (pie) {
                 if (boton && evento.x >= boton.desde && evento.x < boton.hasta) {
-                    this.editar();
+                    this.pedirEditar();
                 }
-            } else if (sobreElDiff) {
+            } else if (diff === 0 ? this.enElDiff : evento.x >= diff) {
                 this.pasarAlDiff(this.lista.elegido !== undefined);
             } else if (this.lista.pulsar(evento.y - 1)) {
                 this.lector.mostrar(this.lista.elegido);
@@ -176,24 +221,70 @@ export class Vista implements Component, Focusable {
         this.focused = this.enfocada;
     }
 
-    private editar(tecla?: string) {
+    private pedirEditar(tecla?: string) {
         const { elegido } = this.lista;
         // Lo que ya no está no se puede editar.
-        if (elegido && elegido.tipo !== "borrado" && !(tecla && isKeyRepeat(tecla))) {
-            // Por la primera línea que cambió.
-            this.opciones.editar(elegido, this.lector.primeraLinea);
+        if (elegido && elegido.archivo.tipo !== "borrado" && !(tecla && isKeyRepeat(tecla))) {
+            void this.editar(elegido);
         }
     }
 
+    private async editar(elegido: Elegible) {
+        if (this.abriendo) {
+            return;
+        }
+        this.abriendo = true;
+        try {
+            // Por la primera línea que cambió.
+            const abierto = await this.opciones.abrirEditor(elegido, this.lector.primeraLinea, () => {
+                void this.dejarDeEditar();
+            });
+            if (typeof abierto === "string") {
+                this.aviso = abierto;
+            } else if (this.cerrada) {
+                abierto.soltar();
+            } else {
+                // Mientras se abría pudo elegirse otro.
+                this.lista.elegir(elegido.ruta);
+                this.lector.mostrar(this.lista.elegido);
+                this.editando = abierto;
+                this.focused = this.enfocada;
+            }
+        } finally {
+            this.abriendo = false;
+        }
+        this.opciones.redibujar();
+    }
+
+    // Vuelve al diff, ya con lo que se guardó.
+    private async dejarDeEditar() {
+        this.editando?.soltar();
+        this.editando = undefined;
+        this.focused = this.enfocada;
+        const arboles = await this.opciones.releer().catch(() => undefined);
+        if (arboles) {
+            this.arboles = arboles;
+            this.lista.reemplazar(arboles);
+            this.lector.mostrar(this.lista.elegido);
+            if (!this.lista.elegido) {
+                this.pasarAlDiff(false);
+            }
+        }
+        this.opciones.redibujar();
+    }
+
     render(ancho: number) {
-        const { theme, borde, archivos } = this.opciones;
+        const { theme, borde } = this.opciones;
+        const archivos = this.arboles.flatMap(({ cambios }) => cambios.archivos);
         const interior = Math.max(1, ancho - LADOS);
         const alto = Math.max(1, this.opciones.filasTerminal() - FILAS_FIJAS);
         const t = textos();
         const total = `${theme.fg("muted", `${t.archivos(archivos.length)} ·`)} ${pintarCuenta(theme, sumar(archivos))}`;
+        const titulo =
+            theme.fg("accent", theme.bold(t.titulo)) + theme.fg("muted", ` · ${t.worktrees(this.arboles.length)}`);
         const fila = (texto: string) => `${borde("│")} ${texto} ${borde("│")}`;
         return [
-            bordeConTitulo(theme, borde, ancho, theme.fg("accent", theme.bold(t.titulo)), total),
+            bordeConTitulo(theme, borde, ancho, titulo, total),
             ...this.dibujarCuerpo(interior, alto, ancho >= COLUMNAS_PARA_DOS).map(fila),
             fila(ajustar(this.dibujarPie(interior), interior)),
             borde(`╰${"─".repeat(Math.max(0, ancho - 2))}╯`),
@@ -201,28 +292,39 @@ export class Vista implements Component, Focusable {
     }
 
     private dibujarCuerpo(ancho: number, alto: number, dos: boolean): string[] {
-        const { lista, lector, enElDiff } = this;
+        const { lista, enElDiff } = this;
+        const editor = this.editando?.editor;
+        const dibujarDerecha = (sitio: number) =>
+            editor ? editor.dibujar(sitio, alto).slice(0, alto) : this.lector.dibujar(sitio, alto, enElDiff);
         if (!dos) {
             this.sitio = { diff: 0 };
-            return enElDiff ? lector.dibujar(ancho, alto, true) : lista.dibujar(ancho, alto, true);
+            return enElDiff || editor ? dibujarDerecha(ancho) : lista.dibujar(ancho, alto, true);
         }
         const deLaLista = Math.max(LISTA_MINIMA, Math.min(Math.floor(ancho * PARTE_DE_LA_LISTA), LISTA_MAXIMA));
         const antes = deLaLista + SEPARADOR.length;
         this.sitio = { diff: LADOS / 2 + antes };
-        const derecha = lector.dibujar(ancho - antes, alto, enElDiff);
+        const derecha = dibujarDerecha(ancho - antes);
         const separador = this.opciones.borde(SEPARADOR);
-        return lista.dibujar(deLaLista, alto, !enElDiff).map((linea, i) => linea + separador + derecha[i]);
+        return lista.dibujar(deLaLista, alto, !enElDiff && !editor).map((linea, i) => linea + separador + derecha[i]);
     }
 
     private dibujarPie(ancho: number) {
         const { theme } = this.opciones;
+        if (this.editando) {
+            this.sitio.boton = undefined;
+            return this.editando.editor.dibujarPie(ancho);
+        }
+        if (this.aviso !== "") {
+            this.sitio.boton = undefined;
+            return theme.fg("warning", recortar(this.aviso, ancho, "final"));
+        }
         const { posicion, elegido } = this.lista;
         const t = textos();
         // En la lista, las letras son de la búsqueda.
         const editar = ` ${this.enElDiff ? t.editarDiff : t.editarLista} `;
         const conBoton =
             elegido !== undefined &&
-            elegido.tipo !== "borrado" &&
+            elegido.archivo.tipo !== "borrado" &&
             visibleWidth(editar) + posicion.length + 2 <= ancho;
         const desde = LADOS / 2;
         this.sitio.boton = conBoton ? { desde, hasta: desde + visibleWidth(editar) } : undefined;

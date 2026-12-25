@@ -1,22 +1,15 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { CURSOR_MARKER, decodePrintableKey, parseKey, visibleWidth } from "@earendil-works/pi-tui";
-import type { Component, Focusable, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { enmarcar, ladoDelMarco } from "../../comun/marco.ts";
-import { escaparLinea, recortar } from "../../comun/texto.ts";
+import type { TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
+import { escaparLinea, recortar } from "../texto.ts";
 import { celdasDe, columnaDe, mostrable, posicionEn } from "./celdas.ts";
 import type { Resultado } from "./disco.ts";
 import { Documento } from "./documento.ts";
 import type { Posicion } from "./documento.ts";
 import { textos } from "./textos.ts";
 
-export const ANCHO_EDITOR = 120;
-
-const MARGEN = 2;
-// Borde, título y separación arriba; separación, ayuda y borde abajo.
-const FILAS_FIJAS = 6;
-const FILA_TEXTO = 3;
-// Parte de la terminal que ocupa.
-const ALTO = 0.85;
+// El título y una separación.
+const FILA_TEXTO = 2;
 // Se colorea cuando el usuario deja de escribir: el archivo entero cada vez.
 const ESPERA_COLOR = 150;
 const COLOREABLE = 300_000;
@@ -46,8 +39,6 @@ export interface Opciones {
     colorear: (texto: string) => string[];
     copiar: (texto: string) => void;
     theme: Theme;
-    filasTerminal: () => number;
-    borde: (texto: string) => string;
     redibujar: () => void;
     cerrar: () => void;
 }
@@ -55,7 +46,9 @@ export interface Opciones {
 // Lo último que se copió, para pegarlo también en otro archivo.
 let portapapeles = "";
 
-export class Editor implements Component, Focusable {
+// Edita un archivo en el sitio que le den: un panel propio (extensión `editor`) o una
+// columna de otra vista (`cambios`), que ponen el marco y dicen dónde va el pie.
+export class Editor {
     focused = false;
     private readonly opciones: Opciones;
     private documento: Documento;
@@ -228,7 +221,8 @@ export class Editor implements Component, Focusable {
         return true;
     }
 
-    private salir() {
+    /** Cierra, o antes pregunta si hay cambios sin guardar. */
+    salir() {
         if (!this.modificado) {
             this.opciones.cerrar();
             return;
@@ -302,21 +296,14 @@ export class Editor implements Component, Focusable {
         this.opciones.redibujar();
     }
 
+    /** Con la posición contada desde la esquina de lo que dibuja `dibujar()`. */
     handleMouse(evento: TuiMouseEvent): TuiMouseEventResult | undefined {
         if (evento.type === "wheel" && evento.wheelDelta) {
             this.arriba += Math.sign(evento.wheelDelta) * RUEDA;
             this.seguirCursor = false;
             return { handled: true };
         }
-        if (evento.button !== "left" || this.guardando) {
-            return { handled: true };
-        }
-        if (this.pregunta) {
-            const boton = this.botones.find(({ desde, hasta }) => evento.x >= desde && evento.x < hasta);
-            // La fila de la pregunta: la última antes del borde.
-            if (evento.type === "click" && boton && evento.y === evento.height - 2) {
-                this.decidir(this.pregunta, this.pregunta.opciones[boton.indice]!);
-            }
+        if (evento.button !== "left" || this.guardando || this.pregunta) {
             return { handled: true };
         }
         const enTexto = evento.y >= FILA_TEXTO && evento.y < FILA_TEXTO + this.alto;
@@ -332,26 +319,30 @@ export class Editor implements Component, Focusable {
         return { handled: true };
     }
 
+    /** Un clic en esa columna del pie. */
+    pulsarPie(x: number) {
+        const boton = this.botones.find(({ desde, hasta }) => x >= desde && x < hasta);
+        if (this.pregunta && boton && !this.guardando) {
+            this.decidir(this.pregunta, this.pregunta.opciones[boton.indice]!);
+        }
+    }
+
     private posicionDe({ x, y }: TuiMouseEvent): Posicion {
         const { documento } = this;
         const linea = Math.max(0, Math.min(this.arriba + y - FILA_TEXTO, documento.total - 1));
         return { linea, col: posicionEn(documento.linea(linea), Math.max(0, x - this.colTexto) + this.izquierda) };
     }
 
-    render(anchoTotal: number) {
-        const { theme, filasTerminal, borde } = this.opciones;
+    /** El título y el texto: `alto` filas de `interior` columnas. */
+    dibujar(interior: number, alto: number): string[] {
+        const { theme } = this.opciones;
         const { documento } = this;
-        const lado = ladoDelMarco(anchoTotal);
-        const dentro = anchoTotal - 2 * lado;
-        const margen = Math.min(MARGEN, Math.floor(dentro / 4));
-        const interior = Math.max(1, dentro - 2 * margen);
-        const linea = (texto = "") =>
-            " ".repeat(margen) + texto + " ".repeat(Math.max(0, dentro - margen - visibleWidth(texto)));
+        const linea = (texto = "") => texto + " ".repeat(Math.max(0, interior - visibleWidth(texto)));
 
         const cifras = String(documento.total).length;
-        this.alto = Math.max(1, Math.floor(filasTerminal() * ALTO) - FILAS_FIJAS);
+        this.alto = Math.max(1, alto - FILA_TEXTO);
         this.ancho = Math.max(1, interior - cifras - 2);
-        this.colTexto = lado + margen + cifras + 2;
+        this.colTexto = cifras + 2;
         const { cursor } = documento;
         const x = columnaDe(documento.linea(cursor.linea), cursor.col);
         if (this.seguirCursor) {
@@ -384,14 +375,11 @@ export class Editor implements Component, Focusable {
                   theme.fg("warning", marca) +
                   " ".repeat(hueco) +
                   theme.fg("dim", posicion);
-        return enmarcar(
-            [linea(titulo), linea(), ...cuerpo, linea(), linea(this.pintarPie(interior, lado + margen))],
-            anchoTotal,
-            borde,
-        );
+        return [linea(titulo), linea(), ...cuerpo];
     }
 
-    private pintarPie(ancho: number, desde: number) {
+    /** La ayuda, un aviso o lo que pregunta, en `ancho` columnas como mucho. */
+    dibujarPie(ancho: number) {
         const { theme } = this.opciones;
         const t = textos();
         if (this.pregunta) {
@@ -405,7 +393,7 @@ export class Editor implements Component, Focusable {
             }
             // Los botones importan más que la frase.
             const frase = recortar(texto, Math.max(0, ancho - ocupado - 1), "final");
-            let x = desde + visibleWidth(frase) + 1;
+            let x = visibleWidth(frase) + 1;
             const pintados = botones.map((boton, indice) => {
                 this.botones.push({ desde: x, hasta: x + visibleWidth(boton), indice });
                 x += visibleWidth(boton) + 1;

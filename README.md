@@ -119,7 +119,7 @@ qode --help                                    # every option (pi's)
 
 ### Changes and editor
 
-- **Review changes** (`Ctrl+R` or `/qode:changes`): full screen, the files not yet committed in git, whoever changed them, next to the diff of the chosen one. `Enter` goes to the diff, where `E` edits the file; in the list, `Tab` does.
+- **Review changes** (`Ctrl+R` or `/qode:changes`): full screen, the files not yet committed in git, whoever changed them, by worktree (branch and folder), next to the diff of the chosen one. `Enter` goes to the diff, where `E` edits the file right there; in the list, `Tab` does.
 - **Built-in editor**: syntax colors, selection with the keyboard or the mouse, copy and paste, and undo. `Ctrl+S` saves and `Esc` closes, asking first if anything is unsaved.
   - If the agent or another program changed the file meanwhile, it asks before overwriting it.
   - Your next message tells the agent which files you edited.

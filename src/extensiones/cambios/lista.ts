@@ -1,51 +1,54 @@
+import { join } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Input, fuzzyFilter, visibleWidth } from "@earendil-works/pi-tui";
-import type { Archivo, TipoCambio } from "../../comun/cambios.ts";
-import { crearFilas, desplazar } from "../../comun/filas.ts";
-import type { Elemento, Fila } from "../../comun/filas.ts";
+import type { Arbol, Archivo, Cambios } from "../../comun/cambios.ts";
+import { desplazar } from "../../comun/filas.ts";
 import { escaparLinea, recortar } from "../../comun/texto.ts";
-import { ajustar, aLosLados, pintarCuenta } from "./linea.ts";
+import { ajustar, aLosLados, pintarCuenta, pintarTipo } from "./linea.ts";
 import { textos } from "./textos.ts";
 
-const ORDEN: readonly TipoCambio[] = ["modificado", "nuevo", "renombrado", "borrado"];
 // La búsqueda y una separación.
 const FILAS_ARRIBA = 2;
-// La marca del elegido y un espacio.
-const SANGRIA = 2;
+// La marca del elegido, la letra del cambio y un espacio detrás de cada una.
+const SANGRIA = 4;
 
-interface Elegible extends Elemento {
+export interface Elegible {
     archivo: Archivo;
+    // Los de su worktree.
+    cambios: Cambios;
+    // Absoluta.
+    ruta: string;
 }
 
-// Los archivos cambiados, por grupos y con búsqueda: la columna izquierda.
+type Fila =
+    | { tipo: "vacia" }
+    // El título de un worktree.
+    | { tipo: "grupo"; arbol: Arbol }
+    // `indice` es la posición en la lista.
+    | { tipo: "elemento"; elegible: Elegible; indice: number };
+
+// Los archivos cambiados de cada worktree, con búsqueda: la columna izquierda.
 export class Lista {
     readonly busqueda: Input;
     private readonly theme: Theme;
-    private readonly todos: Elegible[];
-    private elementos: Elegible[];
-    private filas: Fila<Elegible>[];
+    private arboles: readonly Arbol[] = [];
+    private elementos: Elegible[] = [];
+    private filas: Fila[] = [];
     private indice = 0;
     private inicio = 0;
 
-    constructor(archivos: readonly Archivo[], theme: Theme) {
-        const t = textos();
+    constructor(arboles: readonly Arbol[], theme: Theme) {
         this.theme = theme;
-        this.todos = ORDEN.flatMap((tipo) =>
-            archivos
-                .filter((archivo) => archivo.tipo === tipo)
-                .map((archivo) => ({ archivo, grupo: t.grupos[tipo], titulo: escaparLinea(archivo.ruta) })),
-        );
-        this.elementos = this.todos;
-        this.filas = crearFilas(this.elementos, true);
         this.busqueda = new Input({
             prompt: "",
-            placeholder: t.buscar,
+            placeholder: textos().buscar,
             placeholderStyle: (texto) => theme.fg("muted", texto),
         });
+        this.reemplazar(arboles);
     }
 
-    get elegido(): Archivo | undefined {
-        return this.elementos[this.indice]?.archivo;
+    get elegido(): Elegible | undefined {
+        return this.elementos[this.indice];
     }
 
     // «2/5», o nada si ninguno coincide.
@@ -53,8 +56,23 @@ export class Lista {
         return this.elegido ? `${this.indice + 1}/${this.elementos.length}` : "";
     }
 
-    elegir({ ruta }: Archivo) {
-        this.indice = Math.max(0, this.elementos.findIndex(({ archivo }) => archivo.ruta === ruta));
+    /** Lo que se volvió a leer, sin perder la búsqueda ni el elegido. */
+    reemplazar(arboles: readonly Arbol[]) {
+        const antes = this.elegido?.ruta;
+        const { indice } = this;
+        this.arboles = arboles;
+        this.filtrar();
+        if (antes === undefined || !this.elegir(antes)) {
+            // Ya no tiene cambios: el que queda en su sitio.
+            this.indice = Math.max(0, Math.min(indice, this.elementos.length - 1));
+        }
+    }
+
+    /** Elige ese archivo; false si no está. */
+    elegir(ruta: string) {
+        const indice = this.elementos.findIndex((elegible) => elegible.ruta === ruta);
+        this.indice = Math.max(0, indice);
+        return indice >= 0;
     }
 
     // Sin salirse por los extremos.
@@ -66,26 +84,52 @@ export class Lista {
     escribir(datos: string) {
         const antes = this.busqueda.getValue();
         this.busqueda.handleInput(datos);
-        const texto = this.busqueda.getValue();
-        if (texto === antes) {
-            return;
+        if (this.busqueda.getValue() !== antes) {
+            this.indice = 0;
+            this.inicio = 0;
+            this.filtrar();
         }
-        const buscando = texto.trim() !== "";
-        this.elementos = buscando ? fuzzyFilter(this.todos, texto, ({ titulo }) => titulo) : this.todos;
-        // Al buscar manda el orden de los resultados.
-        this.filas = crearFilas(this.elementos, !buscando);
-        this.indice = 0;
-        this.inicio = 0;
     }
 
-    /** Elige el archivo de esa fila del último dibujo; false si no hay ninguno. */
-    pulsar(y: number) {
-        const fila = y < FILAS_ARRIBA ? undefined : this.filas[this.inicio + y - FILAS_ARRIBA];
-        if (fila?.tipo !== "elemento") {
-            return false;
+    private filtrar() {
+        const texto = this.busqueda.getValue();
+        const buscando = texto.trim() !== "";
+        this.elementos = [];
+        this.filas = [];
+        for (const arbol of this.arboles) {
+            const { cambios } = arbol;
+            const archivos = buscando ? fuzzyFilter(cambios.archivos, texto, ({ ruta }) => ruta) : cambios.archivos;
+            // Sin buscar se ven todos, también los que no tienen cambios.
+            if (buscando && archivos.length === 0) {
+                continue;
+            }
+            if (this.filas.length > 0) {
+                this.filas.push({ tipo: "vacia" });
+            }
+            this.filas.push({ tipo: "grupo", arbol });
+            for (const archivo of archivos) {
+                const elegible = { archivo, cambios, ruta: join(cambios.raiz, archivo.ruta) };
+                this.filas.push({ tipo: "elemento", elegible, indice: this.elementos.length });
+                this.elementos.push(elegible);
+            }
         }
-        this.indice = fila.indice;
-        return true;
+    }
+
+    // En esa fila del último dibujo.
+    private elementoEn(y: number) {
+        const fila = y < FILAS_ARRIBA ? undefined : this.filas[this.inicio + y - FILAS_ARRIBA];
+        return fila?.tipo === "elemento" ? fila : undefined;
+    }
+
+    hayArchivoEn(y: number) {
+        return this.elementoEn(y) !== undefined;
+    }
+
+    /** Elige el archivo de esa fila; false si no hay ninguno. */
+    pulsar(y: number) {
+        const fila = this.elementoEn(y);
+        this.indice = fila?.indice ?? this.indice;
+        return fila !== undefined;
     }
 
     /** `alto` filas de `ancho` columnas. `activa` si tiene el teclado. */
@@ -103,23 +147,36 @@ export class Lista {
         return Array.from({ length: alto }, (_, i) => ajustar(lineas[i] ?? "", ancho));
     }
 
-    private dibujarFila(fila: Fila<Elegible>, ancho: number, activa: boolean) {
+    private dibujarFila(fila: Fila, ancho: number, activa: boolean) {
         const { theme } = this;
         if (fila.tipo === "vacia") {
             return "";
         }
         if (fila.tipo === "grupo") {
-            return theme.fg("accent", theme.bold(recortar(fila.texto, ancho, "final")));
+            return this.dibujarArbol(fila.arbol, ancho);
         }
-        const { archivo, titulo } = fila.elemento;
+        const { archivo } = fila.elegible;
         const elegida = fila.indice === this.indice;
         const cuenta = pintarCuenta(theme, archivo);
         // Con poco sitio importa más el nombre.
         const libre = ancho - SANGRIA - visibleWidth(cuenta) - 1;
-        const nombre = recortar(titulo, libre > 4 ? libre : ancho - SANGRIA, "inicio");
+        const nombre = recortar(escaparLinea(archivo.ruta), libre > 4 ? libre : ancho - SANGRIA, "inicio");
         const izquierda =
-            (elegida ? theme.fg("accent", "▌ ") : "  ") + theme.fg("text", elegida ? theme.bold(nombre) : nombre);
+            `${elegida ? theme.fg("accent", "▌") : " "} ${pintarTipo(theme, archivo)} ` +
+            theme.fg("text", elegida ? theme.bold(nombre) : nombre);
         const linea = ajustar(aLosLados(izquierda, cuenta, ancho), ancho);
         return elegida && activa ? theme.bg("selectedBg", linea) : linea;
+    }
+
+    // «master · recetas»: la rama y la carpeta.
+    private dibujarArbol({ rama, nombre, cambios }: Arbol, ancho: number) {
+        const { theme } = this;
+        const limpio = cambios.archivos.length === 0 ? theme.fg("dim", textos().limpio) : "";
+        const carpeta = escaparLinea(nombre);
+        // Si no caben los dos, se recorta la rama.
+        const libre = ancho - (limpio === "" ? 0 : visibleWidth(limpio) + 1);
+        const corta = rama && recortar(escaparLinea(rama), Math.max(libre - visibleWidth(carpeta) - 3, 0), "final");
+        const resto = recortar(corta ? ` · ${carpeta}` : carpeta, libre - visibleWidth(corta ?? ""), "final");
+        return aLosLados(theme.fg("accent", theme.bold(corta ?? "")) + theme.fg("muted", resto), limpio, ancho);
     }
 }

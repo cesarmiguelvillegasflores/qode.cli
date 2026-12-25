@@ -1,21 +1,18 @@
-import { relative } from "node:path";
-import { copyToClipboard, getLanguageFromPath, highlightCode } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { EVENTO_EDITAR, EVENTO_GUARDADO } from "../../comun/archivos.ts";
 import type { AvisoEditar, AvisoGuardado } from "../../comun/archivos.ts";
+import { editarArchivo } from "../../comun/editor/archivo.ts";
+import { leer } from "../../comun/editor/disco.ts";
+import { textos } from "../../comun/editor/textos.ts";
 import { desplazamientoX } from "../../comun/lado.ts";
+import { rutaVisible } from "../../comun/rutas.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { transparentar } from "../../comun/transparencia.ts";
 import { buscarContenedor, esEditor, obtenerTui, sinPreguntas } from "../../comun/tui.ts";
-import { guardar, leer } from "./disco.ts";
-import { textos } from "./textos.ts";
-import { ANCHO_EDITOR, Editor } from "./vista.ts";
+import { ANCHO_EDITOR, Panel } from "./panel.ts";
 
-// Cada cuánto se mira si el archivo cambió por fuera.
-const CADA = 1500;
-
-// Edita un archivo dentro de qode.cli. Lo abren otras extensiones con
-// `EVENTO_EDITAR`: el panel Cambios y la vista de cambios. El editor de Pi no
+// Edita un archivo en un panel. Lo abre `cambios` con `EVENTO_EDITAR` cuando el
+// archivo no tiene cambios; los que sí, los edita en su vista. El editor de Pi no
 // sirve: cambia los tabuladores y los finales de línea de lo que edita.
 export function editor(pi: ExtensionAPI) {
     let contexto: ExtensionContext | undefined;
@@ -28,6 +25,13 @@ export function editor(pi: ExtensionAPI) {
     });
     pi.on("session_shutdown", () => {
         contexto = undefined;
+    });
+
+    // También los guardados desde la vista de cambios.
+    pi.events.on(EVENTO_GUARDADO, (datos) => {
+        if (contexto) {
+            guardados.add(rutaVisible((datos as AvisoGuardado).ruta, contexto.cwd));
+        }
     });
 
     // El agente cree que los archivos siguen como los dejó.
@@ -65,79 +69,34 @@ export function editor(pi: ExtensionAPI) {
 
     async function editar(ctx: ExtensionContext, { ruta, linea }: AvisoEditar) {
         const leido = await leer(ruta);
-        const relativa = relative(ctx.cwd, ruta);
-        const visible = relativa.startsWith("..") ? ruta : relativa;
+        const visible = rutaVisible(ruta, ctx.cwd);
         if ("motivo" in leido) {
             const t = textos();
             ctx.ui.notify(t.noSeAbre(escaparLinea(visible), t.motivos[leido.motivo]), "warning");
             return;
         }
-        let { bytes } = leido;
-        // Lo nuevo del disco pasa a ser lo que se está editando.
-        const recargar = async () => {
-            const nuevo = await leer(ruta);
-            if ("motivo" in nuevo) {
-                return undefined;
-            }
-            bytes = nuevo.bytes;
-            return nuevo.contenido;
-        };
-        const lenguaje = getLanguageFromPath(ruta);
         const tuiActual = obtenerTui(ctx);
         transparentar(tuiActual);
-        let vigilar: NodeJS.Timeout | undefined;
-        let mostrado: Editor | undefined;
+        let soltar = () => {};
         try {
             await ctx.ui.custom<void>(
                 (tui, theme, _teclas, terminar) => {
                     const chat = buscarContenedor(tui)?.children.find(esEditor);
-                    const vista = new Editor({
-                        ruta: visible,
-                        contenido: leido.contenido,
+                    const abierto = editarArchivo(leido, {
+                        ruta,
+                        visible,
                         linea,
-                        guardar: async (contenido, forzar) => {
-                            const resultado = await guardar(ruta, contenido, bytes, forzar);
-                            if (resultado.tipo === "guardado") {
-                                bytes = resultado.bytes;
-                                guardados.add(visible);
-                                pi.events.emit(EVENTO_GUARDADO, { ruta } satisfies AvisoGuardado);
-                            }
-                            return resultado;
-                        },
-                        recargar,
-                        colorear: (texto) => (lenguaje ? highlightCode(texto, lenguaje) : []),
-                        copiar: (texto) => void copyToClipboard(texto).catch(() => {}),
                         theme,
-                        filasTerminal: () => tui.terminal.rows,
-                        borde: (texto) => chat?.borderColor?.(texto) ?? texto,
                         redibujar: () => tui.requestRender(),
                         cerrar: () => terminar(),
+                        alGuardar: () => pi.events.emit(EVENTO_GUARDADO, { ruta } satisfies AvisoGuardado),
                     });
-                    mostrado = vista;
-                    // Con cambios propios se avisa una vez, y al guardar se pregunta.
-                    let avisado: Buffer | undefined;
-                    let mirando = false;
-                    vigilar = setInterval(async () => {
-                        if (mirando) {
-                            return;
-                        }
-                        mirando = true;
-                        const conocidos = bytes;
-                        const nuevo = await leer(ruta);
-                        mirando = false;
-                        // Mientras se leía pudo guardarse o recargarse.
-                        if ("motivo" in nuevo || bytes !== conocidos || nuevo.bytes.equals(bytes) || avisado?.equals(nuevo.bytes)) {
-                            return;
-                        }
-                        if (vista.modificado) {
-                            avisado = nuevo.bytes;
-                        } else {
-                            bytes = nuevo.bytes;
-                        }
-                        vista.cambioFuera(nuevo.contenido);
-                    }, CADA);
-                    vigilar.unref();
-                    return vista;
+                    soltar = abierto.soltar;
+                    return new Panel({
+                        editor: abierto.editor,
+                        filasTerminal: () => tui.terminal.rows,
+                        borde: (texto) => chat?.borderColor?.(texto) ?? texto,
+                    });
                 },
                 {
                     overlay: true,
@@ -151,8 +110,7 @@ export function editor(pi: ExtensionAPI) {
                 },
             );
         } finally {
-            clearInterval(vigilar);
-            mostrado?.dispose();
+            soltar();
         }
     }
 }

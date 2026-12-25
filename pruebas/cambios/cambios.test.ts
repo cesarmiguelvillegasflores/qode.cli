@@ -3,7 +3,8 @@ import { afterEach, test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import type { TuiMouseEvent } from "@earendil-works/pi-tui";
-import type { Archivo } from "../../src/comun/cambios.ts";
+import type { Arbol, Archivo } from "../../src/comun/cambios.ts";
+import { Editor } from "../../src/comun/editor/editor.ts";
 import { ponerIdioma } from "../../src/comun/idioma.ts";
 import { cambios } from "../../src/extensiones/cambios/index.ts";
 import { textos } from "../../src/extensiones/cambios/textos.ts";
@@ -23,15 +24,57 @@ const theme = {
     bold: (texto: string) => texto,
 } as any;
 
-function preparar(archivos: Archivo[], diffs: Record<string, string[] | undefined> = {}, filas = 30, inicial?: Archivo) {
+const arbol = (archivos: Archivo[], nombre = "recetas", rama = "main"): Arbol => ({
+    nombre, rama, cambios: { raiz: `/r/${nombre}`, base: "x", archivos },
+});
+
+function preparar(
+    lista: Archivo[] | Arbol[],
+    diffs: Record<string, string[] | undefined> = {},
+    filas = 30,
+    inicial?: string,
+    // Lo que contienen al editarlos; sin él, no se pueden abrir.
+    contenido?: string,
+) {
+    const deArboles = lista.length > 0 && "cambios" in lista[0]!;
+    const arboles = deArboles ? (lista as Arbol[]) : [arbol(lista as Archivo[])];
+    const estado = { arboles, guardado: "", soltados: 0 };
     let cerrada = false;
     const leidos: string[] = [];
     const editados: [string, number | undefined][] = [];
     const vista = new Vista({
-        archivos,
+        arboles,
         inicial,
-        editar: ({ ruta }, linea) => editados.push([ruta, linea]),
-        leerDiff: async ({ ruta }) => {
+        abrirEditor: async ({ archivo, ruta }, linea, cerrar) => {
+            editados.push([archivo.ruta, linea]);
+            if (contenido === undefined) {
+                return "no se abre";
+            }
+            const editor = new Editor({
+                ruta,
+                contenido,
+                linea,
+                guardar: async (texto) => {
+                    estado.guardado = texto;
+                    return { tipo: "guardado", bytes: Buffer.alloc(0) };
+                },
+                recargar: async () => undefined,
+                colorear: () => [],
+                copiar: () => {},
+                theme,
+                redibujar: () => {},
+                cerrar,
+            });
+            return {
+                editor,
+                soltar: () => {
+                    estado.soltados++;
+                    editor.dispose();
+                },
+            };
+        },
+        releer: async () => estado.arboles,
+        leerDiff: async ({ archivo: { ruta } }) => {
             leidos.push(ruta);
             return diffs[ruta];
         },
@@ -54,6 +97,8 @@ function preparar(archivos: Archivo[], diffs: Record<string, string[] | undefine
         ver,
         cerrada: () => cerrada,
         editados,
+        estado,
+        vista,
         leidos,
         raton: async (type: "click" | "wheel", x: number, y: number, ancho = 100, wheelDelta?: number) => {
             const height = vista.render(ancho).length;
@@ -74,17 +119,17 @@ const B: Archivo = { ruta: "b.ts", tipo: "nuevo", mas: 9, menos: 0, sinSeguir: t
 
 const DIFFS = { "src/a.ts": ["@@ -1 +1,2 @@", "-uno", "+dos", "+tres"], "b.ts": [] };
 
-test("la lista por grupos y, al lado, el diff del elegido", async () => {
-    const v = preparar([B, A], DIFFS);
-    assert.match(v.ver(), /■ CHANGES ─+ 2 files · \+11 -1 ─╮/);
+test("la rama y la carpeta con sus archivos y, al lado, el diff del elegido", async () => {
+    const v = preparar([A, B], DIFFS);
+    assert.match(v.ver(), /■ CHANGES · 1 worktree ─+ 2 files · \+11 -1 ─╮/);
     assert.match(v.ver(), /│ Reading…/);
     // Cualquier tecla da tiempo a leerlo.
     await v.pulsar("\x1b[A");
     const lista = v.ver();
-    assert.match(lista, /Modified[^]*▌ src\/a\.ts +\+2 -1 │[^]*New[^]*b\.ts +\+9 -0/);
-    assert.match(lista, /│ src\/a\.ts +\+2 -1 │\n[^]*│ 1 - uno[^]*│ 1 \+ dos[^]*│ 2 \+ tres[^]*1\/2/);
+    assert.match(lista, /│ main · recetas +│[^]*▌ M src\/a\.ts +\+2 -1 │[^]*A b\.ts +\+9 -0/);
+    assert.match(lista, /│ M src\/a\.ts +\+2 -1 │\n[^]*│ 1 - uno[^]*│ 1 \+ dos[^]*│ 2 \+ tres[^]*1\/2/);
     await v.pulsar(ABAJO);
-    assert.match(v.ver(), /│ b\.ts [^]*No line changed[^]*▌ b\.ts[^]*2\/2/);
+    assert.match(v.ver(), /│ A b\.ts [^]*No line changed[^]*▌ A b\.ts[^]*2\/2/);
     // No hay más archivos.
     await v.pulsar(ABAJO);
     assert.match(v.ver(), /2\/2/);
@@ -93,9 +138,9 @@ test("la lista por grupos y, al lado, el diff del elegido", async () => {
 });
 
 test("Enter pasa el teclado al diff, con sus teclas, y Esc lo devuelve", async () => {
-    const v = preparar([B, A], DIFFS);
+    const v = preparar([A, B], DIFFS);
     await v.pulsar(ENTER, DERECHA);
-    assert.match(v.ver(), /▌ b\.ts[^]*2\/2/);
+    assert.match(v.ver(), /▌ A b\.ts[^]*2\/2/);
     await v.pulsar(ESC);
     assert.equal(v.cerrada(), false);
     // Las letras vuelven a ser de la búsqueda.
@@ -106,10 +151,10 @@ test("Enter pasa el teclado al diff, con sus teclas, y Esc lo devuelve", async (
 });
 
 test("buscar cambia la lista y el diff", async () => {
-    const v = preparar([B, A], DIFFS);
+    const v = preparar([A, B], DIFFS);
     await v.pulsar("b", ".");
     assert.doesNotMatch(v.ver(), /a\.ts/);
-    assert.match(v.ver(), /▌ b\.ts[^]*1\/1/);
+    assert.match(v.ver(), /▌ A b\.ts[^]*1\/1/);
     await v.pulsar("z", ENTER, "\t");
     assert.match(v.ver(), /No matching files/);
     assert.deepEqual(v.editados, []);
@@ -145,13 +190,13 @@ test("al recorrer la lista deprisa solo lee el primero y el último, y no repite
 });
 
 test("en una terminal estrecha la lista y el diff se turnan", async () => {
-    const v = preparar([B, A], DIFFS);
+    const v = preparar([A, B], DIFFS);
     assert.doesNotMatch(v.ver(60), /uno/);
     await v.raton("click", 5, 4, 60);
     assert.match(v.ver(60), /1 - uno/);
-    assert.doesNotMatch(v.ver(60), /Modified/);
+    assert.doesNotMatch(v.ver(60), /recetas/);
     await v.pulsar(ESC);
-    assert.match(v.ver(60), /Modified/);
+    assert.match(v.ver(60), /recetas/);
 });
 
 test("el ratón elige un archivo, y la rueda mueve lo que tiene debajo", async () => {
@@ -159,13 +204,13 @@ test("el ratón elige un archivo, y la rueda mueve lo que tiene debajo", async (
     const v = preparar([A, B], { "src/a.ts": ["@@ -0,0 +1,60 @@", ...lineas], "b.ts": [] });
     await v.pulsar("\x1b[A");
     await v.raton("wheel", 60, 10, 100, 3);
-    assert.match(v.ver(), /▌ src\/a\.ts/);
+    assert.match(v.ver(), /▌ M src\/a\.ts/);
     assert.doesNotMatch(v.ver(), /fila-2\./);
     await v.raton("wheel", 5, 10, 100, 3);
-    assert.match(v.ver(), /▌ b\.ts/);
+    assert.match(v.ver(), /▌ A b\.ts/);
     const fila = v.ver().split("\n").findIndex((linea) => linea.includes("src/a.ts"));
     await v.raton("click", 5, fila);
-    assert.match(v.ver(), /▌ src\/a\.ts/);
+    assert.match(v.ver(), /▌ M src\/a\.ts/);
     // Un título no se elige.
     await v.raton("click", 5, fila - 1);
     assert.match(v.ver(), /tab edit/);
@@ -219,11 +264,12 @@ test("sin cambios o sin git avisa en vez de abrir", async () => {
 test("se puede abrir ya en un archivo, y «e» lo edita por su primer cambio", async () => {
     const borrado: Archivo = { ruta: "z.ts", tipo: "borrado", mas: 0, menos: 1 };
     const diffs = { "src/a.ts": ["@@ -4 +4,2 @@", " igual", "+dos"], "z.ts": ["@@ -1 +0,0 @@", "-x"] };
-    const v = preparar([B, A, borrado], diffs, 30, A);
+    const v = preparar([B, A, borrado], diffs, 30, "/r/recetas/src/a.ts");
     // La primera tecla da tiempo a leer el diff.
     await v.pulsar("\x1b[A", "e");
     assert.deepEqual(v.editados, [["src/a.ts", 5]]);
     // Un archivo borrado no se puede editar.
+    assert.match(v.ver(), /no se abre/);
     await v.pulsar(DERECHA, DERECHA, "e");
     assert.match(v.ver(), /z\.ts/);
     assert.equal(v.editados.length, 1);
@@ -237,13 +283,91 @@ test("también se edita desde la lista con Tab y pulsando el botón", async () =
     // Aún sin leer su diff.
     await v.pulsar("\t");
     assert.deepEqual(v.editados, [["src/a.ts", undefined]]);
+    await v.pulsar(ABAJO, "\x1b[A");
     const boton = (texto: string) => v.ver().split("\n").at(-2)!.indexOf(texto);
     await v.raton("click", boton("tab edit"), 28);
+    await v.pulsar(ABAJO, "\x1b[A");
     await v.raton("click", boton("scroll"), 28);
     assert.deepEqual(v.editados.slice(1), [["src/a.ts", 5]]);
     await v.pulsar(ENTER);
     await v.raton("click", boton("e edit"), 28);
     assert.equal(v.editados.length, 3);
+    await v.pulsar(ABAJO);
     await v.pulsar(DERECHA);
     assert.doesNotMatch(v.ver(), /e edit/);
+});
+
+test("enseña todos los worktrees, y buscar deja los que coinciden", async () => {
+    const v = preparar([arbol([], "recetas", "main"), arbol([A, B], "recetas-dev", "dev")], DIFFS);
+    assert.match(v.ver(), /CHANGES · 2 worktrees/);
+    assert.match(v.ver(), /│ main · recetas +no changes │[^]*│ dev · recetas-dev +│[^]*▌ M src/);
+    await v.pulsar("b", ".");
+    assert.doesNotMatch(v.ver(), /main · recetas |a\.ts/);
+    assert.match(v.ver(), /dev · recetas-dev/);
+    ponerIdioma("es");
+    assert.match(preparar([arbol([A], "x".repeat(60), "y".repeat(60))]).ver(), /CAMBIOS · 1 worktree /);
+});
+
+test("edita en el sitio del diff, y al cerrar vuelve con lo guardado", async () => {
+    const v = preparar([A, B], DIFFS, 30, undefined, "uno\ndos");
+    await v.pulsar(ENTER, "e");
+    // La lista sigue ahí, y las teclas son del editor.
+    assert.match(v.ver(), /main · recetas +│ 1 {2}uno +│\n│ ▌ M src\/a\.ts +\+2 -1 │ 2 {2}dos/);
+    assert.match(v.ver(), /ctrl\+s save/);
+    await v.pulsar("e", CTRL_R);
+    assert.equal(v.cerrada(), false);
+    assert.match(v.ver(), /●/);
+    await v.pulsar("\x13");
+    assert.match(v.estado.guardado, /^e?uno\ne?dos$/);
+    v.estado.arboles = [arbol([{ ...A, mas: 7 }, B])];
+    await v.pulsar(ESC);
+    assert.equal(v.estado.soltados, 1);
+    assert.match(v.ver(), /▌ M src\/a\.ts +\+7 -1/);
+    // Se lee otra vez su diff, y el teclado sigue en él.
+    assert.deepEqual(v.leidos, ["src/a.ts", "src/a.ts"]);
+    assert.match(v.ver(), /e edit/);
+});
+
+test("ir a otro archivo con cambios sin guardar pregunta, y sin ellos va", async () => {
+    const v = preparar([A, B], DIFFS, 30, undefined, "uno\ndos");
+    const filaDe = (texto: string) => v.ver().split("\n").findIndex((linea) => linea.includes(texto));
+    await v.pulsar("\t", "x");
+    await v.raton("click", 6, filaDe("A b.ts"));
+    assert.match(v.ver(), /You have unsaved changes/);
+    assert.match(v.ver(), /▌ M src/);
+    // El botón del pie que descarta.
+    await v.raton("click", v.ver().split("\n").at(-2)!.indexOf("Discard"), 28);
+    assert.equal(v.estado.soltados, 1);
+    await v.pulsar("\t");
+    await v.raton("click", 6, filaDe("A b.ts"));
+    assert.match(v.ver(), /▌ A b\.ts/);
+    assert.equal(v.estado.soltados, 2);
+    assert.equal(v.estado.guardado, "");
+});
+
+test("si al editar un archivo se queda sin cambios, elige el siguiente, y al cerrarse suelta el editor", async () => {
+    const v = preparar([A, B], DIFFS, 30, undefined, "uno");
+    await v.pulsar("\t");
+    v.estado.arboles = [arbol([B])];
+    await v.pulsar(ESC);
+    assert.match(v.ver(), /▌ A b\.ts[^]*1\/1/);
+    await v.pulsar("\t");
+    v.estado.arboles = [arbol([])];
+    await v.pulsar(ESC);
+    assert.match(v.ver(), /recetas +no changes/);
+    const otra = preparar([A], DIFFS, 30, undefined, "uno");
+    await otra.pulsar("\t");
+    otra.vista.dispose();
+    assert.equal(otra.estado.soltados, 1);
+});
+
+test("con el editor abierto tampoco se sale nada", async () => {
+    for (const [ancho, filas] of [[200, 50], [80, 20], [30, 10], [13, 5]] as const) {
+        const v = preparar([A], DIFFS, filas, undefined, `${"x日".repeat(90)}\n\tdos`);
+        v.ver(ancho);
+        await v.pulsar("\t", "a");
+        v.ver(ancho);
+        await v.pulsar(ESC);
+        v.ver(ancho);
+    }
 });

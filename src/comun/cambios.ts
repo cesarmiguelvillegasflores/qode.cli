@@ -1,6 +1,6 @@
 import { lstat, readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { git } from "./git.ts";
+import { basename, join } from "node:path";
+import { git, leerRama } from "./git.ts";
 import type { Ejecutar } from "./git.ts";
 
 // Lo que hay sin confirmar en git: lo leen el panel de estado y la vista de
@@ -27,6 +27,15 @@ export interface Cambios {
     // El commit con el que se compara, o el árbol vacío si aún no hay ninguno.
     base: string;
     archivos: Archivo[];
+}
+
+// Una copia de trabajo del repositorio (git worktree): la principal es otra más.
+export interface Arbol {
+    // El de su carpeta.
+    nombre: string;
+    // O el commit, si no está en ninguna.
+    rama: string | undefined;
+    cambios: Cambios;
 }
 
 // Más que las demás lecturas: en un repositorio grande, git mira cada archivo.
@@ -63,6 +72,50 @@ export async function leerCambios(ejecutar: Ejecutar, carpeta: string): Promise<
     const sinSeguir = await contarNuevos(raiz, nuevos.split("\0").filter(Boolean));
     const archivos = [...leerDiff(seguidos), ...sinSeguir].sort((a, b) => (a.ruta < b.ruta ? -1 : 1));
     return { raiz, base: base.trim(), archivos };
+}
+
+/** Los de todas las copias de trabajo del repositorio, primero la de esa carpeta. */
+export async function leerArboles(ejecutar: Ejecutar, carpeta: string): Promise<Arbol[] | undefined> {
+    const [actual, rama, salida] = await Promise.all([
+        leerCambios(ejecutar, carpeta),
+        leerRama(ejecutar, carpeta),
+        git(ejecutar, carpeta, [...PRUDENTE, "worktree", "list", "--porcelain", "-z"]),
+    ]);
+    if (!actual) {
+        return undefined;
+    }
+    const lista = leerWorktrees(salida ?? "");
+    const suya = lista.find(({ ruta }) => ruta === actual.raiz)?.rama ?? rama;
+    const otros = await Promise.all(
+        lista
+            .filter(({ ruta }) => ruta !== actual.raiz)
+            .map(async ({ ruta, rama }): Promise<Arbol | undefined> => {
+                const cambios = await leerCambios(ejecutar, ruta);
+                return cambios && { nombre: basename(ruta), rama, cambios };
+            }),
+    );
+    return [
+        { nombre: basename(actual.raiz), rama: suya, cambios: actual },
+        ...otros.filter((arbol) => arbol !== undefined),
+    ];
+}
+
+// La salida de `git worktree list --porcelain -z`: los datos de cada uno, y uno vacío
+// detrás. Sin los que no tienen archivos o cuya carpeta ya no está.
+export function leerWorktrees(salida: string) {
+    return salida.split("\0\0").flatMap((bloque) => {
+        const datos = new Map(
+            bloque.split("\0").map((linea) => {
+                const espacio = linea.indexOf(" ");
+                return espacio < 0 ? [linea, ""] : [linea.slice(0, espacio), linea.slice(espacio + 1)];
+            }),
+        );
+        const ruta = datos.get("worktree");
+        if (!ruta || datos.has("bare") || datos.has("prunable")) {
+            return [];
+        }
+        return [{ ruta, rama: datos.get("branch")?.replace(/^refs\/heads\//, "") ?? datos.get("HEAD")?.slice(0, 7) }];
+    });
 }
 
 export function sumar(archivos: readonly Archivo[]) {

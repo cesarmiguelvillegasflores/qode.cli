@@ -3,8 +3,9 @@ import { afterEach, test } from "node:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import type { TuiMouseEvent } from "@earendil-works/pi-tui";
 import { ponerIdioma } from "../../src/comun/idioma.ts";
-import type { Resultado } from "../../src/extensiones/editor/disco.ts";
-import { Editor } from "../../src/extensiones/editor/vista.ts";
+import type { Resultado } from "../../src/comun/editor/disco.ts";
+import { Editor } from "../../src/comun/editor/editor.ts";
+import { Panel } from "../../src/extensiones/editor/panel.ts";
 
 afterEach(() => ponerIdioma("en"));
 
@@ -33,14 +34,13 @@ function preparar(contenido: string, { filas = 30, linea }: { filas?: number; li
         colorear: (texto) => texto.split("\n").map((l) => `\x1b[38;2;1;2;3m${l}\x1b[39m`),
         copiar: () => {},
         theme: { ...theme, bg: (_c: string, texto: string) => texto },
-        filasTerminal: () => filas,
-        borde: (texto) => texto,
         redibujar: () => {},
         cerrar: () => (estado.cerrado = true),
     });
-    editor.focused = true;
+    const panel = new Panel({ editor, filasTerminal: () => filas, borde: (texto) => texto });
+    panel.focused = true;
     const crudo = (ancho = 80) => {
-        const lineas = editor.render(ancho);
+        const lineas = panel.render(ancho);
         for (const l of lineas) {
             assert.equal(visibleWidth(l), ancho, JSON.stringify(l));
         }
@@ -60,7 +60,7 @@ function preparar(contenido: string, { filas = 30, linea }: { filas?: number; li
             editor.dispose();
         },
         raton: (type: TuiMouseEvent["type"], x: number, y: number) =>
-            editor.handleMouse({ type, x, y, button: "left", height: crudo().length } as TuiMouseEvent),
+            panel.handleMouse({ type, x, y, button: "left", height: crudo().length } as TuiMouseEvent),
     };
 }
 

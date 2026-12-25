@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
-import { guardar, leer } from "../../src/extensiones/editor/disco.ts";
+import { guardar, leer } from "../../../src/comun/editor/disco.ts";
 
 function carpeta(t: TestContext) {
     const ruta = mkdtempSync(join(tmpdir(), "qode-"));

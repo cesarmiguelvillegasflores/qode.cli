@@ -1,14 +1,18 @@
 import { join } from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import { EVENTO_EDITAR, EVENTO_VER_CAMBIOS } from "../../comun/archivos.ts";
-import type { AvisoEditar, AvisoVerCambios } from "../../comun/archivos.ts";
+import { EVENTO_EDITAR, EVENTO_GUARDADO, EVENTO_VER_CAMBIOS } from "../../comun/archivos.ts";
+import type { AvisoEditar, AvisoGuardado, AvisoVerCambios } from "../../comun/archivos.ts";
 import { TECLA_CAMBIOS } from "../../comun/atajos.ts";
-import { leerCambios, leerDiffDe, sumar } from "../../comun/cambios.ts";
+import { leerArboles, leerDiffDe, sumar } from "../../comun/cambios.ts";
+import { editarArchivo } from "../../comun/editor/archivo.ts";
+import { leer } from "../../comun/editor/disco.ts";
+import { textos as textosDelEditor } from "../../comun/editor/textos.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { columnasReservadas } from "../../comun/lado.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { buscarContenedor, componenteConFoco, esEditor, obtenerTui, sinPreguntas } from "../../comun/tui.ts";
+import type { Elegible } from "./lista.ts";
 import { textos } from "./textos.ts";
 import { Vista } from "./vista.ts";
 
@@ -38,41 +42,63 @@ export function cambios(pi: ExtensionAPI) {
     // Con `ruta` (absoluta), directamente los cambios de ese archivo.
     async function mostrar(ctx: ExtensionContext, ruta?: string) {
         const ejecutar = pi.exec.bind(pi);
-        const leidos = await leerCambios(ejecutar, ctx.cwd);
+        const arboles = await leerArboles(ejecutar, ctx.cwd);
+        const archivos = arboles?.flatMap(({ cambios }) => cambios.archivos) ?? [];
         const t = textos();
-        const inicial = leidos?.archivos.find((archivo) => join(leidos.raiz, archivo.ruta) === ruta);
-        if (ruta !== undefined && !inicial) {
+        const tieneCambios = arboles?.some(({ cambios }) =>
+            cambios.archivos.some((archivo) => join(cambios.raiz, archivo.ruta) === ruta),
+        );
+        if (ruta !== undefined && !tieneCambios) {
             // Se confirmó mientras tanto: ya no hay cambios que enseñar.
             pi.events.emit(EVENTO_EDITAR, { ruta } satisfies AvisoEditar);
             return;
         }
-        if (!leidos || leidos.archivos.length === 0) {
-            ctx.ui.notify(leidos ? t.sinCambios : t.sinGit, "info");
+        if (!arboles || archivos.length === 0) {
+            ctx.ui.notify(arboles ? t.sinCambios : t.sinGit, "info");
             return;
         }
         if (ctx.mode !== "tui") {
-            const { mas, menos } = sumar(leidos.archivos);
-            ctx.ui.notify(t.resumen(leidos.archivos.length, mas, menos), "info");
+            const { mas, menos } = sumar(archivos);
+            ctx.ui.notify(t.resumen(archivos.length, mas, menos), "info");
             return;
         }
         const tuiActual = obtenerTui(ctx);
         const reserva = columnasReservadas();
-        let aEditar: AvisoEditar | undefined;
+        const abrirEditor = async (
+            theme: Theme,
+            redibujar: () => void,
+            { archivo, ruta }: Elegible,
+            linea: number | undefined,
+            cerrar: () => void,
+        ) => {
+            const leido = await leer(ruta);
+            if ("motivo" in leido) {
+                return textos().noSeEdita(textosDelEditor().motivos[leido.motivo]);
+            }
+            return editarArchivo(leido, {
+                ruta,
+                visible: archivo.ruta,
+                linea,
+                theme,
+                redibujar,
+                cerrar,
+                alGuardar: () => pi.events.emit(EVENTO_GUARDADO, { ruta } satisfies AvisoGuardado),
+            });
+        };
         await ctx.ui.custom<void>(
             (tui, theme, _teclas, terminar) => {
                 const editor = buscarContenedor(tui)?.children.find(esEditor);
+                const redibujar = () => tui.requestRender();
                 return new Vista({
-                    archivos: leidos.archivos,
-                    inicial,
-                    editar: (archivo, linea) => {
-                        aEditar = { ruta: join(leidos.raiz, archivo.ruta), ...(linea !== undefined && { linea }) };
-                        terminar();
-                    },
-                    leerDiff: (archivo) => leerDiffDe(ejecutar, leidos, archivo),
+                    arboles,
+                    inicial: ruta,
+                    abrirEditor: (...pedido) => abrirEditor(theme, redibujar, ...pedido),
+                    releer: () => leerArboles(ejecutar, ctx.cwd),
+                    leerDiff: ({ cambios, archivo }) => leerDiffDe(ejecutar, cambios, archivo),
                     theme,
                     filasTerminal: () => tui.terminal.rows,
                     borde: (texto) => editor?.borderColor?.(texto) ?? texto,
-                    redibujar: () => tui.requestRender(),
+                    redibujar,
                     cerrar: () => terminar(),
                 });
             },
@@ -87,9 +113,6 @@ export function cambios(pi: ExtensionAPI) {
                 },
             },
         );
-        if (aEditar) {
-            pi.events.emit(EVENTO_EDITAR, aEditar);
-        }
     }
 
     pi.events.on(EVENTO_VER_CAMBIOS, (datos) => {

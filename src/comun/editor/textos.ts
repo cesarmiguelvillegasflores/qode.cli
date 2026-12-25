@@ -1,4 +1,4 @@
-import { crearTextos } from "../../comun/idioma.ts";
+import { crearTextos } from "../idioma.ts";
 import type { Motivo } from "./disco.ts";
 
 export const textos = crearTextos({

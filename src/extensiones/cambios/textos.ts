@@ -1,4 +1,3 @@
-import type { TipoCambio } from "../../comun/cambios.ts";
 import { crearTextos } from "../../comun/idioma.ts";
 
 export const textos = crearTextos({
@@ -11,16 +10,13 @@ export const textos = crearTextos({
         resumen: (archivos: number, mas: number, menos: number) =>
             `${archivos} ${archivos === 1 ? "file" : "files"} · +${mas} -${menos}`,
         titulo: "CHANGES",
+        worktrees: (n: number) => `${n} ${n === 1 ? "worktree" : "worktrees"}`,
+        limpio: "no changes",
+        noSeEdita: (motivo: string) => `It can't be edited here: ${motivo}`,
         archivos: (n: number) => `${n} ${n === 1 ? "file" : "files"}`,
         buscar: "Search changed files",
         sinResultados: "No matching files",
         ayudaLista: "↑↓ file · enter read it · pgup/pgdn scroll · esc close",
-        grupos: {
-            modificado: "Modified",
-            nuevo: "New",
-            renombrado: "Renamed",
-            borrado: "Deleted",
-        } satisfies Record<TipoCambio, string>,
         ayudaDiff: (cierra: boolean) => `↑↓ scroll · ←→ file · esc ${cierra ? "close" : "back"}`,
         editarLista: "tab edit",
         editarDiff: "e edit",
@@ -37,16 +33,13 @@ export const textos = crearTextos({
         resumen: (archivos, mas, menos) =>
             `${archivos} ${archivos === 1 ? "archivo" : "archivos"} · +${mas} -${menos}`,
         titulo: "CAMBIOS",
+        worktrees: (n) => `${n} ${n === 1 ? "worktree" : "worktrees"}`,
+        limpio: "sin cambios",
+        noSeEdita: (motivo) => `No se puede editar aquí: ${motivo}`,
         archivos: (n) => `${n} ${n === 1 ? "archivo" : "archivos"}`,
         buscar: "Buscar archivos cambiados",
         sinResultados: "Ningún archivo coincide",
         ayudaLista: "↑↓ archivo · enter leerlo · re pág/av pág desplazar · esc cerrar",
-        grupos: {
-            modificado: "Modificados",
-            nuevo: "Nuevos",
-            renombrado: "Renombrados",
-            borrado: "Borrados",
-        },
         ayudaDiff: (cierra) => `↑↓ desplazar · ←→ archivo · esc ${cierra ? "cerrar" : "volver"}`,
         editarLista: "tab editar",
         editarDiff: "e editar",

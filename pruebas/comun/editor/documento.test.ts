@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Documento } from "../../src/extensiones/editor/documento.ts";
+import { Documento } from "../../../src/comun/editor/documento.ts";
 
 const RAROS = [
     "", "a", "a\n", "\n\n", "\ta\r\nb\nc\rd\r\n", "\ufeffhola\n", "sin salto final", "👩‍👩‍👧 e\u0301 日本\n", "\x1b[31m\u202e\n", "a\rb\n\r\r\n",

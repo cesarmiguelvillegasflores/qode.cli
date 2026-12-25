@@ -119,7 +119,7 @@ qode --help                                    # todas las opciones (las de pi)
 
 ### Cambios y editor
 
-- **Revisar los cambios** (`Ctrl+R` o `/qode:changes`): a pantalla completa, los archivos sin confirmar en git, los haya cambiado quien los haya cambiado, junto al diff del elegido. `Enter` pasa al diff, donde `E` edita el archivo; en la lista, lo hace `Tab`.
+- **Revisar los cambios** (`Ctrl+R` o `/qode:changes`): a pantalla completa, los archivos sin confirmar en git, los haya cambiado quien los haya cambiado, por worktree (rama y carpeta), junto al diff del elegido. `Enter` pasa al diff, donde `E` edita el archivo ahí mismo; en la lista, lo hace `Tab`.
 - **Editor integrado**: colores de sintaxis, selección con el teclado o el ratón, copiar y pegar, y deshacer. `Ctrl+S` guarda y `Esc` cierra, y pregunta antes si queda algo sin guardar.
   - Si el agente u otro programa cambió el archivo mientras tanto, pregunta antes de sobrescribirlo.
   - Tu siguiente mensaje le dice al agente qué archivos editaste.

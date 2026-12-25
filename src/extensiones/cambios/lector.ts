@@ -4,7 +4,8 @@ import type { Archivo } from "../../comun/cambios.ts";
 import { escaparLinea, recortar } from "../../comun/texto.ts";
 import { COLORES, leerLineas, partir } from "./diff.ts";
 import type { LineaDiff } from "./diff.ts";
-import { ajustar, aLosLados, pintarCuenta } from "./linea.ts";
+import { ajustar, aLosLados, pintarCuenta, pintarTipo } from "./linea.ts";
+import type { Elegible } from "./lista.ts";
 import { textos } from "./textos.ts";
 
 // Las que se preparan de un diff: nadie repasa más aquí, y bloquearían la
@@ -15,7 +16,7 @@ const FILAS_ARRIBA = 2;
 
 export interface Opciones {
     // undefined si su contenido no se puede mostrar.
-    leerDiff: (archivo: Archivo) => Promise<string[] | undefined>;
+    leerDiff: (elegido: Elegible) => Promise<string[] | undefined>;
     theme: Theme;
     redibujar: () => void;
 }
@@ -29,8 +30,9 @@ interface Leido {
 // El diff de un archivo, que se desplaza: la columna derecha.
 export class Lector {
     private readonly opciones: Opciones;
-    private archivo: Archivo | undefined;
-    private readonly leidos = new Map<Archivo, Leido>();
+    private elegido: Elegible | undefined;
+    // Al volver a leer los cambios, los archivos son otros y su diff también.
+    private readonly leidos = new WeakMap<Archivo, Leido>();
     private leyendo = false;
     private desde = 0;
     private alto = 1;
@@ -49,14 +51,17 @@ export class Lector {
 
     /** La primera línea que cambió, si ya se leyó. */
     get primeraLinea() {
-        const leido = this.archivo && this.leidos.get(this.archivo);
+        const leido = this.elegido && this.leidos.get(this.elegido.archivo);
         return leido?.lineas.find(({ tipo }) => tipo === "mas")?.numero;
     }
 
-    mostrar(archivo: Archivo | undefined) {
-        if (archivo !== this.archivo) {
-            this.archivo = archivo;
-            this.desde = 0;
+    mostrar(elegido: Elegible | undefined) {
+        if (elegido?.archivo !== this.elegido?.archivo) {
+            // El mismo, vuelto a leer: se queda por donde iba.
+            if (elegido?.ruta !== this.elegido?.ruta) {
+                this.desde = 0;
+            }
+            this.elegido = elegido;
             this.leer();
         }
     }
@@ -72,17 +77,17 @@ export class Lector {
     // De uno en uno: al recorrer la lista deprisa se saltan los de en medio, en vez
     // de abrir un git por cada uno.
     private leer() {
-        const { archivo } = this;
-        if (this.leyendo || !archivo || this.leidos.has(archivo)) {
+        const { elegido } = this;
+        if (this.leyendo || !elegido || this.leidos.has(elegido.archivo)) {
             return;
         }
         this.leyendo = true;
         this.opciones
-            .leerDiff(archivo)
+            .leerDiff(elegido)
             .catch(() => undefined)
             .then((diff) => {
                 const t = textos();
-                this.leidos.set(archivo, {
+                this.leidos.set(elegido.archivo, {
                     lineas: diff ? prepararLineas(diff) : [],
                     mensaje: diff ? t.sinLineas : t.opaco,
                 });
@@ -94,15 +99,18 @@ export class Lector {
 
     /** `alto` filas de `ancho` columnas. `activo` si tiene el teclado. */
     dibujar(ancho: number, alto: number, activo: boolean): string[] {
-        const { archivo } = this;
+        const archivo = this.elegido?.archivo;
         this.alto = Math.max(1, alto - FILAS_ARRIBA);
         const filas = archivo ? this.prepararFilas(archivo, ancho) : [];
         this.total = filas.length;
-        this.mover(0);
+        // Mientras se lee no se sabe hasta dónde llega.
+        if (archivo && this.leidos.has(archivo)) {
+            this.mover(0);
+        }
         const lineas = [
             archivo ? this.dibujarCabecera(archivo, ancho, activo) : "",
             "",
-            ...filas.slice(this.desde, this.desde + this.alto),
+            ...(archivo && !this.leidos.has(archivo) ? filas : filas.slice(this.desde, this.desde + this.alto)),
         ];
         return Array.from({ length: alto }, (_, i) => ajustar(lineas[i] ?? "", ancho));
     }
@@ -110,14 +118,16 @@ export class Lector {
     private dibujarCabecera(archivo: Archivo, ancho: number, activo: boolean) {
         const { theme } = this.opciones;
         const cuenta = pintarCuenta(theme, archivo);
-        const libre = Math.max(1, ancho - visibleWidth(cuenta) - 2);
+        const libre = Math.max(1, ancho - 2 - visibleWidth(cuenta) - 2);
         const ruta = recortar(escaparLinea(archivo.ruta), libre, "inicio");
         const antes =
             archivo.antes === undefined
                 ? ""
                 : recortar(`  ← ${escaparLinea(archivo.antes)}`, libre - visibleWidth(ruta), "final");
         return aLosLados(
-            theme.fg(activo ? "accent" : "text", theme.bold(ruta)) + theme.fg("dim", antes),
+            `${pintarTipo(theme, archivo)} ` +
+                theme.fg(activo ? "accent" : "text", theme.bold(ruta)) +
+                theme.fg("dim", antes),
             cuenta,
             ancho,
         );
