@@ -28,8 +28,6 @@ export interface Datos {
     // Solo en modelos con razonamiento.
     nivel?: Nivel | undefined;
     consumo?: Consumo | undefined;
-    // Lo de la izquierda ya se ve en el panel de estado (extensión `lateral`).
-    conLateral?: boolean;
 }
 
 type Token =
@@ -175,13 +173,8 @@ function armar(datos: Datos, compacto: boolean): Segmento[] {
         ? [["text", escaparLinea(datos.modelo)]]
         : [["dim", textos().sinModelo]];
 
-    const nombre: Segmento = { id: "qode", partes: [["logo", NOMBRE]], prescindible: 0 };
-    const consumo = datos.consumo ? segmentosConsumo(datos.consumo, compacto) : [];
-    if (datos.conLateral) {
-        return [nombre, ...consumo];
-    }
     return [
-        nombre,
+        { id: "qode", partes: [["logo", NOMBRE]], prescindible: 0 },
         {
             id: "carpeta",
             partes: [["text", escaparLinea(datos.carpeta)]],
@@ -207,7 +200,7 @@ function armar(datos: Datos, compacto: boolean): Segmento[] {
                   } satisfies Segmento,
               ]
             : []),
-        ...consumo,
+        ...(datos.consumo ? segmentosConsumo(datos.consumo, compacto) : []),
     ];
 }
 

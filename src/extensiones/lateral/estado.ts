@@ -45,7 +45,7 @@ const MARCAS: Record<Integracion["estado"], [signo: string, color: ThemeColor]> 
     caida: ["○", "error"],
 };
 
-/** Las líneas del panel de estado y dónde queda cada dato, para que null lo señale. */
+/** Las líneas del panel de estado y dónde queda cada sección, para que null la señale. */
 export function dibujarEstado(estado: Estado, detalle: Detalle, theme: Theme) {
     const t = textos();
     const lineas: Linea[] = [];
@@ -56,27 +56,18 @@ export function dibujarEstado(estado: Estado, detalle: Detalle, theme: Theme) {
     const sangriaDato = SANGRIA.length + Math.max(...etiquetas.map(visibleWidth)) + 2;
     const libre = INTERIOR - sangriaDato;
     const etiqueta = (texto: string) => theme.fg("muted", SANGRIA + texto.padEnd(sangriaDato - SANGRIA.length));
-    // En la línea que se va a añadir.
-    const zona = (id: string, col: number, ancho: number) =>
-        zonas.push({ id, fila: lineas.length, col, ancho, alto: 1 });
 
     titulo(t.proyecto);
     const carpeta = recortar(escaparLinea(estado.carpeta), DISPONIBLE, "inicio");
-    zona("carpeta", SANGRIA.length, visibleWidth(carpeta));
     lineas.push(SANGRIA + theme.fg("text", theme.bold(carpeta)));
     if (estado.rama !== undefined) {
         const rama = recortar(escaparLinea(estado.rama), libre, "final");
-        zona("rama", SANGRIA.length, sangriaDato - SANGRIA.length + visibleWidth(rama));
         lineas.push(etiqueta(t.rama) + theme.fg("text", rama));
     }
     // Si no cabe, se recorta el modelo: el nivel es lo que se cambia a menudo.
     const nivel = estado.modelo === undefined ? undefined : estado.nivel;
     const sitio = libre - (nivel ? SEPARADOR.length + nivel.length : 0);
     const modelo = recortar(estado.modelo === undefined ? t.sinModelo : escaparLinea(estado.modelo), sitio, "final");
-    zona("modelo", SANGRIA.length, sangriaDato - SANGRIA.length + visibleWidth(modelo));
-    if (nivel) {
-        zona("razonamiento", sangriaDato + visibleWidth(modelo) + SEPARADOR.length, nivel.length);
-    }
     lineas.push(
         etiqueta(t.modelo) +
             theme.fg(estado.modelo === undefined ? "dim" : "text", modelo) +

@@ -15,8 +15,8 @@ export const textos = crearTextos({
                 "show you the whole screen.",
             barra: "This is the top bar. Where you are goes on the left, and what you've used on the right.",
             estado:
-                "This panel sums up where you are and what qode.cli is working with. The top bar keeps " +
-                "what you've used.",
+                "This panel sums up where you are and what qode.cli is working with: the project, " +
+                "the model, the mode, your changes and what you've added.",
             carpeta:
                 "The folder qode.cli works in. It reads files freely, but unless you say otherwise it " +
                 "asks you before changing them or running commands.",
@@ -99,8 +99,8 @@ export const textos = crearTextos({
                 "Esta es la barra superior. A la izquierda dice dónde estás y a la derecha, lo que " +
                 "llevas consumido.",
             estado:
-                "Este panel resume dónde estás y con qué trabaja qode.cli. En la barra superior queda " +
-                "lo que llevas consumido.",
+                "Este panel resume dónde estás y con qué trabaja qode.cli: el proyecto, el modelo, " +
+                "el modo, tus cambios y lo que has añadido.",
             carpeta:
                 "La carpeta en la que trabaja qode.cli. Lee los archivos sin pedir permiso, pero, si " +
                 "no le dices otra cosa, te pregunta antes de cambiarlos o de ejecutar comandos.",

@@ -15,8 +15,6 @@ import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { consumoDeSesion } from "../../comun/consumo.ts";
 import { leerRama } from "../../comun/git.ts";
 import { idiomaActual } from "../../comun/idioma.ts";
-import { EVENTO_LATERAL } from "../../comun/lateral.ts";
-import type { AvisoLateral } from "../../comun/lateral.ts";
 import { modeloReal } from "../../comun/modelo.ts";
 import { pintarCon } from "../../comun/papeles.ts";
 import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
@@ -46,7 +44,6 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
     let logoDibujado: string | undefined;
     let zonasAvisadas = "";
     let redibujar = () => {};
-    let conLateral = false;
     let activa = false;
     let leyendo = false;
     let repetir = false;
@@ -65,12 +62,6 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
         lineas = undefined;
         redibujar();
     }
-
-    pi.events.on(EVENTO_LATERAL, (aviso) => {
-        conLateral = (aviso as AvisoLateral).visible;
-        datos.conLateral = conLateral;
-        cambiar();
-    });
 
     // Dice a la bienvenida dónde quedó cada segmento, solo cuando cambia.
     function avisarZonas(ancho: number) {
@@ -225,7 +216,7 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
 
         activa = true;
         zonasAvisadas = "";
-        datos = { carpeta: abreviarCarpeta(ctx.cwd), conLateral };
+        datos = { carpeta: abreviarCarpeta(ctx.cwd) };
         recordarUso(ctx);
         leerModelo(ctx);
         leerConsumo(ctx);

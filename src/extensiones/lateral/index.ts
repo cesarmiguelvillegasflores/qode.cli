@@ -5,8 +5,6 @@ import { leerCambios, sumar } from "../../comun/cambios.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { envolver } from "../../comun/envolver.ts";
 import { leerRama } from "../../comun/git.ts";
-import { EVENTO_LATERAL } from "../../comun/lateral.ts";
-import type { AvisoLateral } from "../../comun/lateral.ts";
 import { modeloReal } from "../../comun/modelo.ts";
 import { modoActual } from "../../comun/modo.ts";
 import { EVENTO_TAREAS } from "../../comun/tareas.ts";
@@ -66,20 +64,10 @@ export function lateral(pi: ExtensionAPI) {
         const lector = leerDatos(ctx);
         const seVe = () => abierto && hayHueco(tui.terminal.columns, tui.terminal.rows);
 
-        let avisado: boolean | undefined;
-        const avisarVisible = (visible: boolean) => {
-            if (visible !== avisado) {
-                avisado = visible;
-                pi.events.emit(EVENTO_LATERAL, { visible } satisfies AvisoLateral);
-            }
-        };
         const capas = [
-            envolver(documento, "render", (dibujar) => (ancho) => {
-                const visible = seVe();
-                // Aquí, que se dibuja antes que la barra: cambian a la vez.
-                avisarVisible(visible);
-                return dibujar(visible ? ancho - RESERVA : ancho);
-            }),
+            envolver(documento, "render", (dibujar) => (ancho) =>
+                dibujar(seVe() ? ancho - RESERVA : ancho),
+            ),
             envolver(documento, "handleMouse", (atender) => (evento: TuiMouseEvent) => {
                 const ancho = seVe() ? evento.width - RESERVA : evento.width;
                 return evento.x < ancho ? atender({ ...evento, width: ancho }) : undefined;
@@ -90,7 +78,6 @@ export function lateral(pi: ExtensionAPI) {
             capas.forEach((quitar) => quitar());
             quitarPaneles();
             lector.detener();
-            avisarVisible(false);
         };
     });
 

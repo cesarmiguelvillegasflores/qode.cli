@@ -35,10 +35,8 @@ export const PASOS: Paso[] = [
         debajoDe: "resumen",
         texto: "saludo",
     },
-    // La barra superior, de izquierda a derecha. Con sitio para el panel de
-    // estado, la carpeta, la rama y el modelo están en él.
-    { zona: "qode", falta: "estado", texto: "barra" },
-    { zona: "estado", texto: "estado" },
+    // La barra superior, de izquierda a derecha.
+    { zona: "qode", texto: "barra" },
     { zona: "carpeta", texto: "carpeta" },
     { zona: "rama", texto: "rama" },
     { zona: "modelo", conModelo: true, texto: "modelo" },
@@ -55,7 +53,8 @@ export const PASOS: Paso[] = [
     { zona: "velocidad", texto: "velocidad" },
     { zona: "contexto", falta: "uso", texto: "usoOculto" },
     { zona: "uso", texto: "uso" },
-    // El resto de los paneles de la derecha.
+    // Los paneles de la derecha, si caben.
+    { zona: "estado", texto: "estado" },
     { zona: "cambios", texto: "cambios" },
     { zona: "integraciones", texto: "integraciones" },
     { zona: "tareas", texto: "tareas" },

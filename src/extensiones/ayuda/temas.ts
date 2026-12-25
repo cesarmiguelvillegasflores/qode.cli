@@ -32,8 +32,8 @@ export const TEMAS: readonly Tema[] = [
             "The model (an LLM) is the AI that reads the conversation and writes the answers; the " +
             "agent is the program around it. /model or Ctrl+L opens the model selector; " +
             "/scoped-models chooses which models to cycle through. The current " +
-            "model and its thinking level are in qode.cli's status panel, on the right of the " +
-            "conversation, or in the top bar when the terminal is too narrow for it. Models differ in quality, speed, " +
+            "model and its thinking level are in qode.cli's top bar and, if the terminal is " +
+            "wide enough, in the status panel on the right. Models differ in quality, speed, " +
             "price and context window size, and a model is only available once its provider is " +
             "connected (/login).",
     },
@@ -72,8 +72,8 @@ export const TEMAS: readonly Tema[] = [
             "low, medium, high, and on some models xhigh or max. More thinking helps with hard " +
             "problems but is slower and uses more tokens. /thinking selects the level and " +
             "Shift+Up and Shift+Down raise and lower it among the levels the model supports (they " +
-            "replace pi's Shift+Tab); Ctrl+T shows or hides the thinking blocks. qode.cli's status " +
-            "panel (or the top bar in a narrow terminal) shows the current level next to the model, in a color that changes with it. Models without reasoning have no levels.",
+            "replace pi's Shift+Tab); Ctrl+T shows or hides the thinking blocks. qode.cli's top " +
+            "bar shows the current level next to the model, in a color that changes with it. Models without reasoning have no levels.",
     },
     {
         id: "herramientas",

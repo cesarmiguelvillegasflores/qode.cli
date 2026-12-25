@@ -63,16 +63,13 @@ test("el estado enseña el proyecto, los cambios y las integraciones", () => {
     ]);
 });
 
-test("cada zona cae justo sobre su dato", () => {
+test("cada zona empieza en su título", () => {
     const { lineas, zonas } = dibujar({}, pasos(2, 0));
     const trozo = (id: string) => {
         const { fila, col, ancho } = zonas.find((zona) => zona.id === id)!;
         return lineas[fila]!.slice(col, col + ancho);
     };
-    assert.equal(trozo("carpeta"), "~/proyecto");
-    assert.equal(trozo("rama"), "Branch  main");
-    assert.equal(trozo("modelo"), "Model   modelo-a");
-    assert.equal(trozo("razonamiento"), "high");
+    assert.match(trozo("estado"), /Status/);
     assert.match(trozo("cambios"), /Changes/);
     assert.match(trozo("integraciones"), /Integrations/);
     assert.match(trozo("tareas"), /Todos/);

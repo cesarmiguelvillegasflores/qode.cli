@@ -59,14 +59,8 @@ export function dibujarColumna(
     const lineas = encuadrar(theme, borde, theme.fg("accent", theme.bold(textos().estado)), elegido.lineas);
     const zonas: Zona[] = [
         { id: "estado", fila: 0, col: 0, ancho: ANCHO, alto: lineas.length, borde: "dentro" },
-        ...elegido.zonas.map((zona): Zona => {
-            const fila = zona.fila + 1;
-            // Un dato, con flechas a los lados; una sección, con el marco por
-            // fuera de los bordes del panel.
-            return zona.alto === 1 && zona.col > 0
-                ? { ...zona, fila, col: zona.col + 2, borde: "flechas" }
-                : { ...zona, fila, col: 0, ancho: ANCHO };
-        }),
+        // Con el marco por fuera de los bordes del panel.
+        ...elegido.zonas.map((zona): Zona => ({ ...zona, fila: zona.fila + 1, col: 0, ancho: ANCHO })),
     ];
 
     const resto = alto - lineas.length - 1 - BORDES;
