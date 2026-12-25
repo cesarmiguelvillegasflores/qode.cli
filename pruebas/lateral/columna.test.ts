@@ -19,7 +19,8 @@ const theme = {
 } as any;
 
 const ESTADO: Estado = {
-    carpeta: "~/proyecto",
+    proyecto: "proyecto",
+    carpeta: "~/código/proyecto",
     rama: "main",
     modelo: "modelo-a",
     nivel: "high",
@@ -62,18 +63,14 @@ test("STATS enseña el proyecto, la sesión y las integraciones", () => {
     const fin = lineas.findIndex((linea) => linea.startsWith("╰")) + 1;
     assert.deepEqual(lineas.slice(inicio, fin), [
         "╭─ ■ STATS ────────────────────────────────────────╮",
-        "│  Project                                         │",
-        "│   ~/proyecto                                     │",
-        "│   Branch   main                                  │",
-        "│   Model    modelo-a · high                       │",
-        "│   Mode     plan                                  │",
-        "│                                                  │",
-        "│  Session                                  alt+r  │",
-        "│   Arreglar el login                              │",
-        "│                                                  │",
-        "│  Integrations                                    │",
-        "│   MCP      ● docs  ○ sentry                      │",
-        "│   Plugins  ● omarchy                             │",
+        "│ Project  proyecto                                │",
+        "│ Path     ~/código/proyecto                       │",
+        "│ Branch   main                                    │",
+        "│ Model    modelo-a · high                         │",
+        "│ Mode     plan                                    │",
+        "│ Session  Arreglar el login                 alt+r │",
+        "│ MCP      ● docs  ○ sentry                        │",
+        "│ Plugins  ● omarchy                               │",
         "╰──────────────────────────────────────────────────╯",
     ]);
 });
@@ -109,7 +106,7 @@ test("cada zona empieza en su título", () => {
     };
     assert.match(trozo("estado"), /STATS/);
     assert.match(trozo("sesion"), /Session/);
-    assert.match(trozo("integraciones"), /Integrations/);
+    assert.match(trozo("integraciones"), /MCP/);
     assert.match(trozo("tareas"), /TASKS/);
 });
 
@@ -133,6 +130,7 @@ test("nada se sale aunque los nombres sean larguísimos o anchos, en los dos idi
         ponerIdioma(idioma);
         dibujar(
             {
+                proyecto: largo,
                 carpeta: largo,
                 rama: largo,
                 modelo: largo,
@@ -149,8 +147,15 @@ test("los todos tachan lo hecho y llevan la cuenta", () => {
     const tareas = pasos(3, 1);
     tareas[1]!.nota = "a medias";
     const { texto } = dibujar({}, tareas);
-    assert.match(texto, /■ TASKS · 1 of 3 ─/);
+    assert.match(texto, /■ TASKS ─+ 1 of 3 ─╮/);
     assert.match(texto, /✓ ~Paso 1\.~[^]*◐ Paso 2\. · a medias[^]*○ Paso 3\./);
+});
+
+test("los paneles van pegados, con lo que hay en cada uno en su esquina", () => {
+    const { lineas, texto } = dibujar({}, pasos(3, 1));
+    assert.ok(lineas.every((linea) => linea.trim() !== ""));
+    assert.match(texto, /■ CHANGES ─+ 5 files · alt\+a ─╮/);
+    assert.match(dibujar({}, [], 50, { archivos: [] }).texto, /■ CHANGES ─+ alt\+a ─╮/);
 });
 
 test("los todos van debajo de los demás, y sin pasos no están", () => {
@@ -160,9 +165,9 @@ test("los todos van debajo de los demás, y sin pasos no están", () => {
     assert.deepEqual(ids(pasos(2, 0)), ["estado", "cambios", "tareas"]);
 });
 
-test("una sesión sin mensajes es nueva, y con poco alto cabe en una fila con su atajo", () => {
-    assert.match(dibujar({ sesion: "" }).texto, /Session +alt\+r +│\n│ +New session /);
-    assert.match(dibujar({ sesion: "a".repeat(90) }, [], ALTO_MINIMO).texto, /│ +Session  a+… +alt\+r +│/);
+test("una sesión sin mensajes es nueva, y una larga deja sitio a su atajo", () => {
+    assert.match(dibujar({ sesion: "" }).texto, /│ Session  New session +alt\+r │/);
+    assert.match(dibujar({ sesion: "a".repeat(90) }).texto, /│ Session  a+…  alt\+r │/);
 });
 
 test("los botones caen en la sesión y en cada cambio, y los títulos no se pulsan", () => {
@@ -197,8 +202,8 @@ test("si no caben todos los pasos, enseña los de alrededor del actual", () => {
 });
 
 test("con poco alto resume el estado antes que los todos, y nunca se pasa", () => {
-    assert.doesNotMatch(dibujar({}, pasos(2, 0), 20).texto, /Integrations/);
-    assert.match(dibujar({}, pasos(2, 0), 20).texto, /Paso 2\./);
+    assert.doesNotMatch(dibujar({}, pasos(2, 0), ALTO_MINIMO).texto, /Plugins/);
+    assert.match(dibujar({}, pasos(2, 0), ALTO_MINIMO).texto, /Paso 2\./);
     for (let alto = 0; alto < 60; alto++) {
         dibujar({}, pasos(12, 5), alto);
     }

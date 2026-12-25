@@ -7,9 +7,9 @@ import { INTERIOR } from "./caja.ts";
 import type { Linea } from "./caja.ts";
 import { textos } from "./textos.ts";
 
-// Lo que sigue al título del panel.
-export function cuentaDeTodos(tareas: readonly Tarea[], theme: Theme) {
-    return theme.fg("muted", ` · ${textos().cuenta(completadas(tareas), tareas.length)}`);
+// Va en la esquina del panel.
+export function cuentaDeTodos(tareas: readonly Tarea[]) {
+    return textos().cuenta(completadas(tareas), tareas.length);
 }
 
 function dibujarTarea({ titulo, estado, nota }: Tarea, theme: Theme): Linea[] {

@@ -14,6 +14,8 @@ import { aLosLados } from "./lista.ts";
 import { textos } from "./textos.ts";
 
 export interface Estado {
+    // El nombre de su carpeta, y la ruta entera.
+    proyecto: string;
     carpeta: string;
     rama?: string | undefined;
     modelo?: string | undefined;
@@ -31,10 +33,8 @@ export const DETALLES = ["completo", "soloProyecto"] as const;
 export type Detalle = (typeof DETALLES)[number];
 
 // `fila` cuenta desde la primera línea y `col`, desde el principio de ella.
-export type ZonaDeEstado = Omit<Zona, "borde">;
+export type ZonaDeEstado = Zona;
 
-const SANGRIA = " ";
-const DISPONIBLE = INTERIOR - SANGRIA.length;
 const SEPARADOR = " · ";
 // Filas que puede ocupar cada lista de integraciones.
 const FILAS_LISTA = 3;
@@ -46,87 +46,74 @@ const MARCAS: Record<Integracion["estado"], [signo: string, color: ThemeColor]> 
     caida: ["○", "error"],
 };
 
-/** Las líneas del panel de estado y dónde queda cada sección, para que null la señale. */
+/**
+ * Las líneas del panel STATS, con cada etiqueta y su dato en la misma fila, y dónde
+ * queda lo que null señala.
+ */
 export function dibujarEstado(estado: Estado, detalle: Detalle, theme: Theme) {
     const t = textos();
     const lineas: Linea[] = [];
     const zonas: ZonaDeEstado[] = [];
 
-    const titulo = (texto: string) => lineas.push(theme.fg("muted", texto));
-    const etiquetas = [t.rama, t.modelo, t.modo, t.sesion];
-    const sangriaDato = SANGRIA.length + Math.max(...etiquetas.map(visibleWidth)) + 2;
-    const libre = INTERIOR - sangriaDato;
-    const etiqueta = (texto: string) => theme.fg("muted", SANGRIA + texto.padEnd(sangriaDato - SANGRIA.length));
+    const etiquetas = [t.proyecto, t.ruta, t.rama, t.modelo, t.modo, t.sesion, "MCP", "Plugins"];
+    const sangria = Math.max(...etiquetas.map(visibleWidth)) + 2;
+    const libre = INTERIOR - sangria;
+    // Un dato puede seguir en más filas, sin repetir la etiqueta.
+    const poner = (etiqueta: string, ...datos: Linea[]) =>
+        lineas.push(...datos.map((dato, i) => theme.fg("muted", (i === 0 ? etiqueta : "").padEnd(sangria)) + dato));
+    // Con flechas: un marco taparía las filas de al lado.
+    const senalar = (id: string, dibujar: () => void) => {
+        const fila = lineas.length;
+        dibujar();
+        zonas.push({ id, fila, col: 0, ancho: INTERIOR, alto: lineas.length - fila, borde: "flechas" });
+    };
 
-    titulo(t.proyecto);
-    const carpeta = recortar(escaparLinea(estado.carpeta), DISPONIBLE, "inicio");
-    lineas.push(SANGRIA + theme.fg("text", theme.bold(carpeta)));
+    poner(t.proyecto, theme.fg("text", theme.bold(recortar(escaparLinea(estado.proyecto), libre, "final"))));
+    poner(t.ruta, theme.fg("text", recortar(escaparLinea(estado.carpeta), libre, "inicio")));
     if (estado.rama !== undefined) {
-        const rama = recortar(escaparLinea(estado.rama), libre, "final");
-        lineas.push(etiqueta(t.rama) + theme.fg("text", rama));
+        poner(t.rama, theme.fg("text", recortar(escaparLinea(estado.rama), libre, "final")));
     }
     // Si no cabe, se recorta el modelo: el nivel es lo que se cambia a menudo.
     const nivel = estado.modelo === undefined ? undefined : estado.nivel;
     const sitio = libre - (nivel ? SEPARADOR.length + nivel.length : 0);
     const modelo = recortar(estado.modelo === undefined ? t.sinModelo : escaparLinea(estado.modelo), sitio, "final");
-    lineas.push(
-        etiqueta(t.modelo) +
-            theme.fg(estado.modelo === undefined ? "dim" : "text", modelo) +
+    poner(
+        t.modelo,
+        theme.fg(estado.modelo === undefined ? "dim" : "text", modelo) +
             (nivel ? theme.fg("dim", SEPARADOR) + theme.fg(COLOR_NIVEL[nivel], nivel) : ""),
     );
-    lineas.push(etiqueta(t.modo) + theme.fg(COLOR_MODO[estado.modo], estado.modo));
-
-    // Un bloque entero, con su título.
-    const seccion = (id: string, texto: string, contenido: Linea[]) => {
-        lineas.push("");
-        zonas.push({ id, fila: lineas.length, col: 0, ancho: INTERIOR, alto: contenido.length + 1 });
-        titulo(texto);
-        lineas.push(...contenido.map((linea) => SANGRIA + linea));
-    };
-    const atajo = theme.fg("muted", nombreDeTecla(TECLA_SESIONES));
-    const nombre = (ancho: number) => {
-        const texto = recortar(escaparLinea(estado.sesion) || t.sesionNueva, ancho, "final");
-        return theme.fg(estado.sesion === "" ? "dim" : "text", texto);
-    };
+    poner(t.modo, theme.fg(COLOR_MODO[estado.modo], estado.modo));
+    senalar("sesion", () => {
+        // El atajo que abre las sesiones, a la derecha.
+        const atajo = theme.fg("muted", nombreDeTecla(TECLA_SESIONES));
+        const nombre = recortar(escaparLinea(estado.sesion) || t.sesionNueva, libre - visibleWidth(atajo) - 2, "final");
+        poner(t.sesion, theme.fg(estado.sesion === "" ? "dim" : "text", nombre));
+        lineas.push(aLosLados(lineas.pop()!, atajo));
+    });
     if (detalle === "completo") {
-        seccion("sesion", t.sesion, [nombre(DISPONIBLE)]);
-        // El atajo que abre las sesiones, a la derecha de su título.
-        lineas[lineas.length - 2] = aLosLados(lineas.at(-2)!, atajo);
-        const listas = [["MCP", estado.mcp], ["Plugins", estado.plugins]] as const;
-        seccion(
-            "integraciones",
-            t.integraciones,
-            listas.flatMap(([nombre, lista]) => dibujarLista(nombre, lista, theme)),
-        );
-    } else {
-        zonas.push({ id: "sesion", fila: lineas.length, col: 0, ancho: INTERIOR, alto: 1 });
-        lineas.push(aLosLados(etiqueta(t.sesion) + nombre(libre - visibleWidth(atajo) - 2), atajo));
+        senalar("integraciones", () => {
+            poner("MCP", ...dibujarLista(estado.mcp, libre, theme));
+            poner("Plugins", ...dibujarLista(estado.plugins, libre, theme));
+        });
     }
     return { lineas, zonas };
 }
 
-const ETIQUETA_LISTA = 9;
-
-// «MCP      ● docs  ◐ sentry», en las filas que haga falta. Si no caben todas en
+// «● docs  ◐ sentry», en las filas que haga falta. Si no caben todas en
 // `FILAS_LISTA`, la última dice cuántas quedan.
-function dibujarLista(nombre: string, lista: readonly Integracion[], theme: Theme): Linea[] {
+function dibujarLista(lista: readonly Integracion[], ancho: number, theme: Theme): Linea[] {
     const t = textos();
-    const ancho = DISPONIBLE - ETIQUETA_LISTA;
-    const filas = repartir(lista, ancho);
-    const contenido = filas.map(({ elementos, ocultas }) =>
+    if (lista.length === 0) {
+        return [theme.fg("dim", t.ninguna)];
+    }
+    return repartir(lista, ancho).map(({ elementos, ocultas }) =>
         [
-            ...elementos.map(({ nombre: suyo, estado }) => {
+            ...elementos.map(({ nombre, estado }) => {
                 const [signo, color] = MARCAS[estado];
-                return `${theme.fg(color, signo)} ${theme.fg("text", suyo)}`;
+                return `${theme.fg(color, signo)} ${theme.fg("text", nombre)}`;
             }),
             ...(ocultas > 0 ? [theme.fg("dim", t.otras(ocultas))] : []),
         ].join("  "),
-    );
-    if (contenido.length === 0) {
-        contenido.push(theme.fg("dim", t.ninguna));
-    }
-    return contenido.map(
-        (linea, i) => theme.fg("muted", (i === 0 ? nombre : "").padEnd(ETIQUETA_LISTA)) + linea,
     );
 }
 

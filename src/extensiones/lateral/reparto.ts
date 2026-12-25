@@ -8,18 +8,15 @@ export interface Peticion {
     comodo: number;
 }
 
-// Entre un panel y el siguiente.
-export const SEPARACION_FILAS = 1;
-
 /**
  * Cuántas filas tiene cada panel. Los que no caben ni en su altura mínima, contando
  * de arriba abajo, faltan en el resultado: solo pasa con menos filas que las que
  * exige `hayHueco()`.
  */
 export function repartir(peticiones: readonly Peticion[], alto: number): Map<Panel, number> {
-    let libre = alto + SEPARACION_FILAS;
+    let libre = alto;
     const caben = peticiones.filter(({ alturas }) => {
-        const filas = alturas[0]! + SEPARACION_FILAS;
+        const filas = alturas[0]!;
         if (filas > libre) {
             return false;
         }

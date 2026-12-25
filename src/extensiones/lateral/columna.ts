@@ -11,7 +11,7 @@ import type { Estado, ZonaDeEstado } from "./estado.ts";
 import { dibujarLista, filasDe, vigente } from "./lista.ts";
 import { PANELES } from "./paneles.ts";
 import type { Panel } from "./paneles.ts";
-import { SEPARACION_FILAS, repartir } from "./reparto.ts";
+import { repartir } from "./reparto.ts";
 import type { Peticion } from "./reparto.ts";
 import { textos } from "./textos.ts";
 import { cuentaDeTodos, dibujarTodos } from "./todos.ts";
@@ -112,21 +112,18 @@ export function dibujarColumna(
     const columna: Columna = { lineas: [], zonas: [], botones: [] };
     const t = textos();
     for (const [panel, filas] of disponer(contenido, alto, theme)) {
-        if (columna.lineas.length > 0) {
-            columna.lineas.push(...Array<string>(SEPARACION_FILAS).fill(" ".repeat(ANCHO)));
-        }
         const { lineas, cuenta, zonas = [], botones = [] } = dibujarContenido(panel, contenido, filas - BORDES, theme);
-        const titulo = theme.fg("accent", theme.bold(t.paneles[panel])) + (cuenta ?? "");
+        const titulo = theme.fg("accent", theme.bold(t.paneles[panel]));
         // El único que toma el teclado. Mientras lo tiene, su borde lo dice.
         const esCambios = panel === "cambios";
-        const atajo = esCambios ? theme.fg("muted", nombreDeTecla(TECLA_PANEL_CAMBIOS)) : undefined;
+        const datos = [cuenta, esCambios ? nombreDeTecla(TECLA_PANEL_CAMBIOS) : undefined].filter((dato) => dato !== undefined);
+        const esquina = datos.length > 0 ? theme.fg("muted", datos.join(" · ")) : undefined;
         const suyo = esCambios && contenido.foco ? (texto: string) => theme.fg("accent", texto) : borde;
         const fila = columna.lineas.length;
-        columna.lineas.push(...encuadrar(theme, suyo, titulo, atajo, lineas));
+        columna.lineas.push(...encuadrar(theme, suyo, titulo, esquina, lineas));
         const sitio = { col: 0, ancho: ANCHO };
         columna.zonas.push(
             { id: ZONAS[panel], fila, ...sitio, alto: lineas.length + BORDES, borde: "dentro" },
-            // Con el marco por fuera de los bordes del panel.
             ...zonas.map((zona): Zona => ({ ...zona, fila: fila + 1 + zona.fila, ...sitio })),
         );
         columna.botones.push(...botones.map((boton): Boton => ({ ...boton, fila: fila + 1 + boton.fila, ...sitio })));
@@ -136,7 +133,7 @@ export function dibujarColumna(
 
 interface Dibujo {
     lineas: Linea[];
-    // Lo que sigue al título.
+    // Cuánto hay, para la esquina del panel. Sin pintar.
     cuenta?: string;
     // Con la fila contada desde la primera línea.
     botones?: Pick<Boton, "accion" | "fila" | "alto">[];
@@ -156,13 +153,13 @@ function dibujarContenido(panel: Panel, contenido: Contenido, alto: number, them
             };
         }
         case "todos":
-            return { lineas: dibujarTodos(tareas, alto, theme), cuenta: cuentaDeTodos(tareas, theme) };
+            return { lineas: dibujarTodos(tareas, alto, theme), cuenta: cuentaDeTodos(tareas) };
         case "cambios": {
             const lista = listaDeCambios(archivos, theme);
             const { lineas, ids } = dibujarLista(lista, alto, foco && vigente(lista, foco.opcion), theme);
             return {
                 lineas,
-                ...(archivos?.length && { cuenta: theme.fg("muted", ` · ${archivos.length}`) }),
+                ...(archivos?.length && { cuenta: textos().archivos(archivos.length) }),
                 botones: ids.map((opcion, fila) => ({ accion: { tipo: "cambio", opcion }, fila, alto: 1 })),
             };
         }

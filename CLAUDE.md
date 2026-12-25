@@ -79,7 +79,7 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 
 **Side panels** (`src/extensiones/lateral/`) are STATS, CHANGES and, only when there are steps, TASKS (`paneles.ts`), in a column of their own on the right, from the top bar to the bottom of the screen. Pi has no columns: `envolver()` makes every child of the TUI (transcript, working status, chat or permission question, footer) draw narrower (`anchoAlLado()`, which must not subtract twice, since some parts render others to measure them), and one non-capturing overlay fills the gap. `lateral` goes after `chat` in `cli.ts`, so that the chat's layers get the width that is left. It relies on pi internals: check it when updating pi.
 
-- The panels start at the top of the column, below the top bar.
+- The panels start at the top of the column, below the top bar, one right after another, with no empty rows. In STATS each label and its value share a row, aligned; secondary data (counts, shortcuts) goes on the right, in the corner of the panel or of the row.
 - They are visible unless the start screen hides the chat (`EVENTO_CHAT`), with at least 114×20 (`hayHueco()`). The folder, branch, model and level are always in the top bar too, which is where the welcome and the lessons point at them; the panel only publishes zones for its sections.
 - STATS names the current session (`src/comun/sesion.ts`); a click on it emits `EVENTO_VER_SESIONES`, which `sesiones` answers.
 - Changes also takes the keyboard with Alt+A (`TECLA_PANEL_CAMBIOS`): the overlay is focused, and `index.ts` reads the keys with `onTerminalInput`. Any key the list does not use gives the focus back to the chat and goes on, so typing or opening a menu always works. A permission question takes the focus from it.

@@ -1,3 +1,4 @@
+import { basename } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey, parseKey } from "@earendil-works/pi-tui";
@@ -302,6 +303,8 @@ export function lateral(pi: ExtensionAPI) {
     // al dibujar: quien los cambia ya redibuja la pantalla.
     function leerDatos(ctx: ExtensionContext) {
         const carpeta = abreviarCarpeta(ctx.cwd);
+        // La raíz no tiene nombre.
+        const proyecto = basename(ctx.cwd) || ctx.cwd;
         const ejecutar = pi.exec.bind(pi);
         const empezado = Date.now();
         let activo = true;
@@ -401,6 +404,7 @@ export function lateral(pi: ExtensionAPI) {
                 const { sessionManager } = ctx;
                 primerMensaje ??= primerMensajeDe(sessionManager.getEntries());
                 return {
+                    proyecto,
                     carpeta,
                     rama,
                     modelo: modelo?.id,
