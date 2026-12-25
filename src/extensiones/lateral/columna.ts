@@ -1,4 +1,5 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
+import { nombreDeTecla } from "../../comun/atajos.ts";
 import type { Trazo } from "../../comun/puntos.ts";
 import type { Tarea } from "../../comun/tareas.ts";
 import type { Zona } from "../../comun/zonas.ts";
@@ -6,7 +7,7 @@ import { ANCHO_BARRA, dibujarBarra } from "./barra.ts";
 import { ANCHO, encuadrar } from "./caja.ts";
 import { DETALLES, dibujarEstado } from "./estado.ts";
 import type { Estado } from "./estado.ts";
-import { PANELES } from "./paneles.ts";
+import { PANELES, TECLAS } from "./paneles.ts";
 import type { Contraidos, Panel } from "./paneles.ts";
 import { textos } from "./textos.ts";
 import { cuentaDeTodos, dibujarTodos } from "./todos.ts";
@@ -91,7 +92,7 @@ export function dibujarColumna(
     if (enBarra.length === 0) {
         return paneles;
     }
-    const barra = dibujarBarra(enBarra, trazo, theme, borde);
+    const barra = dibujarBarra(enBarra, alto, trazo, theme, borde);
     const col = desplegados.length > 0 ? ANCHO + SEPARACION : 0;
     const zona = { fila: 0, col, ancho: ANCHO_BARRA, alto: barra.lineas.length };
     return {
@@ -122,6 +123,7 @@ function dibujarDesplegados(
     const conTodos = desplegados.includes("todos");
     // La flecha dice hacia dónde se contrae.
     const titulo = (texto: string) => theme.fg("accent", theme.bold(`${texto} ▸`));
+    const atajo = (panel: Panel) => theme.fg("muted", nombreDeTecla(TECLAS[panel]));
     const poner = (panel: Panel, id: string, lineas: string[]) => {
         if (columna.lineas.length > 0) {
             columna.lineas.push(" ".repeat(ANCHO));
@@ -144,7 +146,7 @@ function dibujarDesplegados(
             // Ni resumido: con las filas de `hayHueco` siempre cabe.
             return columna;
         }
-        poner("estado", "estado", encuadrar(theme, borde, titulo(textos().estado), elegido.lineas));
+        poner("estado", "estado", encuadrar(theme, borde, titulo(textos().estado), atajo("estado"), elegido.lineas));
         // Con el marco por fuera de los bordes del panel.
         columna.zonas.push(
             ...elegido.zonas.map((zona): Zona => ({ ...zona, fila: zona.fila + 1, col: 0, ancho: ANCHO })),
@@ -155,7 +157,7 @@ function dibujarDesplegados(
     const resto = alto - columna.lineas.length - separacion - BORDES;
     if (conTodos && resto >= 1) {
         const cabecera = titulo(textos().todos) + cuentaDeTodos(tareas, theme);
-        poner("todos", "tareas", encuadrar(theme, borde, cabecera, dibujarTodos(tareas, resto, theme)));
+        poner("todos", "tareas", encuadrar(theme, borde, cabecera, atajo("todos"), dibujarTodos(tareas, resto, theme)));
     }
     return columna;
 }

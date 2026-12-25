@@ -14,9 +14,13 @@ export function dibujarIcono(panel: Panel, trazo: Trazo): string[] {
     return dibujarPuntos(ICONOS[panel].map((fila) => [...fila].map((pixel) => pixel === "#")), trazo);
 }
 
-/** La barra con los paneles contraídos: el icono de cada uno y su atajo debajo. */
+/**
+ * La barra con los paneles contraídos, de `alto` filas: el icono de cada uno y su
+ * atajo debajo.
+ */
 export function dibujarBarra(
     paneles: readonly Panel[],
+    alto: number,
     trazo: Trazo,
     theme: Theme,
     borde: (texto: string) => string,
@@ -38,6 +42,9 @@ export function dibujarBarra(
         dibujarIcono(panel, trazo).forEach((linea) => agregar(theme.fg("accent", linea)));
         agregar(theme.fg("muted", nombreDeTecla(TECLAS[panel])));
         botones.push({ panel, fila, alto: lineas.length - fila });
+    }
+    while (lineas.length < alto - 1) {
+        agregar();
     }
     lineas.push(borde(`╰${"─".repeat(INTERIOR_BARRA)}╯`));
     return { lineas, botones };

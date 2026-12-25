@@ -48,7 +48,7 @@ function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, 
 test("el estado enseña el proyecto, los cambios y las integraciones", () => {
     const { lineas } = dibujar();
     assert.deepEqual(lineas, [
-        "╭─ ■ Status ▸ ─────────────────────────╮",
+        "╭─ ■ Status ▸ ───────────────── alt+s ─╮",
         "│ Project                              │",
         "│  ~/proyecto                          │",
         "│  Branch  main                        │",
@@ -126,27 +126,32 @@ test("cada panel se contrae por su cuenta y su icono pasa a la barra", () => {
         zonas.map(({ id }) => id).filter((id) => ["estado", "tareas", "contraidos"].includes(id));
 
     assert.deepEqual(ids(solo()), ["estado", "tareas"]);
-    assert.doesNotMatch(solo().texto, /alt\+/);
+    assert.match(solo().texto, /Status ▸ ─+ alt\+s ─╮[^]*Todos ▸ · 1 of 3 ─+ alt\+t ─╮/);
 
     const conTodos = solo("estado");
     assert.deepEqual(ids(conTodos), ["tareas", "contraidos"]);
-    assert.match(conTodos.texto, /Todos ▸[^]*alt\+s/);
-    assert.doesNotMatch(conTodos.texto, /Status|alt\+t/);
+    assert.match(conTodos.texto, /Todos ▸[^]*│ +alt\+s +│/);
+    assert.doesNotMatch(conTodos.texto, /Status/);
 
     const conEstado = solo("todos");
     assert.deepEqual(ids(conEstado), ["estado", "contraidos"]);
-    assert.match(conEstado.texto, /alt\+t/);
+    assert.match(conEstado.texto, /│ +alt\+t +│/);
     assert.doesNotMatch(conEstado.texto, /Paso/);
 
     const barra = solo("estado", "todos");
     assert.deepEqual(ids(barra), ["contraidos"]);
     assert.match(barra.texto, /alt\+s[^]*alt\+t/);
     assert.equal(visibleWidth(barra.lineas[0]!), 12);
+    // La barra llega siempre abajo, haya o no paneles a su lado.
+    for (const { lineas } of [conTodos, conEstado, barra]) {
+        assert.equal(lineas.length, 50);
+        assert.match(lineas.at(-1)!, /╰─{10}╯$/);
+    }
 });
 
 test("sin plan aprobado no hay icono de los todos", () => {
     const { texto, lineas } = dibujar({}, [], 50, ["todos"]);
-    assert.doesNotMatch(texto, /alt\+/);
+    assert.doesNotMatch(texto, /alt\+t/);
     assert.equal(visibleWidth(lineas[0]!), ANCHO);
 });
 

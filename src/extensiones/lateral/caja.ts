@@ -11,19 +11,21 @@ export type Linea = string;
 const MARCA = "■";
 
 /**
- * Un panel con el título en el borde de arriba, como el del chat. `titulo` va
- * pintado y ocupa como mucho `INTERIOR - 4` columnas.
+ * Un panel con el título en el borde de arriba, como el del chat, y en su esquina
+ * derecha el atajo que lo contrae. Los dos van pintados y tienen que caber.
  */
 export function encuadrar(
     theme: Theme,
     borde: (texto: string) => string,
     titulo: string,
+    atajo: string,
     lineas: readonly Linea[],
 ): string[] {
     const cabecera = ` ${theme.fg("accent", MARCA)} ${titulo} `;
-    const rayas = Math.max(0, ANCHO - 3 - visibleWidth(cabecera));
+    const esquina = ` ${atajo} `;
+    const rayas = Math.max(0, ANCHO - 4 - visibleWidth(cabecera) - visibleWidth(esquina));
     return [
-        `${borde("╭─")}${cabecera}${borde(`${"─".repeat(rayas)}╮`)}`,
+        `${borde("╭─")}${cabecera}${borde("─".repeat(rayas))}${esquina}${borde("─╮")}`,
         ...lineas.map((linea) => {
             const relleno = " ".repeat(Math.max(0, INTERIOR - visibleWidth(linea)));
             return `${borde("│")} ${linea}${relleno} ${borde("│")}`;
