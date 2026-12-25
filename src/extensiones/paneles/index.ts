@@ -10,14 +10,15 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Container } from "@earendil-works/pi-tui";
-import type { Component, EditorComponent } from "@earendil-works/pi-tui";
+import type { Component, EditorComponent, TUI } from "@earendil-works/pi-tui";
 import { desplazamientoX } from "../../comun/lado.ts";
-import { buscarContenedor, obtenerTui } from "../../comun/tui.ts";
+import { buscarContenedor, buscarDocumento, obtenerTui } from "../../comun/tui.ts";
 import { EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { transparentar } from "../../comun/transparencia.ts";
 import { desviar } from "./contenedor.ts";
 import { Panel } from "./panel.ts";
+import { acotar } from "./pregunta.ts";
 import { textos } from "./textos.ts";
 
 const ANCHO = 78;
@@ -29,10 +30,23 @@ const esAmplio = (menu: Component) =>
     menu instanceof TreeSelectorComponent ||
     menu instanceof UserMessageSelectorComponent;
 
-const esPregunta = (menu: Component) =>
+const esPregunta = (menu: Component): menu is Container =>
     menu instanceof ExtensionSelectorComponent ||
     menu instanceof ExtensionInputComponent ||
     menu instanceof ExtensionEditorComponent;
+
+// Lo que se deja ver de la conversación encima de una pregunta, con la barra de arriba.
+const FILAS_ENCIMA = 4;
+
+// Las filas que quedan para una pregunta: lo demás de abajo se sigue viendo.
+function altoParaPreguntar(tui: TUI, contenedor: Container) {
+    const documento = buscarDocumento(tui);
+    const { rows, columns } = tui.terminal;
+    const ocupadas = tui.children
+        .filter((hijo) => hijo !== contenedor && hijo !== documento)
+        .reduce((total, hijo) => total + hijo.render(columns).length, 0);
+    return Math.max(1, rows - ocupadas - FILAS_ENCIMA);
+}
 
 function tituloDe(menu: Component) {
     if (menu instanceof SettingsSelectorComponent) {
@@ -62,6 +76,10 @@ export function paneles(pi: ExtensionAPI) {
             // Lo que se pregunta mientras el agente trabaja, como los permisos,
             // se queda abajo: el panel taparía el cambio que se va a aprobar.
             if (esPregunta(menu) && !ctx.isIdle()) {
+                acotar(menu, {
+                    alto: () => altoParaPreguntar(tui, contenedor),
+                    tema: () => ctx.ui.theme,
+                });
                 return undefined;
             }
             const panel = new Panel({
