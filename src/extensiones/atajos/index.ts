@@ -4,7 +4,7 @@ import type { EditorComponent, TUI } from "@earendil-works/pi-tui";
 import { TECLAS_ATAJOS, liberarTeclas, teclasDeAccion } from "../../comun/atajos.ts";
 import { desplazamientoX } from "../../comun/lado.ts";
 import { ANCHO_MENU, Menu } from "../../comun/menu.ts";
-import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
+import { componenteConFoco, esEditor, obtenerTui, sinPreguntas } from "../../comun/tui.ts";
 import { transparentar } from "../../comun/transparencia.ts";
 import { filtrarAtajos, leerAtajos } from "./catalogo.ts";
 import type { Atajo } from "./catalogo.ts";
@@ -104,6 +104,7 @@ function elegir(ctx: ExtensionContext, tui: TUI, editor: EditorComponent) {
             overlayOptions: {
                 anchor: "center",
                 width: ANCHO_MENU,
+                visible: sinPreguntas(tui),
                 // Durante una lección de la ayuda, null va a su izquierda.
                 offsetX: desplazamientoX(ANCHO_MENU, tui.terminal.columns),
             },
