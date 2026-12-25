@@ -41,7 +41,7 @@ test("con todo en pantalla explica cada parte de la interfaz", () => {
     assert.deepEqual(textosDe(con(() => true)), [
         "saludo",
         "barra", "carpeta", "rama", "modelo", "razonamiento", "contexto", "costo", "velocidad", "uso",
-        "estado", "sesion", "integraciones", "tareas", "cambios",
+        "estado", "sesion", "integraciones", "cambios", "tareas",
         "datos", "comandos", "parar", "ayuda", "salir",
         "editor", "modo",
         "despedida",
@@ -52,6 +52,12 @@ test("sin los paneles de la derecha, no los explica", () => {
     const delPanel = ["estado", "sesion", "integraciones", "tareas", "cambios"];
     const textos = textosDe(con((id) => !delPanel.includes(id)));
     assert.ok(delPanel.every((id) => !textos.includes(id)));
+});
+
+test("sin pasos, los todos se cuentan desde los cambios", () => {
+    const textos = textosDe(con((id) => id !== "tareas"));
+    assert.equal(textos[textos.indexOf("cambios") + 1], "tareasOcultas");
+    assert.ok(!textos.includes("tareas"));
 });
 
 test("explica lo consumido aunque no se vea todo, o sin modelo cómo verlo", () => {

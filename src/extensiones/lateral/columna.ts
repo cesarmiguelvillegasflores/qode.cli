@@ -52,7 +52,8 @@ export interface Contenido {
 
 // Las filas de cada panel, con sus bordes.
 function disponer(contenido: Contenido, alto: number, theme: Theme): ReadonlyMap<Panel, number> {
-    const peticiones = PANELES.map((panel): Peticion => {
+    const visibles = PANELES.filter((panel) => panel !== "todos" || contenido.tareas.length > 0);
+    const peticiones = visibles.map((panel): Peticion => {
         if (panel === "estado") {
             const alturas = DETALLES.map(
                 (detalle) => dibujarEstado(contenido.estado, detalle, theme).lineas.length + BORDES,
@@ -101,41 +102,16 @@ const ZONAS: Record<Panel, string> = {
     cambios: "cambios",
 };
 
-/**
- * Los paneles, uno sobre otro, en `alto` filas como mucho y centrados en la
- * pantalla; `arriba` son las filas de la pantalla que hay sobre la columna.
- */
+/** Los paneles, uno sobre otro desde arriba, en `alto` filas como mucho. */
 export function dibujarColumna(
     contenido: Contenido,
     alto: number,
     theme: Theme,
     borde: (texto: string) => string,
-    arriba = 0,
-): Columna {
-    return centrar(dibujarPaneles(contenido, disponer(contenido, alto, theme), theme, borde), alto, arriba);
-}
-
-function centrar({ lineas, zonas, botones }: Columna, alto: number, arriba: number): Columna {
-    // Si son tan altos que el centro los metería en las filas de encima, empiezan
-    // donde la columna.
-    const encima = Math.max(0, Math.floor((arriba + alto - lineas.length) / 2) - arriba);
-    const bajar = <T extends { fila: number }>(sitio: T): T => ({ ...sitio, fila: sitio.fila + encima });
-    return {
-        lineas: [...Array<string>(encima).fill(" ".repeat(ANCHO)), ...lineas],
-        zonas: zonas.map(bajar),
-        botones: botones.map(bajar),
-    };
-}
-
-function dibujarPaneles(
-    contenido: Contenido,
-    altos: ReadonlyMap<Panel, number>,
-    theme: Theme,
-    borde: (texto: string) => string,
 ): Columna {
     const columna: Columna = { lineas: [], zonas: [], botones: [] };
     const t = textos();
-    for (const [panel, filas] of altos) {
+    for (const [panel, filas] of disponer(contenido, alto, theme)) {
         if (columna.lineas.length > 0) {
             columna.lineas.push(...Array<string>(SEPARACION_FILAS).fill(" ".repeat(ANCHO)));
         }

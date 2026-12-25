@@ -55,6 +55,9 @@ export const textos = crearTextos({
             integraciones:
                 "What you've added to qode.cli: MCP servers, which give the agent more tools, and " +
                 "plugins. ● is ready, ◐ is connecting and ○ isn't available.",
+            tareasOcultas:
+                "When the agent takes on work with several steps, or you approve a plan, one more panel " +
+                "appears under this one with its to-dos, ticked off as it goes.",
             tareas:
                 "The steps of longer work, or of a plan you approve, go here. The agent ticks them off as it goes.",
             cambios:
@@ -142,6 +145,9 @@ export const textos = crearTextos({
             integraciones:
                 "Lo que has añadido a qode.cli: servidores MCP, que dan más herramientas al agente, y " +
                 "plugins. ● está listo, ◐ se está conectando y ○ no está disponible.",
+            tareasOcultas:
+                "Cuando el agente hace un trabajo de varios pasos, o apruebas un plan, sale debajo otro " +
+                "panel con esos pasos, que va tachando.",
             tareas:
                 "Aquí van los pasos de un trabajo largo o de un plan que apruebes. El agente los va tachando.",
             cambios:

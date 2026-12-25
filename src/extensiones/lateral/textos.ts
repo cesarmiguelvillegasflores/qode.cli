@@ -3,7 +3,7 @@ import type { Panel } from "./paneles.ts";
 
 export const textos = crearTextos({
     en: {
-        paneles: { estado: "STATS", todos: "Todos", cambios: "Changes" } satisfies Record<Panel, string>,
+        paneles: { estado: "STATS", cambios: "CHANGES", todos: "TO-DOS" } satisfies Record<Panel, string>,
         proyecto: "Project",
         rama: "Branch",
         modelo: "Model",
@@ -21,13 +21,11 @@ export const textos = crearTextos({
         leyendo: "Reading…",
         noCabe: (columnas: number, filas: number) =>
             `The side panels need a terminal of at least ${columnas}×${filas}`,
-        sinTodos: (tecla: string) =>
-            `No steps yet. They appear when the agent takes on work with several steps, or when you approve a plan (${tecla}).`,
         antes: (n: number) => `↑ ${n} more`,
         despues: (n: number) => `↓ ${n} more`,
     },
     es: {
-        paneles: { estado: "STATS", todos: "Todos", cambios: "Cambios" },
+        paneles: { estado: "STATS", cambios: "CAMBIOS", todos: "TO-DOS" },
         proyecto: "Proyecto",
         rama: "Rama",
         modelo: "Modelo",
@@ -45,8 +43,6 @@ export const textos = crearTextos({
         leyendo: "Leyendo…",
         noCabe: (columnas, filas) =>
             `Los paneles laterales necesitan una terminal de al menos ${columnas}×${filas}`,
-        sinTodos: (tecla) =>
-            `Aún no hay pasos. Salen cuando el agente hace un trabajo de varios pasos o cuando apruebas un plan (${tecla}).`,
         antes: (n) => `↑ ${n} más`,
         despues: (n) => `↓ ${n} más`,
     },

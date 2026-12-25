@@ -45,8 +45,8 @@ const FILA = 2;
 const MARGEN = 1;
 
 // Una columna a la derecha, de la barra superior al final de la pantalla, con los
-// paneles: STATS (proyecto, modelo, modo, sesión e integraciones), los todos y los
-// cambios. Siempre están los tres. Pi no tiene columnas: todo lo suyo, también el
+// paneles: STATS (proyecto, modelo, modo, sesión e integraciones), los cambios
+// y, si hay pasos, los todos. Pi no tiene columnas: todo lo suyo, también el
 // chat, se dibuja más estrecho y los paneles son un overlay en el hueco.
 export function lateral(pi: ExtensionAPI) {
     let abierto = false;
@@ -254,7 +254,6 @@ export function lateral(pi: ExtensionAPI) {
                         rows - FILA,
                         theme,
                         (texto) => editor?.borderColor?.(texto) ?? theme.fg("border", texto),
-                        FILA,
                     );
                     const col = columns - ANCHO - 1;
                     avisarZonas(

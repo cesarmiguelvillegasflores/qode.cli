@@ -45,9 +45,9 @@ const ARCHIVOS: ArchivoVisto[] = Array.from({ length: 5 }, (_, i) => ({
 // Las filas de la columna en la terminal más baja con paneles.
 const ALTO_MINIMO = FILAS_MINIMAS - 2;
 
-function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, mas: Partial<Contenido> = {}, arriba = 0) {
+function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, mas: Partial<Contenido> = {}) {
     const contenido: Contenido = { estado: { ...ESTADO, ...cambio }, tareas, archivos: ARCHIVOS, ...mas };
-    const columna = dibujarColumna(contenido, alto, theme, (t) => t, arriba);
+    const columna = dibujarColumna(contenido, alto, theme, (t) => t);
     assert.ok(columna.lineas.length <= alto, `${columna.lineas.length} filas en ${alto}`);
     const lineas = columna.lineas.map(stripTerminalSequences);
     for (const linea of lineas) {
@@ -61,44 +61,40 @@ test("STATS enseña el proyecto, la sesión y las integraciones", () => {
     const inicio = lineas.findIndex((linea) => linea.startsWith("╭"));
     const fin = lineas.findIndex((linea) => linea.startsWith("╰")) + 1;
     assert.deepEqual(lineas.slice(inicio, fin), [
-        "╭─ ■ STATS ────────────────────────────╮",
-        "│ Project                              │",
-        "│  ~/proyecto                          │",
-        "│  Branch   main                       │",
-        "│  Model    modelo-a · high            │",
-        "│  Mode     plan                       │",
-        "│                                      │",
-        "│ Session                        alt+r │",
-        "│  Arreglar el login                   │",
-        "│                                      │",
-        "│ Integrations                         │",
-        "│  MCP      ● docs  ○ sentry           │",
-        "│  Plugins  ● omarchy                  │",
-        "╰──────────────────────────────────────╯",
+        "╭─ ■ STATS ──────────────────────────────────╮",
+        "│ Project                                    │",
+        "│  ~/proyecto                                │",
+        "│  Branch   main                             │",
+        "│  Model    modelo-a · high                  │",
+        "│  Mode     plan                             │",
+        "│                                            │",
+        "│ Session                              alt+r │",
+        "│  Arreglar el login                         │",
+        "│                                            │",
+        "│ Integrations                               │",
+        "│  MCP      ● docs  ○ sentry                 │",
+        "│  Plugins  ● omarchy                        │",
+        "╰────────────────────────────────────────────╯",
     ]);
 });
 
-test("se centran en la pantalla entera, contando las filas de encima, sin invadirlas", () => {
-    const arriba = 2;
-    for (let alto = ALTO_MINIMO; alto < 70; alto++) {
-        const { lineas } = dibujar({}, [], alto, {}, arriba);
-        const fila = lineas.findIndex((linea) => linea.trim() !== "");
-        const encima = arriba + fila;
-        const debajo = alto - lineas.length;
-        assert.ok(fila === 0 || debajo - encima === 0 || debajo - encima === 1, `${encima} y ${debajo} en ${alto}`);
+test("empiezan arriba, haya los paneles que haya", () => {
+    for (const tareas of [[], pasos(3, 1)]) {
+        assert.match(dibujar({}, tareas).lineas[0]!, /STATS/);
     }
 });
 
-test("los tres paneles se ven siempre que hay columna", () => {
+test("todos los paneles se ven siempre que hay columna", () => {
     for (const idioma of ["en", "es"] as const) {
         ponerIdioma(idioma);
         for (let alto = ALTO_MINIMO; alto < 60; alto++) {
             for (const tareas of [[], pasos(1, 0), pasos(12, 5)]) {
                 for (const archivos of [undefined, [], ARCHIVOS]) {
                     const ids = dibujar({}, tareas, alto, { archivos }).zonas.map(({ id }) => id);
-                    for (const zona of ["estado", "sesion", "tareas", "cambios"]) {
+                    for (const zona of ["estado", "sesion", "cambios"]) {
                         assert.ok(ids.includes(zona), `${zona} en ${alto}`);
                     }
+                    assert.equal(ids.includes("tareas"), tareas.length > 0);
                 }
             }
         }
@@ -114,7 +110,7 @@ test("cada zona empieza en su título", () => {
     assert.match(trozo("estado"), /STATS/);
     assert.match(trozo("sesion"), /Session/);
     assert.match(trozo("integraciones"), /Integrations/);
-    assert.match(trozo("tareas"), /Todos/);
+    assert.match(trozo("tareas"), /TO-DOS/);
 });
 
 test("sin repositorio o sin modelo lo dice o lo omite", () => {
@@ -153,14 +149,15 @@ test("los todos tachan lo hecho y llevan la cuenta", () => {
     const tareas = pasos(3, 1);
     tareas[1]!.nota = "a medias";
     const { texto } = dibujar({}, tareas);
-    assert.match(texto, /■ Todos · 1 of 3 ─/);
+    assert.match(texto, /■ TO-DOS · 1 of 3 ─/);
     assert.match(texto, /✓ ~Paso 1\.~[^]*◐ Paso 2\. · a medias[^]*○ Paso 3\./);
 });
 
-test("sin pasos los todos dicen cómo conseguirlos", () => {
-    assert.match(dibujar().texto, /■ Todos ─+╮\n│ No steps yet\.[^]*shift\+tab/);
-    ponerIdioma("es");
-    assert.match(dibujar().texto, /Aún no hay pasos\./);
+test("los todos van debajo de los demás, y sin pasos no están", () => {
+    const ids = (tareas: Tarea[]) =>
+        dibujar({}, tareas).zonas.map(({ id }) => id).filter((id) => ["estado", "cambios", "tareas"].includes(id));
+    assert.deepEqual(ids([]), ["estado", "cambios"]);
+    assert.deepEqual(ids(pasos(2, 0)), ["estado", "cambios", "tareas"]);
 });
 
 test("una sesión sin mensajes es nueva, y con poco alto cabe en una fila con su atajo", () => {

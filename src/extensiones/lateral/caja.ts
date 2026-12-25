@@ -2,7 +2,7 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 
 // Columnas del panel, con sus bordes, y las que quedan dentro.
-export const ANCHO = 40;
+export const ANCHO = 46;
 export const INTERIOR = ANCHO - 4;
 
 // Una línea ya pintada de `INTERIOR` columnas como mucho.
