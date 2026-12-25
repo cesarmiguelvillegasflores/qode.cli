@@ -33,6 +33,10 @@ const argumentos = process.argv.slice(2);
 // partir de diez oyentes Node escribe un aviso de fuga encima de la interfaz.
 EventEmitter.defaultMaxListeners = 50;
 
+// Pi avisa al empezar de su versión nueva y propone `pi update`, pero la que usa qode
+// es una dependencia suya: se actualiza con él.
+process.env["PI_SKIP_VERSION_CHECK"] = "1";
+
 if (argumentos[0] === "-v" || argumentos[0] === "--version") {
     console.log(`${paquete.name} - ${paquete.version}`);
 } else {

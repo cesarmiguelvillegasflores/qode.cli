@@ -24,7 +24,7 @@ There is no build step or linter. Node runs the `.ts` files directly by strippin
 
 ## Architecture
 
-`cli.ts` handles `-v`/`--version` when it is the first argument and passes everything else to pi's `main()`, with qode's extensions in `extensionFactories`; the only change to the arguments is the `--theme` that `argumentosConTemas()` adds (see Themes). So every pi flag, subcommand and slash command works in `qode`. Add behavior as another extension in that list.
+`cli.ts` handles `-v`/`--version` when it is the first argument and passes everything else to pi's `main()`, with qode's extensions in `extensionFactories`; the only change to the arguments is the `--theme` that `argumentosConTemas()` adds (see Themes). So every pi flag, subcommand and slash command works in `qode`. Add behavior as another extension in that list. It also sets `PI_SKIP_VERSION_CHECK`, so that pi does not announce its new versions: qode's pi is its own dependency, updated with it in `package.json`.
 
 Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por-extensiones.md`). Only its `index.ts` is imported from outside and registers things in pi; its logic goes in modules that do not use the interface, tested in the matching folder of `pruebas/`. When two extensions change the same method of one of pi's components, they use `envolver()` (`src/comun/envolver.ts`), whose layers can be removed in any order. Extensions do not import each other: code that two of them need goes in `src/comun/`, and they talk at runtime through `pi.events` (see Welcome).
 
