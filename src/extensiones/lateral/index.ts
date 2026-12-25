@@ -9,11 +9,11 @@ import { modeloReal } from "../../comun/modelo.ts";
 import { modoActual } from "../../comun/modo.ts";
 import { EVENTO_TAREAS } from "../../comun/tareas.ts";
 import type { AvisoTareas, Tarea } from "../../comun/tareas.ts";
-import { buscarContenedor, buscarDocumento, esEditor, filasBajoDocumento, obtenerTui } from "../../comun/tui.ts";
+import { buscarContenedor, esEditor, obtenerTui } from "../../comun/tui.ts";
 import { EVENTO_CHAT, EVENTO_ZONAS, claveDeZonas } from "../../comun/zonas.ts";
 import type { AvisoChat, AvisoZonas, Zona } from "../../comun/zonas.ts";
 import { ANCHO } from "./caja.ts";
-import { RESERVA, dibujarColumna, hayHueco } from "./columna.ts";
+import { anchoAlLado, dibujarColumna, hayHueco } from "./columna.ts";
 import type { Columna } from "./columna.ts";
 import type { Estado } from "./estado.ts";
 import type { Integracion } from "./integracion.ts";
@@ -31,9 +31,10 @@ const ARRANQUE = 30_000;
 // La barra superior ocupa la primera fila, y otra libre los separa.
 const FILA = 2;
 
-// A la derecha de la conversación, dos paneles: el estado (proyecto, modelo,
-// modo, cambios e integraciones) y los todos del plan. Pi no tiene columnas: la
-// conversación se dibuja más estrecha y los paneles son un overlay en el hueco.
+// Una columna a la derecha, de la barra superior al final de la pantalla, con dos
+// paneles: el estado (proyecto, modelo, modo, cambios e integraciones) y los todos
+// del plan. Pi no tiene columnas: todo lo suyo, también el chat, se dibuja más
+// estrecho y los paneles son un overlay en el hueco.
 export function lateral(pi: ExtensionAPI) {
     let abierto = false;
     let tareas: readonly Tarea[] = [];
@@ -42,8 +43,9 @@ export function lateral(pi: ExtensionAPI) {
     let deshacer = () => {};
 
     pi.events.on(EVENTO_CHAT, (datos) => {
-        // En la portada solo están la barra y la tarjeta.
-        abierto = (datos as AvisoChat).estado === "abierto";
+        // En la portada solo están la barra y la tarjeta. Sale a la vez que el
+        // chat, para que este ya aparezca con su ancho.
+        abierto = (datos as AvisoChat).estado !== "portada";
         redibujar();
     });
     pi.events.on(EVENTO_TAREAS, (datos) => {
@@ -56,23 +58,22 @@ export function lateral(pi: ExtensionAPI) {
             return;
         }
         const tui = obtenerTui(ctx);
-        const documento = buscarDocumento(tui);
-        if (!documento) {
-            return;
-        }
         redibujar = () => tui.requestRender();
         const lector = leerDatos(ctx);
         const seVe = () => abierto && hayHueco(tui.terminal.columns, tui.terminal.rows);
 
-        const capas = [
-            envolver(documento, "render", (dibujar) => (ancho) =>
-                dibujar(seVe() ? ancho - RESERVA : ancho),
-            ),
-            envolver(documento, "handleMouse", (atender) => (evento: TuiMouseEvent) => {
-                const ancho = seVe() ? evento.width - RESERVA : evento.width;
+        const estrechar = (ancho: number) =>
+            seVe() ? anchoAlLado(ancho, tui.terminal.columns) : ancho;
+        // Todo lo que dibuja Pi: la conversación, lo que hace el agente, el chat
+        // (o la pregunta que haya en su sitio) y el pie. Por fuera de las capas
+        // de `chat`, que así ya recibe el ancho que queda.
+        const capas = tui.children.flatMap((parte) => [
+            envolver(parte, "render", (dibujar) => (ancho) => dibujar(estrechar(ancho))),
+            envolver(parte, "handleMouse", (atender) => (evento: TuiMouseEvent) => {
+                const ancho = estrechar(evento.width);
                 return evento.x < ancho ? atender({ ...evento, width: ancho }) : undefined;
             }),
-        ];
+        ]);
         const quitarPaneles = poner(tui, ctx, seVe, lector.leer);
         deshacer = () => {
             capas.forEach((quitar) => quitar());
@@ -107,7 +108,7 @@ export function lateral(pi: ExtensionAPI) {
                     const editor = buscarContenedor(tui)?.children.find(esEditor);
                     columna = dibujarColumna(
                         { estado: leer(), tareas, plegado },
-                        rows - FILA - filasBajoDocumento(tui, columns),
+                        rows - FILA,
                         theme,
                         (texto) => editor?.borderColor?.(texto) ?? theme.fg("border", texto),
                     );

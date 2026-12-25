@@ -12,7 +12,7 @@ const COLUMNAS_MINIMAS = 110;
 const FILAS_MINIMAS = 20;
 // Una columna libre a cada lado: la de la derecha es de la barra de
 // desplazamiento.
-export const RESERVA = ANCHO + 2;
+const RESERVA = ANCHO + 2;
 // Los dos bordes de un panel.
 const BORDES = 2;
 // Los todos que se quieren ver antes de resumir el estado.
@@ -20,6 +20,14 @@ const TODOS_COMODOS = 6;
 
 export function hayHueco(columnas: number, filas: number) {
     return columnas >= COLUMNAS_MINIMAS && filas >= FILAS_MINIMAS;
+}
+
+/**
+ * Lo que queda para la conversación y el chat. Con un ancho que ya lo tiene
+ * descontado no resta otra vez: al medirse, unas partes dibujan otras.
+ */
+export function anchoAlLado(ancho: number, columnas: number) {
+    return Math.min(ancho, columnas - RESERVA);
 }
 
 export interface Contenido {
@@ -52,7 +60,7 @@ export function dibujarColumna(
         opciones.find(({ lineas }) => lineas.length + BORDES + minimo <= alto);
     const elegido = cabe(paraTodos) ?? cabe(0);
     if (!elegido) {
-        // Algo ocupa casi toda la pantalla, como una pregunta larga.
+        // Ni resumido: con las filas de `hayHueco` siempre cabe.
         return { lineas: [], zonas: [] };
     }
 

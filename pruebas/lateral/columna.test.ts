@@ -4,7 +4,7 @@ import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ponerIdioma } from "../../src/comun/idioma.ts";
 import type { Tarea } from "../../src/comun/tareas.ts";
 import { ANCHO } from "../../src/extensiones/lateral/caja.ts";
-import { dibujarColumna, hayHueco } from "../../src/extensiones/lateral/columna.ts";
+import { anchoAlLado, dibujarColumna, hayHueco } from "../../src/extensiones/lateral/columna.ts";
 import type { Estado } from "../../src/extensiones/lateral/estado.ts";
 
 afterEach(() => ponerIdioma("en"));
@@ -143,6 +143,12 @@ test("con poco alto resume el estado antes que los todos, y nunca se pasa", () =
         }
     }
     assert.deepEqual(dibujar({}, [], 3).lineas, []);
+});
+
+test("lo demás se estrecha una sola vez, aunque unas partes midan otras", () => {
+    const ancho = anchoAlLado(130, 130);
+    assert.ok(ancho + ANCHO < 130);
+    assert.equal(anchoAlLado(ancho, 130), ancho);
 });
 
 test("solo se ve con sitio", () => {

@@ -23,7 +23,7 @@ qode.cli is built on [pi](https://github.com/earendil-works/pi) (`@earendil-work
   | MCP servers and other extensions | always asks | asks | asks |
 
   In plan mode the agent investigates and shows you a plan; approve it to carry on in manual or auto mode, or keep planning. The steps of the approved plan become the todos, which the agent ticks off as it goes; `/resume` keeps them.
-- **Side panels**, on the right of the conversation in terminals of at least 110 columns and 20 rows. **Status** shows the project, branch, model with its thinking level, mode, uncommitted changes, and your MCP servers and plugins with their state (`●` ready, `◐` connecting, `○` unavailable). **Todos** shows the steps of the approved plan; click its title to fold it.
+- **Side panels**, in their own column on the right of the conversation and the chat, in terminals of at least 110 columns and 20 rows. **Status** shows the project, branch, model with its thinking level, mode, uncommitted changes, and your MCP servers and plugins with their state (`●` ready, `◐` connecting, `○` unavailable). **Todos** shows the steps of the approved plan; click its title to fold it.
 - **Changes** (`Ctrl+R` or `/qode:changes`): every file not yet committed in git, whoever changed it, with the diff of each one.
 - **Permissions.** In manual mode, reading and searching (`read`, `grep`, `find`, `ls`) run freely. Anything else — writing files, running commands, tools from other extensions or MCP servers — shows exactly what it will do and asks: allow once, allow for this session, or block.
   - Writing files and running commands are separate permissions: allowing edits never allows `bash`.
