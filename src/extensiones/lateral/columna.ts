@@ -137,9 +137,13 @@ const ZONAS: Record<Panel, string> = {
     sesiones: "sesiones",
 };
 
+// Las filas libres encima de algo para que quede centrado en `alto`.
+const filasEncima = (filas: number, alto: number) => Math.max(0, Math.floor((alto - filas) / 2));
+
 /**
  * Los paneles desplegados, uno sobre otro, y a su derecha la barra con los demás,
- * en `alto` filas como mucho.
+ * en `alto` filas como mucho. Los paneles y los iconos de la barra se centran en
+ * ese alto, cada grupo por su cuenta.
  */
 export function dibujarColumna(
     contenido: Contenido,
@@ -149,28 +153,39 @@ export function dibujarColumna(
     borde: (texto: string) => string,
 ): Columna {
     const disposicion = disponer(contenido, alto, theme);
-    const paneles = dibujarPaneles(contenido, disposicion, theme, borde);
+    const paneles = centrar(dibujarPaneles(contenido, disposicion, theme, borde), alto);
     const { enBarra, altos } = disposicion;
     if (enBarra.length === 0) {
         return paneles;
     }
     const barra = dibujarBarra(enBarra, alto, trazo, theme);
+    const encima = filasEncima(barra.lineas.length, alto);
     const col = altos.size > 0 ? ANCHO + SEPARACION : 0;
-    const zona = { fila: 0, col, ancho: ANCHO_BARRA, alto: barra.lineas.length };
+    const zona = { fila: encima, col, ancho: ANCHO_BARRA, alto: barra.lineas.length };
     return {
         lineas: Array.from(
-            { length: Math.min(alto, Math.max(paneles.lineas.length, barra.lineas.length)) },
+            { length: Math.min(alto, Math.max(paneles.lineas.length, encima + barra.lineas.length)) },
             (_, i) =>
                 (paneles.lineas[i] === undefined
                     ? " ".repeat(col)
                     : paneles.lineas[i] + " ".repeat(SEPARACION)) +
-                (barra.lineas[i] ?? " ".repeat(ANCHO_BARRA)),
+                (barra.lineas[i - encima] ?? " ".repeat(ANCHO_BARRA)),
         ),
         zonas: [...paneles.zonas, { id: "contraidos", ...zona }],
         botones: [
             ...paneles.botones,
-            ...barra.botones.map((boton): Boton => ({ ...boton, col, ancho: ANCHO_BARRA })),
+            ...barra.botones.map((boton): Boton => ({ ...boton, fila: boton.fila + encima, col, ancho: ANCHO_BARRA })),
         ],
+    };
+}
+
+function centrar({ lineas, zonas, botones }: Columna, alto: number): Columna {
+    const encima = lineas.length > 0 ? filasEncima(lineas.length, alto) : 0;
+    const bajar = <T extends { fila: number }>(sitio: T): T => ({ ...sitio, fila: sitio.fila + encima });
+    return {
+        lineas: [...Array<string>(encima).fill(" ".repeat(ANCHO)), ...lineas],
+        zonas: zonas.map(bajar),
+        botones: botones.map(bajar),
     };
 }
 
