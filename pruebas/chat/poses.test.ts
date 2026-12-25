@@ -33,51 +33,61 @@ test("todas ocupan las cuatro filas de null y su ancho más el del objeto", () =
     }
 });
 
-test("null no se deforma: fuera de la cara y los pies es la miniatura", () => {
-    const mini = silueta(TAMANO_MINI);
+// Cuánto se corrió null, entero: lo dicen las orejas, que nada tapa ni cambia.
+const mini = silueta(TAMANO_MINI);
+function corrido(filas: string[]) {
+    const dy = filas.findIndex((fila) => fila.slice(0, 14).includes("#"));
+    const dx = filas[dy]!.indexOf("#") - mini[0]!.indexOf(true);
+    return { dx, dy };
+}
+
+test("null se mueve en todas, un punto como mucho y sin deformarse", () => {
     for (const actividad of ACTIVIDADES) {
+        const sitios = new Set<string>();
         for (const ms of momentos) {
-            const lienzo = dibujarPose(actividad, ms);
-            // Las orejas, la cabeza y los lados de la cara.
+            const filas = dibujo(actividad, ms);
+            const { dx, dy } = corrido(filas);
+            sitios.add(`${dx},${dy}`);
+            assert.ok(dx >= 0 && dx <= 1 && dy >= 0 && dy <= 1, `${actividad} ${dx},${dy}`);
+            // Las orejas, la cabeza y los lados de la cara. Más allá de su última
+            // columna puede empezar el brazo.
             for (let y = 0; y < 11; y++) {
                 for (let x = 0; x < TAMANO_MINI; x++) {
-                    const ojos = x >= 6 && x < 12 && y >= 4 && y < 9;
-                    if (!ojos) {
-                        assert.equal(lienzo[y]![x] === "null", mini[y]![x], `${actividad} ${x},${y}`);
+                    const cara = x >= 6 && x < 12 && y >= 4 && y < 9;
+                    if (!cara) {
+                        assert.equal(filas[y + dy]![x + dx] === "#", mini[y]![x], `${actividad} ${ms} ${x},${y}`);
                     }
                 }
             }
         }
+        assert.ok(sitios.size > 1, `${actividad}: null no se mueve`);
     }
 });
 
-test("los ojos conservan su forma al mirar arriba o abajo", () => {
-    const ojos = (filas: string[]) =>
-        filas.slice(4, 9).map((fila) => fila.slice(6, 12)).filter((fila) => fila.includes("#"));
-    const normales = ojos(silueta(TAMANO_MINI).map((fila) => fila.map((p) => (p ? "#" : ".")).join("")));
+test("los ojos conservan su forma miren donde miren", () => {
+    const ojos = (filas: string[], dx = 0, dy = 0) =>
+        filas
+            .slice(4 + dy, 9 + dy)
+            .map((fila) => fila.slice(6 + dx, 12 + dx))
+            .filter((fila) => fila.includes("#"));
+    const normales = ojos(mini.map((fila) => fila.map((p) => (p ? "#" : ".")).join("")));
+    assert.equal(normales.length, 3);
     for (const actividad of ["pensando", "explorando", "construyendo", "ejecutando"] as const) {
-        assert.deepEqual(ojos(dibujo(actividad, 0)), normales, actividad);
+        for (const ms of momentos) {
+            const filas = dibujo(actividad, ms);
+            const { dx, dy } = corrido(filas);
+            assert.deepEqual(ojos(filas, dx, dy), normales, `${actividad} ${ms}`);
+        }
     }
 });
 
-test("son las aprobadas", () => {
-    assert.deepEqual(dibujo("pensando", 1200).slice(0, 12).map((f) => f.slice(14)), [
-        "...OO.OOOO..",
-        "..OOOOOOOOO.",
-        ".OOOOOOOOOOO",
-        ".OO.OO.OO.OO",
-        ".OOOOOOOOOOO",
-        "..OOOOOOOOO.",
-        "...OOOO.OO..",
-        "............",
-        "..OO........",
-        "..OO........",
-        "............",
-        ".O..........",
-    ]);
-    // El pie pulsa la tecla.
-    assert.equal(dibujo("ejecutando", 0)[13]!.trim(), ".".repeat(26));
-    assert.equal(dibujo("ejecutando", 160)[13]!.slice(10, 12), "##");
+test("ninguna pieza se sale del sitio ni null pisa el teclado", () => {
+    for (const ms of momentos) {
+        const filas = dibujo("ejecutando", ms);
+        assert.equal(filas[15]!.slice(8, 25), "O".repeat(17));
+        // El pie pulsa una tecla o está levantado.
+        assert.match(filas[13]!, /^\.+(##\.+)?$/);
+    }
 });
 
 test("cada parte va en su color, y una celda compartida en el de quien más la llena", () => {

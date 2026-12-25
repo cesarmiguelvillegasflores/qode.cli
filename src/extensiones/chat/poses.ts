@@ -21,13 +21,26 @@ interface Pieza {
     puntos: readonly string[];
 }
 
+interface Fotograma {
+    piezas: readonly Pieza[];
+    // Puntos que null se corre a la derecha y hacia abajo, entero: con más de uno,
+    // chocaría con el objeto.
+    dx?: 0 | 1;
+    dy?: 0 | 1;
+    // Puntos que bajan los ojos en la cara; en negativo, suben. A los lados no: el
+    // derecho se pegaría al borde.
+    mirada?: -1 | 0 | 1;
+}
+
 interface Pose {
     cuerpo: readonly string[];
-    // Puntos que bajan los ojos; en negativo, suben.
-    mirada: number;
     // Lo que dura cada fotograma, en milisegundos.
     ms: number;
-    fotogramas: readonly (readonly Pieza[])[];
+    fotogramas: readonly Fotograma[];
+}
+
+function mover(piezas: readonly Pieza[], abajo: number): Pieza[] {
+    return piezas.map((pieza) => ({ ...pieza, y: pieza.y + abajo }));
 }
 
 function cambiarFilas(sprite: readonly string[], cambios: Record<number, string>): string[] {
@@ -74,7 +87,8 @@ function nube(puntos: 0 | 1 | 2 | 3): Pieza[] {
     ];
 }
 
-function lupa(x: number): Pieza[] {
+// `x` es cuánto alarga el brazo.
+function lupa(x: 0 | 1 | 2): Pieza[] {
     return [
         { x: 14, y: 8, puntos: ["#".repeat(x + 2), "#".repeat(x + 2)] },
         {
@@ -100,8 +114,8 @@ const TECLADO: Pieza = {
     y: 14,
     puntos: ["..OO.OO.OO.OO.OO.", "OOOOOOOOOOOOOOOOO"],
 };
-const PIE_ARRIBA: Pieza[] = [TECLADO];
-const PIE_ABAJO: Pieza[] = [{ x: 10, y: 12, puntos: ["##", "##", "##"] }, TECLADO];
+// El pie sobre la tecla que empieza en `x`.
+const pulsar = (x: number): Pieza[] => [{ x, y: 12, puntos: ["##", "##", "##"] }, TECLADO];
 
 const PICO_ARRIBA: Pieza[] = [
     { x: 14, y: 8, puntos: ["####", "####"] },
@@ -135,7 +149,8 @@ function enchufe(x: 0 | 2 | 3): Pieza[] {
     return [
         ...(x > 0 ? [{ x: 14, y: 6, puntos: ["#".repeat(x), "#".repeat(x)] }] : []),
         { x: 14 + x, y: 4, puntos: ["OO..", "OOOO", "OO..", "OO..", "OOOO", "OO.."] },
-        { x: 14, y: 10, puntos: [".O", "O.", "O.", "OO", ".O", ".O"] },
+        // El cable cuelga del enchufe, sin que null lo pise al empujar.
+        { x: x === 3 ? 16 : 14, y: 10, puntos: [".O", "O.", "O.", "OO", ".O", ".O"] },
         {
             x: 20,
             y: 4,
@@ -146,68 +161,115 @@ function enchufe(x: 0 | 2 | 3): Pieza[] {
 const CHISPAS: Pieza = { x: 17, y: 0, puntos: ["...O...", "O..O..O", ".O...O."] };
 
 const POSES: Record<Actividad, Pose> = {
+    // Flota despacio, y la nube va a contratiempo.
     pensando: {
         cuerpo: SPRITE,
-        mirada: -1,
-        ms: 400,
-        fotogramas: [nube(0), nube(1), nube(2), nube(3), nube(3)],
+        ms: 350,
+        fotogramas: [
+            { piezas: mover(nube(0), 1), mirada: -1 },
+            { piezas: mover(nube(1), 1), mirada: -1 },
+            { piezas: nube(2), dy: 1, mirada: -1 },
+            { piezas: nube(3), dy: 1, mirada: -1 },
+            { piezas: mover(nube(3), 1), mirada: -1 },
+            { piezas: mover(nube(3), 1), mirada: -1 },
+            { piezas: nube(3), dy: 1, mirada: -1 },
+            { piezas: nube(0), dy: 1, mirada: -1 },
+        ],
     },
+    // Se inclina tras la lupa y la sigue con los ojos.
     explorando: {
         cuerpo: EN_UN_PIE,
-        mirada: -1,
-        ms: 220,
-        fotogramas: [lupa(0), lupa(0), lupa(1), lupa(2), lupa(2), lupa(1)],
+        ms: 180,
+        fotogramas: [
+            { piezas: lupa(0), mirada: -1 },
+            { piezas: lupa(0), mirada: -1 },
+            { piezas: mover(lupa(1), 1), dy: 1, mirada: -1 },
+            { piezas: lupa(2), dx: 1, mirada: -1 },
+            { piezas: lupa(2), dx: 1, mirada: -1 },
+            { piezas: mover(lupa(2), 1), dx: 1, dy: 1 },
+            { piezas: mover(lupa(2), 1), dx: 1, dy: 1 },
+            { piezas: lupa(1), mirada: -1 },
+        ],
     },
+    // Toma impulso, se estira y cae con el golpe.
     construyendo: {
         cuerpo: APOYADO,
-        mirada: 0,
-        ms: 180,
-        fotogramas: [PICO_ARRIBA, PICO_ARRIBA, [PICO_ABAJO, ESQUIRLAS], [PICO_ABAJO, ESQUIRLAS_LEJOS]],
+        ms: 130,
+        fotogramas: [
+            { piezas: mover(PICO_ARRIBA, 1), dy: 1, mirada: -1 },
+            { piezas: PICO_ARRIBA, mirada: -1 },
+            { piezas: mover(PICO_ARRIBA, -1), mirada: -1 },
+            { piezas: mover([PICO_ABAJO, ESQUIRLAS], 1), dy: 1 },
+            { piezas: mover([PICO_ABAJO, ESQUIRLAS_LEJOS], 1), dy: 1 },
+            { piezas: [PICO_ABAJO] },
+        ],
     },
+    // Se balancea entre dos teclas. Hacia abajo no puede: pisaría el teclado.
     ejecutando: {
         cuerpo: EN_UN_PIE,
-        mirada: 1,
-        ms: 160,
-        // Dos pulsaciones seguidas y una pausa.
-        fotogramas: [PIE_ARRIBA, PIE_ABAJO, PIE_ARRIBA, PIE_ABAJO, PIE_ARRIBA, PIE_ARRIBA],
+        ms: 130,
+        fotogramas: [
+            { piezas: [TECLADO], mirada: 1 },
+            { piezas: pulsar(10), mirada: 1 },
+            { piezas: [TECLADO], dx: 1, mirada: 1 },
+            { piezas: pulsar(12), dx: 1, mirada: 1 },
+            { piezas: [TECLADO], mirada: 1 },
+            { piezas: pulsar(10), mirada: 1 },
+            { piezas: [TECLADO] },
+            { piezas: [TECLADO], dx: 1 },
+        ],
     },
+    // Empuja el enchufe y, al conectar, vibra con las chispas.
     conectando: {
         cuerpo: CONCENTRADO,
-        mirada: 0,
-        ms: 240,
-        fotogramas: [enchufe(0), enchufe(2), enchufe(3), [...enchufe(3), CHISPAS], enchufe(3), [...enchufe(3), CHISPAS]],
+        ms: 150,
+        fotogramas: [
+            { piezas: enchufe(0) },
+            { piezas: enchufe(0) },
+            { piezas: enchufe(2) },
+            { piezas: enchufe(3), dx: 1 },
+            { piezas: [...enchufe(3), CHISPAS] },
+            { piezas: enchufe(3), dx: 1 },
+            { piezas: [...enchufe(3), CHISPAS] },
+            { piezas: enchufe(3), dx: 1 },
+            { piezas: enchufe(2) },
+        ],
     },
 };
 
 // Qué puntos llena cada uno: null, el objeto o nadie.
 export type Lienzo = readonly (readonly ("null" | "objeto" | undefined)[])[];
 
-// Donde pueden estar los ojos, en puntos.
-const CARA = { x: 6, y: 4, ancho: 6, alto: 5 };
+// Donde tiene los ojos la miniatura, en puntos.
+const OJOS = { x: 6, y: 5, ancho: 6, alto: 3 };
+const enOjos = (x: number, y: number) =>
+    x >= OJOS.x && x < OJOS.x + OJOS.ancho && y >= OJOS.y && y < OJOS.y + OJOS.alto;
 
 // Mueve los ojos ya reducidos: en el sprite, un píxel los dejaría a medio punto y
 // perderían su forma.
 function mirar(puntos: boolean[][], abajo: number): boolean[][] {
-    const enCara = (x: number, y: number) =>
-        x >= CARA.x && x < CARA.x + CARA.ancho && y >= CARA.y && y < CARA.y + CARA.alto;
     return puntos.map((fila, y) =>
-        fila.map((lleno, x) => (enCara(x, y) ? enCara(x, y - abajo) && puntos[y - abajo]![x]! : lleno)),
+        fila.map((lleno, x) =>
+            enOjos(x, y - abajo) ? puntos[y - abajo]![x]! : lleno && !enOjos(x, y),
+        ),
     );
 }
 
 const cuerpos = new Map<Actividad, boolean[][]>();
 
 export function dibujarPose(actividad: Actividad, transcurrido: number): Lienzo {
-    const { cuerpo, mirada, fotogramas } = POSES[actividad];
+    const { cuerpo, fotogramas } = POSES[actividad];
     let puntos = cuerpos.get(actividad);
     if (!puntos) {
-        puntos = mirar(reducir(cuerpo, TAMANO_MINI), mirada);
+        puntos = reducir(cuerpo, TAMANO_MINI);
         cuerpos.set(actividad, puntos);
     }
+    const { piezas, dx = 0, dy = 0, mirada = 0 } = fotogramas[fotogramaDe(actividad, transcurrido)]!;
+    const quieto = mirar(puntos, mirada);
     const lienzo: ("null" | "objeto" | undefined)[][] = Array.from({ length: FILAS * 4 }, (_, y) =>
-        Array.from({ length: COLUMNAS * 2 }, (_, x) => (puntos[y]?.[x] ? "null" : undefined)),
+        Array.from({ length: COLUMNAS * 2 }, (_, x) => (quieto[y - dy]?.[x - dx] ? "null" : undefined)),
     );
-    for (const pieza of fotogramas[fotogramaDe(actividad, transcurrido)]!) {
+    for (const pieza of piezas) {
         pieza.puntos.forEach((fila, y) =>
             [...fila].forEach((punto, x) => {
                 if (punto !== ".") {
