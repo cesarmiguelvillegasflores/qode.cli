@@ -14,6 +14,10 @@ export const textos = crearTextos({
                 "terminal: you ask, and it reads, runs and edits the code of this project. Let me " +
                 "show you the whole screen.",
             barra: "This is the top bar. Where you are goes on the left, and what you've used on the right.",
+            estado:
+                "This panel sums up where you are and what qode.cli is working with: the project, " +
+                "the model, the mode, your changes and what you've added. " +
+                "Alt+S, or a click on its title, collapses it.",
             carpeta:
                 "The folder qode.cli works in. It reads files freely, but unless you say otherwise it " +
                 "asks you before changing them or running commands.",
@@ -26,7 +30,7 @@ export const textos = crearTextos({
                 "slower and uses more tokens. Shift+↑ raises it and Shift+↓ lowers it; its color changes with the level.",
             sinModelo:
                 "There's no AI model yet. Type /login to connect one and /model to choose it. " +
-                "Then the right side of this bar will show the context, the cost, the speed and your plan's usage.",
+                "Then the right side of the top bar will show the context, the cost, the speed and your plan's usage.",
             contexto:
                 "The context: how much of the model's memory this conversation fills. When it's " +
                 "nearly full, older messages are summarized. /clear starts again from zero.",
@@ -49,6 +53,18 @@ export const textos = crearTextos({
                 "What you've used of your provider's plan, or spent with your key. Each limit, " +
                 "like 5h (five hours) or 7d (the week), shows its percentage and, if it fits, the time until it resets. " +
                 "⚠ means it's almost used up.",
+            cambios:
+                "What's changed in this project and not yet committed in git, whoever changed it. " +
+                "Press Ctrl+R or type /qode:changes to review it file by file.",
+            integraciones:
+                "What you've added to qode.cli: MCP servers, which give the agent more tools, and " +
+                "plugins. ● is ready, ◐ is connecting and ○ isn't available.",
+            tareas:
+                "The steps of the plan you approved in plan mode. The agent ticks them off as it goes. " +
+                "Alt+T, or a click on the title, collapses them.",
+            contraidos:
+                "Here are the panels you've collapsed, each with its shortcut. Press it, or click the " +
+                "icon, to bring the panel back.",
             datos:
                 "A summary of this session: qode.cli's version, the folder, the git branch and how " +
                 "many tools the agent can use, like reading files or running commands.",
@@ -86,6 +102,10 @@ export const textos = crearTextos({
             barra:
                 "Esta es la barra superior. A la izquierda dice dónde estás y a la derecha, lo que " +
                 "llevas consumido.",
+            estado:
+                "Este panel resume dónde estás y con qué trabaja qode.cli: el proyecto, el modelo, " +
+                "el modo, tus cambios y lo que has añadido. " +
+                "Alt+S, o un clic en su título, lo contrae.",
             carpeta:
                 "La carpeta en la que trabaja qode.cli. Lee los archivos sin pedir permiso, pero, si " +
                 "no le dices otra cosa, te pregunta antes de cambiarlos o de ejecutar comandos.",
@@ -98,7 +118,7 @@ export const textos = crearTextos({
                 "tarda más y gasta más tokens. Shift+↑ lo sube y Shift+↓ lo baja; su color cambia con el nivel.",
             sinModelo:
                 "Todavía no hay un modelo de IA. Escribe /login para conectar uno y /model para " +
-                "elegirlo. Entonces verás a la derecha de esta barra el contexto, el costo, la velocidad y el " +
+                "elegirlo. Entonces verás a la derecha de la barra superior el contexto, el costo, la velocidad y el " +
                 "uso de tu plan.",
             contexto:
                 "El contexto: cuánto de la memoria del modelo ocupa esta conversación. Cuando casi " +
@@ -122,6 +142,18 @@ export const textos = crearTextos({
                 "Lo que llevas usado del plan de tu proveedor, o gastado con tu clave. Cada límite, " +
                 "como 5h (cinco horas) o 7d (la semana), muestra su porcentaje y, si cabe, cuánto falta para que se " +
                 "reinicie. ⚠ avisa de que casi se acaba.",
+            cambios:
+                "Lo que ha cambiado en este proyecto y aún no está confirmado en Git, lo haya cambiado " +
+                "quien sea. Pulsa Ctrl+R o escribe /qode:changes para revisarlo archivo por archivo.",
+            integraciones:
+                "Lo que has añadido a qode.cli: servidores MCP, que dan más herramientas al agente, y " +
+                "plugins. ● está listo, ◐ se está conectando y ○ no está disponible.",
+            tareas:
+                "Los pasos del plan que aprobaste en modo plan. El agente los va tachando al avanzar. " +
+                "Alt+T, o un clic en el título, los contrae.",
+            contraidos:
+                "Aquí están los paneles que has contraído, cada uno con su atajo. Púlsalo, o haz clic " +
+                "en el icono, para desplegar el panel.",
             datos:
                 "Un resumen de esta sesión: la versión de qode.cli, la carpeta, la rama de Git y " +
                 "cuántas herramientas puede usar el agente, como leer archivos o ejecutar comandos.",

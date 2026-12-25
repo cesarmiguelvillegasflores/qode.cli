@@ -1,8 +1,9 @@
-import type { ExtensionAPI, ExtensionContext, ThemeColor } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isKeyRelease, matchesKey } from "@earendil-works/pi-tui";
 import { TECLA_MODO, nombreDeTecla } from "../../comun/atajos.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import {
+    COLOR_MODO,
     ESTADO_MODO,
     HERRAMIENTA_PLAN,
     MODOS,
@@ -12,12 +13,12 @@ import {
     ponerModo,
 } from "../../comun/modo.ts";
 import type { Modo } from "../../comun/modo.ts";
+import { EVENTO_PLAN } from "../../comun/tareas.ts";
+import type { AvisoPlan } from "../../comun/tareas.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { componenteConFoco, esEditor, obtenerTui } from "../../comun/tui.ts";
 import { herramientaPlan } from "./plan.ts";
 import { textos } from "./textos.ts";
-
-const COLORES: Record<Modo, ThemeColor> = { plan: "mdLink", manual: "muted", auto: "warning" };
 
 // Los modos plan, manual y auto: Shift+Tab o /mode para cambiar, y el actual
 // debajo del chat. Qué permite cada uno lo decide la extensión de permisos.
@@ -30,7 +31,7 @@ export function modos(pi: ExtensionAPI) {
             const modo = modoActual();
             contexto.ui.setStatus(
                 ESTADO_MODO,
-                theme.fg(COLORES[modo], modo) + theme.fg("dim", ` · ${nombreDeTecla(TECLA_MODO)}`),
+                theme.fg(COLOR_MODO[modo], modo) + theme.fg("dim", ` · ${nombreDeTecla(TECLA_MODO)}`),
             );
         }
     }
@@ -50,7 +51,12 @@ export function modos(pi: ExtensionAPI) {
         mostrar();
     }
 
-    pi.registerTool(herramientaPlan(cambiar));
+    pi.registerTool(
+        herramientaPlan((modo, pasos) => {
+            cambiar(modo);
+            pi.events.emit(EVENTO_PLAN, { pasos } satisfies AvisoPlan);
+        }),
+    );
 
     pi.on("session_start", (_e, ctx) => {
         contexto = ctx;

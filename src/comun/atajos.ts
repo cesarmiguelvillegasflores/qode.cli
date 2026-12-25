@@ -24,6 +24,14 @@ export const TECLAS_RAZONAMIENTO: readonly KeyId[] = [
 // Pasa al siguiente modo: plan, manual o auto (extensión `modos`).
 export const TECLA_MODO = "shift+tab" satisfies KeyId;
 
+// Abre los cambios sin confirmar (extensión `cambios`). Pi solo la usa dentro de
+// /resume, para renombrar.
+export const TECLA_CAMBIOS = "ctrl+r" satisfies KeyId;
+
+// Contraen y despliegan los paneles de la derecha (extensión `lateral`).
+export const TECLA_ESTADO = "alt+s" satisfies KeyId;
+export const TECLA_TODOS = "alt+t" satisfies KeyId;
+
 // Las teclas de fábrica de Pi que qode quita a sus acciones: porque las usa él
 // o porque las cambia por otras, que Pi anuncia entonces en sus menús.
 const CAMBIADAS: [accion: string, tecla: KeyId, nuevas: readonly KeyId[]][] = [

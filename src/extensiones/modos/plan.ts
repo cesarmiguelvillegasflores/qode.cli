@@ -3,13 +3,20 @@ import { Container, Markdown, Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { HERRAMIENTA_PLAN, modoActual } from "../../comun/modo.ts";
 import type { Modo } from "../../comun/modo.ts";
+import { HERRAMIENTA_TAREAS } from "../../comun/tareas.ts";
 import { escapar } from "../../comun/texto.ts";
 import { textos } from "./textos.ts";
 
 // El modo con el que se aprobó, o undefined si el usuario quiere seguir planeando.
 interface Detalles {
     aprobado?: Exclude<Modo, "plan">;
+    // Los pasos del plan aprobado, con los que se recuperan los todos al
+    // reanudar la sesión.
+    pasos?: string[];
 }
+
+const TODOS =
+    ` The steps are now the todo list the user sees: keep it up to date with ${HERRAMIENTA_TAREAS} as you go.`;
 
 // Lo que lee el modelo va en inglés y no se traduce.
 const APROBADO: Record<Exclude<Modo, "plan">, string> = {
@@ -26,7 +33,7 @@ const APROBADO: Record<Exclude<Modo, "plan">, string> = {
  * Solo está activa en el modo plan, y con ella entran y salen del prompt las
  * reglas del modo, también a mitad de un turno.
  */
-export function herramientaPlan(alAprobar: (modo: Exclude<Modo, "plan">) => void) {
+export function herramientaPlan(alAprobar: (modo: Exclude<Modo, "plan">, pasos: string[]) => void) {
     return defineTool<ReturnType<typeof crearParametros>, Detalles>({
         name: HERRAMIENTA_PLAN,
         label: "Plan",
@@ -48,7 +55,7 @@ export function herramientaPlan(alAprobar: (modo: Exclude<Modo, "plan">) => void
         defaultActive: false,
         // No a la vez que otras: cambia el modo.
         executionMode: "sequential",
-        async execute(_id, _parametros, signal, _avance, ctx) {
+        async execute(_id, { steps }, signal, _avance, ctx) {
             if (modoActual() !== "plan") {
                 return {
                     content: [{ type: "text", text: "Plan mode is already off: go on with the request." }],
@@ -75,8 +82,11 @@ export function herramientaPlan(alAprobar: (modo: Exclude<Modo, "plan">) => void
                     terminate: true,
                 };
             }
-            alAprobar(aprobado);
-            return { content: [{ type: "text", text: APROBADO[aprobado] }], details: { aprobado } };
+            alAprobar(aprobado, steps);
+            return {
+                content: [{ type: "text", text: APROBADO[aprobado] + TODOS }],
+                details: { aprobado, pasos: steps },
+            };
         },
         renderCall({ plan }, theme) {
             const caja = new Container();
@@ -106,6 +116,12 @@ function crearParametros() {
                 "The plan, in Markdown and in the user's language: what will change and why, the files " +
                 "involved, the steps in order and how to check the result. Concise, with no code dumps " +
                 "and no title: the user already sees it under «Plan»",
+        }),
+        steps: Type.Array(Type.String(), {
+            minItems: 1,
+            description:
+                "The steps of the plan in order, as a todo list for the user to follow your progress: one " +
+                "short title each (3 to 8 words), in the user's language, including the final check",
         }),
     });
 }

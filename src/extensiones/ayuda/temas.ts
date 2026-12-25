@@ -31,8 +31,9 @@ export const TEMAS: readonly Tema[] = [
         datos:
             "The model (an LLM) is the AI that reads the conversation and writes the answers; the " +
             "agent is the program around it. /model or Ctrl+L opens the model selector; " +
-            "/scoped-models chooses which models to cycle through. qode.cli's top bar shows the " +
-            "current model and its thinking level on the right. Models differ in quality, speed, " +
+            "/scoped-models chooses which models to cycle through. The current " +
+            "model and its thinking level are in qode.cli's top bar and, if the terminal is " +
+            "wide enough, in the status panel on the right. Models differ in quality, speed, " +
             "price and context window size, and a model is only available once its provider is " +
             "connected (/login).",
     },
@@ -71,8 +72,8 @@ export const TEMAS: readonly Tema[] = [
             "low, medium, high, and on some models xhigh or max. More thinking helps with hard " +
             "problems but is slower and uses more tokens. /thinking selects the level and " +
             "Shift+Up and Shift+Down raise and lower it among the levels the model supports (they " +
-            "replace pi's Shift+Tab); Ctrl+T shows or hides the thinking blocks. qode.cli's top bar " +
-            "shows the current level next to the model, in a color that changes with it. Models without reasoning have no levels.",
+            "replace pi's Shift+Tab); Ctrl+T shows or hides the thinking blocks. qode.cli's top " +
+            "bar shows the current level next to the model, in a color that changes with it. Models without reasoning have no levels.",
     },
     {
         id: "herramientas",
@@ -92,7 +93,9 @@ export const TEMAS: readonly Tema[] = [
             "sandbox. Auto: like manual, but editing files inside the project does not ask, except .git, " +
             ".pi and files with keys. Plan: nothing can be changed; the agent reads, runs simple " +
             "read-only commands (git status, git diff…), and presents a plan, which the user approves " +
-            "to go on in manual or auto mode, or rejects to keep planning. In every mode, reading " +
+            "to go on in manual or auto mode, or rejects to keep planning. The steps of the approved plan " +
+            "are the todos, in the panel on the right, which the agent ticks off as it goes. Alt+S and Alt+T collapse and expand the Status and Todos panels: a collapsed one becomes an icon in a narrow bar on the right. Ctrl+R or " +
+            "/qode:changes reviews every change not yet committed in git, file by file. In every mode, reading " +
             "files that may hold keys or passwords (.env, private keys…) always asks. Session " +
             "permissions reset with /new, /resume, /fork and /reload. With -p " +
             "(print mode, no interface) only reading is allowed. Ctrl+O expands or collapses tool " +
@@ -185,7 +188,7 @@ export const TEMAS: readonly Tema[] = [
         datos:
             "Extensions are TypeScript modules that add behavior to pi: commands, keyboard " +
             "shortcuts, tools, interface elements and reactions to events. qode.cli itself is pi " +
-            "plus its own extensions (permissions, start screen, top bar, themes, welcome, command " +
+            "plus its own extensions (permissions, start screen, top bar, side panels, changes, themes, welcome, command " +
             "menu, shortcuts panel, language, this help…). User extensions go in " +
             "~/.pi/agent/extensions/ (a .ts file or a folder with index.ts), project extensions in " +
             ".pi/extensions/; /reload reloads them and `qode -e ./file.ts` tries one once. An " +

@@ -22,7 +22,9 @@ qode.cli is built on [pi](https://github.com/earendil-works/pi) (`@earendil-work
   | Files with keys (`.env`, private keys) | read: always asks | always asks | always asks |
   | MCP servers and other extensions | always asks | asks | asks |
 
-  In plan mode the agent investigates and shows you a plan; approve it to carry on in manual or auto mode, or keep planning.
+  In plan mode the agent investigates and shows you a plan; approve it to carry on in manual or auto mode, or keep planning. The steps of the approved plan become the todos, which the agent ticks off as it goes; `/resume` keeps them.
+- **Side panels**, in their own column on the right of the conversation and the chat, in terminals of at least 110 columns and 20 rows. **Status** shows the project, branch, model with its thinking level, mode, uncommitted changes, and your MCP servers and plugins with their state (`●` ready, `◐` connecting, `○` unavailable). **Todos** shows the steps of the approved plan; both can be collapsed on their own (`Alt+S` and `Alt+T`, or a click on the title): a collapsed panel becomes an icon in a narrow bar on the right edge, until you expand it again.
+- **Changes** (`Ctrl+R` or `/qode:changes`): every file not yet committed in git, whoever changed it, with the diff of each one.
 - **Permissions.** In manual mode, reading and searching (`read`, `grep`, `find`, `ls`) run freely. Anything else — writing files, running commands, tools from other extensions or MCP servers — shows exactly what it will do and asks: allow once, allow for this session, or block.
   - Writing files and running commands are separate permissions: allowing edits never allows `bash`.
   - Writes outside the project folder, and commands that look dangerous (`rm -rf`, `git push --force`, `sudo`…), always ask, even if you allowed the tool for the session. So do changes to `.git` and `.pi`, which can run code, also in auto mode.
@@ -106,6 +108,8 @@ qode --help                                    # every option (pi's)
 | `Ctrl+K`, `F1`         | Shortcuts panel (also `/hotkeys`)                     |
 | `Ctrl+H`               | Help with null (also `/help [topic]`)                 |
 | `Shift+Tab`            | Switch mode: manual, auto or plan (also `/mode`)      |
+| `Ctrl+R`               | Review uncommitted changes (also `/qode:changes`)     |
+| `Alt+S`, `Alt+T`       | Collapse or expand Status and Todos (also `/qode:status`, `/qode:todos`) |
 | `Esc`                  | Stop the agent                                        |
 | `Ctrl+D`               | Exit                                                  |
 | `/model`               | Choose the model                                      |
@@ -122,7 +126,7 @@ Pi's own shortcuts and commands also work; the shortcuts panel and the command m
 
 qode.cli uses pi's agent directory, `~/.pi/agent` (or the one in `PI_CODING_AGENT_DIR`). If you already use pi, qode.cli shares its credentials, models, settings, extensions and sessions. qode.cli adds two files there:
 
-- `qode.json`: the language chosen with `/language`.
+- `qode.json`: the language chosen with `/language` and the side panels you left collapsed.
 - `qode-uso.json`: the last known usage of your plans, so the top bar shows it as soon as qode.cli opens.
 
 Sessions are saved there too, unless you start with `--no-session`. Like pi, qode.cli loads context files such as `AGENTS.md` or `CLAUDE.md` from the project you open it in.

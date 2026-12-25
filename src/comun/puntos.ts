@@ -50,3 +50,20 @@ export const braille: Trazo = (puntos) =>
         : String.fromCodePoint(
               BITS_BRAILLE.reduce((codigo, bit, i) => codigo + (puntos & (1 << i) ? bit : 0), 0x2800),
           );
+
+// Un mapa de puntos en líneas de texto, corrido dentro de la primera celda:
+// hasta 1 punto a la derecha y hasta 3 abajo.
+export function dibujarPuntos(puntos: readonly boolean[][], trazo: Trazo, derecha = 0, abajo = 0): string[] {
+    const ancho = puntos[0]?.length ?? 0;
+    return Array.from({ length: Math.ceil((abajo + puntos.length) / 4) }, (_, fila) =>
+        Array.from({ length: Math.ceil((derecha + ancho) / 2) }, (_, col) => {
+            let bits = 0;
+            for (let i = 0; i < 8; i++) {
+                const y = fila * 4 + (i >> 1) - abajo;
+                const x = col * 2 + (i & 1) - derecha;
+                bits |= puntos[y]?.[x] ? 1 << i : 0;
+            }
+            return trazo(bits);
+        }).join(""),
+    );
+}

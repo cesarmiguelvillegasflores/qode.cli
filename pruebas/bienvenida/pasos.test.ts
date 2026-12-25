@@ -41,10 +41,17 @@ test("con todo en pantalla explica cada parte de la interfaz", () => {
     assert.deepEqual(textosDe(con(() => true)), [
         "saludo",
         "barra", "carpeta", "rama", "modelo", "razonamiento", "contexto", "costo", "velocidad", "uso",
+        "estado", "cambios", "integraciones", "tareas", "contraidos",
         "datos", "comandos", "parar", "ayuda", "salir",
         "editor", "modo",
         "despedida",
     ]);
+});
+
+test("sin los paneles de la derecha, no los explica", () => {
+    const delPanel = ["estado", "cambios", "integraciones", "tareas"];
+    const textos = textosDe(con((id) => !delPanel.includes(id)));
+    assert.ok(delPanel.every((id) => !textos.includes(id)));
 });
 
 test("explica lo consumido aunque no se vea todo, o sin modelo cómo verlo", () => {
@@ -52,7 +59,7 @@ test("explica lo consumido aunque no se vea todo, o sin modelo cómo verlo", () 
     assert.deepEqual(estrecha.slice(6, 10), ["contexto", "costoOculto", "velocidadOculta", "usoOculto"]);
     const consumo = ["razonamiento", "contexto", "costo", "velocidad", "uso"];
     const sinModelo = textosDe(con((id) => !consumo.includes(id), false));
-    assert.deepEqual(sinModelo.slice(4, 6), ["sinModelo", "datos"]);
+    assert.deepEqual(sinModelo.slice(4, 6), ["sinModelo", "estado"]);
 });
 
 test("sin la tarjeta a la vista, cuenta los atajos desde el chat", () => {

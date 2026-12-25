@@ -53,6 +53,12 @@ export const PASOS: Paso[] = [
     { zona: "velocidad", texto: "velocidad" },
     { zona: "contexto", falta: "uso", texto: "usoOculto" },
     { zona: "uso", texto: "uso" },
+    // Los paneles de la derecha, si caben.
+    { zona: "estado", texto: "estado" },
+    { zona: "cambios", texto: "cambios" },
+    { zona: "integraciones", texto: "integraciones" },
+    { zona: "tareas", texto: "tareas" },
+    { zona: "contraidos", texto: "contraidos" },
     // La tarjeta del inicio.
     { zona: "datos", texto: "datos" },
     { zona: "atajo:commands", texto: "comandos" },

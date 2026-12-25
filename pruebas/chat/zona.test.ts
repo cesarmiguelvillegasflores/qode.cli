@@ -6,8 +6,8 @@ const plano = (texto: string) => texto;
 const DIBUJO = ["AAAAAAA", "BBBBBBB", "CCCCCCC"];
 
 test("una terminal estrecha no pierde columnas", () => {
-    assert.equal(sangriaPara(59), 0);
-    assert.equal(sangriaPara(60), 10);
+    assert.equal(sangriaPara(54), 0);
+    assert.equal(sangriaPara(55), 10);
 });
 
 test("corre todas las líneas lo mismo y pone null junto a las suyas", () => {

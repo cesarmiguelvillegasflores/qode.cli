@@ -5,16 +5,19 @@ import { ayuda } from "./extensiones/ayuda/index.ts";
 import { barra } from "./extensiones/barra/index.ts";
 import { busqueda } from "./extensiones/busqueda/index.ts";
 import { bienvenida } from "./extensiones/bienvenida/index.ts";
+import { cambios } from "./extensiones/cambios/index.ts";
 import { chat } from "./extensiones/chat/index.ts";
 import { comandos } from "./extensiones/comandos/index.ts";
 import { despedida } from "./extensiones/despedida/index.ts";
 import { idioma } from "./extensiones/idioma/index.ts";
 import { inicio } from "./extensiones/inicio/index.ts";
+import { lateral } from "./extensiones/lateral/index.ts";
 import { limpiar } from "./extensiones/limpiar/index.ts";
 import { modos } from "./extensiones/modos/index.ts";
 import { paneles } from "./extensiones/paneles/index.ts";
 import { permisos } from "./extensiones/permisos/index.ts";
 import { razonamiento } from "./extensiones/razonamiento/index.ts";
+import { tareas } from "./extensiones/tareas/index.ts";
 import { argumentosConTemas, temas } from "./extensiones/temas/index.ts";
 import paquete from "../package.json" with { type: "json" };
 
@@ -37,8 +40,11 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             chat,
             inicio(paquete.version),
             barra,
+            lateral,
             razonamiento,
             modos,
+            tareas,
+            cambios,
             bienvenida,
             // Antes que el menú de comandos, que también ejecuta /hotkeys: debe
             // ver la tecla que lo abre.

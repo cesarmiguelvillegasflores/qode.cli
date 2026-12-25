@@ -6,8 +6,9 @@ export const FILAS_JUNTO_AL_CHAT = 3;
 // Columna en la que empieza, y las que separan del borde izquierdo lo demás.
 export const COL_MINI = 1;
 const SANGRIA = COL_MINI + ANCHO_MINI + 2;
-// Con menos columnas, el chat las necesita todas.
-const COLUMNAS_MINIMAS = 60;
+// Con menos columnas, el chat las necesita todas. Son las que quedan en una
+// terminal de 110 con un panel de `lateral` y su barra.
+const COLUMNAS_MINIMAS = 55;
 
 export function sangriaPara(ancho: number) {
     return ancho < COLUMNAS_MINIMAS ? 0 : SANGRIA;

@@ -52,6 +52,12 @@ export function buscarContenedor(tui: TUI) {
     return contenedor;
 }
 
+// Donde Pi dibuja la cabecera y la conversación, por encima de todo lo demás.
+export function buscarDocumento(tui: TUI): Container | undefined {
+    const [documento] = tui.children;
+    return documento instanceof Container && documento !== buscarContenedor(tui) ? documento : undefined;
+}
+
 // Las filas que hay debajo del editor: el pie de Pi, que puede tener una línea
 // o más, y lo que otras extensiones pongan ahí.
 export function filasBajoEditor(tui: TUI, ancho: number): number | undefined {
