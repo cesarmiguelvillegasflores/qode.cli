@@ -89,7 +89,8 @@ qode --help                                    # every option (pi's)
 - **Editing files and running commands are separate permissions**: allowing edits never allows commands.
 - **Changes to `.git` and `.pi` always ask**, also in auto mode, because they can run code.
 - **When it has a doubt** that only you can settle, it asks you with options to choose from, or you write your own answer.
-- **In plan mode** the agent investigates and shows you a plan. Approve it to carry on in manual or auto mode, or keep planning. Its steps become the todos, which the agent ticks off as it goes.
+- **In plan mode** the agent investigates and shows you a plan. Approve it to carry on in manual or auto mode, or keep planning. Its steps become the todos.
+- **Todos**: in work with several steps, with or without a plan, the agent writes them down and ticks them off as it goes.
 - **Without an interface** (`-p`, JSON mode, piped input or output), everything that needs permission is blocked, so those modes are read-only. The exceptions are the saved permissions and what `--allow` lists: `qode -p --allow "edit,npm test" "fix the tests"` (`edit` means editing inside the project; `npm test *` accepts more arguments).
 
 > [!IMPORTANT]
@@ -102,7 +103,7 @@ qode --help                                    # every option (pi's)
 - **Top bar**: folder, branch, model and thinking level, plus what you have consumed: context, cost, answer speed (tokens per second) and your plan's usage with when it resets (Anthropic, ChatGPT/Codex and OpenRouter).
 - **Side panels**, in terminals of at least 110 columns and 20 rows. Each one collapses into an icon with its shortcut or a click on its title.
   - **Status**: project, branch, model, mode, and your MCP servers and plugins (`●` ready, `◐` connecting, `○` unavailable).
-  - **Todos**: the steps of the approved plan.
+  - **Todos**: the steps of the current work or of the approved plan.
   - **Changes**: the files the agent edited in this session, marked `✦`, and everything else not yet committed.
   - **Sessions**: your conversations in this project, to switch between them.
 - **Command menu** (`Ctrl+P`) and **shortcuts panel** (`Ctrl+K`): everything you can do, searchable and runnable from the list.

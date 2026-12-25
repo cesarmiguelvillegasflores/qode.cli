@@ -4,6 +4,7 @@ import { TECLA_MODO, nombreDeTecla } from "../../comun/atajos.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import {
     COLOR_MODO,
+    EVENTO_MODO,
     ESTADO_MODO,
     HERRAMIENTA_PLAN,
     MODOS,
@@ -48,6 +49,7 @@ export function modos(pi: ExtensionAPI) {
                     : activas.filter((nombre) => nombre !== HERRAMIENTA_PLAN),
             );
         }
+        pi.events.emit(EVENTO_MODO, modo);
         mostrar();
     }
 

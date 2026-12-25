@@ -35,7 +35,7 @@ export const textos = crearTextos({
         noCabe: (columnas: number, filas: number) =>
             `The side panels need a terminal of at least ${columnas}×${filas}`,
         sinTodos: (tecla: string) =>
-            `No steps yet. Switch to plan mode (${tecla}) and ask for something: when you approve the plan, its steps will appear here.`,
+            `No steps yet. They appear when the agent takes on work with several steps, or when you approve a plan (${tecla}).`,
         sinGuardar: (error: string) => `This lasts until you close qode.cli, it couldn't be saved: ${error}`,
         antes: (n: number) => `↑ ${n} more`,
         despues: (n: number) => `↓ ${n} more`,
@@ -73,7 +73,7 @@ export const textos = crearTextos({
         noCabe: (columnas, filas) =>
             `Los paneles laterales necesitan una terminal de al menos ${columnas}×${filas}`,
         sinTodos: (tecla) =>
-            `Aún no hay pasos. Pasa al modo plan (${tecla}) y pide algo: al aprobar el plan, sus pasos saldrán aquí.`,
+            `Aún no hay pasos. Salen cuando el agente hace un trabajo de varios pasos o cuando apruebas un plan (${tecla}).`,
         sinGuardar: (error) => `Durará hasta que cierres qode.cli, no se pudo guardar: ${error}`,
         antes: (n) => `↑ ${n} más`,
         despues: (n) => `↓ ${n} más`,
