@@ -75,8 +75,9 @@ function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, 
 
 test("el estado enseña el proyecto y las integraciones", () => {
     const lineas = dibujar().lineas.map((linea) => linea.slice(0, ANCHO));
+    const inicio = lineas.findIndex((linea) => linea.startsWith("╭"));
     const fin = lineas.findIndex((linea) => linea.startsWith("╰")) + 1;
-    assert.deepEqual(lineas.slice(0, fin), [
+    assert.deepEqual(lineas.slice(inicio, fin), [
         "╭─ ■ Status ▸ ───────────────── alt+s ─╮",
         "│ Project                              │",
         "│  ~/proyecto                          │",
@@ -89,6 +90,27 @@ test("el estado enseña el proyecto y las integraciones", () => {
         "│  Plugins  ● omarchy                  │",
         "╰──────────────────────────────────────╯",
     ]);
+});
+
+test("los paneles y los iconos de la barra quedan centrados en el alto", () => {
+    const alto = 51;
+    const libres = (lineas: string[]) => {
+        const llena = (linea: string) => linea.trim() !== "";
+        return [lineas.findIndex(llena), alto - 1 - lineas.findLastIndex(llena)] as const;
+    };
+    for (const cerrados of [[], ["cambios", "sesiones"], ["estado", "todos", "cambios"], [...PANELES]] as Panel[][]) {
+        const { lineas } = dibujar({}, pasos(3, 1), alto, cerrados);
+        const conPaneles = cerrados.length < PANELES.length;
+        const grupos = [
+            ...(conPaneles ? [lineas.map((linea) => linea.slice(0, ANCHO))] : []),
+            ...(cerrados.length > 0 ? [lineas.map((linea) => linea.slice(conPaneles ? ANCHO : 0))] : []),
+        ];
+        for (const grupo of grupos) {
+            const [encima, debajo] = libres(grupo);
+            // Los iconos pueden tener filas vacías en el dibujo.
+            assert.ok(Math.abs(encima - debajo) <= 2, `${encima} encima y ${debajo} debajo`);
+        }
+    }
 });
 
 test("cada zona empieza en su título", () => {
@@ -159,7 +181,7 @@ test("cada panel se contrae por su cuenta y su icono pasa a la barra", () => {
 });
 
 test("sin plan aprobado los todos dicen cómo conseguirlos, y también se contraen", () => {
-    assert.match(dibujar().texto, /■ Todos ▸ ─+ alt\+t ─╮ +\n│ No steps yet\.[^]*shift\+tab/);
+    assert.match(dibujar().texto, /■ Todos ▸ ─+ alt\+t ─╮.*\n│ No steps yet\.[^]*shift\+tab/);
     ponerIdioma("es");
     assert.match(dibujar().texto, /Aún no hay pasos\./);
     assert.match(dibujar({}, [], 50, ["todos"]).texto, /  alt\+t  /);

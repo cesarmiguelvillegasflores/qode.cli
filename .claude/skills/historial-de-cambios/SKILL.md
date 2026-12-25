@@ -102,11 +102,12 @@ que un archivo nuevo de desarrollo no llegue por descuido.
    `README.es.md` están al día y dicen lo mismo.
 2. En la carpeta de `main` (`~/Projects/qode_cli`), estas dos órdenes no deben
    mostrar nada. Si la segunda muestra un arreglo hecho solo en `main`, para:
-   publicar lo borraría; llévalo antes a `dev` con `git cherry-pick`.
+   publicar lo borraría; llévalo antes a `dev` con `git cherry-pick`, sin
+   mezclarlo con otros cambios (así la orden reconoce que ya está en `dev`).
 
    ```bash
    git status --short
-   git log --oneline --no-merges dev..main
+   git log --oneline --no-merges --right-only --cherry-pick dev...main
    ```
 
 3. Publica:
@@ -114,7 +115,7 @@ que un archivo nuevo de desarrollo no llegue por descuido.
    ```bash
    git merge --no-ff --no-commit -s ours dev
    git rm -rq .
-   git checkout dev -- src package.json package-lock.json LICENSE .gitignore README.md README.es.md
+   git checkout dev -- src imagenes package.json package-lock.json LICENSE .gitignore README.md README.es.md
    git commit
    ```
 
