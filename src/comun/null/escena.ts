@@ -6,6 +6,7 @@ import { ANCHO_PET } from "../pet.ts";
 import type { Colita } from "../marco.ts";
 import { marcar, transparentar } from "../transparencia.ts";
 import type { LugarNull, Zona } from "../zonas.ts";
+import { DURACION_APARICION, dibujarAparicion, nitidez } from "./aparicion.ts";
 import { sitioDelBocadillo } from "./bocadillo.ts";
 import { FOTOGRAMA, FOTOGRAMA_VIAJE, abrirCapa, mover } from "./capa.ts";
 import type { Capa } from "./capa.ts";
@@ -76,6 +77,11 @@ export interface OpcionesEscena {
     // null ya está fuera, donde lo dejó otra escena: sale de ahí y no de su
     // casa, a la que vuelve igual al terminar.
     desde?: Pose;
+    // null se forma en espiral donde va a hablar, en vez de salir de su casa. Si al
+    // terminar no tiene adónde volver, se deshace igual.
+    aparicion?: boolean;
+    // Si se ve; por defecto, siempre.
+    visible?: () => boolean;
     // Dónde está null en cada momento, para que no se vea también en su sitio.
     avisar?: (lugar: LugarNull) => void;
     // Al terminar, se cierre o vuelva a casa.
@@ -91,7 +97,7 @@ const iguales = (a: Pose, b: Pose) => a.fila === b.fila && a.col === b.col && a.
 // Si tiene casa, null sale de ella al empezar («saliendo»), explica y vuelve a
 // ella al terminar («volviendo»). Si su casa es la miniatura, crece al salir y
 // encoge al volver. Entre medias puede hablar desde ella (Escenario.enCasa).
-type Fase = "saliendo" | "explicando" | "volviendo";
+type Fase = "apareciendo" | "saliendo" | "explicando" | "volviendo" | "deshaciendose";
 
 // null en escena: flota sobre la pantalla, viaja junto a lo que explica, lo
 // enmarca y habla en un globo. Son overlays sin foco, así que no toma las
@@ -129,8 +135,8 @@ export class Escena {
         this.o = opciones;
         // Fuera de la silueta de null y de los bordes se ve lo de debajo.
         transparentar(opciones.tui);
-        this.mascota = abrirCapa(opciones.tui, true);
-        this.globo = abrirCapa(opciones.tui, true, (evento) => this.ratonEnGlobo(evento));
+        this.mascota = abrirCapa(opciones.tui, true, undefined, this.o.visible);
+        this.globo = abrirCapa(opciones.tui, true, (evento) => this.ratonEnGlobo(evento), this.o.visible);
         // El primer fotograma lo pide quien la crea, cuando ya puede dar su
         // escenario.
         this.ponerRitmo(FOTOGRAMA);
@@ -140,8 +146,12 @@ export class Escena {
         return !this.cerrada;
     }
 
+    get apareciendo() {
+        return !this.preparada ? this.o.aparicion === true : this.fase === "apareciendo";
+    }
+
     get volviendo() {
-        return this.fase === "volviendo";
+        return this.fase === "volviendo" || this.fase === "deshaciendose";
     }
 
     // Dónde flota null, o adónde está llegando; nada si está en su casa.
@@ -165,8 +175,8 @@ export class Escena {
         for (const capa of [this.mascota, this.globo]) {
             capa.handle.hide();
         }
-        this.mascota = abrirCapa(tui, true);
-        this.globo = abrirCapa(tui, true, (evento) => this.ratonEnGlobo(evento));
+        this.mascota = abrirCapa(tui, true, undefined, this.o.visible);
+        this.globo = abrirCapa(tui, true, (evento) => this.ratonEnGlobo(evento), this.o.visible);
         const piezas = this.ultimasPiezas;
         this.clavePiezas = "";
         this.ponerPiezas(piezas);
@@ -189,7 +199,10 @@ export class Escena {
         if (!this.preparada) {
             this.preparada = true;
             this.casa = this.o.casa?.();
-            if (this.o.desde) {
+            if (this.o.aparicion) {
+                this.fase = "apareciendo";
+                this.comienzo = ahora;
+            } else if (this.o.desde) {
                 this.desde = this.hasta = this.o.desde;
             } else if (this.casa) {
                 this.fase = "saliendo";
@@ -200,7 +213,7 @@ export class Escena {
         if (!escenario.callado) {
             this.enCasa = escenario.enCasa !== undefined && this.casa !== undefined;
         }
-        if (this.fase === "volviendo") {
+        if (this.volviendo || this.fase === "apareciendo") {
             this.enCasa = false;
         } else if (this.quieta && !this.enCasa) {
             this.fase = "saliendo";
@@ -240,10 +253,10 @@ export class Escena {
         const destino: Pose =
             this.fase === "volviendo" || this.enCasa
                 ? this.poseCasa(pantalla)
-                : escenario.callado && this.hasta
+                : (escenario.callado || this.fase === "deshaciendose") && this.hasta
                   ? dentroDe(this.hasta, pantalla)
                   : { ...ubicarEscenario(escenario, bloque, pantalla), tamano: TAMANO_ENTERO };
-        if (!this.hasta || !this.desde) {
+        if (!this.hasta || !this.desde || this.fase === "apareciendo") {
             this.desde = this.hasta = destino;
         } else if (this.quieta && this.enCasa) {
             // Su sitio se movió con el chat: ya está en él, no viaja.
@@ -252,6 +265,19 @@ export class Escena {
             this.desde = enCamino(this.desde, this.hasta, ahora - this.inicioViaje);
             this.hasta = destino;
             this.inicioViaje = ahora;
+        }
+        if (this.fase === "apareciendo" || this.fase === "deshaciendose") {
+            const pasado = ahora - this.comienzo;
+            if (pasado < DURACION_APARICION) {
+                this.dibujarEspiral(this.hasta, this.fase === "apareciendo" ? pasado : DURACION_APARICION - pasado, pantalla);
+                return;
+            }
+            if (this.fase === "deshaciendose") {
+                this.cerrar();
+                return;
+            }
+            this.fase = "explicando";
+            this.comienzo = ahora;
         }
         const viajando = ahora - this.inicioViaje < duracionDe(this.desde, this.hasta);
         const pose = enCamino(this.desde, this.hasta, ahora - this.inicioViaje);
@@ -314,15 +340,44 @@ export class Escena {
         }
     }
 
+    // null a medio formar, aún sin globo ni marco.
+    private dibujarEspiral(pose: Pose, ms: number, pantalla: Pantalla) {
+        const tema = this.o.tema();
+        const claro = nitidez(ms);
+        const { punto, lineas } = dibujarAparicion(pose, ms, this.trazo, pantalla);
+        mover(
+            this.mascota,
+            punto,
+            lineas.map((l) =>
+                claro < 0.8 ? tema.fg(claro < 0.5 ? "dim" : "muted", l) : pintarCon(this.o.tui, tema, "logo", l),
+            ),
+        );
+        marcar(this.mascota.lineas);
+        this.ponerRitmo(FOTOGRAMA_VIAJE);
+        this.ponerPiezas([]);
+        this.decir("fuera");
+        this.globoVisible = false;
+        this.globo.handle.setHidden(true);
+        this.mascota.handle.setHidden(false);
+        this.dibujado = "";
+        this.o.tui.requestRender();
+    }
+
     // Termina: si null salió de su sitio, antes vuelve a él.
     volver() {
-        if (this.cerrada || this.fase === "volviendo") {
+        if (this.cerrada || this.volviendo) {
             return;
         }
         // Si su sitio ya no se ve (la terminal encogió), no hay adónde volver.
         // Y si ya está en él, tampoco.
         if (this.quieta || !this.casa || (this.o.casa && !this.o.casa())) {
-            this.cerrar();
+            if (this.o.aparicion && this.hasta && !this.quieta) {
+                this.fase = "deshaciendose";
+                this.comienzo = Date.now();
+                this.actualizar();
+            } else {
+                this.cerrar();
+            }
             return;
         }
         this.fase = "volviendo";
@@ -381,7 +436,7 @@ export class Escena {
         }
         const tema = this.o.tema();
         this.piezas = nuevas.map((pieza) => {
-            const capa = abrirCapa(this.o.tui);
+            const capa = abrirCapa(this.o.tui, false, undefined, this.o.visible);
             const lineas = pieza.lineas.map((l) => tema.fg("borderAccent", l));
             // Las líneas del marco van sobre el fondo de lo que enmarcan.
             marcar(lineas);
