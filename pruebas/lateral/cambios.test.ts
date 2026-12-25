@@ -47,7 +47,7 @@ test("los del agente: solo edit y write que acabaron bien, sin repetir y el últ
     assert.deepEqual(editadosPorIa(entradas, dir), [join(dir, "a.ts"), join(dir, "b.ts")]);
 });
 
-test("une los del agente con lo que hay sin confirmar, también a través de un enlace", (t) => {
+test("solo lo que hay sin confirmar, con los del agente marcados, también a través de un enlace", (t) => {
     const dir = carpeta(t);
     mkdirSync(join(dir, "real"));
     symlinkSync(join(dir, "real"), join(dir, "enlace"));
@@ -61,14 +61,16 @@ test("une los del agente con lo que hay sin confirmar, también a través de un 
     const cambios = { raiz: join(dir, "real"), base: "x", archivos: [cambio("a.ts"), cambio("borrado.ts"), cambio("otro.ts")] };
     assert.deepEqual(
         reunir(suyos, cambios, proyecto).map(({ visible, deLaIa, cambio }) => [visible, deLaIa, !!cambio]),
-        [["otro.ts", false, true], ["ya.ts", true, false], ["a.ts", true, true], ["borrado.ts", false, true]],
+        [["otro.ts", false, true], ["a.ts", true, true], ["borrado.ts", false, true]],
     );
     // Sin git quedan los del agente.
     assert.deepEqual(reunir(suyos, undefined, proyecto).map(({ visible }) => visible), ["ya.ts", "a.ts"]);
+    // Con todo confirmado no queda ninguno.
+    assert.deepEqual(reunir(suyos, { ...cambios, archivos: [] }, proyecto), []);
     // Los de fuera del proyecto llevan la ruta entera.
     const fuera = join(dir, "fuera.ts");
     writeFileSync(fuera, "");
-    assert.equal(reunir([fuera], cambios, proyecto)[0]!.visible, fuera);
+    assert.equal(reunir([fuera], undefined, proyecto)[0]!.visible, fuera);
 });
 
 test("ninguna fila se sale, y las rutas no pueden pintar en la pantalla", () => {

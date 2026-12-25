@@ -19,7 +19,7 @@ export interface ArchivoVisto {
     visible: string;
     // Lo editó el agente en esta sesión.
     deLaIa: boolean;
-    // Lo que tiene sin confirmar en git.
+    // Lo que tiene sin confirmar, si hay git.
     cambio?: Archivo;
 }
 
@@ -79,29 +79,23 @@ function momento(ruta: string) {
     return lstatSync(ruta, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 }
 
-/** Los del agente, aunque ya estén confirmados, y lo demás sin confirmar: del último cambio al primero. */
+/**
+ * Lo que hay sin confirmar, del último cambio al primero: al confirmarlo se va. Sin
+ * git no se sabe, y son los que editó el agente.
+ */
 export function reunir(deLaIa: readonly string[], cambios: Cambios | undefined, proyecto: string): ArchivoVisto[] {
-    const raiz = cambios?.raiz;
-    const sinConfirmar = new Map(
-        cambios?.archivos.map((cambio) => [join(cambios.raiz, cambio.ruta), cambio] as const),
-    );
     const real = resolver(proyecto, proyecto) ?? proyecto;
-    const ver = (ruta: string, esDeLaIa: boolean): ArchivoVisto => {
-        const cambio = sinConfirmar.get(ruta);
-        const cerca = [real, raiz].some((carpeta) => carpeta !== undefined && !relative(carpeta, ruta).startsWith(".."));
-        return {
-            ruta,
-            visible: cerca ? relative(real, ruta) : abreviarCarpeta(ruta),
-            deLaIa: esDeLaIa,
-            ...(cambio && { cambio }),
-        };
-    };
     const suyos = new Set(deLaIa);
-    const vistos = [
-        // Uno que creó y ya no está no se puede ver ni editar.
-        ...deLaIa.filter((ruta) => sinConfirmar.has(ruta) || existe(ruta)).map((ruta) => ver(ruta, true)),
-        ...[...sinConfirmar.keys()].filter((ruta) => !suyos.has(ruta)).map((ruta) => ver(ruta, false)),
-    ];
+    const vistos = cambios
+        ? cambios.archivos.map((cambio): ArchivoVisto => {
+              const ruta = join(cambios.raiz, cambio.ruta);
+              return { ruta, visible: relative(real, ruta), deLaIa: suyos.has(ruta), cambio };
+          })
+        : // Uno que creó y ya no está no se puede ver ni editar.
+          deLaIa.filter(existe).map((ruta): ArchivoVisto => {
+              const visible = relative(real, ruta);
+              return { ruta, visible: visible.startsWith("..") ? abreviarCarpeta(ruta) : visible, deLaIa: true };
+          });
     const momentos = new Map(vistos.map(({ ruta }) => [ruta, momento(ruta)]));
     return vistos.sort((a, b) => momentos.get(b.ruta)! - momentos.get(a.ruta)!);
 }

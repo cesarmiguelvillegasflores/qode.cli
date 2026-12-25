@@ -318,6 +318,7 @@ export function lateral(pi: ExtensionAPI) {
         let activo = true;
         let rama: string | undefined;
         let archivos: ArchivoVisto[] | undefined;
+        let conGit = false;
         let servidores: string[] = [];
         let mcp: Integracion[] = [];
         const pendientes = new Set<string>();
@@ -359,6 +360,11 @@ export function lateral(pi: ExtensionAPI) {
                 leerCambios(ejecutar, ctx.cwd),
             ]);
             rama = nuevaRama;
+            // Si git no responde a tiempo, se queda lo que se sabía.
+            if (!leidos && conGit) {
+                return;
+            }
+            conGit = leidos !== undefined;
             archivos = reunir(editadosPorIa(ctx.sessionManager.getBranch(), ctx.cwd), leidos, ctx.cwd);
         });
 

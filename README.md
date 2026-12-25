@@ -103,7 +103,7 @@ qode --help                                    # every option (pi's)
 - **Top bar**: folder, branch, model and thinking level, plus what you have consumed: context, cost, answer speed (tokens per second) and your plan's usage with when it resets (Anthropic, ChatGPT/Codex and OpenRouter).
 - **Side panels**, in terminals of at least 114 columns and 21 rows.
   - **STATS**: project, path, branch, model, mode, the current session (click it to open the sessions), and your MCP servers and plugins (`●` ready, `◐` connecting, `○` unavailable).
-  - **CHANGES**: the last 5 files changed: the ones the agent edited in this session, marked `✦`, and the others not yet committed. `Ctrl+R` shows them all.
+  - **CHANGES**: the last 5 files changed and not yet committed, with `✦` on the ones the agent edited in this session. `Ctrl+R` shows them all.
   - **PROCESSES**: the commands of this project that keep running in the background, such as a local server, and for how long. It only appears while there are any (Linux only).
   - **TASKS**: the steps of the current work or of the approved plan. It only appears while there are steps.
 - **Sessions** (`Alt+R`): your conversations in this project, in a centered panel. Enter opens the chosen one and `Tab` renames it.
