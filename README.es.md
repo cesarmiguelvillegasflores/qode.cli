@@ -90,7 +90,7 @@ qode --help                                    # todas las opciones (las de pi)
 - **Los cambios en `.git` y `.pi` siempre preguntan**, también en modo auto, porque pueden ejecutar código.
 - **Cuando tiene una duda** que solo tú puedes resolver, te pregunta con opciones para elegir, o escribes tu respuesta.
 - **En modo plan** el agente investiga y te muestra un plan. Apruébalo para seguir en modo manual o auto, o sigue planeando. Sus pasos se convierten en los todos.
-- **Tasks**: en un trabajo de varios pasos, con o sin plan, el agente los apunta y los va tachando al avanzar.
+- **Tareas**: en un trabajo de varios pasos, con o sin plan, el agente los apunta y los va tachando al avanzar.
 - **Sin interfaz** (`-p`, modo JSON, entrada o salida redirigidas), todo lo que necesita permiso se bloquea, así que esos modos son de solo lectura, salvo los permisos guardados y lo que indique `--allow`: `qode -p --allow "edit,npm test" "arregla las pruebas"` (`edit` es editar dentro del proyecto; `npm test *` admite más argumentos).
 
 > [!IMPORTANT]
@@ -102,9 +102,9 @@ qode --help                                    # todas las opciones (las de pi)
 
 - **Barra superior**: carpeta, rama, modelo y nivel de razonamiento, además de lo que llevas consumido: contexto, costo, velocidad de respuesta (tokens por segundo) y el uso de tu plan con cuándo se reinicia (Anthropic, ChatGPT/Codex y OpenRouter).
 - **Paneles laterales**, en terminales de al menos 114 columnas y 20 filas.
-  - **STATS**: proyecto, ruta, rama, modelo, modo, la sesión actual (haz clic en ella para abrir las sesiones), y tus servidores MCP y plugins (`●` listo, `◐` conectando, `○` no disponible).
+  - **ESTADO**: proyecto, ruta, rama, modelo, modo, la sesión actual (haz clic en ella para abrir las sesiones), y tus servidores MCP y plugins (`●` listo, `◐` conectando, `○` no disponible).
   - **CAMBIOS**: los archivos que el agente editó en esta sesión, marcados con `✦`, y todo lo demás sin confirmar.
-  - **TASKS**: los pasos del trabajo en curso o del plan aprobado. Solo aparece cuando hay pasos.
+  - **TAREAS**: los pasos del trabajo en curso o del plan aprobado. Solo aparece cuando hay pasos.
 - **Sesiones** (`Alt+R`): tus conversaciones en este proyecto, en un panel centrado. Enter abre la elegida y `Tab` le cambia el nombre.
 - **Menú de comandos** (`Ctrl+P`) y **panel de atajos** (`Ctrl+K`): todo lo que puedes hacer, con búsqueda y ejecutable desde la lista.
 - **Menús centrados**: `/settings`, `/model`, `/resume`, `/mcp`… se abren sobre la conversación en vez de ocupar el lugar del chat.

@@ -6,7 +6,7 @@ export const textos = crearTextos({
         cuenta: (hechas: number, total: number) => `${hechas} of ${total}`,
     },
     es: {
-        titulo: "Tasks",
+        titulo: "Tareas",
         cuenta: (hechas, total) => `${hechas} de ${total}`,
     },
 });

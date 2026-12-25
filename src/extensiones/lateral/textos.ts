@@ -26,7 +26,7 @@ export const textos = crearTextos({
         despues: (n: number) => `↓ ${n} more`,
     },
     es: {
-        paneles: { estado: "STATS", cambios: "CAMBIOS", todos: "TASKS" },
+        paneles: { estado: "ESTADO", cambios: "CAMBIOS", todos: "TAREAS" },
         proyecto: "Proyecto",
         ruta: "Ruta",
         rama: "Rama",

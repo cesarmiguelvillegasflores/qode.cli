@@ -75,6 +75,12 @@ test("STATS enseña el proyecto, la sesión y las integraciones", () => {
     ]);
 });
 
+test("los títulos de los paneles se traducen", () => {
+    ponerIdioma("es");
+    const { texto } = dibujar({}, pasos(3, 1));
+    assert.match(texto, /■ ESTADO ─[^]*■ CAMBIOS ─[^]*■ TAREAS ─+ 1 de 3 ─╮/);
+});
+
 test("empiezan arriba, haya los paneles que haya", () => {
     for (const tareas of [[], pasos(3, 1)]) {
         assert.match(dibujar({}, tareas).lineas[0]!, /STATS/);
