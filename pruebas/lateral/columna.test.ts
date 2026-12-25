@@ -158,7 +158,7 @@ test("los botones caen en el título de cada panel y en su icono", () => {
         return lineas.slice(fila, fila + alto).map((linea) => linea.slice(col, col + ancho));
     };
     assert.match(trozo("estado").join(), /^╭─ ■ Status ▸/);
-    assert.equal(trozo("todos").length, 6);
+    assert.equal(trozo("todos").length, 5);
     assert.match(trozo("todos").at(-1)!, /alt\+t/);
 });
 

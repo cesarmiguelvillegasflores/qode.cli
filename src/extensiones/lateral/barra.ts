@@ -7,7 +7,7 @@ import { ICONOS } from "./iconos.ts";
 import { TECLAS } from "./paneles.ts";
 import type { Panel } from "./paneles.ts";
 
-// Los iconos miden 8 columnas como mucho, con una libre a cada lado.
+// Los iconos miden 6 columnas, con dos libres a cada lado.
 export const ANCHO_BARRA = 10;
 
 export function dibujarIcono(panel: Panel, trazo: Trazo): string[] {
