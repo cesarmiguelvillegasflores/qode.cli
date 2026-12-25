@@ -50,14 +50,8 @@ export interface Contenido {
     foco?: { opcion: string | undefined } | undefined;
 }
 
-interface Disposicion {
-    // Las filas de cada panel, con sus bordes y sin contar el aire.
-    altos: ReadonlyMap<Panel, number>;
-    // Las libres encima y debajo del contenido de cada uno.
-    aire: number;
-}
-
-function disponer(contenido: Contenido, alto: number, theme: Theme): Disposicion {
+// Las filas de cada panel, con sus bordes.
+function disponer(contenido: Contenido, alto: number, theme: Theme): ReadonlyMap<Panel, number> {
     const visibles = PANELES.filter((panel) => panel !== "todos" || contenido.tareas.length > 0);
     const peticiones = visibles.map((panel): Peticion => {
         if (panel === "estado") {
@@ -78,15 +72,7 @@ function disponer(contenido: Contenido, alto: number, theme: Theme): Disposicion
             comodo: Math.min(lineas, LINEAS_COMODAS) + BORDES,
         };
     });
-    // Con aire solo si no le quita sitio a nada: STATS entero y las listas cómodas.
-    const comodas = peticiones.reduce(
-        (total, { panel, alturas, comodo }) =>
-            total + SEPARACION_FILAS + (panel === "estado" ? alturas.at(-1)! : comodo),
-        -SEPARACION_FILAS,
-    );
-    const delAire = 2 * peticiones.length;
-    const aire = comodas + delAire <= alto ? 1 : 0;
-    return { altos: repartir(peticiones, alto - aire * delAire), aire };
+    return repartir(peticiones, alto);
 }
 
 // Lo que se puede pulsar: la sesión del panel STATS o un archivo de los cambios.
@@ -125,8 +111,7 @@ export function dibujarColumna(
 ): Columna {
     const columna: Columna = { lineas: [], zonas: [], botones: [] };
     const t = textos();
-    const { altos, aire } = disponer(contenido, alto, theme);
-    for (const [panel, filas] of altos) {
+    for (const [panel, filas] of disponer(contenido, alto, theme)) {
         if (columna.lineas.length > 0) {
             columna.lineas.push(...Array<string>(SEPARACION_FILAS).fill(" ".repeat(ANCHO)));
         }
@@ -137,15 +122,14 @@ export function dibujarColumna(
         const atajo = esCambios ? theme.fg("muted", nombreDeTecla(TECLA_PANEL_CAMBIOS)) : undefined;
         const suyo = esCambios && contenido.foco ? (texto: string) => theme.fg("accent", texto) : borde;
         const fila = columna.lineas.length;
-        columna.lineas.push(...encuadrar(theme, suyo, titulo, atajo, lineas, aire));
+        columna.lineas.push(...encuadrar(theme, suyo, titulo, atajo, lineas));
         const sitio = { col: 0, ancho: ANCHO };
-        const primera = fila + 1 + aire;
         columna.zonas.push(
-            { id: ZONAS[panel], fila, ...sitio, alto: lineas.length + BORDES + 2 * aire, borde: "dentro" },
+            { id: ZONAS[panel], fila, ...sitio, alto: lineas.length + BORDES, borde: "dentro" },
             // Con el marco por fuera de los bordes del panel.
-            ...zonas.map((zona): Zona => ({ ...zona, fila: primera + zona.fila, ...sitio })),
+            ...zonas.map((zona): Zona => ({ ...zona, fila: fila + 1 + zona.fila, ...sitio })),
         );
-        columna.botones.push(...botones.map((boton): Boton => ({ ...boton, fila: primera + boton.fila, ...sitio })));
+        columna.botones.push(...botones.map((boton): Boton => ({ ...boton, fila: fila + 1 + boton.fila, ...sitio })));
     }
     return columna;
 }

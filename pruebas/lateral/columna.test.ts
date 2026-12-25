@@ -62,7 +62,6 @@ test("STATS enseña el proyecto, la sesión y las integraciones", () => {
     const fin = lineas.findIndex((linea) => linea.startsWith("╰")) + 1;
     assert.deepEqual(lineas.slice(inicio, fin), [
         "╭─ ■ STATS ────────────────────────────────────────╮",
-        "│                                                  │",
         "│  Project                                         │",
         "│   ~/proyecto                                     │",
         "│   Branch   main                                  │",
@@ -75,20 +74,8 @@ test("STATS enseña el proyecto, la sesión y las integraciones", () => {
         "│  Integrations                                    │",
         "│   MCP      ● docs  ○ sentry                      │",
         "│   Plugins  ● omarchy                             │",
-        "│                                                  │",
         "╰──────────────────────────────────────────────────╯",
     ]);
-});
-
-test("hay aire encima y debajo del contenido solo si nada pierde sitio", () => {
-    const conAire = (alto: number) => /^│ +│$/.test(dibujar({}, pasos(8, 1), alto).lineas[1]!);
-    assert.equal(conAire(60), true);
-    assert.equal(conAire(30), false);
-    for (let alto = 18; alto < 60; alto++) {
-        if (conAire(alto)) {
-            assert.match(dibujar({}, pasos(8, 1), alto).texto, /Integrations[^]*4\.ts/);
-        }
-    }
 });
 
 test("empiezan arriba, haya los paneles que haya", () => {

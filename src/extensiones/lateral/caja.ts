@@ -14,8 +14,7 @@ const MARCA = "■";
 
 /**
  * Un panel con el título en el borde de arriba, como el del chat, y en su esquina
- * derecha su atajo, si tiene. Los dos van pintados y tienen que caber. `aire` son
- * las filas libres encima y debajo del contenido.
+ * derecha su atajo, si tiene. Los dos van pintados y tienen que caber.
  */
 export function encuadrar(
     theme: Theme,
@@ -23,16 +22,14 @@ export function encuadrar(
     titulo: string,
     atajo: string | undefined,
     lineas: readonly Linea[],
-    aire: number,
 ): string[] {
     const cabecera = ` ${theme.fg("accent", MARCA)} ${titulo} `;
     const esquina = atajo === undefined ? "" : ` ${atajo} `;
     const rayas = Math.max(0, ANCHO - 4 - visibleWidth(cabecera) - visibleWidth(esquina));
     const lado = " ".repeat(PADDING);
-    const libres = Array<Linea>(aire).fill("");
     return [
         `${borde("╭─")}${cabecera}${borde("─".repeat(rayas))}${esquina}${borde("─╮")}`,
-        ...[...libres, ...lineas, ...libres].map((linea) => {
+        ...lineas.map((linea) => {
             const relleno = " ".repeat(Math.max(0, INTERIOR - visibleWidth(linea)));
             return `${borde("│")}${lado}${linea}${relleno}${lado}${borde("│")}`;
         }),
