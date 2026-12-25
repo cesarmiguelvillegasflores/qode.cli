@@ -103,7 +103,7 @@ qode --help                                    # todas las opciones (las de pi)
 - **Barra superior**: carpeta, rama, modelo y nivel de razonamiento, además de lo que llevas consumido: contexto, costo, velocidad de respuesta (tokens por segundo) y el uso de tu plan con cuándo se reinicia (Anthropic, ChatGPT/Codex y OpenRouter).
 - **Paneles laterales**, en terminales de al menos 114 columnas y 21 filas.
   - **ESTADO**: proyecto, ruta, rama, modelo, modo, la sesión actual (haz clic en ella para abrir las sesiones), y tus servidores MCP y plugins (`●` listo, `◐` conectando, `○` no disponible).
-  - **CAMBIOS**: los archivos que el agente editó en esta sesión, marcados con `✦`, y todo lo demás sin confirmar.
+  - **CAMBIOS**: los últimos 5 archivos cambiados: los que el agente editó en esta sesión, marcados con `✦`, y los demás sin confirmar. `Ctrl+R` los muestra todos.
   - **PROCESOS**: los comandos de este proyecto que siguen en segundo plano, como un servidor local, y cuánto llevan en marcha. Solo aparece cuando hay alguno (solo en Linux).
   - **TAREAS**: los pasos del trabajo en curso o del plan aprobado. Solo aparece cuando hay pasos.
 - **Sesiones** (`Alt+R`): tus conversaciones en este proyecto, en un panel centrado. Enter abre la elegida y `Tab` le cambia el nombre.
@@ -119,7 +119,7 @@ qode --help                                    # todas las opciones (las de pi)
 
 ### Cambios y editor
 
-- **Revisar los cambios** (`Ctrl+R` o `/qode:changes`): el diff de cada archivo sin confirmar en git, lo haya cambiado quien lo haya cambiado. Pulsa `E` en un diff para editar el archivo, o `Tab` en la lista.
+- **Revisar los cambios** (`Ctrl+R` o `/qode:changes`): a pantalla completa, los archivos sin confirmar en git, los haya cambiado quien los haya cambiado, junto al diff del elegido. `Enter` pasa al diff, donde `E` edita el archivo; en la lista, lo hace `Tab`.
 - **Editor integrado**: colores de sintaxis, selección con el teclado o el ratón, copiar y pegar, y deshacer. `Ctrl+S` guarda y `Esc` cierra, y pregunta antes si queda algo sin guardar.
   - Si el agente u otro programa cambió el archivo mientras tanto, pregunta antes de sobrescribirlo.
   - Tu siguiente mensaje le dice al agente qué archivos editaste.

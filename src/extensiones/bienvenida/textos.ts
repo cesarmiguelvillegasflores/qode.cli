@@ -61,7 +61,7 @@ export const textos = crearTextos({
             tareas:
                 "The steps of longer work, or of a plan you approve, go here. The agent ticks them off as it goes.",
             cambios:
-                "The files changed in this project. ✦ marks the ones the agent edited in this session. Click one, " +
+                "The last 5 files changed in this project. ✦ marks the ones the agent edited in this session. Click one, " +
                 "or press Alt+A, to see its changes and edit it. Ctrl+R shows them all.",
             sesion:
                 "The conversation you're in. Click it, or press Alt+R, to open another one from this project " +
@@ -151,7 +151,7 @@ export const textos = crearTextos({
             tareas:
                 "Aquí van los pasos de un trabajo largo o de un plan que apruebes. El agente los va tachando.",
             cambios:
-                "Los archivos cambiados en este proyecto. ✦ marca los que editó el agente en esta sesión. Haz clic " +
+                "Los últimos 5 archivos cambiados en este proyecto. ✦ marca los que editó el agente en esta sesión. Haz clic " +
                 "en uno, o pulsa Alt+A, para ver sus cambios y editarlo. Ctrl+R los muestra todos.",
             sesion:
                 "La conversación en la que estás. Haz clic en ella, o pulsa Alt+R, para abrir otra de este " +

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -51,16 +51,17 @@ test("une los del agente con lo que hay sin confirmar, también a través de un 
     const dir = carpeta(t);
     mkdirSync(join(dir, "real"));
     symlinkSync(join(dir, "real"), join(dir, "enlace"));
-    for (const nombre of ["a.ts", "ya.ts", "otro.ts"]) {
+    ["a.ts", "ya.ts", "otro.ts"].forEach((nombre, i) => {
         writeFileSync(join(dir, "real", nombre), "");
-    }
+        utimesSync(join(dir, "real", nombre), i + 1, i + 1);
+    });
     const proyecto = join(dir, "enlace");
     const suyos = editadosPorIa(["a.ts", "ya.ts", "creado-y-borrado.ts"].flatMap((r) => llamada("write", r)), proyecto);
     const cambio = (ruta: string) => ({ ruta, tipo: "modificado", mas: 1, menos: 0 }) as const;
-    const cambios = { raiz: join(dir, "real"), base: "x", archivos: [cambio("a.ts"), cambio("otro.ts")] };
+    const cambios = { raiz: join(dir, "real"), base: "x", archivos: [cambio("a.ts"), cambio("borrado.ts"), cambio("otro.ts")] };
     assert.deepEqual(
         reunir(suyos, cambios, proyecto).map(({ visible, deLaIa, cambio }) => [visible, deLaIa, !!cambio]),
-        [["ya.ts", true, false], ["a.ts", true, true], ["otro.ts", false, true]],
+        [["otro.ts", false, true], ["ya.ts", true, false], ["a.ts", true, true], ["borrado.ts", false, true]],
     );
     // Sin git quedan los del agente.
     assert.deepEqual(reunir(suyos, undefined, proyecto).map(({ visible }) => visible), ["ya.ts", "a.ts"]);
@@ -81,6 +82,16 @@ test("ninguna fila se sale, y las rutas no pueden pintar en la pantalla", () => 
     }
     assert.match(stripTerminalSequences(lista.medio[0]!.linea), /^✦ ….*a\.ts +\+99999 -12345$/);
     assert.match(lista.abajo[0]!.linea, /ctrl\+r/i);
+});
+
+test("solo enseña los 5 primeros, con el total de todos", () => {
+    const archivos = Array.from({ length: 12 }, (_, i) => ({
+        ruta: `/p/${i}.ts`, visible: `${i}.ts`, deLaIa: false,
+        cambio: { ruta: `${i}.ts`, tipo: "modificado", mas: 1, menos: 0 } as const,
+    }));
+    const lista = listaDeCambios(archivos, theme);
+    assert.deepEqual(lista.medio.map(({ id }) => id), [0, 1, 2, 3, 4].map((i) => `/p/${i}.ts`));
+    assert.match(lista.abajo[0]!.linea, /\+12$/);
 });
 
 test("sin archivos lo dice, y no hay nada que elegir", () => {

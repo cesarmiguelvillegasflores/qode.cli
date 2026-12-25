@@ -1,3 +1,4 @@
+import { lstatSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { SessionEntry, Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
@@ -21,6 +22,9 @@ export interface ArchivoVisto {
     // Lo que tiene sin confirmar en git.
     cambio?: Archivo;
 }
+
+// Los que enseña el panel; los demás se ven en la vista de cambios.
+const ULTIMOS = 5;
 
 // Lo que se puede elegir además de un archivo.
 export const VER_CAMBIOS = "all";
@@ -70,7 +74,12 @@ function resolver(ruta: string, proyecto: string) {
     }
 }
 
-/** Primero los del agente, aunque ya estén confirmados; después, lo demás sin confirmar. */
+// Cuándo cambió. Uno borrado ya no lo dice, y va al final.
+function momento(ruta: string) {
+    return lstatSync(ruta, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+}
+
+/** Los del agente, aunque ya estén confirmados, y lo demás sin confirmar: del último cambio al primero. */
 export function reunir(deLaIa: readonly string[], cambios: Cambios | undefined, proyecto: string): ArchivoVisto[] {
     const raiz = cambios?.raiz;
     const sinConfirmar = new Map(
@@ -88,18 +97,20 @@ export function reunir(deLaIa: readonly string[], cambios: Cambios | undefined, 
         };
     };
     const suyos = new Set(deLaIa);
-    return [
+    const vistos = [
         // Uno que creó y ya no está no se puede ver ni editar.
         ...deLaIa.filter((ruta) => sinConfirmar.has(ruta) || existe(ruta)).map((ruta) => ver(ruta, true)),
         ...[...sinConfirmar.keys()].filter((ruta) => !suyos.has(ruta)).map((ruta) => ver(ruta, false)),
     ];
+    const momentos = new Map(vistos.map(({ ruta }) => [ruta, momento(ruta)]));
+    return vistos.sort((a, b) => momentos.get(b.ruta)! - momentos.get(a.ruta)!);
 }
 
 export function listaDeCambios(archivos: readonly ArchivoVisto[] | undefined, theme: Theme): Lista {
     const t = textos();
     const sinConfirmar = (archivos ?? []).flatMap(({ cambio }) => cambio ?? []);
     return {
-        medio: (archivos ?? []).map(({ ruta, visible, deLaIa, cambio }) => {
+        medio: (archivos ?? []).slice(0, ULTIMOS).map(({ ruta, visible, deLaIa, cambio }) => {
             const lineas = cambio && !cambio.opaco ? pintarLineas(cambio, theme) : "";
             const nombre = recortar(escaparLinea(visible), INTERIOR - 2 - visibleWidth(lineas) - 2, "inicio");
             const marca = deLaIa ? theme.fg("accent", "✦") : " ";

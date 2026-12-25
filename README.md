@@ -103,7 +103,7 @@ qode --help                                    # every option (pi's)
 - **Top bar**: folder, branch, model and thinking level, plus what you have consumed: context, cost, answer speed (tokens per second) and your plan's usage with when it resets (Anthropic, ChatGPT/Codex and OpenRouter).
 - **Side panels**, in terminals of at least 114 columns and 21 rows.
   - **STATS**: project, path, branch, model, mode, the current session (click it to open the sessions), and your MCP servers and plugins (`●` ready, `◐` connecting, `○` unavailable).
-  - **CHANGES**: the files the agent edited in this session, marked `✦`, and everything else not yet committed.
+  - **CHANGES**: the last 5 files changed: the ones the agent edited in this session, marked `✦`, and the others not yet committed. `Ctrl+R` shows them all.
   - **PROCESSES**: the commands of this project that keep running in the background, such as a local server, and for how long. It only appears while there are any (Linux only).
   - **TASKS**: the steps of the current work or of the approved plan. It only appears while there are steps.
 - **Sessions** (`Alt+R`): your conversations in this project, in a centered panel. Enter opens the chosen one and `Tab` renames it.
@@ -119,7 +119,7 @@ qode --help                                    # every option (pi's)
 
 ### Changes and editor
 
-- **Review changes** (`Ctrl+R` or `/qode:changes`): the diff of every file not yet committed in git, whoever changed it. Press `E` on a diff to edit the file, or `Tab` in the list.
+- **Review changes** (`Ctrl+R` or `/qode:changes`): full screen, the files not yet committed in git, whoever changed them, next to the diff of the chosen one. `Enter` goes to the diff, where `E` edits the file; in the list, `Tab` does.
 - **Built-in editor**: syntax colors, selection with the keyboard or the mouse, copy and paste, and undo. `Ctrl+S` saves and `Esc` closes, asking first if anything is unsaved.
   - If the agent or another program changed the file meanwhile, it asks before overwriting it.
   - Your next message tells the agent which files you edited.

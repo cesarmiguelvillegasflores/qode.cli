@@ -6,12 +6,11 @@ import type { AvisoEditar, AvisoVerCambios } from "../../comun/archivos.ts";
 import { TECLA_CAMBIOS } from "../../comun/atajos.ts";
 import { leerCambios, leerDiffDe, sumar } from "../../comun/cambios.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
-import { desplazamientoX } from "../../comun/lado.ts";
+import { columnasReservadas } from "../../comun/lado.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { buscarContenedor, componenteConFoco, esEditor, obtenerTui, sinPreguntas } from "../../comun/tui.ts";
-import { transparentar } from "../../comun/transparencia.ts";
 import { textos } from "./textos.ts";
-import { ANCHO_VISTA, Vista } from "./vista.ts";
+import { Vista } from "./vista.ts";
 
 // Lo que hay sin confirmar en git, con el diff de cada archivo: /qode:changes o
 // Ctrl+R.
@@ -57,8 +56,7 @@ export function cambios(pi: ExtensionAPI) {
             return;
         }
         const tuiActual = obtenerTui(ctx);
-        // Fuera del borde del panel se ve la conversación.
-        transparentar(tuiActual);
+        const reserva = columnasReservadas();
         let aEditar: AvisoEditar | undefined;
         await ctx.ui.custom<void>(
             (tui, theme, _teclas, terminar) => {
@@ -81,11 +79,11 @@ export function cambios(pi: ExtensionAPI) {
             {
                 overlay: true,
                 overlayOptions: {
-                    anchor: "center",
-                    width: ANCHO_VISTA,
+                    // A pantalla completa. Durante una lección de la ayuda, null va
+                    // a su izquierda.
+                    anchor: "top-right",
+                    width: reserva === 0 ? "100%" : Math.max(1, tuiActual.terminal.columns - reserva),
                     visible: sinPreguntas(tuiActual),
-                    // Durante una lección de la ayuda, null va a su izquierda.
-                    offsetX: desplazamientoX(ANCHO_VISTA, tuiActual.terminal.columns),
                 },
             },
         );
