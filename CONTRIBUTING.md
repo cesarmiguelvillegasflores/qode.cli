@@ -37,7 +37,7 @@ There is no build step or linter. Before sending a change, make sure that the ty
 
 - Each feature is a pi extension in its own folder in `src/extensiones/`, with its tests in the matching folder of `pruebas/`.
 - Extensions do not import each other: code shared by several of them lives in `src/comun/`.
-- [`docs/adr/0001-organizar-por-extensiones.md`](docs/adr/0001-organizar-por-extensiones.md) (in Spanish) explains why, and [`CLAUDE.md`](CLAUDE.md) describes each extension in detail.
+- [`docs/adr/0001-organizar-por-extensiones.md`](docs/adr/0001-organizar-por-extensiones.md) (in Spanish) explains why, and [`CLAUDE.md`](CLAUDE.md) gives the common rules and says which file in [`docs/arquitectura/`](docs/arquitectura/) describes each extension in detail.
 
 ## Conventions
 

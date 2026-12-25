@@ -37,7 +37,7 @@ No hay paso de compilación ni linter. Antes de enviar un cambio, comprueba que 
 
 - Cada función es una extensión de pi en su propia carpeta de `src/extensiones/`, con sus pruebas en la carpeta equivalente de `pruebas/`.
 - Las extensiones no se importan entre sí: el código que comparten varias está en `src/comun/`.
-- [`docs/adr/0001-organizar-por-extensiones.md`](docs/adr/0001-organizar-por-extensiones.md) explica por qué, y [`CLAUDE.md`](CLAUDE.md) (en inglés) describe cada extensión en detalle.
+- [`docs/adr/0001-organizar-por-extensiones.md`](docs/adr/0001-organizar-por-extensiones.md) explica por qué, y [`CLAUDE.md`](CLAUDE.md) (en inglés) da las reglas comunes y dice qué archivo de [`docs/arquitectura/`](docs/arquitectura/) describe cada extensión en detalle.
 
 ## Convenciones
 

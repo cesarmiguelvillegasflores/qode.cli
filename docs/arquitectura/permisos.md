@@ -1,0 +1,30 @@
+# Permissions, modes and questions
+
+## Permissions
+
+**Permissions** (`src/extensiones/permisos/`) are an extension that intercepts `tool_call`. `solicitud.ts` puts each call in a class (`Clase`) and writes what the dialog says, and `decision.ts` is the table of what each class may do in each mode: allow, ask, always ask (without the session option) or block. Change the rules there. It asks through `ctx.ui.select`: allow once, allow for this session or block. Escape and aborting also block.
+
+- Without an interface (`ctx.hasUI` false: `-p`, JSON mode or piped input or output) there are no modes: it decides as in manual and blocks whatever would ask, except what a saved rule or `--allow` covers (`autorizado.ts`).
+- The order is: a `deny` rule, the plan-mode block, what always asks, then a saved, session or `--allow` rule. No rule skips plan mode or what always asks.
+- `reglas.ts` decides what a command permission covers: a prefix (`npm test *`) only for the subcommands in `PROGRAMAS`, without options that run another program; otherwise the exact command, which matches only as a whole. `prohibe()` is deliberately looser than `cumple()`. When adding a program or subcommand, check every option it has.
+- `guardados.ts` keeps them in `qode-permisos.json` in pi's agent directory, never in the project (a cloned one could bring its own), keyed by its real path. A damaged file authorizes nothing and is not overwritten. `/permissions` (`comando.ts`) removes them. "Always" is not offered for `write` and `edit`, nor for rules longer than the dialog can show.
+- `write` and `edit` share the session permission; each command has its own rule and any other tool is its own group, so accepting files never authorizes `bash`. None of it counts in plan mode.
+- Session permissions live inside the extension function, which pi runs again on `/new`, `/resume`, `/fork` and `/reload`: all of them reset the permissions.
+- `write` and `edit` always ask when the real path is outside `ctx.cwd` or cannot be verified (`rutas.ts`): broken links, errors, or an `edit` of a file that does not exist as written, since pi then tries other spellings. `resolverComoPi()` (`src/comun/rutas.ts`) copies pi's `resolvePath()`, which is not exported: compare them when updating pi.
+- Commands matched by `esPeligroso()` (`peligrosos.ts`; a heuristic, not a sandbox) always ask. `bash` can still write outside the project.
+- `sensibles.ts` recognizes files that may hold keys, by the written path, the real one or a command that names them. `grep` on a folder is free, so `tool_result` removes the lines of those files and names them. Editing `.git/` or `.pi/` always asks too: hooks and extensions run code without `bash`.
+- `soloLectura.ts` is the closed list of commands allowed in plan mode, the opposite of `peligrosos.ts`: whatever its tokenizer or its list does not fully understand (redirections, `$`, wildcards, unknown options that write or run something) is not read-only. When adding a command, check every option it has.
+- pi puts a question in the editor's place and focuses it, even under an overlay. Every capturing overlay must therefore set `visible: sinPreguntas(tui)` (`src/comun/tui.ts`), which hides it while the question lasts: otherwise a key meant for the overlay answers a question the user cannot see.
+- Pass tool input through `escapar()` (`src/comun/texto.ts`) before showing it, so that control sequences in it cannot disguise what is being approved. Never use `console.log` in an extension: it corrupts pi's interface.
+
+## Modes
+
+**Modes** (`src/extensiones/modos/`) are plan, manual and auto. Shift+Tab (`TECLA_MODO`, read like the thinking keys) or `/mode [name]` changes the one in `src/comun/modo.ts`, process state that the permissions extension reads on each call. Every `session_start` returns to manual, like the session permissions, so auto is never left on by accident.
+
+- The mode is shown with `setStatus()` (`ESTADO_MODO`); `chat/pie.ts` draws it first in the line below the chat, and `chat` publishes its zone, `modo`, for the welcome and the help.
+- `plan.ts` is `present_plan`, the tool the model ends a plan with. It is active only in plan mode, and the mode's instructions are its description and `promptGuidelines`, so they enter and leave the prompt with it, even halfway through a turn. Approving changes the mode and the agent goes on in the same turn; keeping planning (or Esc) returns `terminate: true`, which stops it. What the model reads is in English and not translated.
+- `typebox`, for the tool's parameters, must be the same version pi uses: change it when updating pi.
+
+## Questions
+
+**Questions** (`src/extensiones/preguntas/`) is `ask_user`, with which the model asks the user to pick one of 2 to 4 options or write an answer, through `ctx.ui.select` and `ctx.ui.input`. Closing it returns `terminate: true`, like keeping planning. Without an interface it is taken out of the active tools. It never needs permission.
