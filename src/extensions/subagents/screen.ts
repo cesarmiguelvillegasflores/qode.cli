@@ -22,10 +22,12 @@ const FRESH = 2000;
 export interface ScreenOptions {
     store: Store;
     initial?: string | undefined;
+    // How much the main agent thinks now.
+    thinking: () => string;
     open: (path: string) => void;
 }
 
-export function openScreen(ctx: ExtensionContext, { store, initial, open }: ScreenOptions) {
+export function openScreen(ctx: ExtensionContext, { store, initial, thinking, open }: ScreenOptions) {
     const { sessionManager } = ctx;
     const current: SessionRow = {
         id: sessionManager.getSessionId(),
@@ -73,6 +75,14 @@ export function openScreen(ctx: ExtensionContext, { store, initial, open }: Scre
                         (session.id === current.id ? store.messages(run.id) : undefined) ??
                         read.session(recordOf(session, run)?.file)
                     );
+                },
+                main: (session) => {
+                    if (session.id === current.id) {
+                        return { model: ctx.model?.id, thinking: thinking() };
+                    }
+                    // Of another session, the model of its last reply; its level is not kept.
+                    const reply = read.session(session.path).findLast((message) => message.role === "assistant");
+                    return { model: reply && "model" in reply ? String(reply.model) : undefined };
                 },
                 report: (session, run) => recordOf(session, run)?.report,
                 theme,

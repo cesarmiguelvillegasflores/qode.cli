@@ -70,7 +70,7 @@ Los cambios pequeños los hace qode.cli directamente. Pueden trabajar varios a l
 
 Cada uno tiene su propio null, del color de su tipo: sale del que está junto al chat y ocupa su lugar en el panel **SUBAGENTES** de la derecha, con su nombre y lo que está haciendo.
 
-`Alt+W`, `/qode:agents` o un clic en ese panel abren la **pantalla de subagentes**. A la izquierda están tu agente y sus subagentes; a la derecha, lo que hace el elegido: su encargo, las herramientas que usa, lo que devuelven, los cambios que hace y su informe. `a` muestra todas las sesiones del proyecto, cada una con sus agentes debajo, y `o` abre otra. `↑↓` eligen, `RePág` y `AvPág` desplazan, `f` sigue lo último y `Esc` la cierra; el ratón también sirve.
+`Alt+W`, `/qode:agents` o un clic en ese panel abren la **pantalla de subagentes**. A la izquierda están tu agente y sus subagentes; a la derecha, lo que hace el elegido: su encargo, las herramientas que usa, lo que devuelven, los cambios que hace y su informe. Cada uno dice además qué modelo usa y cuánto razona, que se configura con `/qode:profiles`. `a` muestra todas las sesiones del proyecto, cada una con sus agentes debajo, y `o` abre otra. `↑↓` eligen, `RePág` y `AvPág` desplazan, `f` sigue lo último y `Esc` la cierra; el ratón también sirve.
 
 `/qode:review` revisa los cambios sin confirmar, o lo que nombres después (`/qode:review el último commit`): los cuatro revisores los leen a la vez y qode.cli te da una sola lista con lo que encontraron. No cambia nada hasta que lo pidas.
 

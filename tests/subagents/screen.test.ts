@@ -110,3 +110,15 @@ test("with all the project's sessions, another one unfolds and can be opened", a
     view.handleInput("o");
     assert.deepEqual(done, { closed: 1, opened: "/s/there" });
 });
+
+test("each one says which model works and how much it thinks, and so does the main agent", (t) => {
+    const run = { ...newRun("explorer", 1, "first", "a"), status: "done" as const, model: "haiku", thinking: "low" };
+    const { view, screen } = open({ runs: () => [run], main: () => ({ model: "opus", thinking: "high" }) });
+    t.after(() => view.dispose());
+    // In the list and above its conversation, also when narrow.
+    assert.match(screen(), /haiku · low[^]*/);
+    assert.match(screen(), /Model: haiku · Thinking: low/);
+    assert.match(screen(60), /Model: haiku · Thinking: low/);
+    view.handleInput("k");
+    assert.match(screen(), /Model: opus · Thinking: high/);
+});

@@ -70,7 +70,7 @@ Small changes qode.cli does itself. Several can work at once. You see each one i
 
 Each one has its own null, in the color of its kind: it comes out of the one beside the chat and takes its place in the **SUBAGENTS** panel on the right, with its name and what it is doing.
 
-`Alt+W`, `/qode:agents` or a click on that panel opens the **subagents screen**. On the left are your agent and its subagents; on the right, what the chosen one is doing: its task, the tools it uses, what they return, the changes it makes and its report. `a` shows all the sessions of the project, each with its agents below it, and `o` opens another one. `↑↓` choose, `PgUp` and `PgDn` scroll, `f` follows the latest and `Esc` closes it; the mouse works too.
+`Alt+W`, `/qode:agents` or a click on that panel opens the **subagents screen**. On the left are your agent and its subagents; on the right, what the chosen one is doing: its task, the tools it uses, what they return, the changes it makes and its report. Each one also says which model it uses and how much it thinks, which you set with `/qode:profiles`. `a` shows all the sessions of the project, each with its agents below it, and `o` opens another one. `↑↓` choose, `PgUp` and `PgDn` scroll, `f` follows the latest and `Esc` closes it; the mouse works too.
 
 `/qode:review` reviews the uncommitted changes, or what you name after it (`/qode:review the last commit`): the four reviewers read them at once and qode.cli gives you one list with what they found. It changes nothing until you ask.
 

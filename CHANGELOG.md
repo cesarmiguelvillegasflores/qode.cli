@@ -24,6 +24,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Changed
 
+- The subagents screen says which model each agent uses and how much it thinks.
 - The agent can ask you questions with several answers: mark as many as you want, add your own and send them.
 - When the agent asks you something, the first option is marked as recommended and you write your own answer directly in the last row, instead of choosing «Other answer…» first.
 - qode.cli now starts in auto mode, and auto mode no longer asks: besides editing the project, it runs commands and everything else after a second model has checked them, and blocks what could do harm. Manual mode asks as before (Shift+Tab). Without an interface nothing changes.

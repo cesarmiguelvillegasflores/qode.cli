@@ -29,6 +29,8 @@ export interface ViewOptions {
     runs: (session: SessionRow) => Run[];
     // Without a run, the main agent's.
     messages: (session: SessionRow, run: Run | undefined) => readonly AgentMessage[];
+    // The main agent's model and level, as far as it is known.
+    main?: (session: SessionRow) => { model?: string | undefined; thinking?: string | undefined };
     // The report of a run whose conversation is not kept.
     report: (session: SessionRow, run: Run) => string | undefined;
     // Which one to show on opening.
@@ -311,7 +313,8 @@ export class View implements Component {
         const t = texts();
         const runs = this.items.filter(({ kind }) => kind === "run").length;
         // All with their null, or only those at work, if they do not fit.
-        const allFit = runs * (art.rows + 1) + (this.items.length - runs) <= this.bodyHeight;
+        // Its rows, the one of its model and a free one.
+        const allFit = runs * (art.rows + 2) + (this.items.length - runs) <= this.bodyHeight;
         const lines: { key: string; text: string }[] = [];
         let pickedFrom = 0;
         let pickedUpTo = 0;
@@ -326,7 +329,7 @@ export class View implements Component {
             if (!run) {
                 add(mark + indent + this.drawRow(item, room));
             } else if (allFit || isUnderway(run)) {
-                const block = drawBlock(run, room, { theme, art, now: now() });
+                const block = drawBlock(run, room, { theme, art, now: now(), detail: true });
                 block.forEach((line, i) => add((i === 0 ? mark : "  ") + indent + line));
                 // A free row between two subagents.
                 add("");
@@ -369,9 +372,7 @@ export class View implements Component {
             ? [
                   paintRgb(theme, agentRgb(run.agent, theme), theme.bold(nameOf(run))),
                   theme.fg("text", subagentTexts()[run.status === "running" ? "running" : run.status]),
-                  ...[run.model && escapeLine(run.model), run.thinking, ...factsOf(run, now())].flatMap((fact) =>
-                      fact ? [theme.fg("muted", fact)] : [],
-                  ),
+                  ...factsOf(run, now()).map((fact) => theme.fg("muted", fact)),
               ].join(dot)
             : [
                   theme.fg("accent", theme.bold(item.kind === "main" ? t.yourAgent : t.session)),
@@ -388,10 +389,16 @@ export class View implements Component {
                 ? this.transcript([{ role: "assistant", content: [{ type: "text", text: kept }] } as AgentMessage], width, theme, true)
                 : ["", theme.fg("dim", trim(nothing, width, "end"))];
         }
-        const room = this.bodyHeight - 1;
-        this.total = lines.length + 1;
+        // On its own row, so that a narrow screen does not cut it off.
+        const thinker = run ?? (item.kind === "main" ? this.options.main?.(session) : undefined);
+        const settings = thinker
+            ? [theme.fg("muted", t.thinker(escapeLine(thinker.model ?? "—"), thinker.thinking))]
+            : [];
+        const heading = [header, ...settings];
+        const room = this.bodyHeight - heading.length;
+        this.total = lines.length + heading.length;
         const start = this.following ? Math.max(0, lines.length - room) : Math.min(this.scroll, Math.max(0, lines.length - room));
-        return [header, ...lines.slice(start, start + room)].map((line) =>
+        return [...heading, ...lines.slice(start, start + room)].map((line) =>
             visibleWidth(line) > width ? truncateToWidth(line, width) : line,
         );
     }

@@ -83,6 +83,7 @@ export async function createChild(options: ChildOptions): Promise<Child> {
             return streamingMessage ? [...session.messages, streamingMessage] : session.messages;
         },
         file: session.sessionFile,
+        model: session.model?.id,
         // The level the model supports, which may not be the one asked for.
         thinking: session.thinkingLevel,
     };

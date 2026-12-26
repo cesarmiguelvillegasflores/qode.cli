@@ -24,6 +24,7 @@ export const texts = createTexts({
         noSubagents: "No subagents in this session yet. They appear when the model sends them.",
         nothingToShow: "There is nothing of its conversation to show.",
         task: "Task",
+        thinker: (model: string, level?: string) => `Model: ${model}${level ? ` · Thinking: ${level}` : ""}`,
         more: (count: number) => `… ${count} more lines`,
         keys: {
             move: "↑↓ agent",
@@ -61,6 +62,7 @@ export const texts = createTexts({
         noSubagents: "Aún no hay subagentes en esta sesión. Aparecen cuando el modelo los envía.",
         nothingToShow: "No hay nada de su conversación que mostrar.",
         task: "Encargo",
+        thinker: (model, level) => `Modelo: ${model}${level ? ` · Razonamiento: ${level}` : ""}`,
         more: (count) => `… ${count} líneas más`,
         keys: {
             move: "↑↓ agente",

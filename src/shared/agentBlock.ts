@@ -20,12 +20,14 @@ export interface BlockOptions {
     now: number;
     // Its null is still on the way.
     empty?: boolean;
+    // One more row with its model and how much it thinks: the screen has room for it.
+    detail?: boolean;
 }
 
 export const blockMinWidth = (art: AgentArt) => art.width + 2 * PADDING + 20;
 
 /** The rows of a run, as many as its null takes, of `width` columns at most. */
-export function drawBlock(run: Run, width: number, { theme, art, now, empty }: BlockOptions): string[] {
+export function drawBlock(run: Run, width: number, { theme, art, now, empty, detail }: BlockOptions): string[] {
     const paint = (text: string) => paintRgb(theme, agentRgb(run.agent, theme), text);
     const drawing = empty ? [] : art.draw(run, theme, now);
     const indent = PADDING + art.width + PADDING;
@@ -54,6 +56,10 @@ export function drawBlock(run: Run, width: number, { theme, art, now, empty }: B
                   doing(room - visibleWidth(time) - visibleWidth(facts.join(" · ")) - 3) +
                       theme.fg("dim", facts.length > 0 ? ` · ${facts.join(" · ")}` : ""),
               ];
+    const thinker = [run.model && escapeLine(run.model), run.thinking].filter(Boolean).join(" · ");
+    if (detail) {
+        text.push(theme.fg("dim", trim(thinker, room, "end")));
+    }
     return text.map((line, row) => {
         const left = drawing[row] === undefined ? " ".repeat(indent) : `${" ".repeat(PADDING)}${drawing[row]}${" ".repeat(PADDING)}`;
         return left + line;

@@ -14,7 +14,8 @@ export interface Child {
     // Its conversation so far, with the reply being written, and the file that keeps it.
     messages?(): readonly AgentMessage[];
     file?: string | undefined;
-    // How much its model thinks.
+    // Its model, and how much it thinks.
+    model?: string | undefined;
     thinking?: string | undefined;
 }
 
@@ -78,7 +79,8 @@ export async function runTask(
             if (!stopped()) {
                 set({ status: "running", startedAt: run.startedAt ?? watch.now() });
                 child = await make();
-                set({ thinking: child.thinking });
+                // Known before its first reply.
+                set({ thinking: child.thinking, ...(child.model && { model: child.model }) });
             }
             if (child && !stopped()) {
                 watch.signal?.addEventListener("abort", abort, { once: true });

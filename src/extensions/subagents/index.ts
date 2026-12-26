@@ -109,6 +109,7 @@ export function subagents(guard: Guard) {
                 await openScreen(ctx, {
                     store,
                     initial,
+                    thinking: () => pi.getThinkingLevel(),
                     open: (path) =>
                         pi.sendUserMessage(`/${COMMAND} ${OPEN}${path}`, { expandPromptTemplates: true }),
                 });
