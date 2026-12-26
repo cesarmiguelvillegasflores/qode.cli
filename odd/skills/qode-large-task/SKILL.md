@@ -52,6 +52,15 @@ Never rewrite the document by hand, and don't use `update_todos` for it. Through
 - A requirement the user adds or changes goes in `requirements`, in their words, and its step in `add`.
 - Use `log` for what the next session needs and the code does not show: a decision and its reason, a blocker, what was tried and failed.
 
+## Delegating
+
+With `qode_subagent`, when it is worth it:
+
+- **Writers**, when two or more steps are big and share no file. Give each the step, the requirements it must meet, the conventions to follow and the only `paths` it may edit. Send them in one call. They cannot run anything: you run the tests, read what they wrote and fix it, and only you mark the step.
+- A **verifier**, when the change is high risk. Give it the requirements and what changed, not your own opinion of it. Fix what it finds and verify again.
+
+Small steps, and steps that depend on each other, you do yourself.
+
 ## 5. Close
 
 - Run the whole suite once.

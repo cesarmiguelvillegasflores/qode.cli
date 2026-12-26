@@ -53,15 +53,23 @@ Cada tarea grande tiene un archivo en tu proyecto, `odd/tasks/<nombre>.md`, que 
 
 Es parte de tu proyecto: súbelo con el código, para poder continuar el trabajo en cualquier sitio. Sigue la estructura habitual de ODD, así que otras herramientas pueden leerlo (en inglés sus secciones se llaman igual).
 
-## Exploradores
+## Subagentes
 
-Cuando entender algo pide leer mucho, qode.cli puede enviar **exploradores**: ayudantes suyos, cada uno con una pregunta, que leen a la vez y le devuelven un informe. Ves a cada uno en el chat: qué está haciendo, cuánto lleva y cuánto ha gastado, que también se suma en la barra superior. Ctrl+O muestra sus informes y Esc los detiene.
+qode.cli puede encargar partes del trabajo a **subagentes**, ayudantes suyos que no ven la conversación:
 
-Cada explorador tiene además su propio null, de otro color: sale del que está junto al chat y ocupa su lugar en el panel **SUBAGENTES** de la derecha, con su nombre y lo que está haciendo.
+| Subagente | Qué hace | Cuándo |
+|---|---|---|
+| Explorador | Solo lee e informa | Entender algo pide leer mucho |
+| Escritor | Edita solo los archivos y carpetas que se le dan; no ejecuta nada | Una tarea grande con partes amplias que no comparten archivos |
+| Verificador | Ejecuta las comprobaciones del proyecto y busca fallos; no edita nada | Después de un cambio de riesgo alto |
+
+Los cambios pequeños los hace qode.cli directamente. Pueden trabajar varios a la vez. Ves a cada uno en el chat: qué está haciendo, cuánto lleva y cuánto ha gastado, que también se suma en la barra superior. Ctrl+O muestra sus informes y Esc los detiene.
+
+Cada uno tiene su propio null, del color de su tipo: sale del que está junto al chat y ocupa su lugar en el panel **SUBAGENTES** de la derecha, con su nombre y lo que está haciendo.
 
 `Alt+W`, `/qode:agents` o un clic en ese panel abren la **pantalla de subagentes**. A la izquierda están tu agente y sus subagentes; a la derecha, lo que hace el elegido: su encargo, las herramientas que usa, lo que devuelven, los cambios que hace y su informe. `a` muestra todas las sesiones del proyecto, cada una con sus agentes debajo, y `o` abre otra. `↑↓` eligen, `RePág` y `AvPág` desplazan, `f` sigue lo último y `Esc` la cierra; el ratón también sirve.
 
-Un explorador solo lee, en cualquier [modo](modos-y-permisos.md): no puede cambiar archivos ni ejecutar comandos que cambien algo. Tiene los permisos de tu sesión y, si necesita uno, como leer un archivo con contraseñas, la pregunta dice qué explorador pregunta. Usa tu modelo, no ve la conversación y no carga tus extensiones ni skills.
+Tienen los permisos de tu sesión y su [modo](modos-y-permisos.md), y si uno necesita permiso la pregunta dice cuál pregunta. Ningún permiso deja que un explorador cambie algo, que un verificador edite un archivo ni que un escritor salga de sus rutas. El escritor y el verificador cargan tus extensiones, así que lo que ellas prohíben también les aplica. Todos usan tu modelo. Lo que edita un escritor aparece en los cambios, como cualquier otra edición.
 
 ## Continuar otro día
 

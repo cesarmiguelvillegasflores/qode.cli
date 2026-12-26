@@ -1,5 +1,6 @@
 import { isReadOnly } from "../../shared/readOnly.ts";
 import { runsCommands } from "../../shared/shell.ts";
+import { SUBAGENT_TOOL, WRITER_AGENT } from "../../shared/subagents.ts";
 
 // What makes the method more than instructions: nothing is changed until the request is sized,
 // and a large one needs its task document first. It is not a safety boundary (the permissions
@@ -20,6 +21,10 @@ export const newRequest = (): Request => ({ documented: false });
 export function isChange(tool: string, input: unknown) {
     if (tool === "write" || tool === "edit" || tool === "powershell") {
         return true;
+    }
+    if (tool === SUBAGENT_TOOL) {
+        const tasks = (input as { tasks?: unknown } | undefined)?.tasks;
+        return Array.isArray(tasks) && tasks.some((task) => task?.agent === WRITER_AGENT);
     }
     return runsCommands(tool) && !isReadOnly(String((input as { command?: unknown } | undefined)?.command ?? ""));
 }

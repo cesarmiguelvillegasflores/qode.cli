@@ -33,6 +33,13 @@ export const texts = createTexts({
         onlyReads:
             "This subagent only reads: it cannot change files or run commands that change something. Use read, " +
             "grep, find, ls or simple read-only commands without redirections, variables or wildcards",
+        editsNothing:
+            "This subagent checks: it edits no file. Report what should change instead",
+        runsNothing:
+            "This subagent only edits files: it cannot run commands that change something. Say in your report what " +
+            "has to be run",
+        notItsPath: (paths: string) =>
+            `This subagent may only edit these paths: ${paths}. If another file has to change, say so in your report`,
         inPlan:
             "Plan mode is on: nothing can be changed until the user approves a plan. Use read, grep, " +
             "find, ls or simple read-only commands (git status, git diff, git log, cat…) without " +
@@ -73,6 +80,13 @@ export const texts = createTexts({
         onlyReads:
             "Este subagente solo lee: no puede cambiar archivos ni ejecutar comandos que cambien algo. Usa read, " +
             "grep, find, ls o comandos sencillos de solo lectura, sin redirecciones, variables ni comodines",
+        editsNothing:
+            "Este subagente comprueba: no edita ningún archivo. Di en tu informe qué debería cambiar",
+        runsNothing:
+            "Este subagente solo edita archivos: no puede ejecutar comandos que cambien algo. Di en tu informe qué " +
+            "hay que ejecutar",
+        notItsPath: (paths) =>
+            `Este subagente solo puede editar estas rutas: ${paths}. Si hay que cambiar otro archivo, dilo en tu informe`,
         inPlan:
             "El modo plan está activo: no se puede cambiar nada hasta que el usuario apruebe un plan. " +
             "Usa read, grep, find, ls o comandos sencillos de solo lectura (git status, git diff, " +

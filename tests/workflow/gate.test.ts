@@ -15,6 +15,9 @@ test("writing, editing and commands that do more than read are changes", () => {
     }
     assert.ok(!isChange("read", { path: "a" }));
     assert.ok(!isChange("qode_start_work", {}));
+    // Sending a writer is a change; reading or checking is not.
+    assert.ok(isChange("qode_subagent", { tasks: [{ agent: "explorer" }, { agent: "writer" }] }));
+    assert.ok(!isChange("qode_subagent", { tasks: [{ agent: "verifier" }] }));
 });
 
 test("nothing changes until it is sized, and a large task until it has its document", () => {

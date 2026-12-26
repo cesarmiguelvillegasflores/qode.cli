@@ -5,6 +5,9 @@ import { escapeLine } from "./text.ts";
 
 export const SUBAGENT_TOOL = "qode_subagent";
 
+// The one kind that changes files.
+export const WRITER_AGENT = "writer";
+
 export type RunStatus = "waiting" | "running" | "done" | "failed" | "stopped";
 
 // One task given to a subagent, as the chat, the panel and the screen show it.
@@ -18,6 +21,8 @@ export interface Run {
     activity: string;
     // The tool it is running now.
     tool?: string | undefined;
+    // The files it edited, as it wrote their paths.
+    edited?: string[] | undefined;
     model?: string | undefined;
     toolCalls: number;
     tokens: number;
@@ -42,7 +47,7 @@ export interface ShowSubagentsNotice {
 
 export const subagentTexts = createTexts({
     en: {
-        agents: { explorer: "Explorer" } as Record<string, string>,
+        agents: { explorer: "Explorer", writer: "Writer", verifier: "Verifier" } as Record<string, string>,
         waiting: "waiting",
         running: "working",
         starting: "starting",
@@ -52,7 +57,7 @@ export const subagentTexts = createTexts({
         calls: (count: number) => `${count} ${count === 1 ? "call" : "calls"}`,
     },
     es: {
-        agents: { explorer: "Explorador" },
+        agents: { explorer: "Explorador", writer: "Escritor", verifier: "Verificador" },
         waiting: "en espera",
         running: "trabajando",
         starting: "empezando",
@@ -93,9 +98,15 @@ export function factsOf(run: Run, now: number) {
     ];
 }
 
+// What limits a subagent, besides the session's permissions: one that reads changes nothing in
+// any mode, one that checks runs commands but edits no file, and one that writes edits only the
+// paths it was given and runs nothing that changes something.
+export type Access = "read" | "check" | "write";
+
 export interface GuardOptions {
-    // The subagent can only read, in any mode.
-    readOnly: boolean;
+    access: Access;
+    // The files and folders one that writes may edit.
+    paths?: readonly string[] | undefined;
     // Tells the session the user sees that a permission is being asked or was answered.
     announce: (status: "question" | "answered", tool: string) => void;
 }

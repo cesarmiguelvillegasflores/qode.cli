@@ -12,6 +12,7 @@ import { decide } from "./decision.ts";
 import type { Classroom } from "./decision.ts";
 import { readPermissions, allowAlways, permissionsPath } from "./saved.ts";
 import type { RuleList } from "./saved.ts";
+import { isAllowedPath } from "./paths.ts";
 import { rulesFor } from "./rules.ts";
 import { hideSensitive } from "./sensitive.ts";
 import { createRequestInfo } from "./request.ts";
@@ -52,14 +53,39 @@ interface Memory {
 
 const emptyMemory = (): Memory => ({ session: { bash: [], tools: [] }, files: false, flag: readFlag(undefined) });
 
+// The session has no limits of its own; a subagent has those of its kind.
+type Limits = Pick<GuardOptions, "announce" | "paths"> & Partial<Pick<GuardOptions, "access">>;
+
+// Why a subagent cannot make this call whatever the user allows; undefined if it can ask.
+function beyond({ access, paths = [] }: Limits, classroom: Classroom, tool: string, input: unknown, project: string) {
+    const isEdit = tool === "write" || tool === "edit";
+    if (access === "check") {
+        return isEdit || classroom === "work" ? texts().editsNothing : undefined;
+    }
+    if (access !== "write") {
+        return undefined;
+    }
+    if (isEdit) {
+        const path = String((input as { path?: unknown }).path ?? "");
+        return isAllowedPath(path, paths, project) ? undefined : texts().notItsPath(paths.join(", "));
+    }
+    return decide(classroom, "plan") === "block" ? texts().runsNothing : undefined;
+}
+
 // Asks, allows or blocks each call.
-function guard(pi: ExtensionAPI, memory: () => Memory, { readOnly, announce }: GuardOptions) {
+function guard(pi: ExtensionAPI, memory: () => Memory, limits: Limits) {
+    const { access, announce } = limits;
+    const readOnly = access === "read";
     pi.on("tool_call", async (e, ctx) => {
         const { classroom, question, detail } = createRequestInfo(e, ctx.cwd);
         const saved = readPermissions(permissionsPath(), ctx.cwd);
         // What is forbidden beats everything.
         if (saved && denies(saved.deny, e)) {
             return { block: true, reason: texts().denied };
+        }
+        const limit = beyond(limits, classroom, e.toolName, e.input, ctx.cwd);
+        if (limit) {
+            return { block: true, reason: limit };
         }
         // Without an interface neither the mode can be changed nor can it ask. What only reads
         // is decided as in plan mode, which changes nothing.
@@ -185,7 +211,6 @@ export function createPermissions() {
         pi.events.on(LANGUAGE_EVENT, register);
 
         guard(pi, () => memory, {
-            readOnly: false,
             announce: (status, tool) => pi.events.emit(PERMISSION_EVENT, { status, tool } satisfies PermissionNotice),
         });
     }

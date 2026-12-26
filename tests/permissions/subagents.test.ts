@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdirSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, test } from "node:test";
 import type { TestContext } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { setMode } from "../../src/shared/mode.ts";
+import type { Access } from "../../src/shared/subagents.ts";
 import { createPermissions } from "../../src/extensions/permissions/index.ts";
 import { createFolders } from "./folders.ts";
 
@@ -47,11 +49,12 @@ function open(t: TestContext) {
     }
 
     return {
+        project,
         dialogs,
         announced,
         main: () => load(permissions.extension),
-        child: () =>
-            load(permissions.forSubagent({ readOnly: true, announce: (status, tool) => announced.push(`${status} ${tool}`) })),
+        child: (access: Access = "read", paths?: string[]) =>
+            load(permissions.forSubagent({ access, paths, announce: (status, tool) => announced.push(`${status} ${tool}`) })),
     };
 }
 
@@ -82,4 +85,47 @@ test("a subagent asks for secrets, and says that it is asking", async (t) => {
     assert.equal(await sub("read", { path: ".env" }, "Allow once"), true);
     assert.equal(dialogs.length, 2);
     assert.deepEqual(announced, ["question read", "answered read", "question read", "answered read"]);
+});
+
+test("a verifier runs what the user allows and edits no file", async (t) => {
+    const { child, dialogs } = open(t);
+    setMode("auto");
+    const sub = child("check");
+    for (const tool of ["write", "edit"]) {
+        assert.match(String(await sub(tool, { path: "src/a.ts" }, "Allow once")), /edits no file/, tool);
+    }
+    assert.equal(await sub("bash", { command: "git status" }), true);
+    assert.equal(dialogs.length, 0);
+    assert.equal(await sub("bash", { command: "npm test" }, "Allow once"), true);
+    assert.equal(dialogs.length, 1);
+    setMode("plan");
+    assert.notEqual(await sub("bash", { command: "npm test" }, "Allow once"), true);
+});
+
+test("a writer edits only its paths, in the session's mode, and runs nothing", async (t) => {
+    const { child, dialogs } = open(t);
+    setMode("auto");
+    const sub = child("write", ["src", "c.ts"]);
+    assert.equal(await sub("write", { path: "c.ts" }), true);
+    assert.equal(await sub("write", { path: "src/new/b.ts" }), true);
+    for (const path of ["d.ts", "src/../d.ts", "../c.ts", "/etc/hosts", "srcs/a.ts"]) {
+        assert.match(String(await sub("write", { path }, "Allow once")), /only edit these paths: src, c\.ts/, path);
+    }
+    for (const command of ["npm test", "echo x > src/a.ts", "rm -rf src"]) {
+        assert.match(String(await sub("bash", { command }, "Allow once")), /only edits files/, command);
+    }
+    assert.equal(dialogs.length, 0);
+    setMode("manual");
+    assert.notEqual(await sub("write", { path: "c.ts" }, "Block"), true);
+    assert.equal(dialogs.length, 1);
+    setMode("plan");
+    assert.notEqual(await sub("write", { path: "c.ts" }, "Allow once"), true);
+});
+
+test("a link inside an allowed folder does not lead a writer out of it", async (t) => {
+    const { child, project } = open(t);
+    setMode("auto");
+    mkdirSync(join(project, "mine"), { recursive: true });
+    symlinkSync(join(project, "src"), join(project, "mine", "other"));
+    assert.match(String(await child("write", ["mine"])("write", { path: "mine/other/a.ts" })), /only edit these paths/);
 });

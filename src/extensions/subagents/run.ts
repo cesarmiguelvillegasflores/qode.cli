@@ -56,6 +56,9 @@ export async function runTask(create: () => Promise<Child>, run: Run, task: stri
         watch.onChange();
     };
 
+    // The paths of the edits underway.
+    const editing = new Map<string, string>();
+
     try {
         if (!stopped()) {
             set({ status: "running", startedAt: watch.now() });
@@ -66,9 +69,15 @@ export async function runTask(create: () => Promise<Child>, run: Run, task: stri
             unsubscribe = child.subscribe((event) => {
                 if (event.type === "tool_execution_start") {
                     const activity = describeCall(event.toolName, event.args);
+                    const path = (event.args as { path?: unknown } | undefined)?.path;
+                    if ((event.toolName === "edit" || event.toolName === "write") && typeof path === "string") {
+                        editing.set(event.toolCallId, path);
+                    }
                     set({ activity, tool: event.toolName, toolCalls: run.toolCalls + 1 });
                 } else if (event.type === "tool_execution_end") {
-                    set({ tool: undefined });
+                    const path = event.isError ? undefined : editing.get(event.toolCallId);
+                    const edited = path === undefined ? run.edited : [...new Set([...(run.edited ?? []), path])];
+                    set({ tool: undefined, edited });
                 } else if (event.type === "message_end" && event.message.role === "assistant") {
                     const { usage, provider, model, stopReason, errorMessage } = event.message as AssistantMessage;
                     // A later reply that goes well, after a retry, clears it.

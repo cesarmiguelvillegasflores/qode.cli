@@ -44,11 +44,12 @@ export function subagents(guard: Guard) {
                 definitions,
                 toolsFor,
                 runs: store,
-                create: (definition, tools, ui, ctx) =>
+                create: (definition, tools, paths, ui, ctx) =>
                     createChild({
                         ctx,
                         definition,
                         tools,
+                        paths,
                         thinkingLevel: pi.getThinkingLevel(),
                         guard,
                         ui,

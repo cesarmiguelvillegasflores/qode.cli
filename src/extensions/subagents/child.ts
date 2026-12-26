@@ -15,6 +15,8 @@ export interface ChildOptions {
     ctx: ExtensionContext;
     definition: Definition;
     tools: string[];
+    // The files and folders one that writes may edit.
+    paths?: readonly string[] | undefined;
     thinkingLevel: ReturnType<ExtensionAPI["getThinkingLevel"]>;
     guard: Guard;
     // The session the user sees, where the subagent's questions are asked.
@@ -28,20 +30,21 @@ export function sessionsFolder(session: string) {
 }
 
 // A session of pi in this same process, with only the subagent's tools and the same
-// permissions: none of the user's extensions, skills or prompt templates.
+// permissions, and none of the user's skills or prompt templates. One that can change something
+// also loads the user's extensions, so that what they forbid applies to it too.
 export async function createChild(options: ChildOptions): Promise<Child> {
-    const { ctx, definition, tools, thinkingLevel, guard, ui, announce } = options;
+    const { ctx, definition, tools, paths, thinkingLevel, guard, ui, announce } = options;
     const agentDir = getAgentDir();
     const settingsManager = SettingsManager.create(ctx.cwd, agentDir, { projectTrusted: ctx.isProjectTrusted() });
     const resourceLoader = new DefaultResourceLoader({
         cwd: ctx.cwd,
         agentDir,
         settingsManager,
-        noExtensions: true,
+        noExtensions: definition.access === "read",
         noSkills: true,
         noPromptTemplates: true,
         noThemes: true,
-        extensionFactories: [guard({ readOnly: true, announce })],
+        extensionFactories: [guard({ access: definition.access, paths, announce })],
         appendSystemPrompt: [definition.prompt],
     });
     await resourceLoader.reload();
@@ -65,7 +68,12 @@ export async function createChild(options: ChildOptions): Promise<Child> {
         subscribe: (listener) => session.subscribe(listener),
         prompt: (text) => session.prompt(text),
         abort: () => session.abort(),
-        dispose: () => session.dispose(),
+        // Their extensions close what they opened.
+        dispose: () =>
+            void session.extensionRunner
+                .emit({ type: "session_shutdown", reason: "quit" })
+                .catch(() => {})
+                .finally(() => session.dispose()),
         getLastAssistantText: () => session.getLastAssistantText(),
         messages: () => {
             const { streamingMessage } = session.agent.state;

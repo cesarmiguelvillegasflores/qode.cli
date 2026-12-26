@@ -38,3 +38,15 @@ export function locate(
         return { kind: "uncertain" };
     }
 }
+
+/** Whether it is one of those files or folders of the project, or is inside one. */
+export function isAllowedPath(path: string, allowed: readonly string[], project: string) {
+    const target = locate(path, project);
+    return (
+        target.kind === "inside" &&
+        allowed.some((entry) => {
+            const folder = locate(entry, project);
+            return folder.kind === "inside" && contains(folder.target, target.target);
+        })
+    );
+}

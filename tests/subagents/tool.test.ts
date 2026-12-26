@@ -4,15 +4,20 @@ import { AGENTS_FOLDER, loadDefinitions } from "../../src/extensions/subagents/d
 import { newRun } from "../../src/extensions/subagents/run.ts";
 import { createRelay, subagentTool } from "../../src/extensions/subagents/tool.ts";
 import { setLanguage } from "../../src/shared/language.ts";
+import { setMode } from "../../src/shared/mode.ts";
+import type { Run } from "../../src/shared/subagents.ts";
 
 afterEach(() => setLanguage("en"));
 
-test("the explorer only has tools to read", () => {
-    const [explorer, ...others] = loadDefinitions(AGENTS_FOLDER);
-    assert.deepEqual(others, []);
-    assert.equal(explorer!.name, "explorer");
-    assert.deepEqual(explorer!.tools, ["read", "grep", "find", "ls", "bash"]);
-    assert.ok(explorer!.prompt.length > 0 && explorer!.description.length > 0);
+test("each kind has the tools and the access of its work", () => {
+    const definitions = loadDefinitions(AGENTS_FOLDER);
+    const access = Object.fromEntries(definitions.map((d) => [d.name, d.access]));
+    assert.deepEqual(access, { explorer: "read", verifier: "check", writer: "write" });
+    for (const { name, tools, prompt, description, access } of definitions) {
+        assert.ok(prompt.length > 0 && description.length > 0, name);
+        assert.equal(tools.includes("edit") || tools.includes("write"), access === "write", name);
+        assert.equal(tools.includes("bash"), access !== "write", name);
+    }
 });
 
 test("questions are asked one at a time and say who asks", async () => {
@@ -67,10 +72,51 @@ test("each task goes to its own subagent and the reports come back in order", as
     const result = await tool.execute("1", { tasks }, undefined, undefined, { ui: {} } as never);
     assert.deepEqual(asked, ["first", "second"]);
     assert.match((result.content[0] as { text: string }).text, /## explorer 1: one\n\nReport \d[^]*## explorer 2: two/);
-    assert.deepEqual(result.details!.runs.map((run) => run.status), ["done", "done"]);
+    const { runs } = result.details as { runs: Run[] };
+    assert.deepEqual(runs.map((run) => run.status), ["done", "done"]);
 
     await assert.rejects(
-        tool.execute("2", { tasks: [{ agent: "writer", title: "x", task: "x" }] }, undefined, undefined, { ui: {} } as never),
-        /no subagent "writer"/,
+        tool.execute("2", { tasks: [{ agent: "painter", title: "x", task: "x" }] }, undefined, undefined, { ui: {} } as never),
+        /no subagent "painter"/,
     );
+});
+
+test("a writer needs its own paths, and two cannot share one", async () => {
+    const given: (string[] | undefined)[] = [];
+    let asked = "";
+    const tool = subagentTool({
+        definitions: loadDefinitions(),
+        toolsFor: (definition) => definition.tools,
+        create: async (_definition, _tools, paths) => {
+            given.push(paths);
+            return {
+                subscribe: () => () => {},
+                prompt: async (task) => (asked = task),
+                abort: async () => {},
+                dispose: () => {},
+                getLastAssistantText: () => "done",
+            };
+        },
+        runs: { add: (agent, title) => newRun(agent, 1, title), attach: () => {}, changed: () => {}, finish: () => {} },
+        onUsage: () => {},
+        now: () => 0,
+    });
+    const send = (...paths: (string[] | undefined)[]) =>
+        tool.execute(
+            "1",
+            { tasks: paths.map((each) => ({ agent: "writer", title: "x", task: "Do it", ...(each && { paths: each }) })) },
+            undefined,
+            undefined,
+            { ui: {}, cwd: "/project" } as never,
+        );
+    await assert.rejects(send(undefined), /paths it may edit/);
+    await assert.rejects(send([" "]), /paths it may edit/);
+    await assert.rejects(send(["src"], ["./src/a.ts"]), /same file/);
+    assert.deepEqual(given, []);
+    await send(["src/a"], ["src/ab"]);
+    assert.deepEqual(given, [["src/a"], ["src/ab"]]);
+    assert.match(asked, /^Do it\n\nYou may edit only: src\/ab$/);
+    setMode("plan");
+    await assert.rejects(send(["src"]), /Plan mode/);
+    setMode("manual");
 });

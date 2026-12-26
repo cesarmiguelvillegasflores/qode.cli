@@ -53,14 +53,19 @@ export function rolesOf(topic: string | undefined): Roles {
 
 export type Rgb = readonly [number, number, number];
 
-// Each kind of subagent has its own color, so its null is never taken for the main one: themes
-// built from the terminal's palette can give two of their tokens the same. The second is for
-// themes whose main color is close to the first.
-const AGENT_COLORS: Record<string, { dark: readonly [Rgb, Rgb]; light: readonly [Rgb, Rgb] }> = {
-    explorer: {
-        dark: [[245, 158, 66], [80, 200, 170]],
-        light: [[176, 86, 0], [13, 118, 100]],
-    },
+// Each kind of subagent has its own color, so its null is never taken for the main one or for
+// another kind's: themes built from the terminal's palette can give two of their tokens the same.
+// The reviewers are one kind.
+const KINDS = ["explorer", "writer", "verifier", "review"] as const;
+type Kind = (typeof KINDS)[number];
+const AGENT_COLORS: Record<"dark" | "light", Record<Kind, Rgb>> = {
+    dark: { explorer: [245, 158, 66], writer: [106, 200, 110], verifier: [245, 100, 140], review: [50, 170, 240] },
+    light: { explorer: [176, 86, 0], writer: [40, 125, 45], verifier: [180, 40, 105], review: [0, 105, 175] },
+};
+// For themes whose main color is close to one of those.
+const SPARE_COLORS: Record<"dark" | "light", readonly Rgb[]> = {
+    dark: [[175, 145, 245], [235, 220, 80], [50, 205, 185], [110, 120, 255], [225, 225, 225]],
+    light: [[110, 75, 190], [125, 105, 0], [0, 125, 110], [0, 140, 190], [150, 30, 160], [70, 70, 70]],
 };
 // Nearer than this, two colors are taken for one.
 export const APART = 90;
@@ -68,12 +73,21 @@ export const APART = 90;
 export const distance = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function agentRgb(agent: string, topic: Theme): Rgb {
-    const colors = AGENT_COLORS[agent] ?? AGENT_COLORS["explorer"]!;
-    const [first, second] = colors[topic.appearance === "light" ? "light" : "dark"];
+    const wanted = agent.startsWith("review-") ? "review" : (KINDS.find((kind) => kind === agent) ?? "explorer");
+    const shade = topic.appearance === "light" ? "light" : "dark";
     const role = rolesOf(topic.name).logo;
     const main = /38;2;(\d+);(\d+);(\d+)/.exec(topic.getFgAnsi?.(role) ?? "");
-    const isClose = main && distance(first, [Number(main[1]), Number(main[2]), Number(main[3])]) < APART;
-    return isClose ? second : first;
+    // Given in order, so that two kinds never end up with the same spare one.
+    const taken: Rgb[] = main ? [[Number(main[1]), Number(main[2]), Number(main[3])]] : [];
+    for (const kind of KINDS) {
+        const own = AGENT_COLORS[shade][kind];
+        const color = [own, ...SPARE_COLORS[shade]].find((c) => taken.every((t) => distance(c, t) >= APART)) ?? own;
+        if (kind === wanted) {
+            return color;
+        }
+        taken.push(color);
+    }
+    return AGENT_COLORS[shade][wanted];
 }
 
 /**

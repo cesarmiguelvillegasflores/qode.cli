@@ -1,5 +1,7 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 import { resolveLikePi, realPath } from "./paths.ts";
+import { SUBAGENT_TOOL } from "./subagents.ts";
+import type { Run } from "./subagents.ts";
 
 // What the agent edited in the session, and why.
 
@@ -43,6 +45,16 @@ function edits(entries: readonly SessionEntry[], project: string): Edit[] {
                 }
             }
         } else if (message.role === "toolResult" && !message.isError) {
+            // What a subagent edited is told in the result, not asked for in this conversation.
+            const runs: unknown = message.toolName === SUBAGENT_TOOL ? (message.details as { runs?: unknown })?.runs : [];
+            for (const run of Array.isArray(runs) ? (runs as Run[]) : []) {
+                for (const written of run.edited ?? []) {
+                    const path = resolveIt(written, project);
+                    if (path !== undefined) {
+                        doneOnes.push({ path, user, agent });
+                    }
+                }
+            }
             const requestedOne = requestedOnes.get(message.toolCallId);
             const path = requestedOne && resolveIt(requestedOne.path, project);
             if (requestedOne && path !== undefined) {

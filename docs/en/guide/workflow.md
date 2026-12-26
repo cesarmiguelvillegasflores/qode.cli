@@ -53,15 +53,23 @@ Each large task has a file in your project, `odd/tasks/<name>.md`, that you can 
 
 It is part of your project: commit it with the code, so that the work can be continued anywhere. It follows the usual ODD layout, so other tools can read it.
 
-## Explorers
+## Subagents
 
-When understanding something takes a lot of reading, qode.cli can send **explorers**: assistants of its own, each with one question, that read at the same time and report back. You see each one in the chat: what it is doing, how long it has been and what it has spent, which is also counted in the top bar. Ctrl+O shows their reports, and Esc stops them.
+qode.cli can send parts of the work to **subagents**, assistants of its own that do not see the conversation:
 
-Each explorer also has its own null, in another color: it comes out of the one beside the chat and takes its place in the **SUBAGENTS** panel on the right, with its name and what it is doing.
+| Subagent | What it does | When |
+|---|---|---|
+| Explorer | Only reads and reports | Understanding something takes a lot of reading |
+| Writer | Edits only the files and folders it is given; runs nothing | A large task with big parts that share no file |
+| Verifier | Runs the project's checks and looks for faults; edits nothing | After a high risk change |
+
+Small changes qode.cli does itself. Several can work at once. You see each one in the chat: what it is doing, how long it has been and what it has spent, which is also counted in the top bar. Ctrl+O shows their reports, and Esc stops them.
+
+Each one has its own null, in the color of its kind: it comes out of the one beside the chat and takes its place in the **SUBAGENTS** panel on the right, with its name and what it is doing.
 
 `Alt+W`, `/qode:agents` or a click on that panel opens the **subagents screen**. On the left are your agent and its subagents; on the right, what the chosen one is doing: its task, the tools it uses, what they return, the changes it makes and its report. `a` shows all the sessions of the project, each with its agents below it, and `o` opens another one. `↑↓` choose, `PgUp` and `PgDn` scroll, `f` follows the latest and `Esc` closes it; the mouse works too.
 
-An explorer only reads, in any [mode](modes-and-permissions.md): it cannot change files or run commands that change something. It has the permissions of your session, and if it needs one, such as to read a file with passwords, the question says which explorer asks. It uses your model, does not see the conversation and does not load your extensions or skills.
+They have the permissions of your session and its [mode](modes-and-permissions.md), and if one needs permission the question says which one asks. No permission lets an explorer change anything, a verifier edit a file, or a writer leave its paths. The writer and the verifier load your extensions, so what these forbid applies to them too. All of them use your model. What a writer edits shows in the changes, like any other edit.
 
 ## Continuing another day
 

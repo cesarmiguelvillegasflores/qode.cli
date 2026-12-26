@@ -88,21 +88,31 @@ test("only a new run at work is born, and only with the panel and the chat's nul
     assert.deepEqual([...births.arriving], ["r2"]);
 });
 
-test("a subagent's color is far from the main null's in every theme", () => {
+test("each kind's color is far from the main null's and from the others', in every theme", () => {
     const folder = join(import.meta.dirname, "../../src/extensions/themes/palettes");
-    for (const file of readdirSync(folder)) {
+    // Also a theme built from the terminal's colors, whose main one can be any of these.
+    const others = [[106, 200, 110], [245, 158, 66], [245, 100, 140], [50, 170, 240]].map(
+        (color) => ({ main: color as unknown as Rgb, appearance: "dark", name: "system" }),
+    );
+    const palettes = readdirSync(folder).map((file) => {
         const palette = JSON.parse(readFileSync(join(folder, file), "utf8"));
         const hex = (token: string): string => {
             const value = palette.colors[token];
             return palette.vars?.[value] ?? value;
         };
-        const rgb = (color: string) => [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)) as unknown as Rgb;
-        const main = rgb(hex(rolesOf(palette.name).logo));
-        const topic = {
-            name: palette.name,
-            appearance: palette.appearance,
-            getFgAnsi: () => `\x1b[38;2;${main.join(";")}m`,
-        } as never;
-        assert.ok(distance(agentRgb("explorer", topic), main) >= APART, file);
+        const color = hex(rolesOf(palette.name).logo);
+        const main = [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)) as unknown as Rgb;
+        return { main, appearance: palette.appearance as string, name: palette.name as string };
+    });
+    for (const { main, appearance, name } of [...palettes, ...others]) {
+        const topic = { name, appearance, getFgAnsi: () => `\x1b[38;2;${main.join(";")}m` } as never;
+        const colors = ["explorer", "writer", "verifier", "review-risk"].map((agent) => agentRgb(agent, topic));
+        colors.forEach((color, i) => {
+            for (const other of [main, ...colors.slice(0, i)]) {
+                assert.ok(distance(color, other) >= APART, `${name} ${main}: ${color} / ${other}`);
+            }
+        });
+        // The reviewers are one kind.
+        assert.deepEqual(agentRgb("review-readability", topic), colors[3]);
     }
 });
