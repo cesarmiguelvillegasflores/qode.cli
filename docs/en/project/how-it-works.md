@@ -35,7 +35,7 @@ flowchart TD
 
 Node runs the TypeScript directly, with no build step.
 
-To change the code, start with the [contributing guide](../../../CONTRIBUTING.md). The [technical notes](../../arquitectura/) explain each part from the inside, and the [decisions](../../adr/) (in Spanish), why it is this way.
+To change the code, start with the [contributing guide](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CONTRIBUTING.md). The [technical notes](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/arquitectura) explain each part from the inside, and the [decisions](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/adr) (in Spanish), why it is this way.
 
 ---
 

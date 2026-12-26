@@ -11,7 +11,7 @@ Issues and suggestions are welcome [on GitHub](https://github.com/cesarmiguelvil
 
 ## Branches
 
-- `main` is what users install. It only holds the code, the package files, the license and the README files.
+- `main` is what users install. It only holds the code, the package files, the license, the README files, the user documentation (`docs/en`, `docs/es`) and the changelogs.
 - `dev` is where the work happens, with the tests and the technical documentation. Create your branch from `dev` and send your pull request to `dev`.
 
 ## Set up

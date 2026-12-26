@@ -35,7 +35,7 @@ flowchart TD
 
 Node ejecuta el TypeScript directamente, sin paso de compilación.
 
-Para cambiar el código, empieza por la [guía para contribuir](../../../CONTRIBUTING.es.md). Las [notas técnicas](../../arquitectura/) (en inglés) explican cada parte por dentro, y las [decisiones](../../adr/), por qué es así.
+Para cambiar el código, empieza por la [guía para contribuir](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CONTRIBUTING.es.md). Las [notas técnicas](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/arquitectura) (en inglés) explican cada parte por dentro, y las [decisiones](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/adr), por qué es así.
 
 ---
 

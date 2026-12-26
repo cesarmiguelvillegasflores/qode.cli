@@ -5,9 +5,9 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const RAIZ = fileURLToPath(new URL("../..", import.meta.url));
-// En los README, lo que solo está en dev va con su dirección completa: a main no llega.
-const EN_DEV = "https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/";
-const EN_MAIN = ["README.md", "README.es.md", "LICENSE", "imagenes/"];
+// Lo que solo está en dev va con su dirección completa: a main no llega.
+const EN_DEV = /^https:\/\/github\.com\/cesarmiguelvillegasflores\/qode\.cli\/(?:blob|tree)\/dev\//;
+const EN_MAIN = /^(?:(?:docs\/)?README(?:\.es)?\.md|CHANGELOG(?:\.es)?\.md|LICENSE|(?:imagenes|docs\/en|docs\/es)\/.+)$/;
 
 const leer = (archivo: string) => readFileSync(join(RAIZ, archivo), "utf8");
 const paginas = (carpeta: string) =>
@@ -50,10 +50,11 @@ test("ningún enlace ni imagen de la documentación está roto", () => {
     }
 });
 
-test("los README solo enlazan dentro de main lo que hay en main", () => {
-    for (const pagina of ["README.md", "README.es.md"]) {
+test("las páginas de main solo enlazan entre ellas lo que hay en main", () => {
+    for (const pagina of TODAS.filter((suya) => EN_MAIN.test(suya))) {
         for (const enlace of enlaces(leer(pagina))) {
-            assert.ok(/^(https:|#)/.test(enlace) || EN_MAIN.some((suyo) => enlace.startsWith(suyo)), `${pagina}: ${enlace}`);
+            const destino = join(dirname(pagina), enlace.split("#")[0]!).replaceAll("\\", "/");
+            assert.ok(/^(https?:|#)/.test(enlace) || EN_MAIN.test(destino), `${pagina}: ${enlace}`);
         }
     }
 });

@@ -11,7 +11,7 @@ Los avisos de errores y las sugerencias son bienvenidos [en GitHub](https://gith
 
 ## Ramas
 
-- `main` es lo que instalan los usuarios. Solo contiene el código, los archivos del paquete, la licencia y los README.
+- `main` es lo que instalan los usuarios. Solo contiene el código, los archivos del paquete, la licencia, los README, la documentación de uso (`docs/en`, `docs/es`) y los registros de cambios.
 - `dev` es donde se trabaja, con las pruebas y la documentación técnica. Crea tu rama desde `dev` y envía tu pull request a `dev`.
 
 ## Preparación

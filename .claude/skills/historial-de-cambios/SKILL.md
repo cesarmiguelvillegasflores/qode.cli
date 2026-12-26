@@ -28,8 +28,8 @@ vas a cambiar, pregunta antes.
 ## Publicar en main
 
 Solo cuando el usuario lo pida. `main` es lo que instala cualquier usuario: solo
-lleva lo necesario para usar la app, sin pruebas, skills ni documentación
-técnica. Se publica con la lista de lo que entra, no de lo que se quita, para
+lleva lo necesario para usar la app y su documentación de uso, sin pruebas,
+skills ni notas técnicas. Se publica con la lista de lo que entra, no de lo que se quita, para
 que un archivo nuevo de desarrollo no llegue por descuido.
 
 1. Comprueba que `dev` pasa typecheck y pruebas, y que los README y `docs/`
@@ -37,6 +37,7 @@ que un archivo nuevo de desarrollo no llegue por descuido.
    `npm version X.Y.Z --no-git-tag-version` y escribe su apartado en
    `CHANGELOG.md` y `CHANGELOG.es.md` (`0.X.0` con funciones nuevas, `0.X.Y` si
    solo hay arreglos), en un commit de `dev`.
+   Si solo cambia la documentación, no hay versión ni etiqueta nuevas.
 2. En la carpeta de `main` (`~/Projects/qode_cli`), estas dos órdenes no deben
    mostrar nada. Si la segunda muestra un arreglo hecho solo en `main`, para:
    publicar lo borraría; llévalo antes a `dev` con `git cherry-pick`, sin
@@ -54,13 +55,15 @@ que un archivo nuevo de desarrollo no llegue por descuido.
    ```bash
    git merge --no-ff --no-commit -s ours dev
    git rm -rq .
-   git checkout dev -- src imagenes package.json package-lock.json LICENSE .gitignore README.md README.es.md
+   git checkout dev -- src imagenes package.json package-lock.json LICENSE .gitignore \
+       README.md README.es.md CHANGELOG.md CHANGELOG.es.md \
+       docs/README.md docs/README.es.md docs/en docs/es
    git commit
    ```
 
    El asunto es `Publicar dev en main` y el cuerpo resume lo que trae para el
-   usuario. Si la app necesita un archivo nuevo fuera de `src/`, añádelo a esta
-   lista y a la de `CLAUDE.md`.
+   usuario. Si el usuario necesita un archivo nuevo fuera de `src/`, añádelo a
+   esta lista, a la de `CLAUDE.md` y a la de `documentacion.test.ts`.
 4. Prueba `main` como un usuario: clónala en una carpeta temporal, `npm install
    --omit=dev` y ábrela en tmux.
 5. Pon la etiqueta en ese commit de `main`: `git tag -a vX.Y.Z -m "qode.cli X.Y.Z"`.

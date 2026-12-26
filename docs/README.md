@@ -44,7 +44,7 @@ How it is made and its versions.
 
 ## For contributors
 
-- [Contributing guide](../CONTRIBUTING.md): set up the repository and send a change.
-- [Technical notes](arquitectura/): each part from the inside, with its reasons and limits.
-- [Decisions](adr/) (in Spanish): why the project is organized this way.
+- [Contributing guide](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CONTRIBUTING.md): set up the repository and send a change.
+- [Technical notes](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/arquitectura): each part from the inside, with its reasons and limits.
+- [Decisions](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/adr) (in Spanish): why the project is organized this way.
 - [Changelog](../CHANGELOG.md): what changed in each version.
