@@ -15,7 +15,9 @@ A server is a program made to speak MCP, not any command. It runs on your comput
 - **No account:** Context7, DeepWiki, Hugging Face.
 - **On your computer:** Playwright, Chrome DevTools, Filesystem.
 
-Press `Enter` on one: it is added for all your projects, connected, and if it needs your account the browser opens. Nothing else is asked. Then type `/reload`.
+Press `Enter` on one: it is added for all your projects, connected, and if it needs your account the browser opens. Nothing else is asked, and the agent can use it right away.
+
+Next to each of yours it says how many tools it gives, or why none yet: «connecting…», «not connected» (press `Enter` and sign in) or «needs /reload», when it was added from outside qode or you changed one that was there when you opened it.
 
 - **«Search the MCP registry»** looks in the [official registry](https://registry.modelcontextprotocol.io) by name. **Anyone can publish there: those results are not reviewed.** The screen only goes to the internet when you search.
 - **«Another one: paste its URL (and token)»** is for any other server: paste its URL (or the command that starts it) and say whether it is for all your projects or only this one. If it has a sign-in, your browser opens; if it wants a token instead, qode asks for it right there. If it asks for something else, choose «Give it another header» or «Give it a variable».

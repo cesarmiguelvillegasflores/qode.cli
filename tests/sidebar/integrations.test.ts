@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
-import { statusOf, readServers } from "../../src/extensions/sidebar/mcp.ts";
+import { readServers } from "../../src/extensions/sidebar/mcp.ts";
+import { statusOf } from "../../src/shared/mcp.ts";
 import { readPlugins, sourceName } from "../../src/extensions/sidebar/plugins.ts";
 
 function folders(t: TestContext, files: Record<string, string | object>) {

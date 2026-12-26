@@ -106,7 +106,8 @@ async function run(
         } else if (entry.kind === "extension") {
             await setEnabled(where(ctx), "extensions", entry.extension, enabled);
         }
-        return enabled ? t.done.turnedOn(entry.title) : t.done.turnedOff(entry.title);
+        const done = entry.kind === "server" ? t.server : t.done;
+        return enabled ? done.turnedOn(entry.title) : done.turnedOff(entry.title);
     }
     if (entry.kind === "server") {
         return runServer(ctx, entry, action);
@@ -162,5 +163,5 @@ async function runServer(ctx: ExtensionContext, entry: Entry & { kind: "server" 
     }
     await runPiOrFail(removeArguments(name, project), { cwd: ctx.cwd });
     removeKey(getAgentDir(), name);
-    return t.done.removed(entry.title);
+    return t.server.removed(entry.title);
 }

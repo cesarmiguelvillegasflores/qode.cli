@@ -29,7 +29,8 @@ Three screens in one place, switched with Tab (`Tabs` of `shared/browser.ts`). E
 - **Featured servers** (`store/catalog.ts`): their addresses and sign-ins were checked by hand; check them again if one stops working. The registry (`store/registry.ts`) takes anyone's entries, so an identifier, version, variable name or address is only taken in its expected shape: they end up in a command.
 - **Skills** (`store/skillFiles.ts`): a shallow clone without files, then only the skill's folder is checked out, so nothing of the repository is run. Links, submodules, more than 200 files or 10 MB are refused, and the user looks at every file before it is copied to `skills/`. skills.sh's search is not a documented API.
 - **Packages** are installed with `packageManager()` (`install.ts`), after a warning: they run with full access.
-- Changes need `/reload`. qode.cli does not reload by itself: it resets the permissions of the session.
+- **Servers need no `/reload`** (`live.ts`): one added or changed while qode is open is registered with `pi.registerMcpServer()`, which connects it at once. pi gives `mcp.json` precedence, but only the one read at `session_start`, so those cannot be taken over: changing or removing one says to reload. What pi refuses, or with `--no-mcp`, too.
+- Other changes need `/reload`. qode.cli does not reload by itself: it resets the permissions of the session.
 
 The skills in `addons/skills/` come with qode.cli and are not part of the workflow (`addons/skills/README.md` says where each one is from). They are given to pi on `resources_discover`, unless the user has one with the same name, which pi would report as a clash.
 

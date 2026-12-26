@@ -34,9 +34,10 @@ import type { SeenFile } from "./changes.ts";
 import { MIN_COLUMNS, MIN_ROWS, widthBeside, drawColumn, hasRoom } from "./column.ts";
 import type { Action, Column, Content } from "./column.ts";
 import type { Status } from "./status.ts";
+import { statusOf } from "../../shared/mcp.ts";
 import type { Integration } from "./integration.ts";
 import { move, isCurrent } from "./list.ts";
-import { statusOf, readServers } from "./mcp.ts";
+import { readServers } from "./mcp.ts";
 import { readPlugins } from "./plugins.ts";
 import { texts } from "./texts.ts";
 

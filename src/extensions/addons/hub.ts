@@ -1,13 +1,17 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { statusOf } from "../../shared/mcp.ts";
 import type { AddonsSection } from "../../shared/screens.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { add, choose } from "./actions.ts";
 import type { Outcome } from "./actions.ts";
+import { waitFor } from "./dialogs.ts";
 import { details, entries } from "./entries.ts";
 import type { Entry, Store } from "./entries.ts";
-import { readInventory } from "./inventory.ts";
+import { readInventory, serverConfigs } from "./inventory.ts";
 import type { Inventory } from "./inventory.ts";
+import type { Live } from "./live.ts";
 import { browse } from "./screen.ts";
 import { pluginShelf } from "./store/plugins.ts";
 import { serverShelf } from "./store/servers.ts";
@@ -22,19 +26,50 @@ export const SECTIONS: readonly AddonsSection[] = ["skills", "mcp", "extensions"
 
 const SHELVES: Record<AddonsSection, Shelf> = { skills: skillShelf, mcp: serverShelf, extensions: pluginShelf };
 
-function read(pi: ExtensionAPI, ctx: ExtensionContext) {
+// How often it is looked at while connecting, and for how long.
+const EVERY = 300;
+const PATIENCE = 60_000;
+// Pi takes a moment to start connecting what was just registered.
+const GRACE = 3_000;
+
+// Until none of them is connecting.
+async function settled(pi: ExtensionAPI, names: readonly string[], signal: AbortSignal, grace = 0) {
+    const started = Date.now();
+    const waiting = () =>
+        names.some((name) => {
+            const status = statusOf(name, pi);
+            return status === "connecting" || (status === "down" && Date.now() - started < grace);
+        });
+    while (!signal.aborted && waiting() && Date.now() - started < PATIENCE) {
+        await sleep(EVERY, undefined, { signal, ref: false }).catch(() => {});
+    }
+}
+
+function read(pi: ExtensionAPI, ctx: ExtensionContext, live: Live) {
     return readInventory({
         cwd: ctx.cwd,
         agentDir: getAgentDir(),
         projectTrusted: ctx.isProjectTrusted(),
         commands: pi.getCommands(),
-        tools: pi.getAllTools(),
+        tools: pi.getAllTools().filter(({ exposure }) => exposure !== "hidden"),
         registered: pi.getMcpServers(),
+        connecting: (server) => statusOf(server, pi) === "connecting",
+        loaded: live.has,
     });
 }
 
+// What was done to a server is taken into the session. Returns what else there is to say.
+async function apply(pi: ExtensionAPI, ctx: ExtensionContext, live: Live, said: string, acted?: string) {
+    const configs = serverConfigs(ctx.cwd, getAgentDir(), ctx.isProjectTrusted());
+    const { loaded, stale } = live.sync(configs, (name) => statusOf(name, pi) === "down", acted);
+    if (loaded.length > 0) {
+        await waitFor(ctx, texts().server.loading(loaded.join(", ")), (signal) => settled(pi, loaded, signal, GRACE));
+    }
+    return stale && !said.includes("/reload") ? `${said} ${texts().server.reload}` : said;
+}
+
 // Until the user closes it or leaves it for something else.
-export async function openHub(pi: ExtensionAPI, ctx: ExtensionContext, first: AddonsSection) {
+export async function openHub(pi: ExtensionAPI, ctx: ExtensionContext, live: Live, first: AddonsSection) {
     let section = first;
     let picked: string | undefined;
     let said: string | undefined;
@@ -45,7 +80,7 @@ export async function openHub(pi: ExtensionAPI, ctx: ExtensionContext, first: Ad
         const t = texts();
         // Read again after each change.
         if (!inventory) {
-            inventory = await read(pi, ctx);
+            inventory = await read(pi, ctx, live);
             for (const error of inventory.errors) {
                 ctx.ui.notify(escapeLine(error), "warning");
             }
@@ -57,6 +92,17 @@ export async function openHub(pi: ExtensionAPI, ctx: ExtensionContext, first: Ad
             search: { title: shelf.search.title(found !== undefined), help: shelf.search.help() },
             searched: found !== undefined,
         });
+        // While some server is connecting, the rows change when it ends.
+        const busy = section === "mcp" ? current.servers.filter(({ state }) => state === "connecting") : [];
+        const closed = new AbortController();
+        const connected = async () => {
+            await settled(pi, busy.map(({ name }) => name), closed.signal);
+            if (closed.signal.aborted) {
+                return undefined;
+            }
+            inventory = await read(pi, ctx, live);
+            return entries(section, inventory, { ...store(), rows: (found ?? shelf.featured)(inventory) });
+        };
         const chosen = await browse<Entry>(ctx, {
             title: t.title,
             tabs: { labels: SECTIONS.map((each) => t.tabs[each]), current: SECTIONS.indexOf(section) },
@@ -65,8 +111,14 @@ export async function openHub(pi: ExtensionAPI, ctx: ExtensionContext, first: Ad
             texts: t,
             picked,
             note: said,
-            later: found ? undefined : shelf.popular?.().then((more) => more && entries(section, current, store())),
+            later:
+                busy.length > 0
+                    ? connected()
+                    : found
+                      ? undefined
+                      : shelf.popular?.().then((more) => more && entries(section, current, store())),
         });
+        closed.abort();
         said = undefined;
         if (chosen && "tab" in chosen) {
             section = SECTIONS[chosen.tab]!;
@@ -110,6 +162,9 @@ export async function openHub(pi: ExtensionAPI, ctx: ExtensionContext, first: Ad
         }
         said = outcome;
         if (outcome !== undefined) {
+            if (section === "mcp") {
+                said = await apply(pi, ctx, live, outcome, entry.kind === "server" ? entry.server.name : undefined);
+            }
             // Something changed: back to the whole screen.
             found = undefined;
             inventory = undefined;

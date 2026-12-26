@@ -15,7 +15,9 @@ Un servidor es un programa hecho para hablar MCP, no cualquier comando. Corre en
 - **Sin cuenta:** Context7, DeepWiki, Hugging Face.
 - **En tu equipo:** Playwright, Chrome DevTools, Filesystem.
 
-Pulsa `Enter` sobre uno: se añade a todos tus proyectos, se conecta y, si necesita tu cuenta, se abre el navegador. No pregunta nada más. Después escribe `/reload`.
+Pulsa `Enter` sobre uno: se añade a todos tus proyectos, se conecta y, si necesita tu cuenta, se abre el navegador. No pregunta nada más, y el agente puede usarlo al momento.
+
+Junto a cada uno de los tuyos dice cuántas herramientas da, o por qué ninguna todavía: «conectando…», «sin conexión» (pulsa `Enter` e inicia sesión) o «falta /reload», cuando se añadió desde fuera de qode o cambiaste uno que ya estaba al abrirlo.
 
 - **«Buscar en el registro de MCP»** busca por nombre en el [registro oficial](https://registry.modelcontextprotocol.io). **Cualquiera puede publicar ahí: esos resultados no están revisados.** La pantalla solo sale a internet cuando buscas.
 - **«Otro: pega su URL (y token)»** sirve para cualquier otro servidor: pega su URL (o el comando que lo arranca) y di si es para todos tus proyectos o solo este. Si tiene inicio de sesión, se abre el navegador; si lo que quiere es un token, qode te lo pide ahí mismo. Si pide otra cosa, elige «Darle otra cabecera» o «Darle una variable».

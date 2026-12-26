@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
-import type { Integration } from "./integration.ts";
+import { settingKey } from "../../shared/mcp.ts";
 
 // Pi has its own mcp.json reader, but does not export it.
 
@@ -10,9 +10,6 @@ type Data = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Data =>
     typeof value === "object" && value !== null && !Array.isArray(value);
-
-// Pi treats "my-server" and "my_server" alike.
-const settingKey = (name: string) => name.replace(/[^A-Za-z0-9_]/g, "_");
 
 async function readFileData(path: string): Promise<[name: string, entry: Data][]> {
     try {
@@ -54,20 +51,4 @@ export async function readServers(
         }
     }
     return [...servers.values()].filter(({ isActive }) => isActive).map(({ name }) => name);
-}
-
-/**
- * Pi does not tell extensions whether a server is connected, so it is deduced: it is if it
- * registered tools, and it is connecting if its namespace is still pending.
- */
-export function statusOf(
-    server: string,
-    pi: Pick<ExtensionAPI, "getAllTools" | "getPendingNamespaces">,
-): Integration["status"] {
-    const isTheirs = (space: { name: string; aliases?: readonly string[] } | undefined) =>
-        space?.aliases?.includes(server) || space?.name === `mcp__${settingKey(server)}`;
-    if (pi.getAllTools().some(({ namespace }) => isTheirs(namespace))) {
-        return "list";
-    }
-    return pi.getPendingNamespaces().some(({ namespace }) => isTheirs(namespace)) ? "connecting" : "down";
 }

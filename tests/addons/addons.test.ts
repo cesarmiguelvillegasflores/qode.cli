@@ -113,9 +113,9 @@ test("a server is turned off and on in its file, leaving the rest", () => {
     write(file, JSON.stringify({ other: 1, mcpServers: { files: { command: "npx", env: { A: "b" } } } }, null, 4));
     const server = () => readServers(where.cwd, where.agentDir, false).servers[0]!;
 
-    setServerEnabled({ ...server(), tools: 0 }, false);
+    setServerEnabled({ ...server(), tools: 0, state: "down" }, false);
     assert.equal(server().enabled, false);
-    setServerEnabled({ ...server(), tools: 0 }, true);
+    setServerEnabled({ ...server(), tools: 0, state: "down" }, true);
     assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {
         other: 1,
         mcpServers: { files: { command: "npx", env: { A: "b" } } },
@@ -157,7 +157,7 @@ test("each screen has what there is, what can be got and the other ways to add",
     assert.deepEqual(ids("mcp", { ...NOTHING, rows: [row] }), ["offer:x", "search", "add:addServer"]);
     const inventory: Inventory = {
         ...empty,
-        servers: [{ name: "evil\x1b[2J", scope: "user", target: "x\x1b]0;t\x07", enabled: true, tools: 0 }],
+        servers: [{ name: "evil\x1b[2J", scope: "user", target: "x\x1b]0;t\x07", enabled: true, tools: 0, state: "down" }],
     };
     const server = entries("mcp", inventory, NOTHING).find((entry) => entry.kind === "server")!;
     // What was searched is shown without the rest.

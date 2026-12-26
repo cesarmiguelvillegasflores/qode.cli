@@ -52,7 +52,7 @@ function mine(section: AddonsSection, { skills, servers, packages, extensions }:
                 ...row(
                     `server:${server.name}`,
                     server.name,
-                    !server.enabled ? t.off : server.tools > 0 ? t.tools(server.tools) : t.notConnected,
+                    !server.enabled ? t.off : server.state === "ready" ? t.tools(server.tools) : t.notReady[server.state],
                 ),
                 kind: "server",
                 server,
@@ -139,7 +139,9 @@ export function details(entry: Entry, inventory: Inventory): string {
                     state(server.enabled),
                     line(t.command, code(server.target)),
                     ...(server.file ? [line(t.file, code(server.file))] : []),
-                    ...(server.enabled ? [line("MCP", server.tools > 0 ? t.tools(server.tools) : t.notConnected)] : []),
+                    ...(server.enabled
+                        ? [line("MCP", server.state === "ready" ? t.tools(server.tools) : t.notReady[server.state])]
+                        : []),
                 ].join("\n"),
                 t.enter,
             ].join("\n\n");

@@ -51,6 +51,8 @@ export interface Server {
     enabled: boolean;
     // How many tools it gives now: none while it is off or not connected.
     tools: number;
+    // Why it gives none: it is connecting, the session has not read it, or it did not connect.
+    state: "ready" | "connecting" | "reload" | "down";
 }
 
 export interface Package {
@@ -75,6 +77,9 @@ export interface Session {
     commands: readonly SlashCommandInfo[];
     tools: readonly { name: string }[];
     registered: readonly { name: string; config: unknown }[];
+    // Whether a server is still connecting, and whether the session has it at all.
+    connecting?: (server: string) => boolean;
+    loaded?: (server: string) => boolean;
 }
 
 export function packageManager({ cwd, agentDir, projectTrusted }: Pick<Session, "cwd" | "agentDir" | "projectTrusted">) {
@@ -124,7 +129,7 @@ function extensionName(path: string) {
 // An mcp.json as pi reads it (docs/mcp.md): an entry of the project without command nor address
 // only changes the user's one with that name.
 export function readServers(cwd: string, agentDir: string, projectTrusted: boolean) {
-    const servers = new Map<string, Omit<Server, "tools">>();
+    const servers = new Map<string, Omit<Server, "tools" | "state">>();
     const errors: string[] = [];
     const files: ["user" | "project", string][] = [["user", join(agentDir, "mcp.json")]];
     if (projectTrusted) {
@@ -167,6 +172,26 @@ export function readServers(cwd: string, agentDir: string, projectTrusted: boole
         }
     }
     return { servers: [...servers.values()], errors };
+}
+
+// What each server is written as in mcp.json, by name. A project's entry that does not say how
+// it connects only changes the user's one.
+export function serverConfigs(cwd: string, agentDir: string, projectTrusted: boolean) {
+    const configs = new Map<string, Record<string, unknown>>();
+    const files = [join(agentDir, "mcp.json"), ...(projectTrusted ? [join(cwd, CONFIG_DIR_NAME, "mcp.json")] : [])];
+    for (const file of files) {
+        try {
+            const entries = Object.entries(JSON.parse(readFileSync(file, "utf8")).mcpServers ?? {});
+            for (const [name, value] of entries) {
+                const entry = value as Record<string, unknown>;
+                const isWhole = "url" in entry || "command" in entry;
+                configs.set(name, isWhole ? entry : { ...configs.get(name), ...entry });
+            }
+        } catch {
+            // It does not exist or is not valid: readServers says which.
+        }
+    }
+    return configs;
 }
 
 // The prefix pi gives the tools of a server.
@@ -223,7 +248,12 @@ export async function readInventory(session: Session): Promise<Inventory> {
     return {
         skills: [...skills.values()].sort((a, b) => a.name.localeCompare(b.name)),
         servers: servers
-            .map((server) => ({ ...server, tools: tools.filter(({ name }) => name.startsWith(toolPrefix(server.name))).length }))
+            .map((server): Server => {
+                const count = tools.filter(({ name }) => name.startsWith(toolPrefix(server.name))).length;
+                const isLoaded = server.scope === "extension" || (session.loaded?.(server.name) ?? true);
+                const state = count > 0 ? "ready" : session.connecting?.(server.name) ? "connecting" : isLoaded ? "down" : "reload";
+                return { ...server, tools: count, state };
+            })
             .sort((a, b) => a.name.localeCompare(b.name)),
         packages: manager.listConfiguredPackages().map(({ source, scope, installedPath }) => ({
             source,

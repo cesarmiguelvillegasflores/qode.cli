@@ -7,7 +7,8 @@ import type { AddonsNotice, AddonsSection } from "../../shared/screens.ts";
 import { ADDONS_KEY } from "../../shared/shortcuts.ts";
 import { focusedComponent, getTui, isEditor } from "../../shared/tui.ts";
 import { SECTIONS, openHub } from "./hub.ts";
-import { BUNDLED_SKILLS, hasOwnCreator } from "./inventory.ts";
+import { BUNDLED_SKILLS, hasOwnCreator, serverConfigs } from "./inventory.ts";
+import { createLive } from "./live.ts";
 import { texts } from "./texts.ts";
 
 // Skills, MCP servers and plugins (Alt+E, /qode:skills, /qode:mcp, /qode:plugins): what there
@@ -15,6 +16,7 @@ import { texts } from "./texts.ts";
 export function addons(pi: ExtensionAPI) {
     let context: ExtensionContext | undefined;
     let isOpen = false;
+    const live = createLive(pi);
 
     // The skill creator comes with qode.cli, unless the user has one with the same name.
     pi.on("resources_discover", async (_event, ctx) => {
@@ -37,7 +39,7 @@ export function addons(pi: ExtensionAPI) {
         }
         isOpen = true;
         try {
-            await openHub(pi, ctx, section);
+            await openHub(pi, ctx, live, section);
         } catch (error) {
             ctx.ui.notify(texts().failed(error instanceof Error ? error.message : String(error)), "error");
         } finally {
@@ -70,6 +72,8 @@ export function addons(pi: ExtensionAPI) {
 
     pi.on("session_start", (_event, ctx) => {
         context = ctx;
+        const configs = serverConfigs(ctx.cwd, getAgentDir(), ctx.isProjectTrusted());
+        live.start(configs, pi.getCommands().some(({ name }) => name === "mcp"));
         if (ctx.mode !== "tui") {
             return;
         }
