@@ -4,58 +4,14 @@ import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { fromOldSession } from "../../shared/legacy.ts";
 import { QUESTION_TOOL } from "../../shared/question.ts";
+import { joinAnswers, showQuestion, shownLabel, viewTexts } from "../../shared/questionView.ts";
+import type { Option } from "../../shared/questionView.ts";
 import { escapeText, escapeLine } from "../../shared/text.ts";
 import { texts } from "./texts.ts";
-import { QuestionView, joinAnswers, shownLabel } from "./view.ts";
-
-export interface Option {
-    label: string;
-    description?: string;
-}
 
 interface Details {
     // Without it, the user did not answer.
     reply?: string;
-}
-
-// The question in pi's interface: the options and, last, a row to write in.
-export async function showQuestion(
-    ui: Pick<ExtensionContext["ui"], "custom" | "theme" | "getToolsExpanded" | "setToolsExpanded">,
-    question: string,
-    options: readonly Option[],
-    signal?: AbortSignal,
-    multiple?: boolean,
-): Promise<string | undefined> {
-    if (signal?.aborted) {
-        return undefined;
-    }
-    let abort = () => {};
-    const reply = await ui.custom<string | undefined>(
-        (tui, _theme, keys, done) => {
-            abort = () => done(undefined);
-            signal?.addEventListener("abort", abort, { once: true });
-            const view = new QuestionView({
-                question,
-                options,
-                multiple,
-                theme: () => ui.theme,
-                keys,
-                done,
-                expandTools: () => ui.setToolsExpanded(!ui.getToolsExpanded()),
-            });
-            // Pi does not redraw by itself after a key that the view handles.
-            const handle = view.handleInput.bind(view);
-            view.handleInput = (data) => {
-                handle(data);
-                tui.requestRender();
-            };
-            return view;
-        },
-        // The terminal can tell the user that an answer is awaited.
-        { blocked: { kind: "question", message: escapeLine(question) } },
-    );
-    signal?.removeEventListener("abort", abort);
-    return reply;
 }
 
 // The same without qode's view, for interfaces that cannot draw it (RPC): writing is a second
@@ -67,7 +23,8 @@ export async function askQuestion(
     signal?: AbortSignal,
     multiple?: boolean,
 ): Promise<string | undefined> {
-    const { other, writing, send } = texts();
+    const { other, writing } = texts();
+    const { send } = viewTexts();
     const settings = signal ? { signal } : {};
     // Numbered: that way none is confused with another or with the typing one.
     const lines = options.map((option, i) => {
@@ -128,8 +85,10 @@ export const questionTool = defineTool<ReturnType<typeof createParameters>, Deta
     exposure: "model-only",
     executionMode: "sequential",
     async execute(_id, { question, options, multiple }, signal, _progress, ctx) {
-        const ask = ctx.mode === "tui" ? showQuestion : askQuestion;
-        const reply = await ask(ctx.ui, question, options, signal, multiple);
+        const reply =
+            ctx.mode === "tui"
+                ? await showQuestion(ctx.ui, { question, options, multiple }, signal)
+                : await askQuestion(ctx.ui, question, options, signal, multiple);
         if (reply === undefined) {
             // The agent stops and the user writes whatever they want.
             return {

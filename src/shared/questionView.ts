@@ -1,15 +1,39 @@
 import { DynamicBorder } from "@earendil-works/pi-coding-agent";
-import type { Theme } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { Container, Input, Spacer, Text, visibleWidth } from "@earendil-works/pi-tui";
 import type { Focusable, KeybindingsManager } from "@earendil-works/pi-tui";
-import { QUESTION_VIEW } from "../../shared/question.ts";
-import { escapeLine, escapeText } from "../../shared/text.ts";
-import { texts } from "./texts.ts";
-import type { Option } from "./tool.ts";
+import { createTexts } from "./language.ts";
+import { QUESTION_VIEW } from "./question.ts";
+import { escapeLine, escapeText } from "./text.ts";
+
+// A question with options and a row to write in: the ones of ask_user and the approval of a plan.
+
+export const viewTexts = createTexts({
+    en: {
+        own: "Write your own answer…",
+        recommended: "(recommended)",
+        keys: "↑↓ move  enter send  esc cancel",
+        keysMultiple: "↑↓ move  space/enter mark  esc cancel",
+        send: "Send",
+    },
+    es: {
+        own: "Escribe tu propia respuesta…",
+        recommended: "(recomendado)",
+        keys: "↑↓ moverse  enter enviar  esc cancelar",
+        keysMultiple: "↑↓ moverse  espacio/enter marcar  esc cancelar",
+        send: "Enviar",
+    },
+});
+
+export interface Option {
+    label: string;
+    description?: string;
+}
 
 // The label with which an option is shown: the first is the one the model recommends.
-export function shownLabel({ label }: Option, index: number) {
-    const tag = index === 0 && !/recommended|recomendad/i.test(label) ? ` ${texts().recommended}` : "";
+export function shownLabel({ label }: Option, index: number, hasRecommended = true) {
+    const isTagged = hasRecommended && index === 0 && !/recommended|recomendad/i.test(label);
+    const tag = isTagged ? ` ${viewTexts().recommended}` : "";
     return { label: escapeLine(label), tag };
 }
 
@@ -24,6 +48,10 @@ export interface QuestionViewSettings {
     options: readonly Option[];
     // Several can be marked, and they are sent from a last row.
     multiple?: boolean | undefined;
+    // Whether the first one is shown as the recommended one.
+    recommended?: boolean | undefined;
+    // What the row to write in says while it is empty.
+    own?: string | undefined;
     theme: () => Theme;
     keys: Pick<KeybindingsManager, "matches">;
     done: (reply: string | undefined) => void;
@@ -48,7 +76,7 @@ export class QuestionView extends Container implements Focusable {
         const { question, theme } = settings;
         this.#input = new Input({
             prompt: "",
-            placeholder: texts().own,
+            placeholder: this.#own,
             placeholderStyle: (text) => theme().fg("muted", text),
         });
         const border = () => new DynamicBorder((text) => theme().fg("border", text));
@@ -58,9 +86,13 @@ export class QuestionView extends Container implements Focusable {
         this.addChild(new Spacer(1));
         this.addChild({ render: (width) => this.#rows(width), invalidate() {} });
         this.addChild(new Spacer(1));
-        this.addChild(new Text(theme().fg("dim", settings.multiple ? texts().keysMultiple : texts().keys), 1, 0));
+        this.addChild(new Text(theme().fg("dim", settings.multiple ? viewTexts().keysMultiple : viewTexts().keys), 1, 0));
         this.addChild(new Spacer(1));
         this.addChild(border());
+    }
+
+    get #own() {
+        return this.#settings.own ?? viewTexts().own;
     }
 
     // With several answers, the row after the written one.
@@ -83,7 +115,7 @@ export class QuestionView extends Container implements Focusable {
         const color = (index: number) => (index === this.#selected ? "accent" : "text");
         const box = (on: boolean) => (multiple ? `[${on ? "✓" : " "}] ` : "");
         const rows = options.flatMap((option, i) => {
-            const { label, tag } = shownLabel(option, i);
+            const { label, tag } = shownLabel(option, i, this.#settings.recommended);
             const detail = option.description ? ` · ${escapeLine(option.description)}` : "";
             const line =
                 theme().fg(color(i), `${marker(i)}${i + 1}. ${box(this.#marked.has(i))}${label}`) +
@@ -99,10 +131,10 @@ export class QuestionView extends Container implements Focusable {
         const written = escapeLine(this.#input.getValue());
         const field = this.#writing
             ? this.#input.render(room)[0]!
-            : new Text(theme().fg(written ? "text" : "muted", written || texts().own), 0, 0).render(room)[0]!;
+            : new Text(theme().fg(written ? "text" : "muted", written || this.#own), 0, 0).render(room)[0]!;
         rows.push(theme().fg(color(last), start) + field);
         if (multiple) {
-            const send = theme().bold(`${marker(last + 1)}${texts().send}`);
+            const send = theme().bold(`${marker(last + 1)}${viewTexts().send}`);
             rows.push(...new Text(theme().fg(color(last + 1), send), 1, 0).render(width));
         }
         return rows;
@@ -146,4 +178,44 @@ export class QuestionView extends Container implements Focusable {
             this.#marked.add(this.#selected);
         }
     }
+}
+
+export type Asked = Omit<QuestionViewSettings, "theme" | "keys" | "done" | "expandTools">;
+
+// The question in the editor's place. Undefined if the user closed it.
+export async function showQuestion(
+    ui: Pick<ExtensionContext["ui"], "custom" | "theme" | "getToolsExpanded" | "setToolsExpanded">,
+    asked: Asked,
+    signal?: AbortSignal,
+    // What the terminal is told the user is wanted for.
+    kind: "question" | "permission" = "question",
+): Promise<string | undefined> {
+    if (signal?.aborted) {
+        return undefined;
+    }
+    let abort = () => {};
+    const reply = await ui.custom<string | undefined>(
+        (tui, _theme, keys, done) => {
+            abort = () => done(undefined);
+            signal?.addEventListener("abort", abort, { once: true });
+            const view = new QuestionView({
+                ...asked,
+                theme: () => ui.theme,
+                keys,
+                done,
+                expandTools: () => ui.setToolsExpanded(!ui.getToolsExpanded()),
+            });
+            // Pi does not redraw by itself after a key that the view handles.
+            const handle = view.handleInput.bind(view);
+            view.handleInput = (data) => {
+                handle(data);
+                tui.requestRender();
+            };
+            return view;
+        },
+        // The terminal can tell the user that an answer is awaited.
+        { blocked: { kind, message: escapeLine(asked.question) } },
+    );
+    signal?.removeEventListener("abort", abort);
+    return reply;
 }

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { getKeybindings } from "@earendil-works/pi-tui";
 import { LANGUAGE_EVENT, LANGUAGES, setLanguage } from "../../src/shared/language.ts";
 import { MODE_STATUS, PLAN_TOOL, carryMode, currentMode, setMode } from "../../src/shared/mode.ts";
 import { PLAN_EVENT } from "../../src/shared/tasks.ts";
+import { QuestionView } from "../../src/shared/questionView.ts";
 import { modes } from "../../src/extensions/modes/index.ts";
 import { texts } from "../../src/extensions/modes/texts.ts";
 
@@ -22,11 +24,11 @@ function prepare({ mode = "tui", activeOnes = ["read", "edit"] } = {}) {
     let tool: any;
     let key: Function | undefined;
     const editor = { actionHandlers: new Map(), onSubmit() {} };
-    const status = { focus: editor as unknown, activeOnes, reply: undefined as string | undefined };
+    const status = { focus: editor as unknown, activeOnes, reply: undefined as string | undefined, written: "" };
     const statuses = new Map<string, string>();
     const notices: string[] = [];
     const emitted: [string, unknown][] = [];
-    const questions: string[][] = [];
+    const questions: any[] = [];
     modes({
         on: (event: string, f: Function) => handlers.set(event, f),
         registerTool: (definition: unknown) => (tool = definition),
@@ -41,16 +43,25 @@ function prepare({ mode = "tui", activeOnes = ["read", "edit"] } = {}) {
     const ctx = {
         mode,
         ui: {
-            theme: { fg: (color: string, text: string) => `<${color}>${text}` },
+            theme: { fg: (color: string, text: string) => `<${color}>${text}`, bold: (text: string) => text },
             setStatus: (settingKey: string, text: string) => statuses.set(settingKey, text),
             notify: (text: string) => notices.push(text),
             onTerminalInput: (f: Function) => (key = f),
-            custom: (create: Function) =>
-                void create({ getFocusedComponent: () => status.focus }, {}, undefined, () => {}),
+            // getTui asks for the TUI this way; a question is answered with `reply`.
+            custom: async (create: Function) => {
+                const tui = { getFocusedComponent: () => status.focus, requestRender() {} };
+                const view = create(tui, {}, getKeybindings(), () => {});
+                if (view instanceof QuestionView) {
+                    questions.push(view);
+                    return status.reply;
+                }
+                return undefined;
+            },
             select: async (_title: string, options: string[]) => {
                 questions.push(options);
                 return status.reply;
             },
+            input: async () => status.written,
         },
     };
     const start = () => handlers.get("session_start")!({ reason: "startup" }, ctx);
@@ -155,15 +166,26 @@ test("on approving a plan it changes mode and the agent goes on", async () => {
     }
 });
 
-test("without approving it stays in plan and the agent stops", async () => {
-    for (const reply of [undefined, texts().plan.follow]) {
-        const m = prepare();
+test("closing the question stays in plan and the agent stops", async () => {
+    const m = prepare();
+    await m.mode("plan");
+    const { terminate, content, details } = await m.present();
+    assert.equal(terminate, true);
+    assert.match(content[0].text, /did not approve.*wait/);
+    assert.deepEqual([details, m.emitted, currentMode()], [{}, [], "plan"]);
+});
+
+test("what to improve goes to the model, which presents the plan again", async () => {
+    for (const mode of ["tui", "rpc"]) {
+        const m = prepare({ mode });
         await m.mode("plan");
-        m.status.reply = reply;
-        const { terminate, content } = await m.present();
-        assert.equal(terminate, true);
-        assert.match(content[0].text, /did not approve/);
-        assert.deepEqual(m.emitted, []);
+        // Without qode's view, the last option opens a box to write in.
+        m.status.reply = mode === "tui" ? "add tests" : texts().plan.improve;
+        m.status.written = " add tests ";
+        const { terminate, content, details } = await m.present();
+        assert.equal(terminate, undefined);
+        assert.match(content[0].text, /asks for these changes:\n\nadd tests\n[^]*present it again with present_plan/);
+        assert.deepEqual(details, { changes: "add tests" });
         assert.equal(currentMode(), "plan");
     }
 });
@@ -181,7 +203,7 @@ test("the options are told apart in each language and the command is translated"
         setLanguage(language);
         const { modes: names, plan } = texts();
         assert.equal(new Set(Object.values(names)).size, 3);
-        assert.equal(new Set([plan.manual, plan.auto, plan.follow]).size, 3);
+        assert.equal(new Set([plan.manual, plan.auto, plan.improve]).size, 3);
         m.changeLanguage();
         return m.commands.get("mode").description;
     });

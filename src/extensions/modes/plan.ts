@@ -1,16 +1,20 @@
 import { defineTool, getMarkdownTheme } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Container, Markdown, Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { fromOldSession } from "../../shared/legacy.ts";
 import { PLAN_TOOL, currentMode } from "../../shared/mode.ts";
+import { showQuestion } from "../../shared/questionView.ts";
 import type { Mode } from "../../shared/mode.ts";
 import { TASKS_TOOL } from "../../shared/tasks.ts";
 import { escapeText } from "../../shared/text.ts";
 import { texts } from "./texts.ts";
 
-// The mode it was approved with, or undefined if the user wants to go on planning.
+// The mode it was approved with, or what the user asked to change in it. With neither, they
+// only closed the question.
 interface Details {
     approved?: Exclude<Mode, "plan">;
+    changes?: string;
     // The steps of the approved plan, with which the todos are recovered on resuming the
     // session.
     steps?: string[];
@@ -29,6 +33,24 @@ const APPROVED: Record<Exclude<Mode, "plan">, string> = {
         "need no permission, commands still ask. Carry out the plan now.",
 };
 
+// The modes to carry out the plan in, or else what to improve in it, written in the last row.
+// Undefined if the user closed the question.
+async function approval(ctx: ExtensionContext, signal: AbortSignal | undefined) {
+    const t = texts().plan;
+    if (ctx.mode === "tui") {
+        const options = [{ label: t.auto }, { label: t.manual }];
+        const asked = { question: t.question, options, recommended: false, own: t.improve };
+        return showQuestion(ctx.ui, asked, signal, "permission");
+    }
+    // Without qode's view (RPC), writing is a second box.
+    const settings = signal ? { signal } : {};
+    const chosen = await ctx.ui.select(t.question, [t.auto, t.manual, t.improve], {
+        blockedKind: "permission",
+        ...settings,
+    });
+    return chosen === t.improve ? (await ctx.ui.input(t.question, t.improve, settings))?.trim() : chosen;
+}
+
 /**
  * The tool with which the model delivers its plan and the user approves it. It is only active
  * in plan mode, and with it the mode's rules enter and leave the prompt, also in the middle of
@@ -43,8 +65,8 @@ export function planTool(
         label: "Plan",
         description:
             "Show the user your complete plan and ask them to approve it. Plan mode is on: you may only " +
-            "investigate until they do. If they approve, carry it out right away; otherwise wait for " +
-            "what they want to change.",
+            "investigate until they do. If they approve, carry it out right away. If they ask for " +
+            "changes, revise the plan and present it again; otherwise wait for what they tell you.",
         promptSnippet: "Show the user a plan and ask for approval, to leave plan mode",
         promptGuidelines: [
             "Plan mode is on: investigate and propose, but change nothing. edit, write and any command " +
@@ -68,23 +90,18 @@ export function planTool(
             }
             const t = texts().plan;
             onAsk();
-            const reply = await ctx.ui.select(t.question, [t.manual, t.auto, t.follow], {
-                blockedKind: "permission",
-                ...(signal && { signal }),
-            });
-            const approved =
-                reply === t.manual ? "manual" : reply === t.auto ? "auto" : undefined;
+            const reply = await approval(ctx, signal);
+            const approved = reply === t.manual ? "manual" : reply === t.auto ? "auto" : undefined;
             if (!approved) {
-                // Includes Esc. The agent stops and the user writes what to change.
+                const text = reply
+                    ? `The user did not approve the plan yet and asks for these changes:\n\n${reply}\n\n` +
+                      `Plan mode is still on: revise the plan with them and present it again with ${PLAN_TOOL}.`
+                    : "The user did not approve the plan yet. Plan mode is still on: wait for what they want to change.";
                 return {
-                    content: [
-                        {
-                            type: "text",
-                            text: "The user did not approve the plan yet. Plan mode is still on: wait for what they want to change.",
-                        },
-                    ],
-                    details: {},
-                    terminate: true,
+                    content: [{ type: "text", text }],
+                    details: reply ? { changes: reply } : {},
+                    // Without changes to make, the agent stops and the user says what they want.
+                    ...(!reply && { terminate: true }),
                 };
             }
             onApprove(approved, steps);
@@ -104,12 +121,9 @@ export function planTool(
         },
         renderResult(result, _options, theme) {
             const t = texts().plan;
-            const approved = fromOldSession(result.details)?.approved;
-            return new Text(
-                approved ? theme.fg("success", t.approved(approved)) : theme.fg("muted", t.pending),
-                0,
-                0,
-            );
+            const { approved, changes } = fromOldSession(result.details) ?? {};
+            const pending = changes ? t.changes(escapeText(changes)) : t.pending;
+            return new Text(approved ? theme.fg("success", t.approved(approved)) : theme.fg("muted", pending), 0, 0);
         },
     });
 }

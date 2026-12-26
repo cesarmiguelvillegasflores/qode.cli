@@ -4,7 +4,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, visibleWidth } from "@earendil-works/pi-tui";
 import { questionTool, askQuestion } from "../../src/extensions/questions/tool.ts";
 import { questions } from "../../src/extensions/questions/index.ts";
-import { QuestionView } from "../../src/extensions/questions/view.ts";
+import { QuestionView } from "../../src/shared/questionView.ts";
 
 const OPTIONS = [{ label: "npm", description: "the usual" }, { label: "pnpm" }];
 

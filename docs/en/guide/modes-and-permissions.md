@@ -45,7 +45,7 @@ It does not ask. Reading, read-only commands and edits inside the project run. E
 
 ## Plan mode
 
-The agent investigates without changing anything and shows you a plan. Approve it to carry on in manual or auto mode, or keep planning. Its steps become the [tasks](processes-and-tasks.md#tasks).
+The agent investigates without changing anything and shows you a plan. Under it you have three options: carry it out in auto mode, carry it out in manual mode, or write in the third one what to improve, and the agent revises the plan and shows it to you again. `Esc` just stops it, without leaving plan mode. Its steps become the [tasks](processes-and-tasks.md#tasks).
 
 ## When it has a doubt
 

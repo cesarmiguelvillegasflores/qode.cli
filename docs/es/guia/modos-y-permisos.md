@@ -45,7 +45,7 @@ No pregunta. Leer, los comandos de solo lectura y las ediciones dentro del proye
 
 ## Modo plan
 
-El agente investiga sin cambiar nada y te muestra un plan. Apruébalo para seguir en modo manual o auto, o sigue planeando. Sus pasos se convierten en las [tareas](procesos-y-tareas.md#tareas).
+El agente investiga sin cambiar nada y te muestra un plan. Debajo tienes tres opciones: ejecutarlo en modo auto, ejecutarlo en modo manual, o escribir en la tercera qué mejorar, y el agente rehace el plan y te lo vuelve a mostrar. `Esc` solo lo detiene, sin salir del modo plan. Sus pasos se convierten en las [tareas](procesos-y-tareas.md#tareas).
 
 ## Cuando tiene una duda
 
