@@ -22,7 +22,7 @@
 | `Ctrl+V` | Pegar una imagen copiada | |
 | `Alt+M` | [Dictar](../guia/personalizacion.md#dictado-por-voz) con la voz; otra vez para terminar | `/qode:voice` |
 | `Alt+H` | Leer la [documentación](../../README.es.md) dentro de qode.cli | `/qode:docs` |
-| `Alt+E` | [Skills](../aprender/skills.md), [servidores MCP](../aprender/mcp.md) y [extensiones](../aprender/extensiones.md) | `/qode:addons` |
+| `Alt+E` | [Skills](../aprender/skills.md), [servidores MCP](../aprender/mcp.md) y [plugins](../aprender/extensiones.md); `Tab` cambia entre ellos | `/qode:addons` |
 | `Esc` | Detener al agente | |
 | `Ctrl+D` | Salir | `/quit` |
 

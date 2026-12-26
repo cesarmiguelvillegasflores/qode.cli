@@ -15,6 +15,7 @@ const featured = (id: string, title: string, access: Access, target: string, pag
 
 export const FEATURED_SERVERS: readonly Offer[] = [
     featured("github", "GitHub", "key", "https://api.githubcopilot.com/mcp/", "https://github.com/github/github-mcp-server"),
+    featured("expo", "Expo", "account", "https://mcp.expo.dev/mcp", "https://docs.expo.dev/eas/ai/mcp/"),
     featured("sentry", "Sentry", "account", "https://mcp.sentry.dev/mcp", "https://docs.sentry.io/product/sentry-mcp/"),
     featured("linear", "Linear", "account", "https://mcp.linear.app/mcp", "https://linear.app/docs/mcp"),
     featured("notion", "Notion", "account", "https://mcp.notion.com/mcp", "https://developers.notion.com/docs/mcp"),

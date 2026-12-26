@@ -4,6 +4,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { actionsOf, details, entries } from "../../src/extensions/addons/entries.ts";
+import type { Store } from "../../src/extensions/addons/entries.ts";
+import type { StoreRow } from "../../src/extensions/addons/store/shelf.ts";
+import type { AddonsSection } from "../../src/shared/screens.ts";
 import { BUNDLED_SKILLS, readInventory, readServers, toolPrefix } from "../../src/extensions/addons/inventory.ts";
 import type { Inventory, Session, Skill } from "../../src/extensions/addons/inventory.ts";
 import {
@@ -42,6 +45,8 @@ const session = (where: ReturnType<typeof folders>, extra: Partial<Session> = {}
     registered: [],
     ...extra,
 });
+
+const NOTHING: Store = { rows: [], search: { title: "+ Search", help: "" }, searched: false };
 
 test("it lists the user's skills and turns one off and on as pi config does", async () => {
     const where = folders();
@@ -135,24 +140,28 @@ test("qode's own skills can be used and read, not turned off or removed", async 
             registered: [{ name: "my-files", config: { command: "files" } }],
         }),
     );
-    const list = entries(inventory);
+    const list = entries("skills", inventory, NOTHING);
     const creator = list.find((entry) => entry.kind === "skill" && entry.skill.name === "skill-creator")!;
     assert.deepEqual(actionsOf(creator), ["use", "learn"]);
     assert.match(details(creator, inventory), /skill-creator[^]*Skill Creator/);
     assert.equal(inventory.servers[0]!.tools, 1);
 });
 
-test("each section ends with how to add to it, and escapes what comes from files", () => {
+test("each screen has what there is, what can be got and the other ways to add", () => {
     const empty: Inventory = { skills: [], servers: [], packages: [], extensions: [], errors: [] };
-    assert.deepEqual(
-        entries(empty).map(({ id }) => id),
-        ["add:createSkill", "add:installSkill", "add:storeServer", "add:addServer", "add:installPackage"],
-    );
+    const ids = (section: AddonsSection, store: Store = NOTHING) => entries(section, empty, store).map(({ id }) => id);
+    assert.deepEqual(ids("skills"), ["search", "add:createSkill", "add:installSkill"]);
+    assert.deepEqual(ids("mcp"), ["search", "add:addServer"]);
+    assert.deepEqual(ids("extensions"), ["search", "add:installPackage"]);
+    const row: StoreRow = { id: "offer:x", group: "g", title: "x", markdown: () => "# x", get: async () => undefined };
+    assert.deepEqual(ids("mcp", { ...NOTHING, rows: [row] }), ["offer:x", "search", "add:addServer"]);
     const inventory: Inventory = {
         ...empty,
         servers: [{ name: "evil\x1b[2J", scope: "user", target: "x\x1b]0;t\x07", enabled: true, tools: 0 }],
     };
-    const server = entries(inventory).find((entry) => entry.kind === "server")!;
+    const server = entries("mcp", inventory, NOTHING).find((entry) => entry.kind === "server")!;
+    // What was searched is shown without the rest.
+    assert.ok(!entries("mcp", inventory, { ...NOTHING, searched: true }).some((entry) => entry.kind === "server"));
     assert.doesNotMatch(`${server.title}${details(server, inventory)}`, /\x1b|\x07/);
     assert.deepEqual(actionsOf(server), ["learn"]);
 });

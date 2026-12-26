@@ -2,12 +2,20 @@ import { createTexts } from "../../shared/language.ts";
 
 export const texts = createTexts({
     en: {
-        title: "Skills, MCP and extensions",
-        description: "See, add and remove skills, MCP servers and extensions",
+        title: "Skills, MCP and plugins",
+        description: "See, add and remove skills, MCP servers and plugins",
+        descriptions: {
+            skills: "Your skills, and more to install",
+            mcp: "Your MCP servers, and more to add",
+            extensions: "Your plugins and extensions, and more to install",
+        },
+        tabs: { skills: "Skills", mcp: "MCP", extensions: "Plugins" },
+        mine: { skills: "My skills", mcp: "My MCP servers", extensions: "My plugins and extensions" },
+        more: "More",
         interactiveOnly: "This screen is only available in the interactive interface.",
         find: "Search…",
         noResults: "Nothing matches.",
-        list: "↑↓ choose · enter actions · →/tab read · pgup pgdn scroll · esc close",
+        list: "↑↓ choose · enter add or actions · tab Skills/MCP/Plugins · → read · esc close",
         reading: "↑↓ scroll · pgup pgdn page · ←/esc back to the list · q close",
         groups: { skills: "Skills", mcp: "MCP servers", extensions: "Extensions and packages" },
         off: "off",
@@ -17,9 +25,8 @@ export const texts = createTexts({
         add: {
             createSkill: "+ Create a skill",
             installSkill: "+ Install from npm, git or a folder",
-            storeServer: "+ Search the MCP store",
-            addServer: "+ Add an MCP server",
-            installPackage: "+ Install a package",
+            addServer: "+ Another one: paste its URL (and token)",
+            installPackage: "+ Install from npm, git or a folder",
         },
         where: "Where",
         state: "State",
@@ -40,10 +47,8 @@ export const texts = createTexts({
                 "A skill teaches the agent how to do one kind of work.\n\nPress **Enter**: the screen closes and `skill-creator` is written in the chat. Say in your own words what the skill should do; it asks what it needs and writes it.\n\nTo write it yourself, or to know its parts, open `Alt+H` › Skills.",
             installSkill:
                 "Skills come in a git repository, an npm package or a folder, for example:\n\n- `git:github.com/anthropics/skills`\n- `npm:@author/package`\n- `./my-folder`\n\n**Read what you install:** a skill can tell the model to run programs, and a package can bring extensions, which run with full access to your computer.",
-            storeServer:
-                "Well-known servers ready to add, and the official registry to search for more. Press **Enter** to open it.\n\nThe store only goes to the internet when you search the registry.",
             addServer:
-                "An MCP server is a program that gives the agent new tools.\n\nPress **Enter**: it asks for its address or the command that starts it, and then for a name. Then it connects, and opens your browser if the server asks you to sign in. For example `npx -y @modelcontextprotocol/server-filesystem .` or `https://example.com/mcp`.\n\n**Add only servers you trust:** a local one runs on your computer with your permissions. Do not write keys or passwords there: name an environment variable, such as `${TOKEN}`. More in `Alt+H` › MCP servers.",
+                "An MCP server is a program that gives the agent new tools.\n\nPress **Enter**: it asks for its address or the command that starts it. Then it connects, and opens your browser if the server asks you to sign in. For example `npx -y @modelcontextprotocol/server-filesystem .` or `https://example.com/mcp`.\n\n**Add only servers you trust:** a local one runs on your computer with your permissions. Do not write keys or passwords there: name an environment variable, such as `${TOKEN}`. More in `Alt+H` › MCP servers.",
             installPackage:
                 "A package brings extensions, skills, prompts or themes made for pi. Find them at <https://pi.dev/packages>.\n\n**An extension runs with full access to your computer**, outside qode's modes and permissions. Install only what you trust. More in `Alt+H` › Extensions and packages.",
         },
@@ -58,6 +63,7 @@ export const texts = createTexts({
             learn: "Read about it",
             signIn: "Sign in or check the connection",
             signOut: "Sign out",
+            addValue: "Give it a token, header or variable",
             back: "Back",
         },
         cancelKey: "esc cancel",
@@ -66,13 +72,22 @@ export const texts = createTexts({
             checking: (name: string) => `Connecting to ${name}…`,
             signingIn: (name: string) => `Sign in to ${name}`,
             browser: "Your browser opens: sign in there and allow access. If it does not open, use the address below.",
-            notSignedIn: (name: string, why: string) => `${name} is added, but there was no sign-in:\n${why}`,
+            notSignedIn: (name: string, why: string) => `${name} is added, but there was no sign-in.${why ? `\n${why}` : ""}`,
+            ask: (name: string, required: boolean, description: string) =>
+                `${name}${required ? "" : " (optional)"}${description ? `: ${description}` : ""}`,
+            badPart: "Only letters, numbers, - and _ fit there.",
+            addToken: "Give it a token",
+            addHeader: "Give it another header (name and value)",
+            addVariable: "Give it a variable (name and value)",
+            leave: "Leave it as it is",
+            headerName: "Name of the header",
+            variableName: "Name of the variable",
+            value: (name: string) => `Value of ${name}. It is saved in a file only your user can read, not encrypted.`,
+            unchanged: (name: string) => `${name} is as it was.`,
             variable: (server: string, name: string, required: boolean) =>
                 `${name} for ${server}${required ? "" : " (optional)"}. Paste it, or leave it empty ${required ? `to use the ${name} of your environment` : "to skip it"}.`,
-            pasteKey: "Paste a key",
-            later: "Leave it for later",
-            key: (name: string) =>
-                `Key or token of ${name}. It is saved in a file only your user can read, not encrypted. Or write \${NAME} to use an environment variable.`,
+            key: (name: string, page?: string) =>
+                `Key or token of ${name}. It is saved in a file only your user can read, not encrypted. Or write \${NAME} to use an environment variable.${page ? `\n\nIt is made here: ${page}` : ""}`,
             pending: (name: string) => `${name} is added but not signed in: choose it here to try again.`,
             connected: (name: string, tools: number) =>
                 `${name} connected, ${tools === 1 ? "1 tool" : `${tools} tools`}. Type /reload to use it.`,
@@ -81,8 +96,6 @@ export const texts = createTexts({
             signedOut: (name: string) => `Signed out of ${name}. Type /reload for it to take effect.`,
         },
         github: {
-            how: "GitHub needs a key. How do you want to give it?",
-            useGh: "Use my GitHub session (gh), in the browser if needed",
             signingIn: "Sign in to GitHub",
             asking: "Asking GitHub for a code…",
             typeCode: (code: string, url: string) =>
@@ -90,9 +103,7 @@ export const texts = createTexts({
             notSignedIn: "GitHub did not finish the sign-in. You can also type «! gh auth login» in the chat.",
         },
         source: "Source: npm:package, git:github.com/author/repo or a folder",
-        serverName: (suggestion: string) => `Name for it (enter: ${suggestion})`,
         serverTarget: "Its address (https://…) or the command that starts it",
-        badName: "The name can only have letters, numbers, - and _.",
         scopeQuestion: "Where should it be installed?",
         confirmInstall: "Install third-party code?",
         confirmInstallText: (source: string) =>
@@ -122,12 +133,20 @@ export const texts = createTexts({
         describe: "Describe what the skill should do, and press Enter.",
     },
     es: {
-        title: "Skills, MCP y extensiones",
-        description: "Ver, añadir y quitar skills, servidores MCP y extensiones",
+        title: "Skills, MCP y plugins",
+        description: "Ver, añadir y quitar skills, servidores MCP y plugins",
+        descriptions: {
+            skills: "Tus skills, y más para instalar",
+            mcp: "Tus servidores MCP, y más para añadir",
+            extensions: "Tus plugins y extensiones, y más para instalar",
+        },
+        tabs: { skills: "Skills", mcp: "MCP", extensions: "Plugins" },
+        mine: { skills: "Mis skills", mcp: "Mis servidores MCP", extensions: "Mis plugins y extensiones" },
+        more: "Más",
         interactiveOnly: "Esta pantalla solo está disponible en la interfaz interactiva.",
         find: "Buscar…",
         noResults: "Nada coincide.",
-        list: "↑↓ elegir · enter acciones · →/tab leer · repág avpág desplazar · esc cerrar",
+        list: "↑↓ elegir · enter añadir o acciones · tab Skills/MCP/Plugins · → leer · esc cerrar",
         reading: "↑↓ desplazar · repág avpág página · ←/esc volver a la lista · q cerrar",
         groups: { skills: "Skills", mcp: "Servidores MCP", extensions: "Extensiones y paquetes" },
         off: "apagada",
@@ -137,9 +156,8 @@ export const texts = createTexts({
         add: {
             createSkill: "+ Crear una skill",
             installSkill: "+ Instalar desde npm, git o una carpeta",
-            storeServer: "+ Buscar en la tienda de MCP",
-            addServer: "+ Añadir un servidor MCP",
-            installPackage: "+ Instalar un paquete",
+            addServer: "+ Otro: pega su URL (y token)",
+            installPackage: "+ Instalar desde npm, git o una carpeta",
         },
         where: "Dónde",
         state: "Estado",
@@ -160,10 +178,8 @@ export const texts = createTexts({
                 "Una skill enseña al agente cómo hacer un tipo de trabajo.\n\nPulsa **Enter**: la pantalla se cierra y `skill-creator` queda escrita en el chat. Di con tus palabras qué debe hacer la skill; te pregunta lo que necesite y la escribe.\n\nPara escribirla tú, o saber sus partes, abre `Alt+H` › Skills.",
             installSkill:
                 "Las skills vienen en un repositorio de git, un paquete de npm o una carpeta, por ejemplo:\n\n- `git:github.com/anthropics/skills`\n- `npm:@autor/paquete`\n- `./mi-carpeta`\n\n**Lee lo que instalas:** una skill puede decirle al modelo que ejecute programas, y un paquete puede traer extensiones, que corren con acceso total a tu equipo.",
-            storeServer:
-                "Servidores conocidos listos para añadir, y el registro oficial para buscar más. Pulsa **Enter** para abrirla.\n\nLa tienda solo sale a internet cuando buscas en el registro.",
             addServer:
-                "Un servidor MCP es un programa que da herramientas nuevas al agente.\n\nPulsa **Enter**: pide su dirección o el comando que lo arranca, y después un nombre. Luego conecta, y abre el navegador si el servidor pide iniciar sesión. Por ejemplo `npx -y @modelcontextprotocol/server-filesystem .` o `https://example.com/mcp`.\n\n**Añade solo servidores de confianza:** uno local corre en tu equipo con tus permisos. No escribas ahí claves ni contraseñas: nombra una variable de entorno, como `${TOKEN}`. Más en `Alt+H` › Servidores MCP.",
+                "Un servidor MCP es un programa que da herramientas nuevas al agente.\n\nPulsa **Enter**: pide su dirección o el comando que lo arranca. Luego conecta, y abre el navegador si el servidor pide iniciar sesión. Por ejemplo `npx -y @modelcontextprotocol/server-filesystem .` o `https://example.com/mcp`.\n\n**Añade solo servidores de confianza:** uno local corre en tu equipo con tus permisos. No escribas ahí claves ni contraseñas: nombra una variable de entorno, como `${TOKEN}`. Más en `Alt+H` › Servidores MCP.",
             installPackage:
                 "Un paquete trae extensiones, skills, plantillas o temas hechos para pi. Se encuentran en <https://pi.dev/packages>.\n\n**Una extensión corre con acceso total a tu equipo**, fuera de los modos y permisos de qode. Instala solo lo que sea de confianza. Más en `Alt+H` › Extensiones y paquetes.",
         },
@@ -178,6 +194,7 @@ export const texts = createTexts({
             learn: "Leer sobre esto",
             signIn: "Iniciar sesión o comprobar la conexión",
             signOut: "Cerrar sesión",
+            addValue: "Darle un token, cabecera o variable",
             back: "Volver",
         },
         cancelKey: "esc cancelar",
@@ -186,13 +203,22 @@ export const texts = createTexts({
             checking: (name) => `Conectando con ${name}…`,
             signingIn: (name) => `Inicia sesión en ${name}`,
             browser: "Se abre tu navegador: entra ahí y permite el acceso. Si no se abre, usa la dirección de abajo.",
-            notSignedIn: (name, why) => `${name} está añadido, pero no se inició sesión:\n${why}`,
+            notSignedIn: (name, why) => `${name} está añadido, pero no se inició sesión.${why ? `\n${why}` : ""}`,
+            ask: (name, required, description) =>
+                `${name}${required ? "" : " (opcional)"}${description ? `: ${description}` : ""}`,
+            badPart: "Ahí solo caben letras, números, - y _.",
+            addToken: "Darle un token",
+            addHeader: "Darle otra cabecera (nombre y valor)",
+            addVariable: "Darle una variable (nombre y valor)",
+            leave: "Dejarlo como está",
+            headerName: "Nombre de la cabecera",
+            variableName: "Nombre de la variable",
+            value: (name) => `Valor de ${name}. Se guarda en un archivo que solo tu usuario puede leer, sin cifrar.`,
+            unchanged: (name) => `${name} queda como estaba.`,
             variable: (server, name, required) =>
                 `${name} de ${server}${required ? "" : " (opcional)"}. Pégalo, o déjalo vacío ${required ? `para usar el ${name} de tu entorno` : "para saltarlo"}.`,
-            pasteKey: "Pegar una clave",
-            later: "Dejarlo para luego",
-            key: (name) =>
-                `Clave o token de ${name}. Se guarda en un archivo que solo tu usuario puede leer, sin cifrar. O escribe \${NOMBRE} para usar una variable de entorno.`,
+            key: (name, page) =>
+                `Clave o token de ${name}. Se guarda en un archivo que solo tu usuario puede leer, sin cifrar. O escribe \${NOMBRE} para usar una variable de entorno.${page ? `\n\nSe crea aquí: ${page}` : ""}`,
             pending: (name) => `${name} está añadido pero sin sesión: elígelo aquí para volver a intentarlo.`,
             connected: (name, tools) =>
                 `${name} conectado, ${tools === 1 ? "1 herramienta" : `${tools} herramientas`}. Escribe /reload para usarlo.`,
@@ -201,17 +227,13 @@ export const texts = createTexts({
             signedOut: (name) => `Sesión cerrada en ${name}. Escribe /reload para que se note.`,
         },
         github: {
-            how: "GitHub necesita una clave. ¿Cómo quieres darla?",
-            useGh: "Usar mi sesión de GitHub (gh), con el navegador si hace falta",
             signingIn: "Inicia sesión en GitHub",
             asking: "Pidiendo un código a GitHub…",
             typeCode: (code, url) => `Escribe este código en el navegador y permite el acceso:\n\n    ${code}\n\n${url}`,
             notSignedIn: "GitHub no terminó el inicio de sesión. También puedes escribir «! gh auth login» en el chat.",
         },
         source: "Fuente: npm:paquete, git:github.com/autor/repo o una carpeta",
-        serverName: (suggestion) => `Nombre para él (enter: ${suggestion})`,
         serverTarget: "Su dirección (https://…) o el comando que lo arranca",
-        badName: "El nombre solo puede tener letras, números, - y _.",
         scopeQuestion: "¿Dónde se instala?",
         confirmInstall: "¿Instalar código de terceros?",
         confirmInstallText: (source: string) =>

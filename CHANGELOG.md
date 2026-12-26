@@ -10,9 +10,10 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 - The agent searches the web (through Exa, no account needed) and reads web pages. Reading a page asks, or is reviewed in auto mode. If you already have `web_search` or `web_fetch` tools, yours are used.
 - In `/help`, «Skills», «MCP servers» and «Extensions and packages» open their own list: what they are, how to install or create them, null's lesson, and yours.
-- A screen of skills, MCP servers, packages and extensions (`Alt+E`, `/qode:addons`): see them, turn them off, remove them or add new ones.
-- An MCP store there: well-known servers ready to add (GitHub, Sentry, Linear, Notion, Vercel, Supabase, Stripe, Canva, Context7, Playwright and more) and a search of the official registry.
-- Adding an MCP server there connects it and says what happened. If the server lets you sign in with your account, your browser opens; if it only takes a key, you paste it hidden. GitHub uses your `gh` session or a token.
+- Screens for skills (`/qode:skills`), MCP servers (`/qode:mcp`) and plugins (`/qode:plugins`), switched with `Tab` (`Alt+E`): yours, to turn off or remove, and below what you can get.
+- MCP servers added with `Enter` (Expo, Sentry, Linear, Notion, Vercel, Supabase, Stripe, Canva, GitHub, Context7, Playwright and more) or searched in the official registry. Your browser opens if it needs your account; whatever else it needs (a token, a header, part of its address) is asked for, secrets typed hidden. Any other server is added by pasting its URL.
+- Anthropic's skills and a search of skills.sh: only that skill is downloaded, and you look at it before installing it.
+- The most downloaded plugins of npm and a search of them.
 - Anthropic's `skill-creator` skill comes with qode.cli (Apache 2.0): ask it for a skill in your own words.
 - A documentation screen (`Alt+H`, `/qode:docs`) that shows the same pages as GitHub inside the terminal, in your language, with new pages on what ODD, skills, MCP servers and extensions are.
 - A workflow for the model (ODD): it asks about each decision of yours instead of assuming it, sizes each task before changing anything, verifies it and ends with what is pending and its risk. Edits and commands that change something are refused until the request is sized, and a large task needs its task document first. `/qode:workflow` turns it off.

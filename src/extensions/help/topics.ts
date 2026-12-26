@@ -90,7 +90,7 @@ export const TOPICS: readonly Topic[] = [
             "in settings.json removes them (for example [\"-grep\"]) or lists the tools to use; " +
             "extensions and MCP servers can add more. For slow commands and servers the model has bash_background: it " +
             "does not wait, and qode.cli tells it when the command ends, even if it had already finished its turn; " +
-            "it asks for the same permission as bash, shows in the PROCESSES panel and ends when qode.cli closes. qode sounds when the agent asks for a permission or a question and when it finishes; /qode:sound turns that off or on. Alt+M or /qode:voice dictates the message: it records, the same key again transcribes it on the computer and writes it in the chat, and Esc cancels; if a program to record or transcribe is missing, qode says how to install it (on Omarchy, omarchy-install-dictation-voxtype; elsewhere Voxtype, openai-whisper or whisper.cpp). Alt+H or /qode:docs opens the documentation full screen, in the user's language: what ODD, skills, MCP servers and extensions are, and how to use each part of qode.cli. Alt+E or /qode:addons opens the screen of skills, MCP servers, packages and extensions: see them, turn them off, remove them (moved aside, not deleted) or add new ones, confirming before anything third-party is installed; changes need /reload. The skill-creator skill comes with qode.cli. The model searches the web with qode_web_search (only the query goes to Exa; EXA_API_KEY raises the free limit) and reads pages with qode_web_fetch, which asks in plan and manual mode and is reviewed in auto; the user's own web_search or web_fetch extensions take their place. The up arrow in the chat recalls earlier messages, also those of the project's other sessions. Ctrl+V in the chat pastes a copied image: it shows as [Image 1], with a thumbnail above the chat (on kitty; elsewhere its size), and is sent with the message, if the model can see images. When a decision is the user's, the model can ask with ask_user: options to choose from (several at once when it applies: space marks them), the " +
+            "it asks for the same permission as bash, shows in the PROCESSES panel and ends when qode.cli closes. qode sounds when the agent asks for a permission or a question and when it finishes; /qode:sound turns that off or on. Alt+M or /qode:voice dictates the message: it records, the same key again transcribes it on the computer and writes it in the chat, and Esc cancels; if a program to record or transcribe is missing, qode says how to install it (on Omarchy, omarchy-install-dictation-voxtype; elsewhere Voxtype, openai-whisper or whisper.cpp). Alt+H or /qode:docs opens the documentation full screen, in the user's language: what ODD, skills, MCP servers and extensions are, and how to use each part of qode.cli. Alt+E or /qode:addons opens three screens, switched with Tab: skills (/qode:skills), MCP servers (/qode:mcp) and plugins, which are pi's packages and extensions (/qode:plugins). Each shows the user's own, to turn off or remove (moved aside, not deleted), and below what can be got: Anthropic's skills and a search of skills.sh, looked at before installing; well-known MCP servers added with Enter, opening the browser if an account is needed, and the official registry; the most downloaded packages of npm and a search. Changes need /reload. The skill-creator skill comes with qode.cli. The model searches the web with qode_web_search (only the query goes to Exa; EXA_API_KEY raises the free limit) and reads pages with qode_web_fetch, which asks in plan and manual mode and is reviewed in auto; the user's own web_search or web_fetch extensions take their place. The up arrow in the chat recalls earlier messages, also those of the project's other sessions. Ctrl+V in the chat pastes a copied image: it shows as [Image 1], with a thumbnail above the chat (on kitty; elsewhere its size), and is sent with the message, if the model can see images. When a decision is the user's, the model can ask with ask_user: options to choose from (several at once when it applies: space marks them), the " +
             "first marked as recommended, and a last row where the user types an answer of their own and " +
             "sends it with Enter; Esc leaves it unanswered and stops it. qode.cli has three modes, shown below the chat; " +
             "Shift+Tab switches between them and /mode [plan|manual|auto] chooses one. Every session " +
@@ -281,16 +281,17 @@ export const TOPICS: readonly Topic[] = [
             "filesystem -- npx -y @modelcontextprotocol/server-filesystem .` adds the official " +
             "file system server (it needs Node.js), and `qode mcp add <name> --url <url>` adds a " +
             "remote one; add `-l` to save it in the project, and check it with `qode mcp list`. " +
-            "It is easier inside qode.cli: Alt+E, \"Search the MCP store\" lists well-known servers " +
-            "ready to add (GitHub, Sentry, Linear, Notion, Vercel, Supabase, Stripe, Canva, Context7, " +
-            "DeepWiki, Hugging Face, Playwright, Chrome DevTools, Filesystem) and searches the official " +
-            "MCP registry, whose results are not reviewed. There too, \"Add an MCP server\" asks for the address or " +
-            "command and a name, connects, and opens the browser if the server asks to sign in; a " +
-            "server that only takes a key asks to paste it, typed hidden and saved in the agent's " +
-            "folder (qode-keys, not encrypted). For GitHub (https://api.githubcopilot.com/mcp/) it " +
-            "uses the session of the gh program, signing into it in the browser with a code if " +
-            "needed, or a pasted token. Each server there can be signed in, signed out, turned off " +
-            "or removed. " +
+            "It is easier inside qode.cli: /qode:mcp lists the user's servers and, below, well-known " +
+            "ones (Expo, Sentry, Linear, Notion, Vercel, Supabase, Stripe, Canva, GitHub, Context7, " +
+            "DeepWiki, Hugging Face, Playwright, Chrome DevTools, Filesystem). Enter adds one to all " +
+            "projects without asking anything else, connects it and opens the browser if it needs the " +
+            "account; a server that only takes a key asks to paste it, typed hidden and saved in the " +
+            "agent's folder (qode-keys, not encrypted). GitHub uses the session of the gh program, " +
+            "signing into it in the browser with a code if needed, or a pasted token. The same screen " +
+            "searches the official MCP registry, whose results are not reviewed, adds one by its " +
+            "address or command (asking for a token if it has no sign-in, and offering another header or " +
+            "a variable if it still does not connect), asks for whatever a listed one needs (token, " +
+            "headers, part of its address, arguments), and signs in, signs out, turns off or removes each. " +
             "Configuration lives in " +
             "~/.pi/agent/mcp.json (user) or .pi/mcp.json (project, read only after trusting the " +
             "project), in the usual `mcpServers` format. Inside qode.cli, /mcp shows the " +

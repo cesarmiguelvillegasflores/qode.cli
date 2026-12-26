@@ -59,6 +59,17 @@ export function suggestName(typed: string) {
     return /[A-Za-z]/.test(name) ? name : "server";
 }
 
+// The name, unless another server has it: then with a number.
+export function freeName(wanted: string, servers: readonly { name: string; target: string }[], target: string) {
+    for (let number = 1; ; number++) {
+        const name = number === 1 ? wanted : `${wanted}-${number}`;
+        const taken = servers.find((server) => server.name === name);
+        if (!taken || taken.target === target) {
+            return name;
+        }
+    }
+}
+
 export interface Status {
     // pi's: "connected", "needs-auth", "failed", "disabled"…
     state: string;
@@ -104,7 +115,12 @@ export async function signIn(
             }
         },
     });
-    return result.code === 0 ? { ok: true as const } : { ok: false as const, error: complaint(result) };
+    if (result.code === 0) {
+        return { ok: true as const };
+    }
+    // Without the address it showed, which says nothing about why. Empty if the user left it.
+    const why = result.stderr.replace(/Sign in to MCP server[^\n]*\n\s*https?:\/\/\S+\n?/g, "");
+    return { ok: false as const, error: signal.aborted ? "" : complaint({ ...result, stderr: why }) };
 }
 
 export type Gh = "ready" | "signed-out" | "missing";

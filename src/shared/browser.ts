@@ -22,8 +22,21 @@ export interface BrowserItem extends Item {
     id: string;
 }
 
+// The screens that share this one's place, named in its border.
+export interface Tabs {
+    labels: readonly string[];
+    current: number;
+    // Tab, Shift+Tab or a click on a name. Tab then no longer goes to the content.
+    choose: (index: number) => void;
+}
+
+// "╭─ ■ ", before the first name.
+const BEFORE_TITLE = 5;
+const BETWEEN_TABS = 3;
+
 export interface BrowserOptions<T extends BrowserItem> {
     title: string;
+    tabs?: Tabs | undefined;
     items: T[];
     // The right side of an item: painted lines of at most `width` columns.
     content: (item: T, width: number) => readonly string[];
@@ -51,6 +64,7 @@ export interface BrowserOptions<T extends BrowserItem> {
 export class Browser<T extends BrowserItem> implements Component, Focusable {
     private readonly options: BrowserOptions<T>;
     private readonly search: Input;
+    private all: T[];
     private items: T[];
     private rows: Row<T>[];
     private picked: number;
@@ -74,6 +88,7 @@ export class Browser<T extends BrowserItem> implements Component, Focusable {
             placeholder: options.texts.find,
             placeholderStyle: (text) => options.theme.fg("muted", text),
         });
+        this.all = options.items;
         this.items = options.items;
         this.rows = createRows(this.items, true);
         this.picked = Math.max(0, this.items.findIndex(({ id }) => id === options.picked));
@@ -98,6 +113,13 @@ export class Browser<T extends BrowserItem> implements Component, Focusable {
 
     invalidate() {
         this.drawn.clear();
+    }
+
+    // Other items, when more arrive while it is open: the chosen one stays chosen.
+    replace(items: T[]) {
+        this.all = items;
+        this.drawn.clear();
+        this.filter();
     }
 
     private read(value: boolean) {
@@ -138,8 +160,8 @@ export class Browser<T extends BrowserItem> implements Component, Focusable {
         const before = this.chosen?.id;
         this.items =
             text === ""
-                ? this.options.items
-                : fuzzyFilter(this.options.items, text, (item) => `${item.title} ${item.group} ${item.detail ?? ""}`);
+                ? this.all
+                : fuzzyFilter(this.all, text, (item) => `${item.title} ${item.group} ${item.detail ?? ""}`);
         this.rows = createRows(this.items, text === "");
         this.start = 0;
         // Searching takes the cursor to the best match.
@@ -169,6 +191,9 @@ export class Browser<T extends BrowserItem> implements Component, Focusable {
             } else {
                 this.options.close();
             }
+        } else if (this.options.tabs && (matchesKey(data, "tab") || matchesKey(data, "shift+tab"))) {
+            const { labels, current, choose } = this.options.tabs;
+            choose((current + (matchesKey(data, "tab") ? 1 : labels.length - 1)) % labels.length);
         } else if (matchesKey(data, "tab")) {
             this.read(!this.reading);
         } else if (matchesKey(data, "right") && !this.reading && !searched) {
@@ -227,6 +252,13 @@ export class Browser<T extends BrowserItem> implements Component, Focusable {
         if (event.button !== "left" || (event.type !== "press" && event.type !== "click")) {
             return undefined;
         }
+        if (event.y === 0 && this.options.tabs) {
+            const tab = event.type === "click" ? this.tabAt(event.x) : undefined;
+            if (tab !== undefined && tab !== this.options.tabs.current) {
+                this.options.tabs.choose(tab);
+            }
+            return { handled: true };
+        }
         if (!onList) {
             this.read(true);
             return { handled: true };
@@ -243,8 +275,33 @@ export class Browser<T extends BrowserItem> implements Component, Focusable {
         return { handled: true };
     }
 
+    private tabAt(column: number) {
+        let start = BEFORE_TITLE;
+        for (const [i, label] of (this.options.tabs?.labels ?? []).entries()) {
+            const end = start + visibleWidth(label) + 2;
+            if (column >= start && column < end) {
+                return i;
+            }
+            start = end + BETWEEN_TABS - 2;
+        }
+        return undefined;
+    }
+
+    // The names of the screens, the one shown standing out; or the title alone.
+    private heading() {
+        const { theme, title, tabs } = this.options;
+        if (!tabs) {
+            return theme.fg("text", theme.bold(title));
+        }
+        return tabs.labels
+            .map((label, i) =>
+                i === tabs.current ? theme.inverse(theme.fg("accent", ` ${label} `)) : theme.fg("muted", ` ${label} `),
+            )
+            .join(" ".repeat(BETWEEN_TABS - 2));
+    }
+
     render(width: number) {
-        const { theme, border, title, terminalRows, texts } = this.options;
+        const { theme, border, terminalRows, texts } = this.options;
         this.height = Math.max(ABOVE_LIST + 1, terminalRows() - FIXED_ROWS);
         this.isWide = width >= COLUMNS_FOR_TWO;
         const inside = Math.max(1, width - 4);
@@ -276,7 +333,7 @@ export class Browser<T extends BrowserItem> implements Component, Focusable {
         const gap = " ".repeat(Math.max(0, inside - visibleWidth(help) - place.length));
         const side = (line: string) => `${border("│")} ${line} ${border("│")}`;
         return [
-            titledBorder(theme, border, width, theme.fg("text", theme.bold(title))),
+            titledBorder(theme, border, width, this.heading()),
             ...body.map(side),
             side(theme.fg(this.note === undefined ? "dim" : "accent", help) + theme.fg("dim", gap + place)),
             border(`╰${"─".repeat(Math.max(0, width - 2))}╯`),

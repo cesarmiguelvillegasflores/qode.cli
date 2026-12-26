@@ -10,13 +10,14 @@ The model loads a skill by itself when your request matches its description. To 
 
 ## See yours
 
-`Alt+E` or `/qode:addons` opens the screen of skills, MCP servers and extensions. Choose a skill to read it, turn it off or remove it.
+`/qode:skills` (or `Alt+E`) shows your skills and, below, the ones you can install. Choose one of yours to read it, turn it off or remove it.
 
 ## Install one
 
 Skills come as a folder, a git repository or an npm package. Read what you install: a skill can tell the model to run programs.
 
-- **From the screen:** `Alt+E` › «Install from npm, git or a folder», with a source such as `git:github.com/anthropics/skills`.
+- **From the screen:** `/qode:skills` lists Anthropic's skills (PDF, Word, spreadsheets, presentations, design…) and «Search skills.sh» looks for more. Press `Enter`: only that skill's folder is downloaded, with `git` and without running anything, and you look at its instructions, files and license before installing it. **Those of a search are not reviewed.**
+- **Several at once:** «Install from npm, git or a folder», with a source such as `git:github.com/author/skills`.
 - **From a terminal:** `qode install git:github.com/anthropics/skills`.
 - **By hand:** copy the folder of the skill to `~/.pi/agent/skills/` (all your projects) or `.agents/skills/` (one project).
 
@@ -26,7 +27,7 @@ Places to find them: [skills.sh](https://skills.sh), the [skills of Anthropic](h
 
 ## Create one
 
-qode.cli comes with **skill-creator**, Anthropic's skill for creating skills. Ask for it in your own words, «create a skill to write my release notes», or choose «Create a skill» in the screen of `Alt+E`. It asks what it needs and writes the files.
+qode.cli comes with **skill-creator**, Anthropic's skill for creating skills. Ask for it in your own words, «create a skill to write my release notes», or choose «Create a skill» in `/qode:skills`. It asks what it needs and writes the files.
 
 ## The parts of a skill
 

@@ -21,7 +21,7 @@ Una extensión corre con acceso total a tu equipo, fuera de los modos y permisos
 
 Se encuentran en la [galería de paquetes de pi](https://pi.dev/packages) o en npm, buscando `pi-package`.
 
-- **Desde la pantalla:** `Alt+E` o `/qode:addons` › «Instalar un paquete».
+- **Desde la pantalla:** `/qode:plugins` muestra los tuyos y, debajo, los paquetes más descargados de npm y una búsqueda. **No están revisados.** «Instalar desde npm, git o una carpeta» admite cualquier otra fuente.
 - **Desde una terminal:**
 
 ```bash
@@ -36,7 +36,7 @@ Después escribe `/reload`. Eso también reinicia los permisos que diste para la
 
 ## Ver, apagar y quitar
 
-La pantalla de `Alt+E` lista tus paquetes y extensiones; elige uno para apagarlo o quitarlo. Desde una terminal: `qode list`, `qode remove <fuente>`, `qode update --extensions` y `qode config`, que enciende y apaga piezas sueltas de un paquete.
+`/qode:plugins` lista tus paquetes y extensiones; elige uno para apagarlo o quitarlo. Desde una terminal: `qode list`, `qode remove <fuente>`, `qode update --extensions` y `qode config`, que enciende y apaga piezas sueltas de un paquete.
 
 ## Escribir la tuya
 

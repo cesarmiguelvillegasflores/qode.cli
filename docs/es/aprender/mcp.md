@@ -6,21 +6,22 @@ MCP (Model Context Protocol) es una forma estándar de conectar el agente con ot
 
 Un servidor es un programa hecho para hablar MCP, no cualquier comando. Corre en tu equipo (**local**) o en internet (**remoto**, con una dirección).
 
-## La tienda
+## Añadir uno
 
-`Alt+E` › «Buscar en la tienda de MCP» muestra servidores conocidos listos para añadir, según cómo se entra:
+`/qode:mcp` (o `Alt+E` y `Tab` hasta **MCP**) muestra tus servidores y, debajo, los que puedes añadir:
 
-- **Con tu cuenta** (se abre el navegador): Sentry, Linear, Notion, Vercel, Supabase, Stripe, Canva.
+- **Con tu cuenta** (se abre el navegador en su página para que des permiso): Expo, Sentry, Linear, Notion, Vercel, Supabase, Stripe, Canva.
 - **Con clave:** GitHub.
 - **Sin cuenta:** Context7, DeepWiki, Hugging Face.
 - **En tu equipo:** Playwright, Chrome DevTools, Filesystem.
 
-«Buscar en el registro de MCP» busca por nombre en el [registro oficial](https://registry.modelcontextprotocol.io). **Cualquiera puede publicar ahí: esos resultados no están revisados.** La tienda solo sale a internet cuando buscas.
+Pulsa `Enter` sobre uno: se añade a todos tus proyectos, se conecta y, si necesita tu cuenta, se abre el navegador. No pregunta nada más. Después escribe `/reload`.
 
-## Añadir uno tuyo
+- **«Buscar en el registro de MCP»** busca por nombre en el [registro oficial](https://registry.modelcontextprotocol.io). **Cualquiera puede publicar ahí: esos resultados no están revisados.** La pantalla solo sale a internet cuando buscas.
+- **«Otro: pega su URL (y token)»** sirve para cualquier otro servidor: pega su URL (o el comando que lo arranca) y di si es para todos tus proyectos o solo este. Si tiene inicio de sesión, se abre el navegador; si lo que quiere es un token, qode te lo pide ahí mismo. Si pide otra cosa, elige «Darle otra cabecera» o «Darle una variable».
+- Cuando un servidor de una lista necesita algo (un token, una cabecera, una parte de su dirección), qode te pide cada cosa al añadirlo. Puedes darle más después: elige el servidor › «Darle un token, cabecera o variable».
 
-- **Desde la pantalla:** `Alt+E` o `/qode:addons` › «Añadir un servidor MCP». Pide la dirección o el comando, después un nombre (propone uno: `Enter` lo acepta) y si es para todos tus proyectos o solo este. Luego conecta y dice qué pasó.
-- **Desde una terminal:**
+Desde una terminal:
 
 ```bash
 # Local: lo que va después de -- es el comando que lo arranca.
@@ -45,22 +46,19 @@ Las comillas simples importan: el archivo guarda el nombre de la variable, no su
 
 ## Iniciar sesión
 
-Muchos servidores remotos (Sentry, Linear, Notion, Vercel, Supabase…) dejan **iniciar sesión con tu cuenta en el navegador**: al añadirlos desde la pantalla, el navegador se abre solo. Permite el acceso ahí y vuelve. Más tarde, elige el servidor en `Alt+E` › «Iniciar sesión o comprobar la conexión» o «Cerrar sesión».
+Muchos servidores remotos (Sentry, Linear, Notion, Vercel, Supabase…) dejan **iniciar sesión con tu cuenta en el navegador**: al añadirlos desde la pantalla, el navegador se abre solo. Permite el acceso ahí y vuelve. Más tarde, elige el servidor en `/qode:mcp` › «Iniciar sesión o comprobar la conexión» o «Cerrar sesión».
 
 Un servidor que solo admite clave te pide que la pegues. Se escribe oculta y se guarda en `~/.pi/agent/qode-keys/`, en un archivo que solo tu usuario puede leer, **sin cifrar**; `mcp.json` solo apunta a él, y el agente necesita tu permiso para leerlo. Al quitar el servidor se borra la clave.
 
-## GitHub, paso a paso
+## GitHub
 
-1. `Alt+E` › «Añadir un servidor MCP».
-2. Pega `https://api.githubcopilot.com/mcp/` y pulsa `Enter`. Acepta el nombre `github`.
-3. Elige «Usar mi sesión de GitHub (gh)». Si no tienes sesión, qode muestra un código y abre GitHub: escribe ahí el código y permite el acceso. Necesita [GitHub CLI](https://cli.github.com/) (`gh`); sin él, pega un [token de acceso personal](https://github.com/settings/tokens).
-4. Cuando diga que está conectado, escribe `/reload`.
+`/qode:mcp` › **GitHub** › `Enter`. Si tienes sesión en [GitHub CLI](https://cli.github.com/) (`gh`), qode la usa y ya está. Si tienes `gh` sin sesión, qode muestra un código y abre GitHub: escribe ahí el código y permite el acceso. Sin `gh`, abre la página de tus [tokens de acceso](https://github.com/settings/tokens): crea uno y pégalo.
 
 ## Comprobarlo
 
 - `/mcp` muestra cada servidor, si está conectado, sus herramientas y sus errores.
 - `qode mcp list` hace lo mismo desde una terminal.
-- En la pantalla de `Alt+E`, cada servidor dice cuántas herramientas da.
+- En `/qode:mcp`, cada servidor dice cuántas herramientas da.
 
 ## El archivo
 

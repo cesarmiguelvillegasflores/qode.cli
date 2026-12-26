@@ -89,19 +89,43 @@ export function words(line: string) {
 
 export const isServerName = (name: string) => /^[A-Za-z0-9_-]+$/.test(name);
 
+export interface Values {
+    // Of a remote server, each as [name, value].
+    headers?: [string, string][] | undefined;
+    // Of a local one.
+    env?: [string, string][] | undefined;
+    // Words its command takes after what starts it.
+    args?: string[] | undefined;
+}
+
 // The arguments of `pi mcp add`: an address, or the command that starts a local server.
-export function addArguments(
-    name: string,
-    target: string,
-    project: boolean,
-    header?: string,
-    env: [name: string, value: string][] = [],
-) {
+export function addArguments(name: string, target: string, project: boolean, { headers, env, args }: Values = {}) {
     const options = ["mcp", "add", name, ...(project ? ["-l"] : [])];
+    const each = (flag: string, values: [string, string][] = []) =>
+        values.flatMap(([key, value]) => [flag, `${key}=${value}`]);
     if (/^https?:\/\//.test(target.trim())) {
-        return [...options, ...(header ? ["--header", `Authorization=${header}`] : []), "--url", target.trim()];
+        return [...options, ...each("--header", headers), "--url", target.trim()];
     }
-    return [...options, ...env.flatMap(([key, value]) => ["--env", `${key}=${value}`]), "--", ...words(target)];
+    return [...options, ...each("--env", env), "--", ...words(target), ...(args ?? [])];
 }
 
 export const removeArguments = (name: string, project: boolean) => ["mcp", "remove", name, ...(project ? ["-l"] : [])];
+
+// Adds headers or variables to a server that is already there, leaving the rest as it is.
+export function addServerValues(file: string, name: string, { headers = [], env = [] }: Values) {
+    const config = JSON.parse(readFileSync(file, "utf8"));
+    const entry = config.mcpServers?.[name];
+    if (!entry) {
+        throw new Error(`${file} does not define ${name}`);
+    }
+    if (headers.length > 0) {
+        // Header names do not tell capitals apart: the new one takes the place of the old.
+        const given = new Set(headers.map(([key]) => key.toLowerCase()));
+        const kept = Object.entries(entry.headers ?? {}).filter(([key]) => !given.has(key.toLowerCase()));
+        entry.headers = Object.fromEntries([...kept, ...headers]);
+    }
+    if (env.length > 0) {
+        entry.env = { ...entry.env, ...Object.fromEntries(env) };
+    }
+    writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`);
+}

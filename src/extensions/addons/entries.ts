@@ -3,75 +3,95 @@ import type { BrowserItem } from "../../shared/browser.ts";
 import type { AddonsSection } from "../../shared/screens.ts";
 import { escapeLine, escapeText } from "../../shared/text.ts";
 import { isOwn } from "./manage.ts";
+import type { StoreRow } from "./store/shelf.ts";
 import type { Extension, Inventory, Package, Server, Skill } from "./inventory.ts";
 import { texts } from "./texts.ts";
 
 // The rows of the screen and what each one says on the right.
 
-export type AddId = "createSkill" | "installSkill" | "storeServer" | "addServer" | "installPackage";
+export type AddId = "createSkill" | "installSkill" | "addServer" | "installPackage";
 
-export type Entry = BrowserItem & { section: AddonsSection } & (
+export type Entry = BrowserItem &
+    (
         | { kind: "skill"; skill: Skill }
         | { kind: "server"; server: Server }
         | { kind: "package"; installed: Package }
         | { kind: "extension"; extension: Extension }
+        // Something of the store, not there yet.
+        | { kind: "store"; row: StoreRow }
+        | { kind: "search"; help: string }
         | { kind: "add"; add: AddId }
     );
 
 const note = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" · ") || undefined;
 
-// Each section ends with how to add to it.
-export function entries({ skills, servers, packages, extensions }: Inventory): Entry[] {
+const ADD: Record<AddonsSection, AddId[]> = {
+    skills: ["createSkill", "installSkill"],
+    mcp: ["addServer"],
+    extensions: ["installPackage"],
+};
+
+// What the user has of a section.
+function mine(section: AddonsSection, { skills, servers, packages, extensions }: Inventory): Entry[] {
     const t = texts();
-    const add = (section: AddonsSection, id: AddId): Entry => ({
-        id: `add:${id}`,
-        section,
-        group: t.groups[section],
-        title: t.add[id],
-        kind: "add",
-        add: id,
-    });
-    const row = (section: AddonsSection, id: string, title: string, detail: string | undefined) => ({
+    const row = (id: string, title: string, detail: string | undefined) => ({
         id,
-        section,
-        group: t.groups[section],
+        group: t.mine[section],
         title: escapeLine(title),
         ...(detail && { detail: escapeLine(detail) }),
     });
+    switch (section) {
+        case "skills":
+            return skills.map((skill): Entry => ({
+                ...row(`skill:${skill.path}`, skill.name, note(!skill.enabled && t.off, skill.scope === "builtin" && t.builtin)),
+                kind: "skill",
+                skill,
+            }));
+        case "mcp":
+            return servers.map((server): Entry => ({
+                ...row(
+                    `server:${server.name}`,
+                    server.name,
+                    !server.enabled ? t.off : server.tools > 0 ? t.tools(server.tools) : t.notConnected,
+                ),
+                kind: "server",
+                server,
+            }));
+        case "extensions":
+            return [
+                ...packages.map((installed): Entry => ({
+                    ...row(`package:${installed.scope}:${installed.source}`, installed.source, undefined),
+                    kind: "package",
+                    installed,
+                })),
+                ...extensions
+                    // Those of a package are listed with it.
+                    .filter(({ source }) => source === undefined)
+                    .map((extension): Entry => ({
+                        ...row(`extension:${extension.path}`, extension.name, note(!extension.enabled && t.off)),
+                        kind: "extension",
+                        extension,
+                    })),
+            ];
+    }
+}
+
+export interface Store {
+    rows: StoreRow[];
+    search: { title: string; help: string };
+    // Showing what was searched, without the rest.
+    searched: boolean;
+}
+
+// The rows of one screen: what there is, what can be got, and the other ways to add.
+export function entries(section: AddonsSection, inventory: Inventory, store: Store): Entry[] {
+    const t = texts();
+    const group = t.more;
     return [
-        ...skills.map((skill): Entry => ({
-            ...row("skills", `skill:${skill.path}`, skill.name, note(!skill.enabled && t.off, skill.scope === "builtin" && t.builtin)),
-            kind: "skill",
-            skill,
-        })),
-        add("skills", "createSkill"),
-        add("skills", "installSkill"),
-        ...servers.map((server): Entry => ({
-            ...row(
-                "mcp",
-                `server:${server.name}`,
-                server.name,
-                !server.enabled ? t.off : server.tools > 0 ? t.tools(server.tools) : t.notConnected,
-            ),
-            kind: "server",
-            server,
-        })),
-        add("mcp", "storeServer"),
-        add("mcp", "addServer"),
-        ...packages.map((installed): Entry => ({
-            ...row("extensions", `package:${installed.scope}:${installed.source}`, installed.source, undefined),
-            kind: "package",
-            installed,
-        })),
-        ...extensions
-            // Those of a package are listed with it.
-            .filter(({ source }) => source === undefined)
-            .map((extension): Entry => ({
-                ...row("extensions", `extension:${extension.path}`, extension.name, note(!extension.enabled && t.off)),
-                kind: "extension",
-                extension,
-            })),
-        add("extensions", "installPackage"),
+        ...(store.searched ? [] : mine(section, inventory)),
+        ...store.rows.map((row): Entry => ({ ...row, kind: "store", row })),
+        { id: "search", group, title: store.search.title, kind: "search", help: store.search.help },
+        ...ADD[section].map((id): Entry => ({ id: `add:${id}`, group, title: t.add[id], kind: "add", add: id })),
     ];
 }
 
@@ -94,6 +114,10 @@ export function details(entry: Entry, inventory: Inventory): string {
     switch (entry.kind) {
         case "add":
             return `# ${entry.title.replace(/^\+ /, "")}\n\n${t.help[entry.add]}`;
+        case "search":
+            return `# ${entry.title.replace(/^\+ /, "")}\n\n${entry.help}`;
+        case "store":
+            return entry.row.markdown();
         case "skill": {
             const { skill } = entry;
             return [
@@ -149,12 +173,14 @@ export function details(entry: Entry, inventory: Inventory): string {
     }
 }
 
-export type ActionId = "use" | "turnOn" | "turnOff" | "remove" | "update" | "edit" | "openFile" | "learn" | "signIn" | "signOut";
+export type ActionId = "use" | "turnOn" | "turnOff" | "remove" | "update" | "edit" | "openFile" | "learn" | "signIn" | "signOut" | "addValue";
 
 // What can be done with each one.
 export function actionsOf(entry: Entry): ActionId[] {
     switch (entry.kind) {
         case "add":
+        case "search":
+        case "store":
             return [];
         case "skill": {
             const { skill } = entry;
@@ -171,7 +197,7 @@ export function actionsOf(entry: Entry): ActionId[] {
                     ? (["signIn", ...(entry.server.key ? [] : (["signOut"] as const))] as const)
                     : []),
                 ...(entry.server.file
-                    ? ([entry.server.enabled ? "turnOff" : "turnOn", "openFile", "remove"] as const)
+                    ? (["addValue", entry.server.enabled ? "turnOff" : "turnOn", "openFile", "remove"] as const)
                     : []),
                 "learn",
             ];

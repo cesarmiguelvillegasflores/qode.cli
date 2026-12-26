@@ -1,59 +1,33 @@
-import { basename } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import { EDIT_EVENT } from "../../shared/files.ts";
-import type { EditNotice } from "../../shared/files.ts";
 import { LANGUAGE_EVENT } from "../../shared/language.ts";
-import { ADDONS_EVENT, DOCS_EVENT } from "../../shared/screens.ts";
-import type { AddonsNotice, AddonsSection, DocsNotice } from "../../shared/screens.ts";
+import { ADDONS_EVENT } from "../../shared/screens.ts";
+import type { AddonsNotice, AddonsSection } from "../../shared/screens.ts";
 import { ADDONS_KEY } from "../../shared/shortcuts.ts";
-import { escapeLine } from "../../shared/text.ts";
 import { focusedComponent, getTui, isEditor } from "../../shared/tui.ts";
-import { isGitHub } from "./connect.ts";
-import { actionsOf, details, entries } from "./entries.ts";
-import type { ActionId, Entry } from "./entries.ts";
-import { BUNDLED_SKILLS, SKILL_CREATOR, hasOwnCreator, packageManager, readInventory } from "./inventory.ts";
-import type { Inventory, Session } from "./inventory.ts";
-import { removeKey } from "./keys.ts";
-import { remove, removeArguments, removedPath, setEnabled, setServerEnabled } from "./manage.ts";
-import { runPi, runPiOrFail } from "./run.ts";
-import { browse } from "./screen.ts";
-import { addServer, askProject, connect, withGitHub } from "./servers.ts";
-import { serverStore } from "./store/servers.ts";
+import { SECTIONS, openHub } from "./hub.ts";
+import { BUNDLED_SKILLS, hasOwnCreator } from "./inventory.ts";
 import { texts } from "./texts.ts";
 
-const LEARN: Record<AddonsSection, string> = { skills: "learn/skills", mcp: "learn/mcp", extensions: "learn/extensions" };
-
-// Skills, MCP servers, packages and extensions in one screen (Alt+E, /qode:addons): what there
-// is, and adding, turning off and removing. Everything it does, the user asks for in it.
+// Skills, MCP servers and plugins (Alt+E, /qode:skills, /qode:mcp, /qode:plugins): what there
+// is, and getting, turning off and removing. Everything it does, the user asks for in it.
 export function addons(pi: ExtensionAPI) {
     let context: ExtensionContext | undefined;
     let isOpen = false;
 
-    const where = (ctx: ExtensionContext) => ({
-        cwd: ctx.cwd,
-        agentDir: getAgentDir(),
-        projectTrusted: ctx.isProjectTrusted(),
-    });
-    const session = (ctx: ExtensionContext): Session => ({
-        ...where(ctx),
-        commands: pi.getCommands(),
-        tools: pi.getAllTools(),
-        registered: pi.getMcpServers(),
-    });
-
     // The skill creator comes with qode.cli, unless the user has one with the same name.
     pi.on("resources_discover", async (_event, ctx) => {
         try {
-            return (await hasOwnCreator(where(ctx))) ? undefined : { skillPaths: [BUNDLED_SKILLS] };
+            const where = { cwd: ctx.cwd, agentDir: getAgentDir(), projectTrusted: ctx.isProjectTrusted() };
+            return (await hasOwnCreator(where)) ? undefined : { skillPaths: [BUNDLED_SKILLS] };
         } catch {
             // Unreadable settings: pi already says so.
             return { skillPaths: [BUNDLED_SKILLS] };
         }
     });
 
-    async function open(ctx: ExtensionContext, { section }: AddonsNotice = {}) {
+    async function open(ctx: ExtensionContext, section: AddonsSection = "skills") {
         if (ctx.mode !== "tui") {
             ctx.ui.notify(texts().interactiveOnly, "error");
             return;
@@ -63,172 +37,25 @@ export function addons(pi: ExtensionAPI) {
         }
         isOpen = true;
         try {
-            let picked: string | undefined;
-            let said: string | undefined;
-            for (;;) {
-                // Read again after each change.
-                const inventory = await readInventory(session(ctx));
-                const list = entries(inventory);
-                picked ??= section && list.find((entry) => entry.section === section)?.id;
-                for (const error of inventory.errors) {
-                    ctx.ui.notify(escapeLine(error), "warning");
-                }
-                const entry = await browse<Entry>(ctx, {
-                    title: texts().title,
-                    items: list,
-                    markdown: (shown) => details(shown, inventory),
-                    texts: texts(),
-                    picked,
-                    note: said,
-                });
-                if (!entry) {
-                    return;
-                }
-                picked = entry.id;
-                try {
-                    const result = await act(ctx, entry, inventory);
-                    if (result === "leave") {
-                        return;
-                    }
-                    said = result;
-                } catch (error) {
-                    said = texts().failed(escapeLine(error instanceof Error ? error.message : String(error)));
-                    ctx.ui.notify(said, "error");
-                }
-            }
+            await openHub(pi, ctx, section);
+        } catch (error) {
+            ctx.ui.notify(texts().failed(error instanceof Error ? error.message : String(error)), "error");
         } finally {
             isOpen = false;
         }
     }
 
-    // What to say on coming back to the screen, or "leave" not to come back.
-    async function act(ctx: ExtensionContext, entry: Entry, inventory: Inventory): Promise<string | undefined> {
-        const t = texts();
-        if (entry.kind === "add") {
-            if (entry.add === "createSkill") {
-                ctx.ui.setEditorText(`/skill:${SKILL_CREATOR} `);
-                ctx.ui.notify(t.describe, "info");
-                return "leave";
-            }
-            if (entry.add === "storeServer") {
-                return serverStore(ctx, inventory.servers);
-            }
-            return entry.add === "addServer" ? addServer(ctx) : install(ctx);
-        }
-        const options = actionsOf(entry);
-        const labels = options.map((id) => t.actions[id]);
-        const chosen = await ctx.ui.select(entry.title, [...labels, t.actions.back]);
-        const action = options[labels.indexOf(chosen ?? "")];
-        return action === undefined ? undefined : run(ctx, entry, action);
-    }
-
-    async function run(ctx: ExtensionContext, entry: Exclude<Entry, { kind: "add" }>, action: ActionId) {
-        const t = texts();
-        if (action === "learn") {
-            // This screen is closed, so that the documentation takes its place.
-            isOpen = false;
-            pi.events.emit(DOCS_EVENT, { page: LEARN[entry.section] } satisfies DocsNotice);
-            return "leave";
-        }
-        if (entry.kind === "skill" && action === "use") {
-            ctx.ui.setEditorText(`/skill:${entry.skill.name} `);
-            return "leave";
-        }
-        if (action === "edit" || action === "openFile") {
-            const path =
-                entry.kind === "skill"
-                    ? entry.skill.path
-                    : entry.kind === "extension"
-                      ? entry.extension.path
-                      : entry.kind === "server"
-                        ? entry.server.file
-                        : undefined;
-            if (path) {
-                pi.events.emit(EDIT_EVENT, { path } satisfies EditNotice);
-            }
-            return "leave";
-        }
-        if (action === "turnOn" || action === "turnOff") {
-            const enabled = action === "turnOn";
-            if (entry.kind === "server") {
-                setServerEnabled(entry.server, enabled);
-            } else if (entry.kind === "skill") {
-                await setEnabled(where(ctx), "skills", entry.skill, enabled);
-            } else if (entry.kind === "extension") {
-                await setEnabled(where(ctx), "extensions", entry.extension, enabled);
-            }
-            return enabled ? t.done.turnedOn(entry.title) : t.done.turnedOff(entry.title);
-        }
-        if (entry.kind === "server" && (action === "signIn" || action === "signOut")) {
-            const { name, url, target, scope, key = false } = entry.server;
-            const server = { name, url, target, project: scope === "project", env: [] };
-            if (action === "signOut") {
-                await runPiOrFail(["mcp", "logout", name, ...(server.project ? ["-l"] : [])], { cwd: ctx.cwd });
-                return t.server.signedOut(name);
-            }
-            return isGitHub(url) ? withGitHub(ctx, server) : connect(ctx, server, key);
-        }
-        if (entry.kind === "package") {
-            const { source, scope } = entry.installed;
-            const options = { local: scope === "project" };
-            if (action === "update") {
-                ctx.ui.notify(t.working(entry.title), "info");
-                await packageManager(where(ctx)).manager.update(source);
-                return t.done.updated(entry.title);
-            }
-            if (!(await ctx.ui.confirm(t.confirmRemove(entry.title), t.confirmRemovePackage))) {
-                return undefined;
-            }
-            const { manager, settingsManager } = packageManager(where(ctx));
-            await manager.removeAndPersist(source, options);
-            await settingsManager.flush();
-            return t.done.removed(entry.title);
-        }
-        if (entry.kind === "server") {
-            if (!(await ctx.ui.confirm(t.confirmRemove(entry.title), t.confirmRemoveServer))) {
-                return undefined;
-            }
-            const { name, url, scope } = entry.server;
-            const project = scope === "project";
-            if (url) {
-                // Its sign-in would stay saved. It is no error if there is none.
-                await runPi(["mcp", "logout", name, ...(project ? ["-l"] : [])], { cwd: ctx.cwd });
-            }
-            await runPiOrFail(removeArguments(name, project), { cwd: ctx.cwd });
-            removeKey(getAgentDir(), name);
-            return t.done.removed(entry.title);
-        }
-        const resource = entry.kind === "skill" ? entry.skill : entry.extension;
-        const path = escapeLine(removedPath(resource));
-        if (!(await ctx.ui.confirm(t.confirmRemove(entry.title), t.confirmMove(path)))) {
-            return undefined;
-        }
-        return t.done.moved(escapeLine(basename(remove(resource, getAgentDir(), new Date()))));
-    }
-
-    async function install(ctx: ExtensionContext) {
-        const t = texts();
-        const source = (await ctx.ui.input(t.source, "npm:…"))?.trim();
-        if (!source) {
-            return undefined;
-        }
-        const local = await askProject(ctx);
-        if (local === undefined || !(await ctx.ui.confirm(t.confirmInstall, t.confirmInstallText(escapeLine(source))))) {
-            return undefined;
-        }
-        ctx.ui.notify(t.installing(escapeLine(source)), "info");
-        const { manager, settingsManager } = packageManager(where(ctx));
-        await manager.installAndPersist(source, { local });
-        await settingsManager.flush();
-        return t.done.installed(escapeLine(source));
-    }
-
     function register() {
+        const t = texts();
+        const commands = { "qode:skills": "skills", "qode:mcp": "mcp", "qode:plugins": "extensions" } as const;
+        for (const [name, section] of Object.entries(commands)) {
+            pi.registerCommand(name, { description: t.descriptions[section], handler: (_args, ctx) => open(ctx, section) });
+        }
         pi.registerCommand("qode:addons", {
-            description: texts().description,
+            description: t.description,
             handler: (args, ctx) => {
-                const written = args.trim();
-                return open(ctx, Object.hasOwn(LEARN, written) ? { section: written as AddonsSection } : {});
+                const written = args.trim() as AddonsSection;
+                return open(ctx, SECTIONS.includes(written) ? written : undefined);
             },
         });
     }
@@ -237,7 +64,7 @@ export function addons(pi: ExtensionAPI) {
 
     pi.events.on(ADDONS_EVENT, (data) => {
         if (context) {
-            void open(context, data as AddonsNotice);
+            void open(context, (data as AddonsNotice).section);
         }
     });
 

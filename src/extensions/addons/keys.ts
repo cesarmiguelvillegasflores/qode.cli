@@ -38,10 +38,11 @@ export function saveKey(agentDir: string, server: string, key: string) {
         : save(keyPath(agentDir, server), `Bearer ${key.trim().replace(/^Bearer\s+/i, "")}`);
 }
 
-// For an environment variable of a local server: "server.NAME", as server names have no dots.
-export function saveVariable(agentDir: string, server: string, name: string, value: string) {
-    if (!/^[A-Za-z_]\w*$/.test(name)) {
-        throw new Error(`Not a variable name: ${name}`);
+// For a variable of a local server or another header of a remote one: "server.NAME", as server
+// names have no dots.
+export function saveValue(agentDir: string, server: string, name: string, value: string) {
+    if (!/^[A-Za-z_][\w-]*$/.test(name)) {
+        throw new Error(`Not the name of a variable or header: ${name}`);
     }
     return named(value) ?? save(`${keyPath(agentDir, server)}.${name}`, value.trim());
 }

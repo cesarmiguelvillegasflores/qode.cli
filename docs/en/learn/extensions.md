@@ -21,7 +21,7 @@ An extension runs with full access to your computer, outside the modes and permi
 
 Find them in the [gallery of pi packages](https://pi.dev/packages) or on npm, searching for `pi-package`.
 
-- **From the screen:** `Alt+E` or `/qode:addons` › «Install a package».
+- **From the screen:** `/qode:plugins` shows yours and, below, the most downloaded packages of npm and a search. They are **not reviewed**. «Install from npm, git or a folder» takes any other source.
 - **From a terminal:**
 
 ```bash
@@ -36,7 +36,7 @@ Then type `/reload`. It also resets the permissions you had given for the sessio
 
 ## See, turn off and remove
 
-The screen of `Alt+E` lists your packages and extensions; choose one to turn it off or remove it. From a terminal: `qode list`, `qode remove <source>`, `qode update --extensions` and `qode config`, which turns single pieces of a package on and off.
+`/qode:plugins` lists your packages and extensions; choose one to turn it off or remove it. From a terminal: `qode list`, `qode remove <source>`, `qode update --extensions` and `qode config`, which turns single pieces of a package on and off.
 
 ## Write your own
 

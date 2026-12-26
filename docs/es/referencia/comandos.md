@@ -25,7 +25,9 @@ Escribe `/` en el chat, o pulsa `Ctrl+P` para buscarlos.
 | `/language [en\|es]` | Cambiar el idioma |
 | `/qode:voice` | [Dictar](../guia/personalizacion.md#dictado-por-voz) con la voz |
 | `/qode:docs [página]` | La [documentación](../../README.es.md), a pantalla completa: `/qode:docs learn/mcp` abre una página |
-| `/qode:addons` | Ver, añadir, apagar y quitar [skills](../aprender/skills.md), [servidores MCP](../aprender/mcp.md) y [extensiones](../aprender/extensiones.md) |
+| `/qode:skills` | Tus [skills](../aprender/skills.md), y más para instalar |
+| `/qode:mcp` | Tus [servidores MCP](../aprender/mcp.md), y más para añadir |
+| `/qode:plugins` | Tus [plugins y extensiones](../aprender/extensiones.md), y más para instalar |
 | `/qode:sound [on\|off]` | Los [sonidos](../guia/personalizacion.md#sonidos) cuando el agente pregunta o termina |
 | `/clear` | Chat nuevo y vacío (el anterior queda guardado) |
 | `/help [tema]` | Aprender con null |

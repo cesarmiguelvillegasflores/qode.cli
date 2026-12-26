@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { ghLogin, ghStatus, isGitHub, parseTarget, suggestName } from "../../src/extensions/addons/connect.ts";
 import { keyHeader, keyPath, removeKey, saveKey } from "../../src/extensions/addons/keys.ts";
-import { addArguments } from "../../src/extensions/addons/manage.ts";
+import { addArguments, addServerValues } from "../../src/extensions/addons/manage.ts";
 import { run } from "../../src/extensions/addons/run.ts";
 import { isSensitive, namesSensitive } from "../../src/extensions/permissions/sensitive.ts";
 
@@ -39,13 +39,27 @@ test("a name is suggested from the address or the package", () => {
     }
 });
 
-test("a header goes before the address, and variables are passed by name", () => {
-    assert.deepEqual(addArguments("g", "https://a.test/mcp", false, "Bearer ${T}"), [
+test("headers go before the address, and variables and arguments with the command", () => {
+    assert.deepEqual(addArguments("g", "https://a.test/mcp", false, { headers: [["Authorization", "Bearer ${T}"]] }), [
         "mcp", "add", "g", "--header", "Authorization=Bearer ${T}", "--url", "https://a.test/mcp",
     ]);
-    assert.deepEqual(addArguments("s", "npx pkg", false, undefined, [["KEY", "${KEY}"]]), [
-        "mcp", "add", "s", "--env", "KEY=${KEY}", "--", "npx", "pkg",
+    const values = { env: [["KEY", "${KEY}"]] as [string, string][], args: ["--db", "a b; rm"] };
+    assert.deepEqual(addArguments("s", "npx pkg", false, values), [
+        "mcp", "add", "s", "--env", "KEY=${KEY}", "--", "npx", "pkg", "--db", "a b; rm",
     ]);
+});
+
+test("what is given later is added to the server, keeping the rest", () => {
+    const file = join(root, "mcp.json");
+    const before = { url: "https://a.test/mcp", headers: { authorization: "old", "X-Team": "t" } };
+    writeFileSync(file, JSON.stringify({ mcpServers: { a: before, b: { command: "b" } } }));
+    addServerValues(file, "a", { headers: [["Authorization", "new"]] });
+    addServerValues(file, "b", { env: [["KEY", "v"]] });
+    assert.deepEqual(JSON.parse(readFileSync(file, "utf8")).mcpServers, {
+        a: { url: "https://a.test/mcp", headers: { "X-Team": "t", Authorization: "new" } },
+        b: { command: "b", env: { KEY: "v" } },
+    });
+    assert.throws(() => addServerValues(file, "c", {}));
 });
 
 test("a pasted key goes to a file only its user reads, which the agent cannot read freely", posix, async () => {

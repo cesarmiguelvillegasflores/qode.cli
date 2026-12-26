@@ -10,13 +10,14 @@ El modelo carga una skill solo cuando tu pedido coincide con su descripción. Pa
 
 ## Ver las tuyas
 
-`Alt+E` o `/qode:addons` abre la pantalla de skills, servidores MCP y extensiones. Elige una skill para leerla, apagarla o quitarla.
+`/qode:skills` (o `Alt+E`) muestra tus skills y, debajo, las que puedes instalar. Elige una de las tuyas para leerla, apagarla o quitarla.
 
 ## Instalar una
 
 Las skills vienen como una carpeta, un repositorio de git o un paquete de npm. Lee lo que instalas: una skill puede decirle al modelo que ejecute programas.
 
-- **Desde la pantalla:** `Alt+E` › «Instalar desde npm, git o una carpeta», con una fuente como `git:github.com/anthropics/skills`.
+- **Desde la pantalla:** `/qode:skills` lista las skills de Anthropic (PDF, Word, hojas de cálculo, presentaciones, diseño…) y «Buscar en skills.sh» encuentra más. Pulsa `Enter`: se descarga solo la carpeta de esa skill, con `git` y sin ejecutar nada, y ves sus instrucciones, archivos y licencia antes de instalarla. **Las de una búsqueda no están revisadas.**
+- **Varias a la vez:** «Instalar desde npm, git o una carpeta», con una fuente como `git:github.com/autor/skills`.
 - **Desde una terminal:** `qode install git:github.com/anthropics/skills`.
 - **A mano:** copia la carpeta de la skill a `~/.pi/agent/skills/` (todos tus proyectos) o a `.agents/skills/` (un proyecto).
 
@@ -26,7 +27,7 @@ Dónde encontrarlas: [skills.sh](https://skills.sh), las [skills de Anthropic](h
 
 ## Crear una
 
-qode.cli trae **skill-creator**, la skill de Anthropic para crear skills. Pídela con tus palabras, «crea una skill para escribir las notas de mis versiones», o elige «Crear una skill» en la pantalla de `Alt+E`. Te pregunta lo que necesita y escribe los archivos.
+qode.cli trae **skill-creator**, la skill de Anthropic para crear skills. Pídela con tus palabras, «crea una skill para escribir las notas de mis versiones», o elige «Crear una skill» en `/qode:skills`. Te pregunta lo que necesita y escribe los archivos.
 
 ## Las partes de una skill
 
