@@ -7,6 +7,7 @@ import {
     getAgentDir,
 } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext, ExtensionUIContext, ModelRuntime } from "@earendil-works/pi-coding-agent";
+import { userRulesSection } from "../../shared/guides.ts";
 import type { Guard } from "../../shared/subagents.ts";
 import type { Child } from "./run.ts";
 import type { Definition } from "./definitions.ts";
@@ -47,7 +48,7 @@ export async function createChild(options: ChildOptions): Promise<Child> {
         noPromptTemplates: true,
         noThemes: true,
         extensionFactories: [guard({ access: definition.access, paths, announce })],
-        appendSystemPrompt: [definition.prompt],
+        appendSystemPrompt: [definition.prompt, userRulesSection()].filter((part) => part !== undefined),
     });
     await resourceLoader.reload();
     // Pi internals: the main session's runtime, which also has the providers that extensions

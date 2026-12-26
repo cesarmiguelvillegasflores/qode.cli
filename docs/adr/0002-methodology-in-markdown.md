@@ -25,6 +25,11 @@ ignored by git, so it is never published.
 The code that hands them to Pi stays in `src/extensions/` (ADR-0001). What the
 model reads is in English and is not translated.
 
+`odd/es/` mirrors those files in Spanish, only to be read in qode. The model
+always gets the English ones: one version to test. A user changes how qode
+works with their own file of rules (`src/shared/guides.ts`), not by editing a
+copy, so there are never two versions that disagree and updates lose nothing.
+
 ## Options considered
 
 | Option | For | Against |

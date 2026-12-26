@@ -96,6 +96,15 @@ If a task is unfinished when you open qode.cli, null tells you and offers to con
 
 `/qode:workflow` turns it off or on, and chooses the language of the task documents: yours, or English, which spends fewer tokens. Both choices are remembered. `/qode:workflow on`, `off`, `docs en` and `docs auto` do it directly.
 
+## Your own rules
+
+To change how qode.cli works, write your rules in `~/.pi/agent/qode-rules.md`, in any language: «Ask me before adding a dependency», «Write comments in Spanish». They are sent with every request, as you wrote them, and win over qode.cli's workflow. They count from your next message, and also for the subagents. Text between `<!--` and `-->` is not sent.
+
+- They are for all your projects. What is particular to one goes in its `AGENTS.md`, which wins over them.
+- They change how the model works, not what qode.cli enforces: permissions, sizing each task and the document of a large one stay as they are.
+
+qode.cli's own guides are in [`odd/`](../../../odd/README.md), in English, which is what the model reads, with a Spanish translation in `odd/es/`. Don't edit them: updating qode.cli replaces them.
+
 ## What to expect
 
 These are instructions to the model, not something qode.cli enforces: a model can skip one. [Permissions](modes-and-permissions.md) do apply always.

@@ -48,8 +48,13 @@ function open(t: TestContext) {
         handlers.get("before_agent_start")!({ systemPromptOptions: { sections } });
         return sections["workflow"];
     };
+    const own = () => {
+        const sections: Record<string, string> = {};
+        handlers.get("before_agent_start")!({ systemPromptOptions: { sections } });
+        return { order: Object.keys(sections), rules: sections["user-rules"] };
+    };
     const skills = () => handlers.get("resources_discover")!({}) as { skillPaths: string[] } | undefined;
-    return { folder, handlers, tools, active: () => active, execute: run, rules, skills, notes };
+    return { folder, handlers, tools, active: () => active, execute: run, rules, own, skills, notes };
 }
 
 test("the rules go in the prompt and the skills are offered, unless turned off", async (t) => {
@@ -65,6 +70,19 @@ test("the rules go in the prompt and the skills are offered, unless turned off",
 
     await run("", (options) => options[0]);
     assert.ok(rules()!.startsWith(readRules()));
+});
+
+test("the user's own rules go after the workflow, from the next request and also with it off", async (t) => {
+    const { folder, execute: run, own } = open(t);
+    assert.equal(own().rules, undefined);
+
+    writeFileSync(join(folder, "qode-rules.md"), "<!-- help -->\nSiempre comenta en español.\n");
+    assert.deepEqual(own().order, ["workflow", "user-rules"]);
+    assert.match(own().rules!, /take precedence over qode's workflow[^]*\n\nSiempre comenta en español\.$/);
+    assert.doesNotMatch(own().rules!, /help/);
+
+    await run("off");
+    assert.deepEqual(own().order, ["user-rules"]);
 });
 
 test("closing the menu or typing something else changes nothing", async (t) => {

@@ -12,6 +12,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 - Large tasks get a branch and folder of their own, if you want, and a task document (`odd/tasks/<name>.md`) with your requirements, the tasks and the proof of each, the risk and a log. The TASKS panel follows it.
 - `/qode:work` sees, opens and continues those documents from any worktree, and null tells you on opening if one is unfinished.
 - Explorer subagents: qode.cli can send several assistants that only read, each with one question, and get their reports. You see what each one does and spends.
+- Your own rules: what you write in `~/.pi/agent/qode-rules.md`, in any language, is sent with every request and wins over the workflow. The guides the model follows also have a Spanish copy.
 - `/qode:review`: four subagents that only read look for risks, reliability, resilience and readability problems in your changes.
 - A large task of high risk is not closed until a verifier has checked it, unless you say so.
 - Writer subagents, which edit only the files and folders they are given, and a verifier subagent, which checks a change and edits nothing.

@@ -96,6 +96,15 @@ Si al abrir qode.cli hay una tarea sin terminar, null te lo dice y ofrece contin
 
 `/qode:workflow` lo apaga o lo enciende, y elige el idioma de los documentos de tarea: el tuyo, o el inglés, que gasta menos tokens. Las dos elecciones se recuerdan. `/qode:workflow on`, `off`, `docs en` y `docs auto` lo hacen directamente.
 
+## Tus propias reglas
+
+Para cambiar cómo trabaja qode.cli, escribe tus reglas en `~/.pi/agent/qode-rules.md`, en el idioma que quieras: «Pregúntame antes de añadir una dependencia», «Escribe los comentarios en español». Se envían en cada petición, tal como las escribiste, y mandan sobre el flujo de trabajo de qode.cli. Cuentan desde tu siguiente mensaje, y también para los subagentes. Lo que esté entre `<!--` y `-->` no se envía.
+
+- Valen para todos tus proyectos. Lo propio de uno va en su `AGENTS.md`, que manda sobre ellas.
+- Cambian cómo trabaja el modelo, no lo que qode.cli obliga: los permisos, medir cada tarea y el documento de una grande siguen igual.
+
+Las guías de qode.cli están en [`odd/`](../../../odd/README.md), en inglés, que es lo que lee el modelo, con su traducción en `odd/es/`. No las edites: al actualizar qode.cli se reemplazan.
+
 ## Qué esperar
 
 Son instrucciones al modelo, no algo que qode.cli imponga: un modelo puede saltarse alguna. Los [permisos](modos-y-permisos.md) sí se aplican siempre.

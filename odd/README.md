@@ -15,4 +15,8 @@ This folder is the methodology qode.cli gives the model, taken from the Organic 
 
 Two things do not depend on the model remembering them: nothing is changed until the request is sized (`qode_size_task` decides small or large from the model's answers), and a large task changes nothing until its document is open (`src/extensions/workflow/gate.ts`).
 
+`es/` holds the same files in Spanish for people to read; the model never reads them. A translation names the version of the file it was made from in its first line, and a test fails until it follows a change.
+
+Users do not edit these files: their own rules go in `~/.pi/agent/qode-rules.md`, sent after `rules.md` and winning over it (`src/shared/guides.ts`).
+
 Each large task of a project gets its document in that project, `odd/tasks/<name>.md`.

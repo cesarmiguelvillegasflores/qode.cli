@@ -1,5 +1,6 @@
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext, MessageRenderer } from "@earendil-works/pi-coding-agent";
 import { Box, Text } from "@earendil-works/pi-tui";
+import { userRulesSection } from "../../shared/guides.ts";
 import { readSetting, settingsPath } from "../../shared/settings.ts";
 import { LANGUAGE_EVENT, currentLanguage } from "../../shared/language.ts";
 import { MODE_EVENT, currentMode } from "../../shared/mode.ts";
@@ -55,6 +56,12 @@ export function workflow(pi: ExtensionAPI) {
             const language = documents() === "en" ? "English" : "the user's language";
             systemPromptOptions.sections["workflow"] =
                 `${rules}\n\nWrite task documents in ${language}; quote the user's words as they wrote them.`;
+        }
+        // Read on each request, so that what is written counts from the next message. They are
+        // the user's instructions: they also go with the workflow off.
+        const own = userRulesSection();
+        if (own) {
+            systemPromptOptions.sections["user-rules"] = own;
         }
     });
     // Pi asks on starting and with /reload.
