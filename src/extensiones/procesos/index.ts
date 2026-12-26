@@ -12,12 +12,13 @@ import { buscarContenedor, componenteConFoco, esEditor, obtenerTui, sinPreguntas
 import { pausar, reanudar, terminar } from "./control.ts";
 import { leerProcesos } from "./lista.ts";
 import { entornoDelUsuario, marcar } from "./marca.ts";
+import { sistema } from "./sistemas/index.ts";
+import type { Sistema } from "./sistemas/tipos.ts";
 import { textos } from "./textos.ts";
 import { ANCHO_VISTA, Vista } from "./vista.ts";
 import type { Orden } from "./vista.ts";
 
 const CADA = 2000;
-const LINUX = process.platform === "linux";
 
 const HACER = { pausar, reanudar, terminar };
 // Van al modelo, así que no se traducen.
@@ -34,7 +35,8 @@ export const REGLA =
 // en su panel.
 export function procesos(pi: ExtensionAPI) {
     let detener = () => {};
-    let mirarYa = async () => {};
+    // Devuelve si se pudo.
+    let mirarYa = async () => false;
     let lista: readonly Proceso[] = [];
     let vista: Vista | undefined;
     let contexto: ExtensionContext | undefined;
@@ -49,8 +51,8 @@ export function procesos(pi: ExtensionAPI) {
             return;
         }
         contexto = ctx;
-        if (LINUX) {
-            ({ detener, mirarYa } = vigilar(ctx.cwd, (procesos) => {
+        if (sistema) {
+            ({ detener, mirarYa } = vigilar(ctx.cwd, sistema, (procesos) => {
                 lista = procesos;
                 pi.events.emit(EVENTO_PROCESOS, { procesos } satisfies AvisoProcesos);
                 vista?.actualizar(procesos);
@@ -76,7 +78,7 @@ export function procesos(pi: ExtensionAPI) {
 
     pi.on("user_bash", () => {
         // Con otro shell elegido en los ajustes, lo ejecuta Pi, que sabe abrirlo.
-        if (!LINUX || pi.getSettings().shellPath) {
+        if (!sistema || pi.getSettings().shellPath) {
             return undefined;
         }
         const local = createLocalBashOperations();
@@ -112,7 +114,7 @@ export function procesos(pi: ExtensionAPI) {
 
     async function hacer(orden: Orden, proceso: Proceso) {
         const t = textos();
-        const bien = await HACER[orden](proceso).catch(() => false);
+        const bien = sistema !== undefined && (await HACER[orden](proceso, sistema).catch(() => false));
         if (bien && orden === "reanudar" && hechos.get(proceso.comando) === "pausar") {
             // Está como lo dejó el agente.
             hechos.delete(proceso.comando);
@@ -127,9 +129,15 @@ export function procesos(pi: ExtensionAPI) {
         if (vista || ctx.mode !== "tui") {
             return;
         }
-        if (!LINUX || lista.length === 0) {
-            ctx.ui.notify(LINUX ? textos().ninguno : textos().soloLinux, "info");
-            return;
+        if (lista.length === 0) {
+            const sePudo = await mirarYa();
+            if (lista.length === 0) {
+                ctx.ui.notify(sePudo ? textos().ninguno : textos().noSePuedenVer, "info");
+                return;
+            }
+            if (vista) {
+                return;
+            }
         }
         const tuiActual = obtenerTui(ctx);
         // Fuera del borde del panel se ve la conversación.
@@ -187,20 +195,22 @@ export function procesos(pi: ExtensionAPI) {
 }
 
 // Avisa solo cuando la lista cambia.
-function vigilar(proyecto: string, avisar: (lista: Proceso[]) => void) {
+function vigilar(proyecto: string, sistema: Sistema, avisar: (lista: Proceso[]) => void) {
     let activo = true;
     let anterior = "";
     let reloj: NodeJS.Timeout | undefined;
     const leer = async () => {
         try {
-            const lista = await leerProcesos(proyecto);
+            const lista = await leerProcesos(proyecto, sistema);
             const clave = JSON.stringify(lista.map(({ pid, comando, pausado }) => [pid, comando, pausado]));
             if (activo && clave !== anterior) {
                 anterior = clave;
                 avisar(lista);
             }
+            return true;
         } catch {
             // Se queda lo que se sabía.
+            return false;
         }
     };
     const mirar = async () => {

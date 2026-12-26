@@ -1,3 +1,5 @@
+import { delimiter } from "node:path";
+
 // Lo que lanza un comando hereda sus variables de entorno, aunque se separe de él
 // con «&», nohup o setsid: así se reconoce después.
 
@@ -16,7 +18,8 @@ export interface Marca {
 
 /** Marca lo que se ejecute desde ahora. */
 export function marcar(entorno: NodeJS.ProcessEnv, { qode, proyecto }: Marca) {
-    entorno[VARIABLE] = `${qode}:${proyecto}`;
+    // Sin espacios ni letras raras: macOS enseña las variables en una sola línea.
+    entorno[VARIABLE] = `${qode}:${encodeURIComponent(proyecto)}`;
 }
 
 /**
@@ -25,12 +28,14 @@ export function marcar(entorno: NodeJS.ProcessEnv, { qode, proyecto }: Marca) {
  * `programas` es la carpeta de los que descarga Pi, que él también añade.
  */
 export function entornoDelUsuario(entorno: NodeJS.ProcessEnv, programas: string): NodeJS.ProcessEnv {
-    const carpetas = (entorno["PATH"] ?? "").split(":").filter(Boolean);
-    const PATH = (carpetas.includes(programas) ? carpetas : [programas, ...carpetas]).join(":");
-    return { ...entorno, PATH, [DEL_USUARIO]: "1" };
+    // En Windows se llama «Path».
+    const PATH = Object.keys(entorno).find((nombre) => nombre.toUpperCase() === "PATH") ?? "PATH";
+    const carpetas = (entorno[PATH] ?? "").split(delimiter).filter(Boolean);
+    const todas = carpetas.includes(programas) ? carpetas : [programas, ...carpetas];
+    return { ...entorno, [PATH]: todas.join(delimiter), [DEL_USUARIO]: "1" };
 }
 
-/** La marca de un comando, según su `/proc/<pid>/environ`. */
+/** La marca de un comando, según sus variables, separadas por el carácter 0. */
 export function leerMarca(entorno: string): Marca | undefined {
     const variables = new Map(
         entorno.split("\0").map((variable) => {
@@ -40,5 +45,14 @@ export function leerMarca(entorno: string): Marca | undefined {
     );
     const [, qode, proyecto] = /^(\d+):(.+)$/s.exec(variables.get(VARIABLE) ?? "") ?? [];
     const esComando = variables.has(DEL_AGENTE) || variables.has(DEL_USUARIO);
-    return qode && proyecto && esComando ? { qode: Number(qode), proyecto } : undefined;
+    return qode && proyecto && esComando ? { qode: Number(qode), proyecto: descifrar(proyecto) } : undefined;
+}
+
+function descifrar(proyecto: string) {
+    try {
+        return decodeURIComponent(proyecto);
+    } catch {
+        // No la puso así este qode.
+        return proyecto;
+    }
 }

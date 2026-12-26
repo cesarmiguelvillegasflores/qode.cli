@@ -104,7 +104,7 @@ qode --help                                    # every option (pi's)
 - **Side panels**, in terminals of at least 114 columns and 21 rows.
   - **STATS**: project, path, branch, model, mode, the current session (click it to open the sessions), and your MCP servers and plugins (`●` ready, `◐` connecting, `○` unavailable).
   - **CHANGES**: the last 5 files changed and not yet committed, with `✦` on the ones the agent edited in this session. `Ctrl+R` shows them all.
-  - **PROCESSES**: the commands of this project that keep running in the background, such as a local server, and for how long. It only appears while there are any (Linux only). With `Alt+S`, or a click, you can pause them, resume them or end them.
+  - **PROCESSES**: the commands of this project that keep running in the background, such as a local server, and for how long. It only appears while there are any. With `Alt+S`, or a click, you can pause them, resume them or end them.
   - **TASKS**: the steps of the current work or of the approved plan. It only appears while there are steps.
 - **Sessions** (`Alt+R`): your conversations in this project, in a centered panel. Enter opens the chosen one and `Tab` renames it.
 - **Command menu** (`Ctrl+P`) and **shortcuts panel** (`Ctrl+K`): everything you can do, searchable and runnable from the list.

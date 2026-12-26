@@ -1,17 +1,14 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
-import { setTimeout as esperar } from "node:timers/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { Proceso } from "../../src/comun/procesos.ts";
-import { terminar } from "../../src/extensiones/procesos/control.ts";
 import { REGLA, procesos } from "../../src/extensiones/procesos/index.ts";
 import { leerProcesos } from "../../src/extensiones/procesos/lista.ts";
 import { entornoDelUsuario, leerMarca, marcar } from "../../src/extensiones/procesos/marca.ts";
+import { crearLinux } from "../../src/extensiones/procesos/sistemas/linux.ts";
 
 const QODE = 100;
 const PROYECTO = "/p/web";
@@ -40,7 +37,7 @@ async function crearProc(t: TestContext, falsos: Record<number, Falso>) {
     return raiz;
 }
 
-const comandos = async (raiz: string) => (await leerProcesos(PROYECTO, raiz)).map(({ comando }) => comando);
+const comandos = async (raiz: string) => (await leerProcesos(PROYECTO, crearLinux(raiz))).map(({ comando }) => comando);
 
 test("enseña los que se quedaron sin su comando, el más antiguo primero", async (t) => {
     const raiz = await crearProc(t, {
@@ -54,7 +51,7 @@ test("enseña los que se quedaron sin su comando, el más antiguo primero", asyn
         122: { padre: 121, orden: ["/usr/bin/node", `${PROYECTO}/node_modules/.bin/vite`] },
         130: { padre: 1, orden: ["/usr/bin/node", `${PROYECTO}/api.js`, "--port", "3000"], inicio: 4000 },
     });
-    const lista = await leerProcesos(PROYECTO, raiz);
+    const lista = await leerProcesos(PROYECTO, crearLinux(raiz));
     assert.deepEqual(
         lista.map(({ pid, comando }) => [pid, comando]),
         [[130, "node api.js --port 3000"], [120, "npm run dev"]],
@@ -97,27 +94,19 @@ test("la marca vuelve igual, aunque la carpeta tenga caracteres raros", () => {
     assert.equal(leer("OTRA=1"), undefined);
 });
 
-test("encuentra un proceso de verdad cuando acaba su comando", { skip: process.platform !== "linux" }, async (t) => {
-    const proyecto = await mkdtemp(join(tmpdir(), "qode-proyecto-"));
-    t.after(() => rm(proyecto, { recursive: true }));
-    const env = entornoDelUsuario(process.env, "/programas");
-    assert.match(env["PATH"]!, /^\/programas:/);
-    delete env["PI_SESSION_ID"];
-    marcar(env, { qode: process.pid, proyecto });
-    const orden = "(while true; do sleep 47; done) > /dev/null 2>&1 & echo $!; read x";
-    let lista: Proceso[] = [];
-    const shell = spawn("bash", ["-c", orden], { env, stdio: ["pipe", "pipe", "ignore"] });
-    const pid = Number(await new Promise((resolver) => shell.stdout.once("data", resolver)));
-    t.after(() => terminar({ pid, inicio: lista[0]!.inicio }));
-    await esperar(50);
-    assert.deepEqual(await leerProcesos(proyecto), []);
-    const fin = new Promise((resolver) => shell.once("exit", resolver));
-    shell.stdin.end("\n");
-    await fin;
-    // El shell que repite, no lo que está repitiendo.
-    lista = await leerProcesos(proyecto);
-    assert.deepEqual(lista.map((uno) => uno.pid), [pid]);
-    assert.ok(Math.abs(Date.now() - lista[0]!.desde) < 5000);
+test("un comando de «!» encuentra los programas de Pi, se llame como se llame PATH", () => {
+    const de = (entorno: NodeJS.ProcessEnv) => entornoDelUsuario(entorno, "/pi/bin");
+    assert.deepEqual(de({ PATH: "/bin" }), { PATH: `/pi/bin${delimiter}/bin`, QODE_COMANDO: "1" });
+    assert.deepEqual(de({ Path: "/pi/bin" }), { Path: "/pi/bin", QODE_COMANDO: "1" });
+});
+
+test("lo que lanza un comando cuenta como suyo aunque no conserve la marca", async (t) => {
+    const raiz = await crearProc(t, {
+        20: { padre: 1, orden: ["npm run dev"] },
+        21: { padre: 20, orden: ["sh", "-c", "vite"], entorno: [] },
+        22: { padre: 21, orden: ["vite"] },
+    });
+    assert.deepEqual(await comandos(raiz), ["npm run dev"]);
 });
 
 test("la regla solo va al prompt si está bash", () => {

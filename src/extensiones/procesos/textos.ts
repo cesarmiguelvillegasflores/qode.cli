@@ -4,7 +4,7 @@ export const textos = crearTextos({
     en: {
         descripcion: "Pause, resume or end the background processes",
         titulo: "PROCESSES",
-        soloLinux: "The background processes can only be managed on Linux",
+        noSePuedenVer: "The system isn't letting qode see the background processes",
         ninguno: "There are no background processes",
         yaNinguno: "None left",
         enMarcha: (tiempo: string) => `running · ${tiempo}`,
@@ -22,7 +22,7 @@ export const textos = crearTextos({
     es: {
         descripcion: "Pausar, reanudar o terminar los procesos en segundo plano",
         titulo: "PROCESOS",
-        soloLinux: "Los procesos en segundo plano solo se pueden administrar en Linux",
+        noSePuedenVer: "El sistema no deja a qode ver los procesos en segundo plano",
         ninguno: "No hay procesos en segundo plano",
         yaNinguno: "No queda ninguno",
         enMarcha: (tiempo) => `en marcha · ${tiempo}`,
