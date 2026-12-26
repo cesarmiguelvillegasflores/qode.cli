@@ -4,6 +4,8 @@
 
 qode.cli le da al modelo una forma de trabajar, para que el esfuerzo vaya con la tarea. Se aplica a cada petición, sin que la pidas.
 
+El método es **ODD (Organic Driven Development)**. *Orgánico* quiere decir que el proceso crece con la tarea: lo pequeño va ligero y lo grande queda en un documento que se puede continuar. También te lo enseña null, en `/help`, «Flujo de trabajo con qode».
+
 ## Qué hace
 
 1. Solo cambia archivos cuando pediste un cambio.
@@ -27,7 +29,7 @@ Ante la duda la trata como grande: puedes seguir trabajando sin rama, o cancelar
 
 Esto no depende de que el modelo se acuerde: hasta que mide la petición, qode.cli le rechaza las ediciones y los comandos que cambian algo, y en una tarea grande se los sigue rechazando hasta que el documento está abierto. Leer siempre puede. Las preguntas que miden la tarea las responde el modelo: si crees que se equivocó, díselo. No es una protección contra daños: para eso están los [modos y permisos](modos-y-permisos.md).
 
-El método es Organic Driven Development (ODD). Lo que se le explica al modelo está en la carpeta [`odd/`](../../../odd/README.md) de qode.cli.
+Lo que se le explica al modelo está en la carpeta [`odd/`](../../../odd/README.md) de qode.cli.
 
 ## Tareas grandes
 

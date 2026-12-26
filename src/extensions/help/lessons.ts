@@ -138,14 +138,19 @@ export function createLesson(topic: TopicId, info: Info): Lesson {
             ]);
         case "odd":
             return without([
+                // The method from the request to the report, in its order.
                 step((t) => t.odd.what),
+                step((t) => t.odd.authorize),
+                step((t) => t.odd.explore),
                 step((t) => t.odd.ask),
+                step((t) => t.odd.size),
                 step((t) => t.odd.small),
                 step((t) => t.odd.large),
                 step((t) => t.odd.branch),
                 step((t) => t.odd.document),
-                step((t) => t.odd.resume, { zone: "editor" }),
+                step((t) => t.odd.verify),
                 step((t) => t.odd.closing),
+                step((t) => t.odd.resume, { zone: "editor" }),
                 step((t) => t.odd.turnOff, { zone: "editor" }),
             ]);
         case "subagents":

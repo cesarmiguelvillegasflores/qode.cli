@@ -181,7 +181,7 @@ test("the workflow opens its own list, and esc or «Back» return to where it wa
     const screen = () => t.talk.draw(t.talk.width, 40).join("\n");
     t.press(...toWorkflow(), ENTER);
     assert.deepEqual(t.chosenOnes, []);
-    assert.match(screen(), /ODD: small and large tasks[^]*Subagents[^]*RDD: code review[^]*My rules[^]*‹ Back/);
+    assert.match(screen(), /ODD \(Organic Driven Development\)[^]*Subagents[^]*RDD: code review[^]*My rules[^]*‹ Back/);
     assert.doesNotMatch(screen(), /What is a model/);
     assert.match(screen(), /esc back/);
 
@@ -189,7 +189,7 @@ test("the workflow opens its own list, and esc or «Back» return to where it wa
     t.press(ESC);
     assert.equal(t.closed(), false);
     t.press(ENTER);
-    assert.match(screen(), /ODD: small and large tasks/);
+    assert.match(screen(), /ODD \(Organic Driven Development\)/);
     t.press(UP, ENTER);
     assert.match(screen(), /What is a model/);
     t.press(ESC);

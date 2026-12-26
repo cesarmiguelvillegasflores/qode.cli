@@ -4,6 +4,8 @@
 
 qode.cli gives the model a way of working, so that the effort matches the task. It applies to every request, without you asking for it.
 
+The method is **ODD (Organic Driven Development)**. *Organic* means the process grows with the task: small work stays light, and large work is tracked in a document you can resume. You can also learn it from null, in `/help`, «The qode workflow».
+
 ## What it does
 
 1. Changes files only when you asked for a change.
@@ -27,7 +29,7 @@ In doubt it treats the task as large: you can still work without a branch, or ca
 
 This is not left to the model's memory: until the request is sized, qode.cli refuses its edits and the commands that change something, and for a large task it goes on refusing them until the task document is open. Reading is always possible. The model still answers the questions that size the task: if you think it got it wrong, tell it. It is not a protection against damage: for that there are the [modes and permissions](modes-and-permissions.md).
 
-The method is Organic Driven Development (ODD). What the model is told is in the [`odd/`](../../../odd/README.md) folder of qode.cli.
+What the model is told is in the [`odd/`](../../../odd/README.md) folder of qode.cli.
 
 ## Large tasks
 
