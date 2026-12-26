@@ -11,3 +11,18 @@ The pages are `docs/en/` and `docs/es/`, the same files GitHub shows: there is n
 `pageText()` removes what a terminal cannot follow: that first line, images, HTML lines, the footer of neighboring pages and the addresses of links within the repository. A section asked for by the help is the n-th `## `, so both languages must keep the same sections (a test checks the pages under `learn/`).
 
 The shortcut only works with the focus on pi's editor, like the others.
+
+## Skills, MCP servers and extensions (`addons/`, Alt+E, `/qode:addons`)
+
+The screen only lists and chooses; on Enter it closes, the actions are asked with pi's dialogs and it opens again with what there is then (`index.ts`). `inventory.ts` reads, `manage.ts` writes and `entries.ts` turns it into rows and Markdown, escaping what comes from files.
+
+- **Nothing runs without the user.** The screen is a command and a key, not a tool: the model cannot install anything through it. Installing a package and adding a server ask for confirmation, since both run third-party code.
+- **Listing never installs**: `resolve()` is called with `skip` for what is missing, and it does not connect MCP servers; the tool count of each one comes from the tools the session already has.
+- **Turning off** writes `-path` (and `+path` to turn on) in the settings, as `pi config` does; only for the user's and the project's own files. Single pieces of a package are left to `qode config`.
+- **Removing** a skill or an extension moves it to `qode-removed/` in the agent directory: nothing of the user's is deleted. Only what is inside a `skills` or `extensions` folder.
+- **MCP servers** are added and removed with pi's own `mcp add` and `mcp remove`, run without a shell; pi has no command to turn one off, so `enabled` is written in its file.
+- Changes need `/reload`. qode.cli does not reload by itself: it resets the permissions of the session.
+
+The skills in `addons/skills/` come with qode.cli and are not part of the workflow (`addons/skills/README.md` says where each one is from). They are given to pi on `resources_discover`, unless the user has one with the same name, which pi would report as a clash.
+
+pi internals to check when updating: the patterns of `setEnabled` follow `config-selector.js`, and MCP files follow `extensions/mcp/config.js`.

@@ -12,6 +12,7 @@ import {
     SESSIONS_KEY,
     AGENTS_KEY,
     DOCS_KEY,
+    ADDONS_KEY,
     VOICE_KEY,
 } from "../../shared/shortcuts.ts";
 import type { Item } from "../../shared/rows.ts";
@@ -65,6 +66,7 @@ const KNOWN: [group: GroupId, commands: Known[]][] = [
             { name: "qode:sound" },
             { name: "qode:voice", keys: [VOICE_KEY] },
             { name: "qode:docs", keys: [DOCS_KEY] },
+            { name: "qode:addons", keys: [ADDONS_KEY] },
             { name: "settings" },
         ],
     ],

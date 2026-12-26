@@ -22,6 +22,7 @@
 | `Ctrl+V` | Paste a copied image | |
 | `Alt+M` | [Dictate](../guide/customization.md#voice-dictation) with your voice; again to finish | `/qode:voice` |
 | `Alt+H` | Read the [documentation](../../README.md) inside qode.cli | `/qode:docs` |
+| `Alt+E` | [Skills](../learn/skills.md), [MCP servers](../learn/mcp.md) and [extensions](../learn/extensions.md) | `/qode:addons` |
 | `Esc` | Stop the agent | |
 | `Ctrl+D` | Exit | `/quit` |
 

@@ -8,6 +8,8 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Added
 
+- A screen of skills, MCP servers, packages and extensions (`Alt+E`, `/qode:addons`): see them, turn them off, remove them or add new ones.
+- Anthropic's `skill-creator` skill comes with qode.cli (Apache 2.0): ask it for a skill in your own words.
 - A documentation screen (`Alt+H`, `/qode:docs`) that shows the same pages as GitHub inside the terminal, in your language, with new pages on what ODD, skills, MCP servers and extensions are.
 - A workflow for the model (ODD): it asks about each decision of yours instead of assuming it, sizes each task before changing anything, verifies it and ends with what is pending and its risk. Edits and commands that change something are refused until the request is sized, and a large task needs its task document first. `/qode:workflow` turns it off.
 - Large tasks get a branch and folder of their own, if you want, and a task document (`odd/tasks/<name>.md`) with your requirements, the tasks and the proof of each, the risk and a log. The TASKS panel follows it.

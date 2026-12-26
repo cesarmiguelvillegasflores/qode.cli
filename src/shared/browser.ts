@@ -35,6 +35,8 @@ export interface BrowserOptions<T extends BrowserItem> {
     // Enter or a click on an item. Without it, they go to its content.
     choose?: (item: T) => void;
     texts: { find: string; noResults: string; list: string; reading: string };
+    // What just happened, in the help's place until the next key.
+    note?: string | undefined;
     // The keys that open the screen, which also close it.
     closeKeys: readonly KeyId[];
     theme: Theme;
@@ -56,6 +58,7 @@ export class Browser<T extends BrowserItem> implements Component, Focusable {
     private from = 0;
     private reading: boolean;
     private startLine: BrowserOptions<T>["startLine"];
+    private note: string | undefined;
     private focusedOne = false;
     private readonly drawn = new Map<string, readonly string[]>();
     // From the last drawing, for the keyboard and the mouse.
@@ -76,6 +79,7 @@ export class Browser<T extends BrowserItem> implements Component, Focusable {
         this.picked = Math.max(0, this.items.findIndex(({ id }) => id === options.picked));
         this.reading = options.reading ?? false;
         this.startLine = options.startLine;
+        this.note = options.note;
     }
 
     get focused() {
@@ -150,6 +154,10 @@ export class Browser<T extends BrowserItem> implements Component, Focusable {
     handleInput(data: string) {
         const keys = getKeybindings();
         const searched = this.search.getValue() !== "";
+        if (this.note !== undefined) {
+            this.note = undefined;
+            this.options.redraw();
+        }
         if (this.options.closeKeys.some((key) => matchesKey(data, key))) {
             this.options.close();
         } else if (keys.matches(data, "tui.select.cancel")) {
@@ -263,13 +271,14 @@ export class Browser<T extends BrowserItem> implements Component, Focusable {
         });
 
         const place = this.total > this.height ? `${Math.min(this.from + this.height, this.total)}/${this.total}` : "";
-        const help = trim(this.reading ? texts.reading : texts.list, Math.max(0, inside - place.length - 1), "end");
+        const said = this.note ?? (this.reading ? texts.reading : texts.list);
+        const help = trim(said, Math.max(0, inside - place.length - 1), "end");
         const gap = " ".repeat(Math.max(0, inside - visibleWidth(help) - place.length));
         const side = (line: string) => `${border("│")} ${line} ${border("│")}`;
         return [
             titledBorder(theme, border, width, theme.fg("text", theme.bold(title))),
             ...body.map(side),
-            side(theme.fg("dim", help + gap + place)),
+            side(theme.fg(this.note === undefined ? "dim" : "accent", help) + theme.fg("dim", gap + place)),
             border(`╰${"─".repeat(Math.max(0, width - 2))}╯`),
         ];
     }

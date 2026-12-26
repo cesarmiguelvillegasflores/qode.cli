@@ -5,6 +5,7 @@ import { activity } from "./extensions/activity/index.ts";
 import { shortcuts } from "./extensions/shortcuts/index.ts";
 import { help } from "./extensions/help/index.ts";
 import { handbook } from "./extensions/handbook/index.ts";
+import { addons } from "./extensions/addons/index.ts";
 import { bar } from "./extensions/topbar/index.ts";
 import { search } from "./extensions/search/index.ts";
 import { welcome } from "./extensions/welcome/index.ts";
@@ -84,6 +85,7 @@ if (args[0] === "-v" || args[0] === "--version") {
             sounds,
             voice,
             handbook,
+            addons,
             editor,
             images,
             welcome,

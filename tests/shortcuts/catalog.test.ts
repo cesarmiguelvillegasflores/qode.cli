@@ -48,6 +48,7 @@ test("uses the user's keys and leaves out actions without a key", () => {
         "Open or rename a session",
         "Dictate with your voice (again to finish)",
         "Read the documentation",
+        "Skills, MCP servers and extensions",
         "New session",
         "Think more",
         "Think less",
