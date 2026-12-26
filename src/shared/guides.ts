@@ -15,6 +15,7 @@ export const GUIDES = {
     "large-task": "skills/qode-large-task/SKILL.md",
     verify: "skills/qode-verify/SKILL.md",
     review: "skills/qode-review/SKILL.md",
+    "pull-request": "skills/qode-pull-request/SKILL.md",
     explorer: "agents/explorer.md",
     writer: "agents/writer.md",
     verifier: "agents/verifier.md",

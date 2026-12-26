@@ -86,6 +86,10 @@ The **Auto mode check** is the model that reviews actions in [auto mode](modes-a
 
 A change holds for this conversation. **Save as my default** makes new conversations start with it, and **Pin to this project** uses it in this project and its worktrees. Both are kept in your `qode.json`, never in the project. A model you choose with `/model`, or when starting qode.cli (`--model`), is respected.
 
+## Pull requests
+
+qode.cli pushes and opens pull requests only when you ask. Up to about 400 written lines it opens one; above that it asks you whether to split them into chained pull requests, one per part of the work, each on the one before (recommended), or to open a single one. The repository's own rules come first. Opening them on GitHub needs [`gh`](https://cli.github.com) signed in; without it you get the text to paste.
+
 ## Continuing another day
 
 `/qode:work` lists the documents of the project and of all its worktrees. Choose one to continue it, which takes you to its folder, or to open it. `/qode:work <name>` continues it directly.

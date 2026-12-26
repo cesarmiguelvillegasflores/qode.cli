@@ -1,4 +1,4 @@
-<!-- translation of odd/skills/qode-large-task/SKILL.md fe1425b0e49b -->
+<!-- translation of odd/skills/qode-large-task/SKILL.md 8ce82df7af99 -->
 ---
 name: qode-large-task
 description: El flujo completo de una tarea grande (una función nueva, una migración, varias partes), con su documento en odd/tasks/, su rama, commits, pruebas y cómo retomarla. Se lee antes de empezar o continuar una.
@@ -69,7 +69,7 @@ Los pasos pequeños, y los que dependen unos de otros, los haces tú.
 - Anota el riesgo (`risk`) en el documento, y `highRisk` si es alto. Anótalo en cuanto lo sepas, no solo al final.
 - Una tarea de riesgo alto necesita un verificador antes de que su último paso se pueda marcar como hecho: envíalo, arregla lo que encuentre y verifica otra vez si cambiaste algo.
 - Cuenta qué se hizo, qué se comprobó y qué no, qué queda pendiente y el riesgo.
-- No fusiones la rama, ni hagas push, ni borres el worktree salvo que el usuario lo pida.
+- No fusiones la rama, ni hagas push, ni borres el worktree salvo que el usuario lo pida. Cuando pida hacer push o abrir un pull request, lee antes la skill `qode-pull-request`.
 
 ## Retomar
 

@@ -86,6 +86,10 @@ El **revisor del modo auto** es el modelo que revisa las acciones en el [modo au
 
 Un cambio vale para esta conversación. **Guardar como mi predeterminado** hace que las conversaciones nuevas empiecen con él, y **Fijar a este proyecto** lo usa en ese proyecto y sus worktrees. Los dos se guardan en tu `qode.json`, nunca en el proyecto. Se respeta el modelo que elijas con `/model` o al abrir qode.cli (`--model`).
 
+## Pull requests
+
+qode.cli solo hace push y abre pull requests cuando se lo pides. Hasta unas 400 líneas escritas abre uno; por encima te pregunta si partirlo en pull requests encadenados, uno por parte del trabajo, cada uno sobre el anterior (recomendado), o abrir uno solo. Mandan las reglas del propio repositorio. Para abrirlos en GitHub hace falta [`gh`](https://cli.github.com) con la sesión iniciada; sin él te da el texto para pegarlo.
+
 ## Continuar otro día
 
 `/qode:work` lista los documentos del proyecto y de todos sus worktrees. Elige uno para continuarlo, que te lleva a su carpeta, o para abrirlo. `/qode:work <nombre>` lo continúa directamente.

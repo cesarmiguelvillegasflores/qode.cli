@@ -45,7 +45,7 @@ This entry opens a list of its own; Esc or «Back» return.
 
 | Entry | What it gives you |
 |---|---|
-| **ODD**, **Subagents**, **Models and profiles**, **RDD** | A lesson on each part of the [workflow](workflow.md) |
+| **ODD**, **Subagents**, **Models and profiles**, **RDD**, **Pull requests** | A lesson on each part of the [workflow](workflow.md) |
 | **The guides the AI follows** | What the model is told, to read in your language. Read only |
 | **My rules** | Opens [your own rules](workflow.md#your-own-rules) in the editor |
 

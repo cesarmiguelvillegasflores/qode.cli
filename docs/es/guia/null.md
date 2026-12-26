@@ -45,7 +45,7 @@ Esta entrada abre su propia lista; con Esc o «Volver» regresas.
 
 | Entrada | Qué te da |
 |---|---|
-| **ODD**, **Subagentes**, **Modelos y perfiles**, **RDD** | Una lección sobre cada parte del [flujo de trabajo](flujo-de-trabajo.md) |
+| **ODD**, **Subagentes**, **Modelos y perfiles**, **RDD**, **Pull requests** | Una lección sobre cada parte del [flujo de trabajo](flujo-de-trabajo.md) |
 | **Las guías que sigue la IA** | Lo que se le dice al modelo, para leerlo en tu idioma. Solo lectura |
 | **Mis reglas** | Abre [tus propias reglas](flujo-de-trabajo.md#tus-propias-reglas) en el editor |
 

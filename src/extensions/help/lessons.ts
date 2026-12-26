@@ -167,6 +167,12 @@ export function createLesson(topic: TopicId, info: Info): Lesson {
                 step((t) => t.review.command, { zone: "editor" }),
                 step((t) => t.review.verifier),
             ]);
+        case "pull-requests":
+            return without([
+                step((t) => t["pull-requests"].what),
+                step((t) => t["pull-requests"].size),
+                step((t) => t["pull-requests"].ask, { zone: "editor" }),
+            ]);
         case "sessions":
             return without([
                 step((t) => t.sessions.what),

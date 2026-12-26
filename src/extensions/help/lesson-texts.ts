@@ -184,6 +184,11 @@ export const lessonTexts = createTexts({
             command: "/qode:review sends four reviewers that only read your changes: risks, reliability, resilience and readability. I put what they find together.",
             verifier: "And a large task of high risk, such as passwords or stored data, is not closed until a verifier checks it, unless you say so.",
         },
+        "pull-requests": {
+            what: "A pull request is asking for your branch to be joined to the main one, so that someone reviews it first. I only open one if you ask.",
+            size: "A huge one is reviewed badly. Above some 400 lines written, I ask you: split it into chained ones, each on the one before, or a single one.",
+            ask: "When your change is ready, ask for it: «open a pull request». With GitHub you need gh signed in; without it, I give you the text.",
+        },
         compaction: {
             what:
                 "When the conversation gets very long, qode.cli summarizes the oldest messages to " +
@@ -432,6 +437,11 @@ export const lessonTexts = createTexts({
             what: "RDD es revisar antes de entregar. Aquí es una versión ligera: se hace cuando la pides.",
             command: "/qode:review envía cuatro revisores que solo leen tus cambios: riesgos, fiabilidad, resiliencia y legibilidad. Yo junto lo que encuentran.",
             verifier: "Y una tarea grande de riesgo alto, como contraseñas o datos guardados, no se cierra sin que la compruebe un verificador, salvo que tú lo digas.",
+        },
+        "pull-requests": {
+            what: "Un pull request es pedir que tu rama se una a la principal, para que alguien la revise antes. Solo abro uno si me lo pides.",
+            size: "Uno enorme se revisa mal. Si pasa de unas 400 líneas escritas, te pregunto: partirlo en varios encadenados, cada uno sobre el anterior, o uno solo.",
+            ask: "Cuando tu cambio esté listo, pídelo: «abre un pull request». Con GitHub necesitas gh con la sesión iniciada; si no, te doy el texto.",
         },
         compaction: {
             what:

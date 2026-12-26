@@ -239,6 +239,19 @@ export const TOPICS: readonly Topic[] = [
             "are in the qode-verify skill (/skill:qode-verify).",
     },
     {
+        id: "pull-requests",
+        group: "workflow",
+        parent: "workflow",
+        data:
+            "qode.cli pushes or opens a pull request only when asked. Before that the model reads the " +
+            "qode-pull-request skill: it counts the lines written since the base branch (not lock files " +
+            "or generated code); up to about 400 it opens one; above it, it asks whether to split them " +
+            "into chained pull requests (recommended: one branch per part, each with its tests, each " +
+            "pointing to the one before) or to open a single one. The repository's own rules win. It is " +
+            "guidance for the model, not a block. Opening them needs a tool such as GitHub's gh, signed " +
+            "in; without it the model gives the text to paste.",
+    },
+    {
         id: "skills",
         group: "extend",
         data:
