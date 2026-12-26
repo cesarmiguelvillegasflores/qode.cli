@@ -146,7 +146,7 @@ export function details(entry: Entry, inventory: Inventory): string {
     }
 }
 
-export type ActionId = "use" | "turnOn" | "turnOff" | "remove" | "update" | "edit" | "openFile" | "learn";
+export type ActionId = "use" | "turnOn" | "turnOff" | "remove" | "update" | "edit" | "openFile" | "learn" | "signIn" | "signOut";
 
 // What can be done with each one.
 export function actionsOf(entry: Entry): ActionId[] {
@@ -164,6 +164,9 @@ export function actionsOf(entry: Entry): ActionId[] {
         }
         case "server":
             return [
+                ...(entry.server.file && entry.server.url && entry.server.enabled
+                    ? (["signIn", ...(entry.server.key ? [] : (["signOut"] as const))] as const)
+                    : []),
                 ...(entry.server.file
                     ? ([entry.server.enabled ? "turnOff" : "turnOn", "openFile", "remove"] as const)
                     : []),

@@ -21,6 +21,9 @@ The screen only lists and chooses; on Enter it closes, the actions are asked wit
 - **Turning off** writes `-path` (and `+path` to turn on) in the settings, as `pi config` does; only for the user's and the project's own files. Single pieces of a package are left to `qode config`.
 - **Removing** a skill or an extension moves it to `qode-removed/` in the agent directory: nothing of the user's is deleted. Only what is inside a `skills` or `extensions` folder.
 - **MCP servers** are added and removed with pi's own `mcp add` and `mcp remove`, run without a shell; pi has no command to turn one off, so `enabled` is written in its file.
+- **Connecting** (`servers.ts` has the dialogs, `connect.ts` the logic): the address or command is asked first and a name is proposed, since asking the name first had people pasting the address there. After `mcp add`, `mcp list --json` says whether it answers; on `needs-auth`, `mcp login` runs as a subprocess, which opens the browser itself and whose output gives the address to show. Esc kills it (`dialogs.ts` `waitFor`).
+- **GitHub** offers no client registration, so pi cannot sign in to it: the header is `!echo Bearer $(gh auth token)`, and without a session `gh auth login --web` runs with no terminal, printing the one-time code that the box shows.
+- **Pasted keys** (`keys.ts`) go to `<agent dir>/qode-keys/<server>`, mode 600, and the header is `!cat` of that file. `permissions/sensitive.ts` counts that folder and `mcp-auth.json` as secrets. Removing a server signs out and deletes its key.
 - Changes need `/reload`. qode.cli does not reload by itself: it resets the permissions of the session.
 
 The skills in `addons/skills/` come with qode.cli and are not part of the workflow (`addons/skills/README.md` says where each one is from). They are given to pi on `resources_discover`, unless the user has one with the same name, which pi would report as a clash.

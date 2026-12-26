@@ -11,6 +11,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 - El agente busca en la web (con Exa, sin cuenta) y lee páginas. Leer una página pregunta, o se revisa en modo auto. Si ya tienes herramientas `web_search` o `web_fetch`, se usan las tuyas.
 - En `/help`, «Skills», «Servidores MCP» y «Extensiones y paquetes» abren su propia lista: qué son, cómo instalarlos o crearlos, la lección de null y los tuyos.
 - Una pantalla de skills, servidores MCP, paquetes y extensiones (`Alt+E`, `/qode:addons`): verlos, apagarlos, quitarlos o añadir nuevos.
+- Añadir ahí un servidor MCP lo conecta y dice qué pasó. Si el servidor permite entrar con tu cuenta, se abre el navegador; si solo admite clave, la pegas oculta. GitHub usa tu sesión de `gh` o un token.
 - La skill `skill-creator` de Anthropic viene con qode.cli (Apache 2.0): pídele una skill con tus palabras.
 - Una pantalla de documentación (`Alt+H`, `/qode:docs`) que muestra dentro de la terminal las mismas páginas que GitHub, en tu idioma, con páginas nuevas sobre qué son ODD, las skills, los servidores MCP y las extensiones.
 - Un flujo de trabajo para el modelo (ODD): te pregunta cada decisión tuya en vez de suponerla, mide cada tarea antes de cambiar nada, la comprueba y termina con lo pendiente y su riesgo. Las ediciones y los comandos que cambian algo se rechazan hasta medir la petición, y una tarea grande necesita antes su documento. `/qode:workflow` lo apaga.

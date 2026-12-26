@@ -40,7 +40,7 @@ export const texts = createTexts({
             installSkill:
                 "Skills come in a git repository, an npm package or a folder, for example:\n\n- `git:github.com/anthropics/skills`\n- `npm:@author/package`\n- `./my-folder`\n\n**Read what you install:** a skill can tell the model to run programs, and a package can bring extensions, which run with full access to your computer.",
             addServer:
-                "An MCP server is a program that gives the agent new tools.\n\nPress **Enter**: it asks for a name and then for the command that starts it, or its address. For example `npx -y @modelcontextprotocol/server-filesystem .` or `https://example.com/mcp`.\n\n**Add only servers you trust:** a local one runs on your computer with your permissions. Do not write keys or passwords there: name an environment variable, such as `${TOKEN}`. More in `Alt+H` › MCP servers.",
+                "An MCP server is a program that gives the agent new tools.\n\nPress **Enter**: it asks for its address or the command that starts it, and then for a name. Then it connects, and opens your browser if the server asks you to sign in. For example `npx -y @modelcontextprotocol/server-filesystem .` or `https://example.com/mcp`.\n\n**Add only servers you trust:** a local one runs on your computer with your permissions. Do not write keys or passwords there: name an environment variable, such as `${TOKEN}`. More in `Alt+H` › MCP servers.",
             installPackage:
                 "A package brings extensions, skills, prompts or themes made for pi. Find them at <https://pi.dev/packages>.\n\n**An extension runs with full access to your computer**, outside qode's modes and permissions. Install only what you trust. More in `Alt+H` › Extensions and packages.",
         },
@@ -53,11 +53,40 @@ export const texts = createTexts({
             edit: "Open in the editor",
             openFile: "Open its file",
             learn: "Read about it",
+            signIn: "Sign in or check the connection",
+            signOut: "Sign out",
             back: "Back",
         },
+        cancelKey: "esc cancel",
+        secretKeys: "paste or type it · enter save · esc cancel",
+        server: {
+            checking: (name: string) => `Connecting to ${name}…`,
+            signingIn: (name: string) => `Sign in to ${name}`,
+            browser: "Your browser opens: sign in there and allow access. If it does not open, use the address below.",
+            notSignedIn: (name: string, why: string) => `${name} is added, but there was no sign-in:\n${why}`,
+            pasteKey: "Paste a key",
+            later: "Leave it for later",
+            key: (name: string) =>
+                `Key or token of ${name}. It is saved in a file only your user can read, not encrypted. Or write \${NAME} to use an environment variable.`,
+            pending: (name: string) => `${name} is added but not signed in: choose it here to try again.`,
+            connected: (name: string, tools: number) =>
+                `${name} connected, ${tools === 1 ? "1 tool" : `${tools} tools`}. Type /reload to use it.`,
+            refused: (name: string) => `${name} refused the sign-in or the key: choose it here to try again.`,
+            failed: (name: string, why: string) => `${name} is added but did not connect: ${why}`,
+            signedOut: (name: string) => `Signed out of ${name}. Type /reload for it to take effect.`,
+        },
+        github: {
+            how: "GitHub needs a key. How do you want to give it?",
+            useGh: "Use my GitHub session (gh), in the browser if needed",
+            signingIn: "Sign in to GitHub",
+            asking: "Asking GitHub for a code…",
+            typeCode: (code: string, url: string) =>
+                `Type this code in the browser and allow access:\n\n    ${code}\n\n${url}`,
+            notSignedIn: "GitHub did not finish the sign-in. You can also type «! gh auth login» in the chat.",
+        },
         source: "Source: npm:package, git:github.com/author/repo or a folder",
-        serverName: "Name of the server (letters, numbers, - and _)",
-        serverTarget: "Command that starts it, or its address (https://…)",
+        serverName: (suggestion: string) => `Name for it (enter: ${suggestion})`,
+        serverTarget: "Its address (https://…) or the command that starts it",
         badName: "The name can only have letters, numbers, - and _.",
         scopeQuestion: "Where should it be installed?",
         confirmInstall: "Install third-party code?",
@@ -66,10 +95,12 @@ export const texts = createTexts({
         confirmServer: "Add this MCP server?",
         confirmServerText: (name: string, target: string) =>
             `${name}: ${target}\n\nIt will be started with your permissions when qode.cli opens. Add it only if you trust it.`,
+        confirmRemoteText: (name: string, url: string) =>
+            `${name}: ${url}\n\nWhat the agent sends to its tools goes to that service. Add it only if you trust it.`,
         confirmRemove: (name: string) => `Remove ${name}?`,
         confirmMove: (path: string) => `${path}\n\nIt is moved to qode-removed, in the agent's folder: nothing is deleted.`,
         confirmRemovePackage: "Its extensions, skills, prompts and themes stop loading.",
-        confirmRemoveServer: "It is taken out of its mcp.json.",
+        confirmRemoveServer: "It is taken out of its mcp.json, and a key you pasted for it is deleted.",
         installing: (source: string) => `Installing ${source}…`,
         working: (what: string) => `Updating ${what}…`,
         done: {
@@ -124,7 +155,7 @@ export const texts = createTexts({
             installSkill:
                 "Las skills vienen en un repositorio de git, un paquete de npm o una carpeta, por ejemplo:\n\n- `git:github.com/anthropics/skills`\n- `npm:@autor/paquete`\n- `./mi-carpeta`\n\n**Lee lo que instalas:** una skill puede decirle al modelo que ejecute programas, y un paquete puede traer extensiones, que corren con acceso total a tu equipo.",
             addServer:
-                "Un servidor MCP es un programa que da herramientas nuevas al agente.\n\nPulsa **Enter**: pide un nombre y después el comando que lo arranca, o su dirección. Por ejemplo `npx -y @modelcontextprotocol/server-filesystem .` o `https://example.com/mcp`.\n\n**Añade solo servidores de confianza:** uno local corre en tu equipo con tus permisos. No escribas ahí claves ni contraseñas: nombra una variable de entorno, como `${TOKEN}`. Más en `Alt+H` › Servidores MCP.",
+                "Un servidor MCP es un programa que da herramientas nuevas al agente.\n\nPulsa **Enter**: pide su dirección o el comando que lo arranca, y después un nombre. Luego conecta, y abre el navegador si el servidor pide iniciar sesión. Por ejemplo `npx -y @modelcontextprotocol/server-filesystem .` o `https://example.com/mcp`.\n\n**Añade solo servidores de confianza:** uno local corre en tu equipo con tus permisos. No escribas ahí claves ni contraseñas: nombra una variable de entorno, como `${TOKEN}`. Más en `Alt+H` › Servidores MCP.",
             installPackage:
                 "Un paquete trae extensiones, skills, plantillas o temas hechos para pi. Se encuentran en <https://pi.dev/packages>.\n\n**Una extensión corre con acceso total a tu equipo**, fuera de los modos y permisos de qode. Instala solo lo que sea de confianza. Más en `Alt+H` › Extensiones y paquetes.",
         },
@@ -137,11 +168,39 @@ export const texts = createTexts({
             edit: "Abrir en el editor",
             openFile: "Abrir su archivo",
             learn: "Leer sobre esto",
+            signIn: "Iniciar sesión o comprobar la conexión",
+            signOut: "Cerrar sesión",
             back: "Volver",
         },
+        cancelKey: "esc cancelar",
+        secretKeys: "pégala o escríbela · enter guardar · esc cancelar",
+        server: {
+            checking: (name) => `Conectando con ${name}…`,
+            signingIn: (name) => `Inicia sesión en ${name}`,
+            browser: "Se abre tu navegador: entra ahí y permite el acceso. Si no se abre, usa la dirección de abajo.",
+            notSignedIn: (name, why) => `${name} está añadido, pero no se inició sesión:\n${why}`,
+            pasteKey: "Pegar una clave",
+            later: "Dejarlo para luego",
+            key: (name) =>
+                `Clave o token de ${name}. Se guarda en un archivo que solo tu usuario puede leer, sin cifrar. O escribe \${NOMBRE} para usar una variable de entorno.`,
+            pending: (name) => `${name} está añadido pero sin sesión: elígelo aquí para volver a intentarlo.`,
+            connected: (name, tools) =>
+                `${name} conectado, ${tools === 1 ? "1 herramienta" : `${tools} herramientas`}. Escribe /reload para usarlo.`,
+            refused: (name) => `${name} rechazó la sesión o la clave: elígelo aquí para volver a intentarlo.`,
+            failed: (name, why) => `${name} está añadido pero no conectó: ${why}`,
+            signedOut: (name) => `Sesión cerrada en ${name}. Escribe /reload para que se note.`,
+        },
+        github: {
+            how: "GitHub necesita una clave. ¿Cómo quieres darla?",
+            useGh: "Usar mi sesión de GitHub (gh), con el navegador si hace falta",
+            signingIn: "Inicia sesión en GitHub",
+            asking: "Pidiendo un código a GitHub…",
+            typeCode: (code, url) => `Escribe este código en el navegador y permite el acceso:\n\n    ${code}\n\n${url}`,
+            notSignedIn: "GitHub no terminó el inicio de sesión. También puedes escribir «! gh auth login» en el chat.",
+        },
         source: "Fuente: npm:paquete, git:github.com/autor/repo o una carpeta",
-        serverName: "Nombre del servidor (letras, números, - y _)",
-        serverTarget: "Comando que lo arranca, o su dirección (https://…)",
+        serverName: (suggestion) => `Nombre para él (enter: ${suggestion})`,
+        serverTarget: "Su dirección (https://…) o el comando que lo arranca",
         badName: "El nombre solo puede tener letras, números, - y _.",
         scopeQuestion: "¿Dónde se instala?",
         confirmInstall: "¿Instalar código de terceros?",
@@ -150,10 +209,12 @@ export const texts = createTexts({
         confirmServer: "¿Añadir este servidor MCP?",
         confirmServerText: (name: string, target: string) =>
             `${name}: ${target}\n\nSe arrancará con tus permisos al abrir qode.cli. Añádelo solo si confías en él.`,
+        confirmRemoteText: (name: string, url: string) =>
+            `${name}: ${url}\n\nLo que el agente envíe a sus herramientas llega a ese servicio. Añádelo solo si confías en él.`,
         confirmRemove: (name: string) => `¿Quitar ${name}?`,
         confirmMove: (path: string) => `${path}\n\nSe mueve a qode-removed, en la carpeta del agente: no se borra nada.`,
         confirmRemovePackage: "Sus extensiones, skills, plantillas y temas dejan de cargarse.",
-        confirmRemoveServer: "Se saca de su mcp.json.",
+        confirmRemoveServer: "Se saca de su mcp.json, y se borra la clave que pegaste para él.",
         installing: (source: string) => `Instalando ${source}…`,
         working: (what: string) => `Actualizando ${what}…`,
         done: {

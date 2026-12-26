@@ -8,7 +8,7 @@ A server is a program made to speak MCP, not any command. It runs on your comput
 
 ## Add one
 
-- **From the screen:** `Alt+E` or `/qode:addons` › «Add an MCP server». It asks for a name, the command or the address, and whether it is for all your projects or only this one.
+- **From the screen:** `Alt+E` or `/qode:addons` › «Add an MCP server». It asks for the address or the command, then a name (one is proposed: `Enter` accepts it), and whether it is for all your projects or only this one. Then it connects and says what happened.
 - **From a terminal:**
 
 ```bash
@@ -32,7 +32,18 @@ qode mcp add docs --url https://example.com/mcp --bearer-token-env-var DOCS_TOKE
 
 The single quotes matter: the file keeps the name of the variable, not its value.
 
-A remote server that asks you to sign in opens your browser: `/mcp` › the server › «Sign in».
+## Signing in
+
+Many remote servers (Sentry, Linear, Notion, Vercel, Supabase…) let you **sign in with your account in the browser**: when you add one from the screen, your browser opens by itself. Allow access there and come back. Later, choose the server in `Alt+E` › «Sign in or check the connection» or «Sign out».
+
+A server that only takes a key asks you to paste it. It is typed hidden and saved in `~/.pi/agent/qode-keys/`, in a file only your user can read, **not encrypted**; `mcp.json` only points to it, and the agent needs your permission to read it. Removing the server deletes the key.
+
+## GitHub, step by step
+
+1. `Alt+E` › «Add an MCP server».
+2. Paste `https://api.githubcopilot.com/mcp/` and press `Enter`. Accept the name `github`.
+3. Choose «Use my GitHub session (gh)». If you have no session, qode shows a code and opens GitHub: type the code there and allow access. It needs [GitHub CLI](https://cli.github.com/) (`gh`); without it, paste a [personal access token](https://github.com/settings/tokens).
+4. When it says it is connected, type `/reload`.
 
 ## Check it
 

@@ -12,20 +12,15 @@ import { ADDONS_KEY } from "../../shared/shortcuts.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { makeTransparent } from "../../shared/transparency.ts";
 import { findContainer, focusedComponent, getTui, isEditor, noQuestions } from "../../shared/tui.ts";
+import { isGitHub } from "./connect.ts";
 import { actionsOf, details, entries } from "./entries.ts";
 import type { ActionId, Entry } from "./entries.ts";
 import { BUNDLED_SKILLS, SKILL_CREATOR, hasOwnCreator, packageManager, readInventory } from "./inventory.ts";
 import type { Inventory, Session } from "./inventory.ts";
-import {
-    addArguments,
-    isServerName,
-    remove,
-    removeArguments,
-    removedPath,
-    runPi,
-    setEnabled,
-    setServerEnabled,
-} from "./manage.ts";
+import { removeKey } from "./keys.ts";
+import { remove, removeArguments, removedPath, setEnabled, setServerEnabled } from "./manage.ts";
+import { runPi, runPiOrFail } from "./run.ts";
+import { addServer, askProject, connect, withGitHub } from "./servers.ts";
 import { texts } from "./texts.ts";
 
 const LEARN: Record<AddonsSection, string> = { skills: "learn/skills", mcp: "learn/mcp", extensions: "learn/extensions" };
@@ -184,6 +179,15 @@ export function addons(pi: ExtensionAPI) {
             }
             return enabled ? t.done.turnedOn(entry.title) : t.done.turnedOff(entry.title);
         }
+        if (entry.kind === "server" && (action === "signIn" || action === "signOut")) {
+            const { name, url, target, scope, key = false } = entry.server;
+            const server = { name, url, target, project: scope === "project", env: [] };
+            if (action === "signOut") {
+                await runPiOrFail(["mcp", "logout", name, ...(server.project ? ["-l"] : [])], { cwd: ctx.cwd });
+                return t.server.signedOut(name);
+            }
+            return isGitHub(url) ? withGitHub(ctx, server) : connect(ctx, server, key);
+        }
         if (entry.kind === "package") {
             const { source, scope } = entry.installed;
             const options = { local: scope === "project" };
@@ -204,7 +208,14 @@ export function addons(pi: ExtensionAPI) {
             if (!(await ctx.ui.confirm(t.confirmRemove(entry.title), t.confirmRemoveServer))) {
                 return undefined;
             }
-            await runPi(removeArguments(entry.server.name, entry.server.scope === "project"), ctx.cwd);
+            const { name, url, scope } = entry.server;
+            const project = scope === "project";
+            if (url) {
+                // Its sign-in would stay saved. It is no error if there is none.
+                await runPi(["mcp", "logout", name, ...(project ? ["-l"] : [])], { cwd: ctx.cwd });
+            }
+            await runPiOrFail(removeArguments(name, project), { cwd: ctx.cwd });
+            removeKey(getAgentDir(), name);
             return t.done.removed(entry.title);
         }
         const resource = entry.kind === "skill" ? entry.skill : entry.extension;
@@ -215,20 +226,13 @@ export function addons(pi: ExtensionAPI) {
         return t.done.moved(escapeLine(basename(remove(resource, getAgentDir(), new Date()))));
     }
 
-    // Where to save it: for every project or only for this one.
-    async function askScope(ctx: ExtensionContext) {
-        const { user, project } = texts().scopes;
-        const chosen = await ctx.ui.select(texts().scopeQuestion, [user, project]);
-        return chosen === undefined ? undefined : chosen === project;
-    }
-
     async function install(ctx: ExtensionContext) {
         const t = texts();
         const source = (await ctx.ui.input(t.source, "npm:…"))?.trim();
         if (!source) {
             return undefined;
         }
-        const local = await askScope(ctx);
+        const local = await askProject(ctx);
         if (local === undefined || !(await ctx.ui.confirm(t.confirmInstall, t.confirmInstallText(escapeLine(source))))) {
             return undefined;
         }
@@ -237,27 +241,6 @@ export function addons(pi: ExtensionAPI) {
         await manager.installAndPersist(source, { local });
         await settingsManager.flush();
         return t.done.installed(escapeLine(source));
-    }
-
-    async function addServer(ctx: ExtensionContext) {
-        const t = texts();
-        const name = (await ctx.ui.input(t.serverName, "filesystem"))?.trim();
-        if (!name) {
-            return undefined;
-        }
-        if (!isServerName(name)) {
-            return t.badName;
-        }
-        const target = (await ctx.ui.input(t.serverTarget, "npx -y @modelcontextprotocol/server-filesystem ."))?.trim();
-        if (!target) {
-            return undefined;
-        }
-        const project = await askScope(ctx);
-        if (project === undefined || !(await ctx.ui.confirm(t.confirmServer, t.confirmServerText(name, escapeLine(target))))) {
-            return undefined;
-        }
-        await runPi(addArguments(name, target, project), ctx.cwd);
-        return project && !ctx.isProjectTrusted() ? t.done.untrusted : t.done.added(name);
     }
 
     function register() {

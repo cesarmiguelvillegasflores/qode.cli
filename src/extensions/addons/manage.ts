@@ -1,7 +1,5 @@
-import { execFile } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { packageManager } from "./inventory.ts";
 import type { Extension, Server, Session, Skill } from "./inventory.ts";
@@ -92,28 +90,13 @@ export function words(line: string) {
 export const isServerName = (name: string) => /^[A-Za-z0-9_-]+$/.test(name);
 
 // The arguments of `pi mcp add`: an address, or the command that starts a local server.
-export function addArguments(name: string, target: string, project: boolean) {
+export function addArguments(name: string, target: string, project: boolean, header?: string, env: string[] = []) {
     const options = ["mcp", "add", name, ...(project ? ["-l"] : [])];
-    return /^https?:\/\//.test(target.trim())
-        ? [...options, "--url", target.trim()]
-        : [...options, "--", ...words(target)];
+    if (/^https?:\/\//.test(target.trim())) {
+        return [...options, ...(header ? ["--header", `Authorization=${header}`] : []), "--url", target.trim()];
+    }
+    // Each one by its name: the value stays in the user's environment.
+    return [...options, ...env.flatMap((each) => ["--env", `${each}=\${${each}}`]), "--", ...words(target)];
 }
 
 export const removeArguments = (name: string, project: boolean) => ["mcp", "remove", name, ...(project ? ["-l"] : [])];
-
-// Pi's own command checks and writes the entry. Without a shell: nothing typed is interpreted.
-export function runPi(args: string[], cwd: string) {
-    const cli = join(dirname(fileURLToPath(import.meta.resolve("@earendil-works/pi-coding-agent"))), "cli.js");
-    if (!existsSync(cli)) {
-        return Promise.reject(new Error(`pi was not found at ${cli}`));
-    }
-    return new Promise<void>((done, fail) => {
-        execFile(process.execPath, [cli, ...args], { cwd, timeout: 60_000 }, (error, stdout, stderr) => {
-            if (error) {
-                fail(new Error((stderr || stdout || error.message).trim()));
-            } else {
-                done();
-            }
-        });
-    });
-}

@@ -11,9 +11,12 @@ const NAMES = [
     /^(auth|credentials|service-account.*)\.json$/,
     /^credentials(\.toml)?$/,
     /^secrets?\.(json|ya?ml|toml)$/,
+    // pi's MCP sign-ins.
+    /^mcp-auth\.json$/,
 ];
 
-const FOLDERS = /(^|\/)(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.config\/gcloud)(\/|$)/;
+// qode-keys holds the keys pasted for MCP servers (addons/keys.ts).
+const FOLDERS = /(^|\/)(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.config\/gcloud|qode-keys)(\/|$)/;
 const PATHS = /(^|\/)(\.docker\/config\.json|\.config\/gh\/hosts\.yml)$|^\/proc\/.*\/environ$/;
 
 export function isSensitive(path: string) {

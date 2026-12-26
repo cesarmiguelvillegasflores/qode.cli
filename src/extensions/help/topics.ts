@@ -281,6 +281,13 @@ export const TOPICS: readonly Topic[] = [
             "filesystem -- npx -y @modelcontextprotocol/server-filesystem .` adds the official " +
             "file system server (it needs Node.js), and `qode mcp add <name> --url <url>` adds a " +
             "remote one; add `-l` to save it in the project, and check it with `qode mcp list`. " +
+            "It is easier inside qode.cli: Alt+E, \"Add an MCP server\" asks for the address or " +
+            "command and a name, connects, and opens the browser if the server asks to sign in; a " +
+            "server that only takes a key asks to paste it, typed hidden and saved in the agent's " +
+            "folder (qode-keys, not encrypted). For GitHub (https://api.githubcopilot.com/mcp/) it " +
+            "uses the session of the gh program, signing into it in the browser with a code if " +
+            "needed, or a pasted token. Each server there can be signed in, signed out, turned off " +
+            "or removed. " +
             "Configuration lives in " +
             "~/.pi/agent/mcp.json (user) or .pi/mcp.json (project, read only after trusting the " +
             "project), in the usual `mcpServers` format. Inside qode.cli, /mcp shows the " +

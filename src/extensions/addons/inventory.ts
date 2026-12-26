@@ -45,6 +45,9 @@ export interface Server {
     file?: string | undefined;
     // The command with its arguments, or the address.
     target: string;
+    // Its address, if it is a remote one, and whether it sends a key of its own.
+    url?: string | undefined;
+    key?: boolean | undefined;
     enabled: boolean;
     // How many tools it gives now: none while it is off or not connected.
     tools: number;
@@ -134,7 +137,13 @@ export function readServers(cwd: string, agentDir: string, projectTrusted: boole
         try {
             const entries = Object.entries(JSON.parse(readFileSync(file, "utf8")).mcpServers ?? {});
             for (const [name, value] of entries) {
-                const entry = (value ?? {}) as { command?: string; args?: string[]; url?: string; enabled?: boolean };
+                const entry = (value ?? {}) as {
+                    command?: string;
+                    args?: string[];
+                    url?: string;
+                    headers?: Record<string, unknown>;
+                    enabled?: boolean;
+                };
                 const known = servers.get(name);
                 const target = entry.url ?? (entry.command ? [entry.command, ...(entry.args ?? [])].join(" ") : undefined);
                 if (target === undefined) {
@@ -143,7 +152,15 @@ export function readServers(cwd: string, agentDir: string, projectTrusted: boole
                     }
                     continue;
                 }
-                servers.set(name, { name, scope, file, target, enabled: entry.enabled !== false });
+                const key = Object.keys(entry.headers ?? {}).some((header) => header.toLowerCase() === "authorization");
+                servers.set(name, {
+                    name,
+                    scope,
+                    file,
+                    target,
+                    ...(entry.url !== undefined && { url: entry.url, key }),
+                    enabled: entry.enabled !== false,
+                });
             }
         } catch (error) {
             errors.push(`${file}: ${error instanceof Error ? error.message : String(error)}`);
