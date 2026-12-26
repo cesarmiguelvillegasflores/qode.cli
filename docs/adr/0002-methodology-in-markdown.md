@@ -9,7 +9,7 @@
 qode is going to have a way of working: rules that are always in the prompt,
 guides that are read only when needed and, later, definitions of subagents. It is
 text, not code, and it should be seen and changed without looking for it among
-the extensions. It is the usual separation.
+the extensions. The methodology is what changes often and what a user reads; the enforcement is code.
 
 ## Decision
 

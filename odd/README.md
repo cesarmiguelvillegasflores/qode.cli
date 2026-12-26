@@ -1,6 +1,6 @@
 # ODD: how qode.cli works
 
-This folder is the methodology qode.cli gives the model, taken from the Organic Driven Development. The model reads these files; change them to change how it works.
+This folder is the methodology qode.cli gives the model: Organic Driven Development. The model reads these files; change them to change how it works.
 
 | File | What it holds | When the model reads it |
 |---|---|---|

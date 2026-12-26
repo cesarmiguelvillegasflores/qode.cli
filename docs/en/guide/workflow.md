@@ -53,7 +53,7 @@ Each large task has a file in your project, `odd/tasks/<name>.md`, that you can 
 | Risk | What the change could break |
 | Log | Decisions and blockers, for whoever continues |
 
-It is part of your project: commit it with the code, so that the work can be continued anywhere. It follows the usual ODD layout, so other tools can read it.
+It is part of your project: commit it with the code, so that the work can be continued anywhere.
 
 ## Subagents
 

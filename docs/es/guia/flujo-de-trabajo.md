@@ -53,7 +53,7 @@ Cada tarea grande tiene un archivo en tu proyecto, `odd/tasks/<nombre>.md`, que 
 | Riesgo | Lo que el cambio podría romper |
 | Registro | Decisiones y bloqueos, para quien lo continúe |
 
-Es parte de tu proyecto: súbelo con el código, para poder continuar el trabajo en cualquier sitio. Sigue la estructura habitual de ODD, así que otras herramientas pueden leerlo (en inglés sus secciones se llaman igual).
+Es parte de tu proyecto: súbelo con el código, para poder continuar el trabajo en cualquier sitio.
 
 ## Subagentes
 

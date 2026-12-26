@@ -1,9 +1,9 @@
 import type { Language } from "../../shared/language.ts";
 import type { Task, TaskStatus } from "../../shared/tasks.ts";
 
-// The task document: Markdown that the user can read and edit, with the sections that
-// ODD uses (Specs, Tasks, Log) and one for the risk. qode changes only the lines
-// it needs, so whatever else is written in it stays.
+// The task document: Markdown that the user can read and edit, with the sections of ODD
+// (Specs, Tasks, Log) and one for the risk. qode changes only the lines it needs, so whatever
+// else is written in it stays.
 
 type Section = "specs" | "tasks" | "risk" | "log";
 
@@ -50,7 +50,7 @@ const WORDS = {
 const MARKS: Record<TaskStatus, string> = { pending: " ", in_progress: "~", completed: "x" };
 
 const TASK_LINE = /^- \[([ ~xX])\]\s+(.*)$/;
-// "T1 — " before the title, also in bold, as other ODD tools write it.
+// "T1 — " before the title, also in bold, as other tools write it.
 const TASK_ID = /^(?:\*\*)?T(\d+)\b\s*(?:[—–:.-]\s*)?/;
 
 export interface NewWork {
