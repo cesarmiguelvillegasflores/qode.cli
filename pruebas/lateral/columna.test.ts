@@ -65,7 +65,7 @@ test("STATS enseña el proyecto, la sesión y las integraciones", () => {
         "╭─ ■ STATS ────────────────────────────────────────╮",
         "│ Project  proyecto                                │",
         "│ Path     ~/código/proyecto                       │",
-        "│ Branch   main                                    │",
+        "│ Branch   main                              alt+g │",
         "│ Model    modelo-a · high                         │",
         "│ Mode     plan                                    │",
         "│ Session  Arreglar el login                 alt+r │",

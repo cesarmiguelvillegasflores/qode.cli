@@ -6,9 +6,12 @@ export type Ejecutar = (
     opciones: { cwd: string; timeout: number },
 ) => Promise<{ code: number; stdout: string }>;
 
-// Se creó un repositorio en la carpeta de la sesión, que manda como dato: lo que se
-// lee de git ha cambiado.
+// Lo que se lee de git en la carpeta de la sesión, que manda como dato, ha cambiado: se
+// creó un repositorio o se cerró lazygit.
 export const EVENTO_REPOSITORIO = "qode:repositorio";
+
+// Abrir lazygit (extensión `lazygit`).
+export const EVENTO_LAZYGIT = "qode:lazygit";
 
 const ESPERA = 3000;
 

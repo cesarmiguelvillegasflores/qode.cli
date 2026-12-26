@@ -34,6 +34,7 @@ export const textos = crearTextos({
         recortado: (lineas: number) => `… ${lineas} more lines`,
         // null.
         consultar: "Ask null",
+        lazygit: "alt+g lazygit",
         explicar: "ctrl+n explain file",
         explicarSenalado: "ctrl+n explain selection",
         senaladoVacio: "There is no code in the selection: select some lines with content",
@@ -89,6 +90,7 @@ export const textos = crearTextos({
         sinLineas: "No cambió ninguna línea",
         recortado: (lineas) => `… ${lineas} líneas más`,
         consultar: "Pregúntale a null",
+        lazygit: "alt+g lazygit",
         explicar: "ctrl+n explicar archivo",
         explicarSenalado: "ctrl+n explicar lo señalado",
         senaladoVacio: "No hay código en lo señalado: señala líneas que tengan contenido",

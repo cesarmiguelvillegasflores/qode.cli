@@ -10,7 +10,7 @@ import { leerCambios } from "../../comun/cambios.ts";
 import { editadosPorIa } from "../../comun/ediciones.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { envolver } from "../../comun/envolver.ts";
-import { EVENTO_REPOSITORIO, leerRama } from "../../comun/git.ts";
+import { EVENTO_LAZYGIT, EVENTO_REPOSITORIO, leerRama } from "../../comun/git.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { modeloReal } from "../../comun/modelo.ts";
 import { modoActual } from "../../comun/modo.ts";
@@ -130,6 +130,8 @@ export function lateral(pi: ExtensionAPI) {
             soltar();
             if (accion.tipo === "sesiones") {
                 pi.events.emit(EVENTO_VER_SESIONES, undefined);
+            } else if (accion.tipo === "lazygit") {
+                pi.events.emit(EVENTO_LAZYGIT, undefined);
             } else {
                 const aviso: AvisoVerCambios = accion.opcion === VER_CAMBIOS ? {} : { ruta: accion.opcion };
                 pi.events.emit(EVENTO_VER_CAMBIOS, aviso);

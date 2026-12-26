@@ -1,7 +1,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import type { Component, Focusable, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { TECLA_CAMBIOS, TECLA_NULL } from "../../comun/atajos.ts";
+import { TECLA_CAMBIOS, TECLA_LAZYGIT, TECLA_NULL } from "../../comun/atajos.ts";
 import { bordeConTitulo } from "../../comun/caja.ts";
 import { sumar } from "../../comun/cambios.ts";
 import type { Arbol } from "../../comun/cambios.ts";
@@ -42,6 +42,8 @@ export interface Opciones extends OpcionesVisor {
     abrirEditor: (elegido: Elegible, linea: number | undefined, cerrar: () => void) => Promise<EditorAbierto | string>;
     // Los cambios que hay ahora.
     releer: () => Promise<readonly Arbol[] | undefined>;
+    // Al cerrarlo hay que llamar a `releer()` de la vista.
+    abrirLazygit: () => void;
     // null, si no está ocupado en otra parte.
     crearGuia?: (anfitrion: Anfitrion) => Guia;
     theme: Theme;
@@ -133,6 +135,10 @@ export class Vista implements Component, Focusable {
             // Mantener pulsada la tecla que la abrió no la cierra.
             if (!isKeyRepeat(datos)) {
                 this.opciones.cerrar();
+            }
+        } else if (matchesKey(datos, TECLA_LAZYGIT)) {
+            if (!isKeyRepeat(datos)) {
+                this.opciones.abrirLazygit();
             }
         } else if (this.guia && matchesKey(datos, TECLA_NULL)) {
             this.explicar(datos);
@@ -247,6 +253,9 @@ export class Vista implements Component, Focusable {
             case "explicar":
                 this.explicar();
                 break;
+            case "lazygit":
+                this.opciones.abrirLazygit();
+                break;
         }
     }
 
@@ -337,6 +346,11 @@ export class Vista implements Component, Focusable {
         this.editando?.soltar();
         this.editando = undefined;
         this.focused = this.enfocada;
+        await this.releer();
+    }
+
+    /** Lee otra vez los cambios, que pudieron cambiar fuera de la vista. */
+    async releer() {
         const arboles = await this.opciones.releer().catch(() => undefined);
         if (arboles) {
             this.arboles = arboles;
@@ -416,6 +430,7 @@ export class Vista implements Component, Focusable {
                 texto: this.visor.senalado ? t.explicarSenalado : t.explicar,
             });
         }
+        botones.push({ accion: "lazygit", texto: t.lazygit });
         const ayuda = this.enElDiff ? t.ayudaDiff(this.opciones.inicial !== undefined) : t.ayudaLista;
         const { linea, puestos } = dibujarPie(theme, botones, ayuda, posicion, ancho);
         this.sitio.botones = puestos;

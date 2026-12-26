@@ -85,6 +85,7 @@ function preparar(
         filasTerminal: () => filas,
         borde: (texto) => texto,
         redibujar: () => {},
+        abrirLazygit: () => {},
         cerrar: () => (cerrada = true),
     });
     const ver = (ancho = 100) => {

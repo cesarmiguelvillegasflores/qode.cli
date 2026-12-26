@@ -81,8 +81,8 @@ function disponer(contenido: Contenido, alto: number, theme: Theme): ReadonlyMap
     return repartir(peticiones, alto);
 }
 
-// Lo que se puede pulsar: la sesión del panel STATS o un archivo de los cambios.
-export type Accion = { tipo: "sesiones" } | { tipo: "cambio"; opcion: string };
+// Lo que se puede pulsar: la rama o la sesión del panel STATS, o un archivo de los cambios.
+export type Accion = { tipo: "lazygit" } | { tipo: "sesiones" } | { tipo: "cambio"; opcion: string };
 
 export interface Boton {
     accion: Accion;
@@ -100,6 +100,9 @@ export interface Columna {
     zonas: Zona[];
     botones: Boton[];
 }
+
+// Lo que abre cada fila de STATS que se puede pulsar.
+const ABRE: Record<string, Accion> = { rama: { tipo: "lazygit" }, sesion: { tipo: "sesiones" } };
 
 // La zona de cada panel, para que null lo señale.
 const ZONAS: Record<Panel, string> = {
@@ -153,10 +156,12 @@ function dibujarContenido(panel: Panel, contenido: Contenido, alto: number, them
         case "estado": {
             const opciones = DETALLES.map((detalle) => dibujarEstado(estado, detalle, theme));
             const dibujo = opciones.find(({ lineas }) => lineas.length <= alto) ?? opciones.at(-1)!;
-            const sesion = dibujo.zonas.filter(({ id }) => id === "sesion");
             return {
                 ...dibujo,
-                botones: sesion.map(({ fila, alto }) => ({ accion: { tipo: "sesiones" }, fila, alto })),
+                botones: dibujo.zonas.flatMap(({ id, fila, alto }) => {
+                    const accion = ABRE[id];
+                    return accion ? [{ accion, fila, alto }] : [];
+                }),
             };
         }
         case "procesos":

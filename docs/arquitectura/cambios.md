@@ -19,3 +19,10 @@
 - `disco.ts` writes inside pi's `withFileMutationQueue()`, in the same file (keeping permissions and links), and only if it still holds what was read; otherwise the view asks to overwrite, reload or keep editing. It refuses binary, non-UTF-8, over 1 MB and very long lines.
 - `archivo.ts` checks the file every 1.5 s: without unsaved changes it reloads it; with them it warns. The files saved (`EVENTO_GUARDADO`) are told to the model with the next message (`before_agent_start`, in the extension), without starting a turn.
 - `editor.ts` recolors the whole file with pi's `highlightCode()` 150 ms after the last change; the line being typed has no color until then.
+
+## lazygit
+
+**lazygit** (`src/extensiones/lazygit/`) opens that program with `/lazygit`, Alt+G (`TECLA_LAZYGIT`), a click on the branch in STATS or the button in the changes view; the last two emit `EVENTO_LAZYGIT`. It is not a dependency: without it, `instalar.ts` chooses the command for the system from lazygit's own documentation, and the user can copy it. qode never installs it.
+
+- `terminal.ts` stops pi's TUI, gives the terminal to the program and starts the TUI again, as pi does with the external editor. The agent goes on meanwhile, so it asks first if it is working: a permission question waits, unseen, until the user comes back.
+- On closing it emits `EVENTO_REPOSITORIO`: the bar, the side panel and the changes view, if it is open, read git again.

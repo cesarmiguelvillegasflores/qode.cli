@@ -97,6 +97,7 @@ async function preparar({ saludar = false, sinModelo = false, filas = 30, column
         filasTerminal: () => filas,
         borde: (texto) => texto,
         redibujar: () => {},
+        abrirLazygit: () => {},
         cerrar: () => (estado.cerrada = true),
     });
     const ver = () => vista.render(columnas).map(stripTerminalSequences).join("\n");

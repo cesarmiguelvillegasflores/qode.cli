@@ -1,6 +1,6 @@
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { TECLA_SESIONES, nombreDeTecla } from "../../comun/atajos.ts";
+import { TECLA_LAZYGIT, TECLA_SESIONES, nombreDeTecla } from "../../comun/atajos.ts";
 import { COLOR_NIVEL } from "../../comun/modelo.ts";
 import type { Nivel } from "../../comun/modelo.ts";
 import { COLOR_MODO } from "../../comun/modo.ts";
@@ -70,8 +70,16 @@ export function dibujarEstado(estado: Estado, detalle: Detalle, theme: Theme) {
 
     poner(t.proyecto, theme.fg("text", theme.bold(recortar(escaparLinea(estado.proyecto), libre, "final"))));
     poner(t.ruta, theme.fg("text", recortar(escaparLinea(estado.carpeta), libre, "inicio")));
-    if (estado.rama !== undefined) {
-        poner(t.rama, theme.fg("text", recortar(escaparLinea(estado.rama), libre, "final")));
+    // Con el atajo de lo que abre, a la derecha.
+    const conAtajo = (etiqueta: string, dato: string, color: ThemeColor, tecla: string) => {
+        const atajo = nombreDeTecla(tecla);
+        const sitio = libre - visibleWidth(atajo) - 2;
+        poner(etiqueta, theme.fg(color, recortar(dato, sitio, "final")));
+        lineas.push(aLosLados(lineas.pop()!, theme.fg("muted", atajo)));
+    };
+    const { rama, sesion } = estado;
+    if (rama !== undefined) {
+        senalar("rama", () => conAtajo(t.rama, escaparLinea(rama), "text", TECLA_LAZYGIT));
     }
     // Si no cabe, se recorta el modelo: el nivel es lo que se cambia a menudo.
     const nivel = estado.modelo === undefined ? undefined : estado.nivel;
@@ -83,13 +91,9 @@ export function dibujarEstado(estado: Estado, detalle: Detalle, theme: Theme) {
             (nivel ? theme.fg("dim", SEPARADOR) + theme.fg(COLOR_NIVEL[nivel], nivel) : ""),
     );
     poner(t.modo, theme.fg(COLOR_MODO[estado.modo], estado.modo));
-    senalar("sesion", () => {
-        // El atajo que abre las sesiones, a la derecha.
-        const atajo = theme.fg("muted", nombreDeTecla(TECLA_SESIONES));
-        const nombre = recortar(escaparLinea(estado.sesion) || t.sesionNueva, libre - visibleWidth(atajo) - 2, "final");
-        poner(t.sesion, theme.fg(estado.sesion === "" ? "dim" : "text", nombre));
-        lineas.push(aLosLados(lineas.pop()!, atajo));
-    });
+    senalar("sesion", () =>
+        conAtajo(t.sesion, escaparLinea(sesion) || t.sesionNueva, sesion === "" ? "dim" : "text", TECLA_SESIONES),
+    );
     if (detalle === "completo") {
         senalar("integraciones", () => {
             poner("MCP", ...dibujarLista(estado.mcp, libre, theme));

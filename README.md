@@ -121,6 +121,7 @@ qode --help                                    # every option (pi's)
 
 - **Review changes** (`Ctrl+R` or `/qode:changes`): full screen, the files not yet committed in git, whoever changed them, by worktree (branch and folder), next to the whole chosen file, with what was added and removed. `Enter` goes to the file, to move around it, select with `Shift` or the mouse, jump between changes with `[` `]` and edit it right there with `E`; in the list, `Tab` edits. If the folder has no git repository, it offers to create one.
 - **null explains the changes**: press `Ctrl+N` on a file, or after selecting some lines in it, and null goes to them and tells you what the AI did there, balloon by balloon. Then you can ask it a question with `P`. It uses your current model, apart from the conversation.
+- **lazygit** (`Alt+G`, `/lazygit` or a click on the branch in STATS): commits, branches, push, conflicts and history with [lazygit](https://github.com/jesseduffield/lazygit), over the whole terminal; `q` returns to qode.cli. It is a separate program: if you don't have it, qode.cli shows the command to install it on your system.
 - **Built-in editor**: syntax colors, selection with the keyboard or the mouse, copy and paste, and undo. `Ctrl+S` saves and `Esc` closes, asking first if anything is unsaved.
   - If the agent or another program changed the file meanwhile, it asks before overwriting it.
   - Your next message tells the agent which files you edited.
@@ -144,6 +145,7 @@ qode --help                                    # every option (pi's)
 | `Shift+↑`, `Shift+↓` | Raise or lower the thinking level |
 | `Ctrl+R` | Review and edit uncommitted changes (also `/qode:changes`) |
 | `Ctrl+N` | In the changes, ask null to explain the file or the selected lines |
+| `Alt+G` | Open lazygit (also `/lazygit`) |
 | `Alt+A` | Choose a change in the Changes panel (also `/qode:changes-panel`) |
 | `Ctrl+V` | Paste a copied image: it shows as `[Image 1]` and is sent with your message |
 | `Alt+R` | Open or rename a session (also `/qode:sessions`) |

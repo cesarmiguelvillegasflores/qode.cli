@@ -37,6 +37,9 @@ export const TECLA_PANEL_CAMBIOS = "alt+a" satisfies KeyId;
 // Abre las sesiones del proyecto (extensión `sesiones`).
 export const TECLA_SESIONES = "alt+r" satisfies KeyId;
 
+// Abre lazygit (extensión `lazygit`), también desde los cambios.
+export const TECLA_LAZYGIT = "alt+g" satisfies KeyId;
+
 // Las teclas de fábrica de Pi que qode quita a sus acciones: porque las usa él
 // o porque las cambia por otras, que Pi anuncia entonces en sus menús.
 const CAMBIADAS: [accion: string, tecla: KeyId, nuevas: readonly KeyId[]][] = [

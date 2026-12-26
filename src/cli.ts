@@ -16,6 +16,7 @@ import { idioma } from "./extensiones/idioma/index.ts";
 import { imagenes } from "./extensiones/imagenes/index.ts";
 import { inicio } from "./extensiones/inicio/index.ts";
 import { lateral } from "./extensiones/lateral/index.ts";
+import { lazygit } from "./extensiones/lazygit/index.ts";
 import { limpiar } from "./extensiones/limpiar/index.ts";
 import { modos } from "./extensiones/modos/index.ts";
 import { paneles } from "./extensiones/paneles/index.ts";
@@ -63,6 +64,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             tareas,
             procesos,
             cambios,
+            lazygit,
             sesiones,
             editor,
             imagenes,

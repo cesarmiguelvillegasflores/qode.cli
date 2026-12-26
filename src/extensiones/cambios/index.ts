@@ -11,7 +11,7 @@ import { peticionesDe } from "../../comun/ediciones.ts";
 import { editarArchivo } from "../../comun/editor/archivo.ts";
 import { leer } from "../../comun/editor/disco.ts";
 import { textos as textosDelEditor } from "../../comun/editor/textos.ts";
-import { EVENTO_REPOSITORIO } from "../../comun/git.ts";
+import { EVENTO_LAZYGIT, EVENTO_REPOSITORIO } from "../../comun/git.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { columnasReservadas } from "../../comun/lado.ts";
 import { escaparLinea } from "../../comun/texto.ts";
@@ -33,6 +33,7 @@ const recuerdo = new Recuerdo();
 export function cambios(pi: ExtensionAPI) {
     let abierto = false;
     let contexto: ExtensionContext | undefined;
+    let vista: Vista | undefined;
     // null en la vista abierta, y si ya saludó desde que se abrió qode.
     let guia: Guia | undefined;
     let saludado = false;
@@ -50,6 +51,7 @@ export function cambios(pi: ExtensionAPI) {
                 "error",
             );
         } finally {
+            vista = undefined;
             abierto = false;
         }
     }
@@ -141,7 +143,7 @@ export function cambios(pi: ExtensionAPI) {
                         },
                         anfitrion,
                     ));
-                return new Vista({
+                vista = new Vista({
                     // En una lección de la ayuda, null ya está en pantalla.
                     ...(reserva === 0 && { crearGuia }),
                     arboles,
@@ -158,8 +160,10 @@ export function cambios(pi: ExtensionAPI) {
                     filasTerminal: () => tui.terminal.rows,
                     borde: (texto) => editor?.borderColor?.(texto) ?? texto,
                     redibujar,
+                    abrirLazygit: () => pi.events.emit(EVENTO_LAZYGIT, undefined),
                     cerrar: () => terminar(),
                 });
+                return vista;
             },
             {
                 overlay: true,
@@ -182,6 +186,8 @@ export function cambios(pi: ExtensionAPI) {
             void abrir(contexto, (datos as AvisoVerCambios).ruta);
         }
     });
+    // Al volver de lazygit, por ejemplo.
+    pi.events.on(EVENTO_REPOSITORIO, () => void vista?.releer());
     pi.on("session_shutdown", () => {
         contexto = undefined;
         guia?.cerrar();
