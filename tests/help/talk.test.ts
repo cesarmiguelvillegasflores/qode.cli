@@ -5,7 +5,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { setLanguage } from "../../src/shared/language.ts";
 import { Talk } from "../../src/extensions/help/talk.ts";
 import type { Selection } from "../../src/extensions/help/talk.ts";
-import { options } from "../../src/extensions/help/topics.ts";
+import { options, searchable } from "../../src/extensions/help/topics.ts";
 import { texts } from "../../src/extensions/help/texts.ts";
 
 const DOWN = "\x1b[B";
@@ -25,7 +25,8 @@ function create({ model = true } = {}) {
     const chosenOnes: Selection[] = [];
     let closed = false;
     const talk = new Talk({
-        options: options(),
+        options,
+        searchable,
         theme,
         hasModel: () => model,
         // Like "agent": the other lessons do not need it.
@@ -170,4 +171,46 @@ test("a click on a topic chooses it", () => {
     const y = lines.findIndex((l) => l.includes("What is a provider?"));
     t.talk.handleMouse({ type: "click", button: "left", x: 10, y } as never);
     assert.deepEqual(t.chosenOnes, [{ kind: "topic", id: "provider" }]);
+});
+
+// The workflow comes after the commands: found by moving down to it.
+const toWorkflow = () => Array<string>(options().findIndex(({ id }) => id === "workflow")).fill(DOWN);
+
+test("the workflow opens its own list, and esc or «Back» return to where it was", () => {
+    const t = create();
+    const screen = () => t.talk.draw(t.talk.width, 40).join("\n");
+    t.press(...toWorkflow(), ENTER);
+    assert.deepEqual(t.chosenOnes, []);
+    assert.match(screen(), /ODD: small and large tasks[^]*Subagents[^]*RDD: code review[^]*My rules[^]*‹ Back/);
+    assert.doesNotMatch(screen(), /What is a model/);
+    assert.match(screen(), /esc back/);
+
+    // Back on the entry that led there.
+    t.press(ESC);
+    assert.equal(t.closed(), false);
+    t.press(ENTER);
+    assert.match(screen(), /ODD: small and large tasks/);
+    t.press(UP, ENTER);
+    assert.match(screen(), /What is a model/);
+    t.press(ESC);
+    assert.equal(t.closed(), true);
+});
+
+test("from the list of guides one is chosen to be read, and the rules are opened", () => {
+    setLanguage("es");
+    const t = create();
+    t.press(...toWorkflow(), ENTER, ..."guías", ENTER);
+    assert.match(t.talk.draw(t.talk.width, 40).join("\n"), /Las reglas fijas[^]*Subagentes[^]*Explorador/);
+    t.press(DOWN, ENTER);
+    // Back to the workflow's list, where the rules are the next one.
+    t.press(ESC, DOWN, ENTER);
+    assert.deepEqual(t.chosenOnes, [{ kind: "guide", id: "large-task" }, { kind: "my-rules" }]);
+    t.press(ESC, ESC);
+    assert.equal(t.closed(), true);
+});
+
+test("searching from the first list also finds what is inside the others", () => {
+    const t = create();
+    t.press(..."subag", ENTER);
+    assert.deepEqual(t.chosenOnes, [{ kind: "topic", id: "subagents" }]);
 });

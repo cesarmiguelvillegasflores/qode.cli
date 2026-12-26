@@ -23,8 +23,10 @@ test("each topic is unique, has data and a text in each language", () => {
 test("the options go by groups and asking something else is the last", () => {
     setLanguage("es");
     const list = options();
-    assert.equal(list.length, TOPICS.length + 1);
-    assert.deepEqual(list[0], { id: "agent", group: "Lo básico", title: "¿Qué es un agente?" });
+    // The topics of the first list, the workflow's submenu and asking something else.
+    assert.equal(list.length, TOPICS.filter(({ parent }) => !parent).length + 2);
+    assert.deepEqual(list[0], { id: "agent", kind: "topic", group: "Lo básico", title: "¿Qué es un agente?" });
+    assert.equal(list[list.findIndex(({ id }) => id === "commands") + 1]?.id, "workflow");
     assert.equal(list.at(-1)?.id, "other");
 });
 

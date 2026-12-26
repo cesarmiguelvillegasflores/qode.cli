@@ -33,11 +33,23 @@ Usa tu modelo actual, aparte de la conversación: no interrumpe al agente ni ocu
 | Grupo | Qué aprendes |
 |---|---|
 | **Lo básico** | Qué es un agente, un modelo y un proveedor, los tokens y la ventana de contexto, y el nivel de razonamiento |
-| **Usar qode.cli** | Herramientas y permisos, sesiones, compactar, comandos y atajos, y el [flujo de trabajo](flujo-de-trabajo.md) |
+| **Usar qode.cli** | Herramientas y permisos, sesiones, compactar, comandos y atajos, y el [flujo de trabajo con qode](#flujo-de-trabajo-con-qode) |
 | **Ampliar el agente** | Skills, servidores MCP, plantillas de prompt, extensiones, y `AGENTS.md` y `CLAUDE.md` |
 | **Otra cosa** | Tu propia pregunta sobre pi y qode.cli, que responde tu modelo actual |
 
-Escribe para buscar un tema. `/help tema` lo abre directamente.
+Escribe para buscar un tema, también uno que esté dentro de una lista. `/help tema` lo abre directamente.
+
+### Flujo de trabajo con qode
+
+Esta entrada abre su propia lista; con Esc o «Volver» regresas.
+
+| Entrada | Qué te da |
+|---|---|
+| **ODD**, **Subagentes**, **Modelos y perfiles**, **RDD** | Una lección sobre cada parte del [flujo de trabajo](flujo-de-trabajo.md) |
+| **Las guías que sigue la IA** | Lo que se le dice al modelo, para leerlo en tu idioma. Solo lectura |
+| **Mis reglas** | Abre [tus propias reglas](flujo-de-trabajo.md#tus-propias-reglas) en el editor |
+
+`/help guides` y `/help my-rules` van directos.
 
 `/welcome` hace que null vuelva a explicar toda la pantalla, como la primera vez.
 

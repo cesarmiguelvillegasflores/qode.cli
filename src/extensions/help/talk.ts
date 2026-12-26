@@ -13,10 +13,11 @@ import type { Row } from "../../shared/rows.ts";
 import type { Content } from "../../shared/null/bubble.ts";
 import { escapeText, trim } from "../../shared/text.ts";
 import { isHelpKey } from "./key.ts";
-import { filterOptions } from "./topics.ts";
-import type { Option } from "./topics.ts";
+import { PARENT, filterOptions } from "./topics.ts";
+import type { MenuId, Option } from "./topics.ts";
 import { texts } from "./texts.ts";
 import type { TopicId } from "./texts.ts";
+import type { GuideId } from "../../shared/guides.ts";
 
 // Columns of the content when null says something or the question is typed. With only the
 // options, those they need.
@@ -30,10 +31,19 @@ const MIN_TEXT = 2;
 // With fewer rows, the padding between parts and next to the borders is removed.
 const ROWS_WITH_PADDING = 14;
 
-export type Selection = { kind: "topic"; id: TopicId } | { kind: "question"; text: string };
+export type Selection =
+    | { kind: "topic"; id: TopicId }
+    | { kind: "question"; text: string }
+    | { kind: "guide"; id: GuideId }
+    | { kind: "my-rules" };
 
 export interface TalkOptions {
-    options: Option[];
+    // The options of each list.
+    options: (menu: MenuId) => Option[];
+    // What a search from the first list looks through.
+    searchable: () => Option[];
+    // Where it opens: a list, with that option chosen.
+    start?: { menu: MenuId; picked?: Option["id"] } | undefined;
     theme: Theme;
     // Without a model, null warns instead of starting what needs the agent: the free question
     // and the lessons in which the agent works.
@@ -54,8 +64,11 @@ export class Talk implements Content {
     private readonly search: Input;
     private readonly question: Input;
     private mode: "topics" | "question" = "topics";
-    private items: Option[];
-    private rows: Row<Option>[];
+    private menu: MenuId = "root";
+    // What the current list offers, and what of it is shown.
+    private offered: Option[] = [];
+    private items: Option[] = [];
+    private rows: Row<Option>[] = [];
     private picked = 0;
     private start = 0;
     private height = 1;
@@ -75,8 +88,7 @@ export class Talk implements Content {
             placeholder: t.write,
             placeholderStyle: faint,
         });
-        this.items = options.options;
-        this.rows = createRows(this.items, true);
+        this.show(options.start?.menu ?? "root", options.start?.picked);
     }
 
     get focused() {
@@ -100,7 +112,7 @@ export class Talk implements Content {
         if (this.balloonText() !== "") {
             return TEXT_WIDTH;
         }
-        const lines = [texts().help, ...this.o.options.flatMap(({ group, title }) => [group, title])];
+        const lines = [this.footer(), ...this.offered.flatMap(({ group, title }) => [group, title])];
         return Math.max(...lines.map(visibleWidth)) + 2 * MARGIN;
     }
 
@@ -123,7 +135,7 @@ export class Talk implements Content {
 
         // Leaving out the field, the footer and the padding.
         const isFree = height - 2 - 4 * padding.length;
-        const total = Math.min(createRows(this.o.options, true).length, isFree);
+        const total = Math.min(createRows(this.offered, true).length, isFree);
         // The warning takes the place of part of the list: the balloon does not grow.
         const said = this.drawText(
             width,
@@ -140,7 +152,7 @@ export class Talk implements Content {
         // Only if not all are seen.
         const counter = this.rows.length > this.height ? `${this.picked + 1}/${this.items.length}` : "";
         this.listRow = padding.length + (said.length > 0 ? said.length + padding.length : 0);
-        return parts(said, list, [this.drawField(width, counter)], [this.line(width, t.help, "dim")]);
+        return parts(said, list, [this.drawField(width, counter)], [this.line(width, this.footer(), "dim")]);
     }
 
     handleInput(data: string) {
@@ -183,7 +195,11 @@ export class Talk implements Content {
                 this.o.close();
             }
         } else if (keys.matches(data, "tui.select.cancel")) {
-            this.o.close();
+            if (this.menu === "root") {
+                this.o.close();
+            } else {
+                this.back();
+            }
         } else if (keys.matches(data, "tui.select.confirm")) {
             this.use();
         } else if (keys.matches(data, "tui.select.up")) {
@@ -225,18 +241,48 @@ export class Talk implements Content {
         if (option === undefined) {
             return;
         }
-        if (option.id === "other") {
+        if (option.kind === "other") {
             // A search with no results is usually the question already.
             const query = this.search.getValue().trim();
             if (this.items.length === 1 && query !== "") {
                 this.question.setValue(query);
             }
             this.changeMode("question");
-        } else if (!this.o.needsModel(option.id) || this.o.hasModel()) {
-            this.o.onChoose({ kind: "topic", id: option.id });
+        } else if (option.kind === "back") {
+            this.back();
+        } else if (option.kind === "menu") {
+            this.show(option.id as MenuId);
+        } else if (option.kind === "guide") {
+            this.o.onChoose({ kind: "guide", id: option.id as GuideId });
+        } else if (option.kind === "my-rules") {
+            this.o.onChoose({ kind: "my-rules" });
+        } else if (!this.o.needsModel(option.id as TopicId) || this.o.hasModel()) {
+            this.o.onChoose({ kind: "topic", id: option.id as TopicId });
         } else {
             this.notice = texts().noModel;
         }
+    }
+
+    private back() {
+        if (this.menu !== "root") {
+            // On the option that led here.
+            this.show(PARENT[this.menu], this.menu);
+        }
+    }
+
+    private show(menu: MenuId, picked?: Option["id"]) {
+        this.menu = menu;
+        this.offered = this.o.options(menu);
+        this.search.setValue("");
+        this.items = this.offered;
+        this.rows = createRows(this.items, true);
+        this.picked = Math.max(0, this.items.findIndex(({ id }) => id === picked));
+        this.start = 0;
+        this.notice = undefined;
+    }
+
+    private footer() {
+        return this.menu === "root" ? texts().help : texts().submenuHelp;
     }
 
     private changeMode(mode: "topics" | "question") {
@@ -251,8 +297,10 @@ export class Talk implements Content {
     }
 
     private filter() {
-        this.items = filterOptions(this.o.options, this.search.getValue());
-        this.rows = createRows(this.items, this.items === this.o.options);
+        const written = this.search.getValue();
+        const list = written.trim() === "" || this.menu !== "root" ? this.offered : this.o.searchable();
+        this.items = filterOptions(list, written);
+        this.rows = createRows(this.items, this.items === this.offered);
         this.picked = 0;
         this.start = 0;
         this.notice = undefined;

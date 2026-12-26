@@ -1,3 +1,4 @@
+import type { GuideId } from "../../shared/guides.ts";
 import { createTexts } from "../../shared/language.ts";
 
 interface TopicText {
@@ -18,6 +19,31 @@ export const texts = createTexts({
         find: "Type to search",
         write: "Your question",
         help: "enter learn · esc close",
+        submenuHelp: "enter choose · esc back",
+        back: "‹ Back",
+        readingHelp: "↑↓ scroll · esc back",
+        readOnly: "Read only. To change how qode.cli works, write your own rules.",
+        rulesTemplate:
+            "<!--\nYour own rules for qode.cli, for all your projects. Write them below this comment,\n" +
+            "in any language. They are sent with every request, as you write them, and win over\n" +
+            "qode.cli's workflow. Examples:\n  - Ask me before adding a dependency.\n" +
+            "  - Write the comments in English.\n\nSave with Ctrl+S: they count from your next message. " +
+            "What is inside a comment like this one\nis not sent. They don't change the permissions or " +
+            "what qode.cli enforces.\n-->\n\n",
+        menus: { workflow: "The qode workflow", guides: "The guides the AI follows", "my-rules": "My rules" },
+        guides: {
+            rules: "The fixed rules",
+            "large-task": "A large task",
+            verify: "Checking a change",
+            review: "Reviewing a change",
+            explorer: "Explorer",
+            writer: "Writer",
+            verifier: "Verifier",
+            "review-risk": "Reviewer: risk",
+            "review-reliability": "Reviewer: reliability",
+            "review-resilience": "Reviewer: resilience",
+            "review-readability": "Reviewer: readability",
+        } satisfies Record<GuideId, string>,
         questionHelp: "enter ask · esc back",
         lesson: "Lesson",
         question: "Question",
@@ -26,6 +52,10 @@ export const texts = createTexts({
             use: "Using qode.cli",
             extend: "Extending the agent",
             other: "Something else",
+            workflow: "The qode workflow",
+            yours: "Read it and change it",
+            rules: "Rules and skills",
+            agents: "Subagents",
         },
         other: "Ask about something else…",
         topics: {
@@ -38,12 +68,15 @@ export const texts = createTexts({
             sessions: { title: "Sessions" },
             compaction: { title: "Compaction" },
             commands: { title: "Commands and shortcuts" },
-            workflow: { title: "How qode works on a task" },
+            odd: { title: "ODD: small and large tasks" },
+            subagents: { title: "Subagents" },
+            profiles: { title: "Models and profiles" },
+            review: { title: "RDD: code review" },
             skills: { title: "What is a skill?" },
             mcp: { title: "What is an MCP server?" },
             templates: { title: "Prompt templates" },
             extensions: { title: "Extensions" },
-            "context-files": { title: "AGENTS.md and CLAUDE.md" },
+            "context-files": { title: "AGENTS.md: your project's notes" },
         } satisfies Record<string, TopicText>,
     },
     es: {
@@ -60,6 +93,31 @@ export const texts = createTexts({
         find: "Escribe para buscar",
         write: "Tu pregunta",
         help: "enter aprender · esc cerrar",
+        submenuHelp: "enter elegir · esc volver",
+        back: "‹ Volver",
+        readingHelp: "↑↓ desplazar · esc volver",
+        readOnly: "Solo lectura. Para cambiar cómo trabaja qode.cli, escribe tus propias reglas.",
+        rulesTemplate:
+            "<!--\nTus propias reglas para qode.cli, para todos tus proyectos. Escríbelas debajo de este\n" +
+            "comentario, en el idioma que quieras. Se envían en cada petición, tal como las escribes,\n" +
+            "y mandan sobre el flujo de trabajo de qode.cli. Ejemplos:\n" +
+            "  - Pregúntame antes de añadir una dependencia.\n  - Escribe los comentarios en español.\n\n" +
+            "Guarda con Ctrl+S: cuentan desde tu siguiente mensaje. Lo que está dentro de un comentario\n" +
+            "como este no se envía. No cambian los permisos ni lo que qode.cli obliga.\n-->\n\n",
+        menus: { workflow: "Flujo de trabajo con qode", guides: "Las guías que sigue la IA", "my-rules": "Mis reglas" },
+        guides: {
+            rules: "Las reglas fijas",
+            "large-task": "Una tarea grande",
+            verify: "Comprobar un cambio",
+            review: "Revisar un cambio",
+            explorer: "Explorador",
+            writer: "Escritor",
+            verifier: "Verificador",
+            "review-risk": "Revisor: riesgos",
+            "review-reliability": "Revisor: fiabilidad",
+            "review-resilience": "Revisor: resiliencia",
+            "review-readability": "Revisor: legibilidad",
+        },
         questionHelp: "enter preguntar · esc volver",
         lesson: "Lección",
         question: "Pregunta",
@@ -68,6 +126,10 @@ export const texts = createTexts({
             use: "Usar qode.cli",
             extend: "Ampliar el agente",
             other: "Otra cosa",
+            workflow: "Flujo de trabajo con qode",
+            yours: "Verlo y cambiarlo",
+            rules: "Reglas y skills",
+            agents: "Subagentes",
         },
         other: "Preguntar otra cosa…",
         topics: {
@@ -80,15 +142,20 @@ export const texts = createTexts({
             sessions: { title: "Sesiones" },
             compaction: { title: "Compactar" },
             commands: { title: "Comandos y atajos" },
-            workflow: { title: "Cómo trabaja qode una tarea" },
+            odd: { title: "ODD: tareas pequeñas y grandes" },
+            subagents: { title: "Subagentes" },
+            profiles: { title: "Modelos y perfiles" },
+            review: { title: "RDD: revisión del código" },
             skills: { title: "¿Qué es una skill?" },
             mcp: { title: "¿Qué es un servidor MCP?" },
             templates: { title: "Plantillas de prompt" },
             extensions: { title: "Extensiones" },
-            "context-files": { title: "AGENTS.md y CLAUDE.md" },
+            "context-files": { title: "AGENTS.md: notas de tu proyecto" },
         },
     },
 });
 
 export type TopicId = keyof ReturnType<typeof texts>["topics"];
 export type GroupId = Exclude<keyof ReturnType<typeof texts>["groups"], "other">;
+// The lists that open from another: the first one is not among them.
+export type SubmenuId = Exclude<keyof ReturnType<typeof texts>["menus"], "my-rules">;

@@ -1,4 +1,9 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { EDIT_EVENT } from "../../src/shared/files.ts";
+import { readUserRules } from "../../src/shared/guides.ts";
 import { afterEach, test } from "node:test";
 import { INITIAL_MODE, setMode } from "../../src/shared/mode.ts";
 import { setTimeout } from "node:timers/promises";
@@ -8,6 +13,7 @@ import {
     SettingsSelectorComponent,
 } from "@earendil-works/pi-coding-agent";
 import { COMMAND_EVENT } from "../../src/shared/command.ts";
+import { initTheme } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Container } from "@earendil-works/pi-tui";
 import type { Component } from "@earendil-works/pi-tui";
@@ -69,6 +75,8 @@ function prepare({
     const notices: string[] = [];
     // Where the help says null is, in order.
     const places: string[] = [];
+    // What the help asks to open in the editor.
+    const edited: string[] = [];
     const overlays: { open: () => boolean; render: () => string[]; component: any; options: any }[] = [];
     let key: Function | undefined;
     let talk: SpeechBubble | undefined;
@@ -97,7 +105,13 @@ function prepare({
         on: (event: string, f: Function) => eventList.set(event, f),
         events: {
             on: (event: string, f: Function) => fromQode.set(event, f),
-            emit: (event: string, data: any) => event === NULL_EVENT && places.push(data.place),
+            emit: (event: string, data: any) => {
+                if (event === NULL_EVENT) {
+                    places.push(data.place);
+                } else if (event === EDIT_EVENT) {
+                    edited.push(data.path);
+                }
+            },
         },
         getCommands: () => skills.map((name) => ({ name, source: "skill" })),
         registerCommand: (name: string, options: Command) => commands.set(name, options),
@@ -148,6 +162,7 @@ function prepare({
         sentItems,
         notices,
         places,
+        edited,
         commands,
         fromQode,
         zones,
@@ -367,12 +382,51 @@ test("outside the editor the key goes on its way", async () => {
 test("/help completes the topics and warns of unknown ones", async () => {
     const t = prepare();
     const help = t.commands.get("help")!;
-    assert.deepEqual(help.getArgumentCompletions("s")?.map(({ value }) => value), ["sessions", "skills"]);
+    assert.deepEqual(help.getArgumentCompletions("s")?.map(({ value }) => value), ["sessions", "subagents", "skills"]);
     assert.equal(help.getArgumentCompletions("skills"), null);
     // Also a topic on its own, though another starts the same: Enter must not take that one.
     assert.equal(help.getArgumentCompletions("context"), null);
     await help.handler("nothing", t.ctx);
     assert.match(t.notices[0]!, /Unknown topic "nothing"/);
+});
+
+test("/help guides reads a guide in a panel and returns to the list", async () => {
+    // The reader draws Markdown with pi's theme.
+    initTheme("dark", false);
+    const t = prepare();
+    const done = t.commands.get("help")!.handler("guides", t.ctx);
+    await t.wait();
+    await t.inTalk(ENTER);
+    await t.wait();
+    // The reader takes the list's place.
+    const reader = t.talk() as unknown as { render: (width: number) => string[] };
+    assert.match(reader.render(100).join("\n"), /The fixed rules[^]*Read only[^]*How to work on every request/);
+    await t.inTalk(ESC);
+    // The balloon grows out of null again.
+    await setTimeout(TRAVEL);
+    const list = t.talk()!;
+    assert.match(list.render(list.options.width as number).join("\n"), /The fixed rules[^]*Explorer[^]*‹ Back/);
+    await t.inTalk(ESC, ESC, ESC);
+    await done;
+    assert.equal(t.talk(), undefined);
+});
+
+test("/help my-rules creates the file with what it is for and opens it", async (t) => {
+    const folder = mkdtempSync(join(tmpdir(), "qode-help-"));
+    const previous = process.env["PI_CODING_AGENT_DIR"];
+    process.env["PI_CODING_AGENT_DIR"] = folder;
+    t.after(() => {
+        if (previous === undefined) delete process.env["PI_CODING_AGENT_DIR"];
+        else process.env["PI_CODING_AGENT_DIR"] = previous;
+        rmSync(folder, { recursive: true, force: true });
+    });
+    const prepared = prepare();
+    await prepared.commands.get("help")!.handler("my-rules", prepared.ctx);
+    const path = join(folder, "qode-rules.md");
+    assert.deepEqual(prepared.edited, [path]);
+    assert.match(readFileSync(path, "utf8"), /^<!--\nYour own rules/);
+    // Nothing of it is sent until the user writes.
+    assert.equal(readUserRules(path), undefined);
 });
 
 test("/help without an interface warns and the command changes language", async () => {

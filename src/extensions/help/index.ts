@@ -1,16 +1,22 @@
+import { readFileSync } from "node:fs";
 import { keyText } from "@earendil-works/pi-coding-agent";
 import type { MessageRenderer, ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Box, Text, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import { fromOldSession } from "../../shared/legacy.ts";
 import { HELP_SHORTCUT, keyName } from "../../shared/shortcuts.ts";
 import { LANGUAGE_EVENT, currentLanguage } from "../../shared/language.ts";
-import { reserveLeft } from "../../shared/side.ts";
+import { reserveLeft, scrollX } from "../../shared/side.ts";
+import { createUserRules, guidePath, guideText } from "../../shared/guides.ts";
+import type { GuideId } from "../../shared/guides.ts";
+import { EDIT_EVENT } from "../../shared/files.ts";
+import type { EditNotice } from "../../shared/files.ts";
+import { makeTransparent } from "../../shared/transparency.ts";
 import { SpeechBubble } from "../../shared/null/bubble.ts";
 import { RESERVED_BESIDE } from "../../shared/null/scene.ts";
 import { poseZone } from "../../shared/null/motion.ts";
 import type { Pose } from "../../shared/null/motion.ts";
 import { escapeText, escapeLine } from "../../shared/text.ts";
-import { focusedComponent, isEditor, getTui } from "../../shared/tui.ts";
+import { focusedComponent, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
 import { COMMAND_EVENT } from "../../shared/command.ts";
 import type { CommandNotice } from "../../shared/command.ts";
 import { PERMISSION_EVENT } from "../../shared/permission.ts";
@@ -25,7 +31,9 @@ import { createLesson } from "./lessons.ts";
 import type { Info } from "./lessons.ts";
 import { createQuestion } from "./question.ts";
 import { isHelpKey } from "./key.ts";
-import { TOPICS, findTopic, options } from "./topics.ts";
+import { PARENT, TOPICS, findTopic, options, searchable } from "./topics.ts";
+import type { MenuId, Option } from "./topics.ts";
+import { Reader, READER_WIDTH } from "./reader.ts";
 import { texts } from "./texts.ts";
 import type { TopicId } from "./texts.ts";
 
@@ -178,13 +186,64 @@ export function help(pi: ExtensionAPI) {
         if (selectionMade?.kind === "topic") {
             startLesson(ctx, selectionMade.id);
         } else if (selectionMade || classroom?.inClosing) {
+            // A question for the model, a guide or the rules: null goes back to its place.
             classroom?.terminate();
         } else {
             classroom?.talk();
         }
         if (selectionMade?.kind === "question") {
             askQuestion(selectionMade.text, ctx);
+        } else if (selectionMade?.kind === "my-rules") {
+            openRules(ctx);
+        } else if (selectionMade?.kind === "guide") {
+            void readGuide(ctx, selectionMade.id);
         }
+    }
+
+    // In qode's editor, or in the user's if they prefer it. The first time, with what it is for.
+    function openRules(ctx: ExtensionContext) {
+        try {
+            const path = createUserRules(texts().rulesTemplate);
+            pi.events.emit(EDIT_EVENT, { path } satisfies EditNotice);
+        } catch (error) {
+            ctx.ui.notify(escapeLine(error instanceof Error ? error.message : String(error)), "error");
+        }
+    }
+
+    // A guide, in the user's language, only to be read. On closing it, the list again.
+    async function readGuide(ctx: ExtensionContext, id: GuideId) {
+        let text: string;
+        try {
+            text = guideText(readFileSync(guidePath(id, currentLanguage()), "utf8"));
+        } catch (error) {
+            ctx.ui.notify(escapeLine(error instanceof Error ? error.message : String(error)), "error");
+            return;
+        }
+        const current = getTui(ctx);
+        makeTransparent(current);
+        await ctx.ui.custom<void>(
+            (tui, theme, _keys, terminate) =>
+                new Reader({
+                    title: texts().guides[id],
+                    note: texts().readOnly,
+                    help: texts().readingHelp,
+                    text,
+                    theme,
+                    terminalRows: () => tui.terminal.rows,
+                    redraw: () => tui.requestRender(),
+                    close: () => terminate(),
+                }),
+            {
+                overlay: true,
+                overlayOptions: {
+                    anchor: "center",
+                    width: READER_WIDTH,
+                    visible: noQuestions(current),
+                    offsetX: scrollX(READER_WIDTH, current.terminal.columns),
+                },
+            },
+        );
+        await open(ctx, { menu: "guides", picked: id });
     }
 
     // Where the balloon comes out of: null, next to the chat or floating in a lesson.
@@ -193,7 +252,7 @@ export function help(pi: ExtensionAPI) {
         return pose ? poseZone(pose) : (besideChat() ?? home() ?? NO_NULL);
     }
 
-    async function open(ctx: ExtensionContext) {
+    async function open(ctx: ExtensionContext, start?: { menu: MenuId; picked?: Option["id"] }) {
         if (opened) {
             return;
         }
@@ -216,7 +275,9 @@ export function help(pi: ExtensionAPI) {
                         nullValue,
                         border: (text) => theme.fg("borderAccent", text),
                         content: new Talk({
-                            options: options(),
+                            options,
+                            searchable,
+                            start,
                             theme,
                             hasModel: () => hasModel(ctx),
                             needsModel: (topic) => needsModel(ctx, topic),
@@ -242,11 +303,15 @@ export function help(pi: ExtensionAPI) {
             description: texts().description,
             getArgumentCompletions: (prefix) => {
                 const written = prefix.trim().toLowerCase();
+                const all = [
+                    ...TOPICS.map(({ id }) => ({ id, title: texts().topics[id].title })),
+                    ...Object.entries(texts().menus).map(([id, title]) => ({ id, title })),
+                ];
                 // Once complete it is not suggested: Enter would accept the suggestion instead
                 // of running the command. Nor when it is also the start of another: `context`
                 // and `context-files`.
-                const matches = TOPICS.some(({ id }) => id === written) ? [] : TOPICS.filter(({ id }) => id.startsWith(written));
-                const topics = matches.map(({ id }) => ({ value: id, label: id, description: texts().topics[id].title }));
+                const matches = all.some(({ id }) => id === written) ? [] : all.filter(({ id }) => id.startsWith(written));
+                const topics = matches.map(({ id, title }) => ({ value: id, label: id, description: title }));
                 return topics.length > 0 ? topics : null;
             },
             handler: async (args, ctx) => {
@@ -259,10 +324,18 @@ export function help(pi: ExtensionAPI) {
                     await open(ctx);
                     return;
                 }
+                if (Object.hasOwn(PARENT, written)) {
+                    await open(ctx, { menu: written as MenuId });
+                    return;
+                }
+                if (written === "my-rules") {
+                    openRules(ctx);
+                    return;
+                }
                 const topic = findTopic(written);
                 if (!topic) {
                     ctx.ui.notify(
-                        texts().unknown(escapeLine(written), TOPICS.map(({ id }) => id).join(", ")),
+                        texts().unknown(escapeLine(written), [...TOPICS.map(({ id }) => id), ...Object.keys(texts().menus)].join(", ")),
                         "error",
                     );
                 } else if (needsModel(ctx, topic.id) && !hasModel(ctx)) {

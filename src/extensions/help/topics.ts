@@ -1,7 +1,9 @@
 import { fuzzyFilter } from "@earendil-works/pi-tui";
+import { GUIDES } from "../../shared/guides.ts";
+import type { GuideId } from "../../shared/guides.ts";
 import type { Item } from "../../shared/rows.ts";
 import { texts } from "./texts.ts";
-import type { GroupId, TopicId } from "./texts.ts";
+import type { GroupId, SubmenuId, TopicId } from "./texts.ts";
 
 export interface Topic {
     id: TopicId;
@@ -10,6 +12,8 @@ export interface Topic {
     // It comes from pi's documentation (node_modules/@earendil-works/pi-coding-agent/docs/) and
     // from CLAUDE.md: review it when updating pi.
     data: string;
+    // Listed inside that submenu, not in the first list.
+    parent?: SubmenuId;
 }
 
 // The topics, in the order they are shown.
@@ -158,54 +162,81 @@ export const TOPICS: readonly Topic[] = [
             "`!!` runs it without sending the output.",
     },
     {
-        id: "workflow",
-        group: "use",
+        id: "odd",
+        group: "workflow",
+        parent: "workflow",
         data:
             "qode.cli has a workflow the model follows on every request: it changes files only when " +
-            "asked, explores first, sizes the task, and asks the user about each decision that changes what they " +
-            "get instead of assuming it (questions with options, one per decision, the smallest first): it " +
-            "builds only what was asked or chosen. " +
-            "It is the ODD method (Organic Driven Development), explained to the model " +
-            "in the odd/ folder of qode.cli. A task is small when it is one bounded change with a clear " +
-            "outcome (a fix, a text, a style, one function): it is just done. It is large when it adds a " +
-            "feature (user management, a cart, a search), is a migration or redesign, has several parts " +
-            "that could be checked on their own or requirements that could be lost; there is no medium " +
-            "size, and in doubt it is large. This is enforced: the model sizes each request with a tool, " +
-            "shown in the chat as Small task or Large task, and its edits and the commands that change " +
-            "something are refused until it does, and for a large task until the document is open. If it " +
-            "sized it wrong, the user can say so. When understanding takes much reading, the model can " +
-            "send explorer subagents (tool qode_subagent) that only read, several at once. In a large task " +
-            "with big parts that share no file it can send writer subagents, which edit only the paths " +
-            "they are given and run nothing, and after a high risk change a verifier subagent, which runs " +
-            "the checks and edits nothing. /qode:review [what] (only when the user asks) sends four reviewers that " +
-            "only read (risk, reliability, resilience, readability) over the uncommitted changes or what is named. They have the session's permissions and mode; the writer " +
-            "and the verifier also load the user's extensions. They use the main agent's model unless /qode:profiles gives " +
-            "their role another one: that screen sets the model, how much it thinks and a backup model (used when it " +
-            "fails) of the main agent, the explorer, the writer, the verifier and the reviewers, and offers Quality, " +
-            "Balanced and Saving profiles made from the latest models of the provider in use, chosen by price. A " +
-            "change holds for the conversation; it can be saved as the default or pinned to the project (both in " +
-            "qode.json). The chat shows what each does and spends, " +
-            "Ctrl+O shows their reports and Esc stops them. Each kind has a null of its own color that goes from the chat " +
-            "to the SUBAGENTS panel on the right. Alt+W, /qode:agents or a click on that panel opens the " +
-            "subagents screen: the agent and its subagents on the left, what the chosen one does on the " +
-            "right; a shows all the sessions of the project and o opens another one. For a large one qode lists the requirements and steps before " +
-            "changing files and opens its task document, odd/tasks/<name>.md in the project, with " +
-            "the user's requirements in their words, the tasks with the evidence of each one done, " +
-            "the risk and a log; the TASKS panel follows it. A high risk one (said by the model, or because it edited " +
-            "permissions, data or delivery files) cannot be closed until a verifier has checked it since its last " +
-            "change, unless the user chooses to close it without. When opening it, qode asks whether to " +
-            "create the branch feat/<name> in its own worktree (the folder <project>-worktrees/<name>, " +
-            "next to the project, where the conversation moves) or to work here, and whether to " +
-            "commit after each task. Uncommitted changes do not go to a new worktree. /qode:work " +
-            "lists the documents of every worktree, opens them and continues them, and null says " +
-            "so on opening qode.cli if one is unfinished. The branch is only merged and the worktree " +
-            "removed when the user asks. Documents are written in the user's language, or in English " +
-            "(fewer tokens) with /qode:workflow docs en. It writes the test first when " +
-            "there are tests and the behavior is clear, verifies before saying it is done, and ends " +
-            "each change with what is pending and its risk. These are instructions to the model, not " +
-            "something qode.cli enforces; permissions still apply. /qode:workflow turns it off or on. " +
-            "The project's AGENTS.md or CLAUDE.md wins over it. The details of verifying are in the " +
-            "qode-verify skill, which comes with qode.cli (/skill:qode-verify).",
+            "asked, explores first, asks the user about each decision that changes what they get instead " +
+            "of assuming it (one question per decision, the smallest choice first) and builds only what " +
+            "was asked or chosen, and sizes the task. It is the ODD method (Organic Driven Development) " +
+            "as qode applies it. A task is small when it is one bounded change with a clear outcome (a fix, " +
+            "a text, a style, one function): it is just done. It is large when it adds a feature (user " +
+            "management, a cart, a search), is a migration or redesign, has several parts that could be " +
+            "checked on their own or requirements that could be lost; there is no medium size, and in " +
+            "doubt it is large. This is enforced: the model sizes each request with a tool, shown in the " +
+            "chat as Small task or Large task, and its edits and the commands that change something are " +
+            "refused until it does, and for a large task until the document is open. If it sized it " +
+            "wrong, the user can say so. For a large one qode lists the requirements and steps before " +
+            "changing files and opens its task document, odd/tasks/<name>.md in the project, with the " +
+            "user's requirements in their words, the tasks with the evidence of each one done, the risk " +
+            "and a log; the TASKS panel follows it. When opening it, qode asks whether to create the " +
+            "branch feat/<name> in its own worktree (the folder <project>-worktrees/<name>, next to the " +
+            "project, where the conversation moves) or to work here, and whether to commit after each " +
+            "task. Uncommitted changes do not go to a new worktree. /qode:work lists the documents of " +
+            "every worktree, opens them and continues them, and null says so on opening qode.cli if one " +
+            "is unfinished. The branch is only merged and the worktree removed when the user asks. " +
+            "Documents are written in the user's language, or in English (fewer tokens) with " +
+            "/qode:workflow docs en. It writes the test first when there are tests and the behavior is " +
+            "clear, verifies before saying it is done, and ends each change with what is pending and its " +
+            "risk. /qode:workflow turns it off or on. The guides the model follows can be read, in the " +
+            "user's language, in /help, The qode workflow, The guides the AI follows (the model gets the " +
+            "English ones). The user's own rules, for all projects, go in ~/.pi/agent/qode-rules.md " +
+            "(/help, The qode workflow, My rules), in any language: they are sent with every request and " +
+            "win over the workflow, but not over permissions or what is enforced. The project's AGENTS.md " +
+            "wins over both.",
+    },
+    {
+        id: "subagents",
+        group: "workflow",
+        parent: "workflow",
+        data:
+            "The model can send subagents (tool qode_subagent), other sessions that do one task and " +
+            "report: explorers that only read, several at once, when understanding takes much reading; " +
+            "writers, in a large task with big parts that share no file, which edit only the paths they " +
+            "are given and run nothing; a verifier after a high risk change, which runs the checks and " +
+            "edits nothing. They cannot see the conversation. They have the session's permissions and " +
+            "mode; the writer and the verifier also load the user's extensions. The chat shows what each " +
+            "does and spends, Ctrl+O shows their reports and Esc stops them. Each kind has a null of its " +
+            "own color that goes from the chat to the SUBAGENTS panel on the right. Alt+W, /qode:agents " +
+            "or a click on that panel opens the subagents screen: the agent and its subagents on the " +
+            "left, what the chosen one does on the right; a shows all the sessions of the project and o " +
+            "opens another one.",
+    },
+    {
+        id: "profiles",
+        group: "workflow",
+        parent: "workflow",
+        data:
+            "Subagents use the main agent's model unless /qode:profiles gives their role another one. " +
+            "That screen sets the model, how much it thinks and a backup model (used when it fails) of " +
+            "the main agent, the explorer, the writer, the verifier, the reviewers and the auto mode " +
+            "check, and offers Quality, Balanced and Saving profiles made from the latest models of the " +
+            "provider in use, chosen by price. A change holds for the conversation; it can be saved as " +
+            "the default or pinned to the project (both in qode.json).",
+    },
+    {
+        id: "review",
+        group: "workflow",
+        parent: "workflow",
+        data:
+            "qode.cli has a light form of RDD (review driven development): /qode:review [what], only when " +
+            "the user asks, sends four reviewers that only read (risk, reliability, resilience, " +
+            "readability) over the uncommitted changes or what is named, and the agent puts what they " +
+            "find together and offers to fix it. A high risk large task (said by the model, or because it " +
+            "edited permissions, data or delivery files) cannot be closed until a verifier has checked it " +
+            "since its last change, unless the user chooses to close it without. The details of checking " +
+            "are in the qode-verify skill (/skill:qode-verify).",
     },
     {
         id: "skills",
@@ -282,17 +313,67 @@ export function findTopic(id: string) {
     return TOPICS.find((topic) => topic.id === id);
 }
 
-// What is chosen in the talk: a topic or typing a question.
+export type MenuId = "root" | SubmenuId;
+
+// The list each one opens from.
+export const PARENT: Record<SubmenuId, MenuId> = { workflow: "root", guides: "workflow" };
+
+// What can be chosen in the talk: a topic, another list, a guide to read, the user's rules,
+// going back or typing a question.
 export interface Option extends Item {
-    id: TopicId | "other";
+    id: TopicId | SubmenuId | GuideId | "my-rules" | "back" | "other";
+    kind: "topic" | "menu" | "guide" | "my-rules" | "back" | "other";
 }
 
-export function options(): Option[] {
+const topic = ({ id, group }: Topic): Option => ({
+    id,
+    kind: "topic",
+    group: texts().groups[group],
+    title: texts().topics[id].title,
+});
+
+const menu = (id: SubmenuId, group: GroupId): Option => ({
+    id,
+    kind: "menu",
+    group: texts().groups[group],
+    title: texts().menus[id],
+});
+
+const inside = (parent: SubmenuId) => TOPICS.filter((each) => each.parent === parent).map(topic);
+
+const rules = (group: GroupId): Option => ({
+    id: "my-rules",
+    kind: "my-rules",
+    group: texts().groups[group],
+    title: texts().menus["my-rules"],
+});
+
+export function options(list: MenuId = "root"): Option[] {
     const t = texts();
-    return [
-        ...TOPICS.map(({ id, group }) => ({ id, group: t.groups[group], title: t.topics[id].title })),
-        { id: "other", group: t.groups.other, title: t.other },
-    ];
+    const back: Option = { id: "back", kind: "back", group: t.groups.other, title: t.back };
+    if (list === "guides") {
+        const guides = (Object.keys(GUIDES) as GuideId[]).map((id): Option => ({
+            id,
+            kind: "guide",
+            group: t.groups[GUIDES[id].startsWith("agents/") ? "agents" : "rules"],
+            title: t.guides[id],
+        }));
+        return [...guides, back];
+    }
+    if (list === "workflow") {
+        return [...inside("workflow"), menu("guides", "yours"), rules("yours"), back];
+    }
+    const first = TOPICS.filter((each) => !each.parent).map(topic);
+    // With how to use qode.cli, after its commands.
+    first.splice(first.findIndex(({ id }) => id === "commands") + 1, 0, menu("workflow", "use"));
+    return [...first, { id: "other", kind: "other", group: t.groups.other, title: t.other }];
+}
+
+// What a search from the first list looks through: also what is inside the others.
+export function searchable(): Option[] {
+    const all = options("root");
+    const [other] = all.splice(-1);
+    return [...all, ...inside("workflow"), menu("guides", "yours"), rules("yours"), other!];
 }
 
 // Searches by title and by id. "Ask something else" always comes out, at the end: what is

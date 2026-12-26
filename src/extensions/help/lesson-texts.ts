@@ -157,17 +157,32 @@ export const lessonTexts = createTexts({
                 "/resume brings back an older one, /tree goes back to an earlier message to try " +
                 "another path, and /new starts from scratch. I'll leave when you switch sessions.",
         },
-        workflow: {
+        odd: {
             what: "On every request, I follow a way of working (ODD) so that the effort matches the task. Before changing anything, I size it and you see the result.",
-            explorers: "I can send subagents: explorers that only read, writers for separate parts of a large task and a verifier for risky changes; /qode:review sends four reviewers. You see each one in the panel on the right. Alt+W shows their work; Esc stops them.",
-            profiles: "/qode:profiles chooses the model of each one, mine included, with recommended ones made from your models. You can keep it as your default or for one project.",
+            ask: "What changes what you get, I ask you instead of assuming it: one question per decision, and you can write your own answer.",
             small: "A small task, a fix or a detail with a clear outcome, is just done, without ceremony.",
             large: "A large one (a new feature, several parts, things that could get lost) I tell you about, list its steps and tick them off in TASKS.",
             branch: "For a large one I ask you: a branch in its own folder, next to the project, or here. And whether to commit after each task.",
             document: "It gets a document, odd/tasks/name.md: what you asked in your words, the tasks with the proof of each, the risk and a log. It's yours to read and edit.",
             resume: "/qode:work lists those documents: open one, or continue it another day. If one is unfinished, I'll tell you when you open qode.cli.",
             closing: "Before saying «done» I check it, and I close with what is pending and its risk. If something is missing, ask.",
-            turnOff: "/qode:workflow turns this off or on, and writes documents in English to spend less. Your AGENTS.md or CLAUDE.md wins over it.",
+            turnOff: "/qode:workflow turns this off or on, and writes documents in English to spend less. Your AGENTS.md wins over it, and in this submenu you can write rules of your own.",
+        },
+        subagents: {
+            what: "I can send subagents, helpers that each do one task and report back. They don't see our conversation.",
+            kinds: "Explorers only read; writers do separate parts of a large task; a verifier checks a risky change without editing it.",
+            panel: "Each one is a null of its own color, in the SUBAGENTS panel on the right, with what it's doing.",
+            screen: "Alt+W or /qode:agents shows the work of each one, also of other sessions. Esc stops them.",
+        },
+        profiles: {
+            what: "Each role can have its own model: me, the explorer, the writer, the verifier, the reviewers and the auto mode check.",
+            open: "/qode:profiles shows them and lets you choose each model, how much it thinks and a backup one.",
+            recommended: "It also offers Quality, Balanced and Saving, made from your provider's models. Keep it as your default or for one project.",
+        },
+        review: {
+            what: "RDD is reviewing before delivering. Here it is a light version: it runs when you ask for it.",
+            command: "/qode:review sends four reviewers that only read your changes: risks, reliability, resilience and readability. I put what they find together.",
+            verifier: "And a large task of high risk, such as passwords or stored data, is not closed until a verifier checks it, unless you say so.",
         },
         compaction: {
             what:
@@ -391,17 +406,32 @@ export const lessonTexts = createTexts({
                 "/resume recupera una anterior, /tree vuelve a un mensaje anterior para probar otro " +
                 "camino y /new empieza de cero. Yo me iré cuando cambies de sesión.",
         },
-        workflow: {
+        odd: {
             what: "En cada petición sigo una forma de trabajar (ODD): antes de cambiar nada la mido, y ves el resultado. Así el esfuerzo va con la tarea.",
-            explorers: "Puedo enviar subagentes: exploradores que solo leen, escritores para partes separadas de una tarea grande y un verificador para cambios delicados; /qode:review envía cuatro revisores. Ves cada uno en el panel de la derecha. Alt+W muestra su trabajo; Esc los detiene.",
-            profiles: "/qode:profiles elige el modelo de cada uno, también el mío, con recomendados hechos con tus modelos. Puedes guardarlo como predeterminado o para un proyecto.",
+            ask: "Lo que cambia lo que vas a recibir te lo pregunto en vez de suponerlo: una pregunta por decisión, y puedes escribir tu propia respuesta.",
             small: "Una tarea pequeña, un arreglo o un detalle con un resultado claro, se hace sin ceremonia.",
             large: "Una grande (una función nueva, varias partes, cosas que se podrían perder) te la aviso, listo sus pasos y los marco en TAREAS.",
             branch: "En una grande te pregunto: una rama en su propia carpeta, junto al proyecto, o aquí. Y si hago commit al terminar cada tarea.",
             document: "Lleva un documento, odd/tasks/nombre.md: lo que pediste con tus palabras, las tareas con su prueba, el riesgo y un registro. Puedes leerlo y editarlo.",
             resume: "/qode:work lista esos documentos: ábrelos o continúalos otro día. Si queda uno a medias, te lo digo al abrir qode.cli.",
             closing: "Antes de decir «listo» lo compruebo, y cierro con lo pendiente y su riesgo. Si falta algo, pídelo.",
-            turnOff: "Con /qode:workflow la apagas o enciendes, y pasas los documentos a inglés para gastar menos. Tu AGENTS.md o CLAUDE.md manda sobre ella.",
+            turnOff: "Con /qode:workflow la apagas o enciendes, y pasas los documentos a inglés para gastar menos. Tu AGENTS.md manda sobre ella, y en este submenú puedes escribir tus propias reglas.",
+        },
+        subagents: {
+            what: "Puedo enviar subagentes, ayudantes que hacen cada uno un encargo y me informan. No ven nuestra conversación.",
+            kinds: "Los exploradores solo leen; los escritores hacen partes separadas de una tarea grande; un verificador comprueba un cambio delicado sin editarlo.",
+            panel: "Cada uno es un null de su color, en el panel SUBAGENTES de la derecha, con lo que está haciendo.",
+            screen: "Con Alt+W o /qode:agents ves el trabajo de cada uno, también el de otras sesiones. Esc los detiene.",
+        },
+        profiles: {
+            what: "Cada rol puede tener su modelo: yo, el explorador, el escritor, el verificador, los revisores y el revisor del modo auto.",
+            open: "/qode:profiles los muestra y te deja elegir el modelo de cada uno, cuánto razona y uno de respaldo.",
+            recommended: "También ofrece Calidad, Equilibrado y Ahorro, hechos con los modelos de tu proveedor. Guárdalo como predeterminado o para un proyecto.",
+        },
+        review: {
+            what: "RDD es revisar antes de entregar. Aquí es una versión ligera: se hace cuando la pides.",
+            command: "/qode:review envía cuatro revisores que solo leen tus cambios: riesgos, fiabilidad, resiliencia y legibilidad. Yo junto lo que encuentran.",
+            verifier: "Y una tarea grande de riesgo alto, como contraseñas o datos guardados, no se cierra sin que la compruebe un verificador, salvo que tú lo digas.",
         },
         compaction: {
             what:

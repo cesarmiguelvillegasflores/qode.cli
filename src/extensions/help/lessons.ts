@@ -136,18 +136,36 @@ export function createLesson(topic: TopicId, info: Info): Lesson {
                 step((t) => t.tools.permission, meanwhile("permission")),
                 step((t) => t.tools.end),
             ]);
-        case "workflow":
+        case "odd":
             return without([
-                step((t) => t.workflow.what),
-                step((t) => t.workflow.explorers),
-                step((t) => t.workflow.profiles),
-                step((t) => t.workflow.small),
-                step((t) => t.workflow.large),
-                step((t) => t.workflow.branch),
-                step((t) => t.workflow.document),
-                step((t) => t.workflow.resume, { zone: "editor" }),
-                step((t) => t.workflow.closing),
-                step((t) => t.workflow.turnOff, { zone: "editor" }),
+                step((t) => t.odd.what),
+                step((t) => t.odd.ask),
+                step((t) => t.odd.small),
+                step((t) => t.odd.large),
+                step((t) => t.odd.branch),
+                step((t) => t.odd.document),
+                step((t) => t.odd.resume, { zone: "editor" }),
+                step((t) => t.odd.closing),
+                step((t) => t.odd.turnOff, { zone: "editor" }),
+            ]);
+        case "subagents":
+            return without([
+                step((t) => t.subagents.what),
+                step((t) => t.subagents.kinds),
+                step((t) => t.subagents.panel),
+                step((t) => t.subagents.screen, { zone: "editor" }),
+            ]);
+        case "profiles":
+            return without([
+                step((t) => t.profiles.what),
+                step((t) => t.profiles.open, { zone: "editor" }),
+                step((t) => t.profiles.recommended),
+            ]);
+        case "review":
+            return without([
+                step((t) => t.review.what),
+                step((t) => t.review.command, { zone: "editor" }),
+                step((t) => t.review.verifier),
             ]);
         case "sessions":
             return without([
