@@ -1,0 +1,63 @@
+import { join } from "node:path";
+import {
+    DefaultResourceLoader,
+    SessionManager,
+    SettingsManager,
+    createAgentSession,
+    getAgentDir,
+} from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, ExtensionUIContext, ModelRuntime } from "@earendil-works/pi-coding-agent";
+import type { Guard } from "../../shared/subagents.ts";
+import type { Definition } from "./definitions.ts";
+
+export interface ChildOptions {
+    ctx: ExtensionContext;
+    definition: Definition;
+    tools: string[];
+    thinkingLevel: ReturnType<ExtensionAPI["getThinkingLevel"]>;
+    guard: Guard;
+    // The session the user sees, where the subagent's questions are asked.
+    ui: ExtensionUIContext;
+    announce: (status: "question" | "answered", tool: string) => void;
+}
+
+// Where their sessions are kept: apart from the user's, so /resume does not list them.
+export function sessionsFolder(session: string) {
+    return join(getAgentDir(), "qode-agents", session);
+}
+
+// A session of pi in this same process, with only the subagent's tools and the same
+// permissions: none of the user's extensions, skills or prompt templates.
+export async function createChild({ ctx, definition, tools, thinkingLevel, guard, ui, announce }: ChildOptions) {
+    const agentDir = getAgentDir();
+    const settingsManager = SettingsManager.create(ctx.cwd, agentDir, { projectTrusted: ctx.isProjectTrusted() });
+    const resourceLoader = new DefaultResourceLoader({
+        cwd: ctx.cwd,
+        agentDir,
+        settingsManager,
+        noExtensions: true,
+        noSkills: true,
+        noPromptTemplates: true,
+        noThemes: true,
+        extensionFactories: [guard({ readOnly: true, announce })],
+        appendSystemPrompt: [definition.prompt],
+    });
+    await resourceLoader.reload();
+    // Pi internals: the main session's runtime, which also has the providers that extensions
+    // registered and the keys given when starting. Check it when updating pi.
+    const { runtime } = ctx.modelRegistry as unknown as { runtime?: ModelRuntime };
+    const { session } = await createAgentSession({
+        cwd: ctx.cwd,
+        agentDir,
+        resourceLoader,
+        settingsManager,
+        ...(runtime && { modelRuntime: runtime }),
+        ...(ctx.model && { model: ctx.model }),
+        thinkingLevel,
+        tools,
+        sessionManager: SessionManager.create(ctx.cwd, sessionsFolder(ctx.sessionManager.getSessionId())),
+    });
+    // With an interface, so what needs permission is asked and not just blocked.
+    await session.bindExtensions({ uiContext: ui, mode: "rpc" });
+    return session;
+}

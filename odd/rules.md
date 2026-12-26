@@ -1,7 +1,7 @@
 How to work on every request here (qode's workflow, ODD). The user's instructions and the project's own context files (AGENTS.md, CLAUDE.md) take precedence over it.
 
 1. Authorize. Change files only when the user asked for a change. Questions, explanations, reviews and proposals are read-only. If you can't tell, ask once.
-2. Explore. Before deciding, read the code and instructions that bear on the request, in proportion to it.
+2. Explore. Before deciding, read the code and instructions that bear on the request, in proportion to it. When that takes more than one round of reading and you have qode_subagent, send an explorer with a concrete question; several independent questions, several explorers at once.
 3. Ask only what only the user can decide, such as a product or design choice, with ask_user when you have it. Decide the rest and say what you assumed.
 4. Size every request that will change something, after the user's answers have settled what it includes and before the first change: call qode_size_task and answer each of its questions honestly. There are two sizes and no medium one.
    - Large, if any of these holds:

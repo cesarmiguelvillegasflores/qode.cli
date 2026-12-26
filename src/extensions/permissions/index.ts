@@ -4,6 +4,7 @@ import { INITIAL_MODE, currentMode } from "../../shared/mode.ts";
 import { PERMISSION_EVENT } from "../../shared/permission.ts";
 import type { PermissionNotice } from "../../shared/permission.ts";
 import { runsCommands } from "../../shared/shell.ts";
+import type { Guard, GuardOptions } from "../../shared/subagents.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { denies, readFlag, allows } from "./allowed.ts";
 import { manage } from "./command.ts";
@@ -40,34 +41,19 @@ function rememberable(classroom: Classroom, tool: string, input: unknown) {
         : undefined;
 }
 
-export function permissions(pi: ExtensionAPI) {
-    // Pi runs this function again with /new, /resume, /fork and /reload, so session permissions
-    // do not pass from one session to another.
-    const session: RuleList = { bash: [], tools: [] };
+// What is allowed without asking: with --allow, and for this session. The session and its
+// subagents share it.
+interface Memory {
+    session: RuleList;
     // write and edit share theirs.
-    let files = false;
-    let flag = readFlag(undefined);
+    files: boolean;
+    flag: ReturnType<typeof readFlag>;
+}
 
-    pi.registerFlag("allow", {
-        description: 'Allow without asking, comma separated: "edit", commands ("npm test *") or MCP tools',
-        type: "string",
-    });
-    pi.on("session_start", (_e, ctx) => {
-        flag = readFlag(pi.getFlag("allow"));
-        if (ctx.hasUI && !readPermissions(permissionsPath(), ctx.cwd)) {
-            ctx.ui.notify(texts().rules.damaged(permissionsPath()), "warning");
-        }
-    });
+const emptyMemory = (): Memory => ({ session: { bash: [], tools: [] }, files: false, flag: readFlag(undefined) });
 
-    function register() {
-        pi.registerCommand("permissions", {
-            description: texts().rules.description,
-            handler: (_args, ctx) => manage(ctx),
-        });
-    }
-    register();
-    pi.events.on(LANGUAGE_EVENT, register);
-
+// Asks, allows or blocks each call.
+function guard(pi: ExtensionAPI, memory: () => Memory, { readOnly, announce }: GuardOptions) {
     pi.on("tool_call", async (e, ctx) => {
         const { classroom, question, detail } = createRequestInfo(e, ctx.cwd);
         const saved = readPermissions(permissionsPath(), ctx.cwd);
@@ -75,14 +61,15 @@ export function permissions(pi: ExtensionAPI) {
         if (saved && denies(saved.deny, e)) {
             return { block: true, reason: texts().denied };
         }
-        // Without an interface neither the mode can be changed nor can it ask.
-        const decision = decide(classroom, ctx.hasUI ? currentMode() : INITIAL_MODE);
+        // Without an interface neither the mode can be changed nor can it ask. What only reads
+        // is decided as in plan mode, which changes nothing.
+        const decision = decide(classroom, readOnly ? "plan" : ctx.hasUI ? currentMode() : INITIAL_MODE);
 
         if (decision === "allow") {
             return;
         }
         if (decision === "block") {
-            return { block: true, reason: texts().inPlan };
+            return { block: true, reason: readOnly ? texts().onlyReads : texts().inPlan };
         }
 
         const isEdit = e.toolName === "write" || e.toolName === "edit";
@@ -90,6 +77,7 @@ export function permissions(pi: ExtensionAPI) {
 
         // No rule skips what always asks.
         if (!always) {
+            const { session, files, flag } = memory();
             const allowed =
                 (saved !== undefined &&
                     (allows(saved.allow, e) ||
@@ -109,9 +97,7 @@ export function permissions(pi: ExtensionAPI) {
         const { once, session: inSession, block, rejected, alwaysHere } = texts();
         const rule = always ? undefined : rememberable(classroom, e.toolName, e.input);
         const forever = rule && alwaysHere(rule.names);
-        const announce = (status: PermissionNotice["status"]) =>
-            pi.events.emit(PERMISSION_EVENT, { status, tool: e.toolName } satisfies PermissionNotice);
-        announce("question");
+        announce("question", e.toolName);
         let reply: string | undefined;
         try {
             reply = await ctx.ui.select(
@@ -125,13 +111,14 @@ export function permissions(pi: ExtensionAPI) {
                 },
             );
         } finally {
-            announce("answered");
+            announce("answered", e.toolName);
         }
 
         const save = forever !== undefined && reply === forever;
         if (reply === inSession || save) {
+            const { session } = memory();
             if (isEdit) {
-                files = true;
+                memory().files = true;
             } else if (runsCommands(e.toolName)) {
                 session.bash.push(...rulesFor((e.input as { command: string }).command));
             } else {
@@ -168,3 +155,45 @@ export function permissions(pi: ExtensionAPI) {
         }
     });
 }
+
+export function createPermissions() {
+    let memory = emptyMemory();
+
+    function extension(pi: ExtensionAPI) {
+        // Pi runs this function again with /new, /resume, /fork and /reload, so session
+        // permissions do not pass from one session to another.
+        memory = emptyMemory();
+
+        pi.registerFlag("allow", {
+            description: 'Allow without asking, comma separated: "edit", commands ("npm test *") or MCP tools',
+            type: "string",
+        });
+        pi.on("session_start", (_e, ctx) => {
+            memory.flag = readFlag(pi.getFlag("allow"));
+            if (ctx.hasUI && !readPermissions(permissionsPath(), ctx.cwd)) {
+                ctx.ui.notify(texts().rules.damaged(permissionsPath()), "warning");
+            }
+        });
+
+        function register() {
+            pi.registerCommand("permissions", {
+                description: texts().rules.description,
+                handler: (_args, ctx) => manage(ctx),
+            });
+        }
+        register();
+        pi.events.on(LANGUAGE_EVENT, register);
+
+        guard(pi, () => memory, {
+            readOnly: false,
+            announce: (status, tool) => pi.events.emit(PERMISSION_EVENT, { status, tool } satisfies PermissionNotice),
+        });
+    }
+
+    // For a subagent: the same permissions, plus its own limits.
+    const forSubagent: Guard = (options) => (pi) => guard(pi, () => memory, options);
+
+    return { extension, forSubagent };
+}
+
+export const permissions = (pi: ExtensionAPI) => createPermissions().extension(pi);

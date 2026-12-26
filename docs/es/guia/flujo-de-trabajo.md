@@ -53,6 +53,12 @@ Cada tarea grande tiene un archivo en tu proyecto, `odd/tasks/<nombre>.md`, que 
 
 Es parte de tu proyecto: súbelo con el código, para poder continuar el trabajo en cualquier sitio. Sigue la estructura habitual de ODD, así que otras herramientas pueden leerlo (en inglés sus secciones se llaman igual).
 
+## Exploradores
+
+Cuando entender algo pide leer mucho, qode.cli puede enviar **exploradores**: ayudantes suyos, cada uno con una pregunta, que leen a la vez y le devuelven un informe. Ves a cada uno en el chat: qué está haciendo, cuánto lleva y cuánto ha gastado, que también se suma en la barra superior. Ctrl+O muestra sus informes y Esc los detiene.
+
+Un explorador solo lee, en cualquier [modo](modos-y-permisos.md): no puede cambiar archivos ni ejecutar comandos que cambien algo. Tiene los permisos de tu sesión y, si necesita uno, como leer un archivo con contraseñas, la pregunta dice qué explorador pregunta. Usa tu modelo, no ve la conversación y no carga tus extensiones ni skills.
+
 ## Continuar otro día
 
 `/qode:work` lista los documentos del proyecto y de todos sus worktrees. Elige uno para continuarlo, que te lleva a su carpeta, o para abrirlo. `/qode:work <nombre>` lo continúa directamente.

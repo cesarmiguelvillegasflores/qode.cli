@@ -30,6 +30,9 @@ export const texts = createTexts({
             `Allow ${tool} on a file that may hold keys or passwords? (always asks)`,
         sensitiveEdit: (tool: string) =>
             `Allow ${tool} on a sensitive file of the project? (always asks)`,
+        onlyReads:
+            "This subagent only reads: it cannot change files or run commands that change something. Use read, " +
+            "grep, find, ls or simple read-only commands without redirections, variables or wildcards",
         inPlan:
             "Plan mode is on: nothing can be changed until the user approves a plan. Use read, grep, " +
             "find, ls or simple read-only commands (git status, git diff, git log, cat…) without " +
@@ -67,6 +70,9 @@ export const texts = createTexts({
             `¿Permitir ${tool} en un archivo que puede tener claves o contraseñas? (siempre pregunta)`,
         sensitiveEdit: (tool) =>
             `¿Permitir ${tool} en un archivo delicado del proyecto? (siempre pregunta)`,
+        onlyReads:
+            "Este subagente solo lee: no puede cambiar archivos ni ejecutar comandos que cambien algo. Usa read, " +
+            "grep, find, ls o comandos sencillos de solo lectura, sin redirecciones, variables ni comodines",
         inPlan:
             "El modo plan está activo: no se puede cambiar nada hasta que el usuario apruebe un plan. " +
             "Usa read, grep, find, ls o comandos sencillos de solo lectura (git status, git diff, " +

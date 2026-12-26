@@ -11,6 +11,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 - A workflow for the model (ODD): it sizes each task before changing anything, verifies it and ends with what is pending and its risk. Edits and commands that change something are refused until the request is sized, and a large task needs its task document first. `/qode:workflow` turns it off.
 - Large tasks get a branch and folder of their own, if you want, and a task document (`odd/tasks/<name>.md`) with your requirements, the tasks and the proof of each, the risk and a log. The TASKS panel follows it.
 - `/qode:work` sees, opens and continues those documents from any worktree, and null tells you on opening if one is unfinished.
+- Explorer subagents: qode.cli can send several assistants that only read, each with one question, and get their reports. You see what each one does and spends.
 - The agent can launch a slow command or a server, carry on with something else and be told by itself when it ends, with the same permissions as any command.
 
 ### Changed

@@ -21,11 +21,12 @@ import { lazygit } from "./extensions/lazygit/index.ts";
 import { clear } from "./extensions/clear/index.ts";
 import { modes } from "./extensions/modes/index.ts";
 import { panels } from "./extensions/panels/index.ts";
-import { permissions } from "./extensions/permissions/index.ts";
+import { createPermissions } from "./extensions/permissions/index.ts";
 import { questions } from "./extensions/questions/index.ts";
 import { processes } from "./extensions/processes/index.ts";
 import { reasoning } from "./extensions/reasoning/index.ts";
 import { sessions } from "./extensions/sessions/index.ts";
+import { subagents } from "./extensions/subagents/index.ts";
 import { tasks } from "./extensions/tasks/index.ts";
 import { argumentsWithThemes, themes } from "./extensions/themes/index.ts";
 import pkg from "../package.json" with { type: "json" };
@@ -35,6 +36,9 @@ const args = process.argv.slice(2);
 // Each extension listens to what the others emit (nearly all, to the language one), and past
 // ten listeners Node writes a leak warning over the interface.
 EventEmitter.defaultMaxListeners = 50;
+
+// Subagents have the permissions of the session.
+const permissions = createPermissions();
 
 // Pi announces its new version on startup and suggests `pi update`, but the one qode uses is
 // its own dependency: it is updated with qode.
@@ -50,7 +54,7 @@ if (args[0] === "-v" || args[0] === "--version") {
             // Before the permissions: while the conversation moves to a worktree it blocks
             // every call, and the user must not be asked about one first.
             workflow,
-            permissions,
+            permissions.extension,
             search,
             questions,
             themes,
@@ -65,6 +69,7 @@ if (args[0] === "-v" || args[0] === "--version") {
             reasoning,
             modes,
             tasks,
+            subagents(permissions.forSubagent),
             processes,
             changes,
             lazygit,

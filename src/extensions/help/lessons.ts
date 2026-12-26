@@ -139,6 +139,7 @@ export function createLesson(topic: TopicId, info: Info): Lesson {
         case "workflow":
             return without([
                 step((t) => t.workflow.what),
+                step((t) => t.workflow.explorers),
                 step((t) => t.workflow.small),
                 step((t) => t.workflow.large),
                 step((t) => t.workflow.branch),
