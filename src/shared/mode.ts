@@ -40,7 +40,7 @@ export function isMode(value: unknown): value is Mode {
 }
 
 // The mode the next session starts with. Only for qode's own move to a worktree: every other new
-// session starts in manual.
+// session starts in auto.
 let carried: Mode | undefined;
 
 export function carryMode(mode: Mode | undefined) {
