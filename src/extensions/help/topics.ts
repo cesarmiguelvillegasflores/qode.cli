@@ -161,7 +161,9 @@ export const TOPICS: readonly Topic[] = [
         group: "use",
         data:
             "qode.cli has a workflow the model follows on every request: it changes files only when " +
-            "asked, explores first, asks the user only what only they can decide, and sizes the task. " +
+            "asked, explores first, sizes the task, and asks the user about each decision that changes what they " +
+            "get instead of assuming it (questions with options, one per decision, the smallest first): it " +
+            "builds only what was asked or chosen. " +
             "It is the ODD method (Organic Driven Development), explained to the model " +
             "in the odd/ folder of qode.cli. A task is small when it is one bounded change with a clear " +
             "outcome (a fix, a text, a style, one function): it is just done. It is large when it adds a " +

@@ -8,7 +8,7 @@ qode.cli gives the model a way of working, so that the effort matches the task. 
 
 1. Changes files only when you asked for a change.
 2. Reads the code before deciding.
-3. Asks you only what only you can decide.
+3. Asks you about each decision that changes what you get, instead of assuming it. It builds only what you asked or chose.
 4. Sizes the task.
 5. Writes the test first, when the project has tests and the expected behavior is clear.
 6. Checks the result before saying it is done.

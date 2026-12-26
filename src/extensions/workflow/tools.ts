@@ -239,8 +239,8 @@ function startParameters() {
         requirements: Type.Array(Type.String(), {
             minItems: 1,
             description:
-                "What the user asked for and the acceptance criteria, one per item. Quote their exact words, " +
-                "strings and commands; mark your assumptions as such",
+                "What the user asked for or chose in an answer, and how it is accepted, one per item. Quote their " +
+                "exact words, strings and commands. Ask about anything open instead of assuming it",
         }),
         tasks: Type.Array(Type.String(), { minItems: 1, description: "The steps in order, short titles" }),
         worktree: Type.Optional(

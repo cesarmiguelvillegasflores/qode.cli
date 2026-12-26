@@ -13,13 +13,14 @@ A large task gets a document, `odd/tasks/<name>.md`, so that it can be continued
 
 - Read the project's context files and the code the task touches. Find how it is checked (package scripts, Makefile, CI). For a wide task, send explorers (`qode_subagent`), one concrete question each.
 - Run `git status` if it is a repository. A new worktree starts from the last commit: if the task builds on changes that are not committed, say so before opening it and recommend committing them or working here. Never commit them on your own.
-- Ask only what only the user can decide.
+- Settle the scope with the user before writing any plan. List for yourself what the request leaves open that changes what they get: what it does and leaves out, what each thing holds, who uses it, where the data lives, how it looks, where it runs. Ask about them with `ask_user`, one question per decision, the most important first, each with the smallest option first. Their answers may open new ones: keep asking until none is left. Don't fill any with what such an app usually has: that is how a small request becomes an over-built one.
+- Don't ask about what only concerns how you build it (file names, internal structure): decide it.
 
 ## 2. Agree on what and how
 
 Write in your reply, briefly:
 
-- The requirements: what was asked and how it will be accepted. Quote the user's exact words, texts, commands and examples. Mark your assumptions.
+- The requirements: only what the user asked or chose in an answer, and how it will be accepted. Quote their exact words, texts, commands and examples. Nothing is assumed: if a requirement is neither, ask before writing it. Say in one line what stays out.
 - The steps: each leaves something that works and can be checked, small enough for one commit. A step is a piece of behavior with its tests, such as "sign in", not a layer such as "write the styles" or "test everything".
 
 In plan mode, present them with `present_plan`, and go on once it is approved.
@@ -87,7 +88,7 @@ Read the whole document first, then check what is really there (`git status`, `g
 ## Specs
 
 - S1. "I want the page to manage users (frontend only)"
-- S2. Sign up, sign in and an administration page with create, edit and delete (assumption)
+- S2. "Sign up, sign in and an administration page with create, edit and delete" (their answer)
 
 ## Tasks
 

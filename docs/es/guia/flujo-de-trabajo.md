@@ -8,7 +8,7 @@ qode.cli le da al modelo una forma de trabajar, para que el esfuerzo vaya con la
 
 1. Solo cambia archivos cuando pediste un cambio.
 2. Lee el código antes de decidir.
-3. Te pregunta solo lo que solo tú puedes decidir.
+3. Te pregunta cada decisión que cambia lo que vas a recibir, en vez de suponerla. Solo construye lo que pediste o elegiste.
 4. Mide el tamaño de la tarea.
 5. Escribe primero la prueba, cuando el proyecto tiene pruebas y está claro lo que se espera.
 6. Comprueba el resultado antes de decir que está listo.
