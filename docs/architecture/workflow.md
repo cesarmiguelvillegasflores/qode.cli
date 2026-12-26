@@ -15,6 +15,7 @@
 
 A large task has a task document, `odd/tasks/<name>.md`, and, if the user wants, a branch in its own worktree.
 
+- **High risk** (`risk.ts`): the last task of a work is not completed until a verifier has finished since the last edit of the agent or a writer, if `highRisk` was set (kept as a header line of the document) or an edited path looks like permissions, data or delivery. The user can close it without, which goes in the log. It reads the session's entries, so it does not see edits made through `bash` or in another conversation, and does not apply without subagents.
 - `document.ts` writes and changes it. The headings follow the language chosen when it was created and both languages are read; a change touches only its lines, so what the user or another tool wrote stays. A task is not completed without evidence: that is enforced here.
 - `documents.ts` is the only access to the files. A name is validated and a document reached through a symbolic link is refused, because `qode_update_work` writes it without asking.
 - `tools.ts` has `qode_start_work` and `qode_update_work` (names with a prefix: pi keeps the first tool registered with a name). `start_work` asks the user itself, so the permissions allow it in manual and auto; both are blocked in plan. They are registered inactive and activated only with an interface, outside plan mode and with the workflow on.

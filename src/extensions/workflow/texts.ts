@@ -39,6 +39,15 @@ export const texts = createTexts({
             eachTask: "After each task",
             whenAsked: "Only when I ask",
         },
+        verify: {
+            question: (title: string) => `"${title}" is high risk and no verifier has checked it since its last change`,
+            declared: "Its document says it is high risk",
+            security: "Security",
+            data: "Data",
+            delivery: "Delivery",
+            first: "Verify it first",
+            without: "Close it without verifying",
+        },
         work: {
             description: "Task documents: see them, open them and resume them",
             title: "Task documents",
@@ -99,6 +108,15 @@ export const texts = createTexts({
             commits: "¿Cuándo debe hacer commit qode?",
             eachTask: "Al terminar cada tarea",
             whenAsked: "Solo cuando yo lo pida",
+        },
+        verify: {
+            question: (title) => `«${title}» es de riesgo alto y ningún verificador lo ha revisado desde su último cambio`,
+            declared: "Su documento dice que es de riesgo alto",
+            security: "Seguridad",
+            data: "Datos",
+            delivery: "Entrega",
+            first: "Verificarlo antes",
+            without: "Cerrarlo sin verificar",
         },
         work: {
             description: "Documentos de tarea: verlos, abrirlos y retomarlos",

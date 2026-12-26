@@ -23,6 +23,9 @@ const WORDS = {
         started: "Work started.",
         evidence: "Evidence",
         note: "Note",
+        level: "Risk level",
+        high: "high",
+        unverified: "Closed without a verifier, by the user's choice, although its risk is high.",
     },
     es: {
         specs: "Requisitos",
@@ -38,6 +41,9 @@ const WORDS = {
         started: "Trabajo iniciado.",
         evidence: "Evidencia",
         note: "Nota",
+        level: "Nivel de riesgo",
+        high: "alto",
+        unverified: "Cerrado sin verificador, por decisión del usuario, aunque su riesgo es alto.",
     },
 } satisfies Record<Language, Record<string, string>>;
 
@@ -69,12 +75,17 @@ export interface Changes {
     add?: readonly string[];
     updates?: readonly Change[];
     risk?: string;
+    // It is checked by a verifier before it is closed. It is not taken back.
+    highRisk?: boolean;
+    // It is closed without the verifier its risk asks for: it goes in the log.
+    unverified?: boolean;
     log?: string;
 }
 
 export interface WorkDocument {
     title: string;
     tasks: Task[];
+    highRisk?: true;
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -182,7 +193,15 @@ export function readDocument(text: string): WorkDocument {
         const name = task.rest.replace(TASK_ID, "").replace(/\*\*/g, "").trim();
         return { title: name, status, ...(note && { note }) };
     });
-    return { title, tasks };
+    return { title, tasks, ...(findLevel(lines) !== undefined && { highRisk: true as const }) };
+}
+
+// The "- Risk level: high" line of the header, in either language.
+function findLevel(lines: readonly string[]) {
+    const marks = Object.values(WORDS).map((w) => `- ${w.level}: ${w.high}`.toLowerCase());
+    const end = lines.findIndex((line) => line.startsWith("## "));
+    const at = lines.slice(0, end < 0 ? lines.length : end).findIndex((line) => marks.includes(line.trim().toLowerCase()));
+    return at < 0 ? undefined : at;
 }
 
 // Puts `added` at the end of a section, before its blank lines; creates the section if missing,
@@ -273,8 +292,19 @@ export function changeDocument(text: string, changes: Changes, date: string) {
         }
     }
 
-    if (changes.log?.trim()) {
-        append(lines, "log", item(`- ${date}: `, changes.log), language);
+    if (changes.highRisk && findLevel(lines) === undefined) {
+        const section = lines.findIndex((line) => line.startsWith("## "));
+        let at = section < 0 ? lines.length : section;
+        while (at > 0 && lines[at - 1]!.trim() === "") {
+            at--;
+        }
+        lines.splice(at, 0, `- ${WORDS[language].level}: ${WORDS[language].high}`);
+    }
+
+    for (const entry of [changes.log, changes.unverified ? WORDS[language].unverified : undefined]) {
+        if (entry?.trim()) {
+            append(lines, "log", item(`- ${date}: `, entry), language);
+        }
     }
 
     while (lines.at(-1) === "") {

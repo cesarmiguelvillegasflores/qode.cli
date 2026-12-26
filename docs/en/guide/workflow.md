@@ -69,6 +69,8 @@ Each one has its own null, in the color of its kind: it comes out of the one bes
 
 `Alt+W`, `/qode:agents` or a click on that panel opens the **subagents screen**. On the left are your agent and its subagents; on the right, what the chosen one is doing: its task, the tools it uses, what they return, the changes it makes and its report. `a` shows all the sessions of the project, each with its agents below it, and `o` opens another one. `↑↓` choose, `PgUp` and `PgDn` scroll, `f` follows the latest and `Esc` closes it; the mouse works too.
 
+A large task of **high risk** is not closed until a verifier has checked it since its last change. It counts as high risk when qode.cli says so in the document or when it edited permissions or passwords, stored data or what gets installed and published. qode.cli asks you, and you can close it without verifying.
+
 They have the permissions of your session and its [mode](modes-and-permissions.md), and if one needs permission the question says which one asks. No permission lets an explorer change anything, a verifier edit a file, or a writer leave its paths. The writer and the verifier load your extensions, so what these forbid applies to them too. All of them use your model. What a writer edits shows in the changes, like any other edit.
 
 ## Continuing another day

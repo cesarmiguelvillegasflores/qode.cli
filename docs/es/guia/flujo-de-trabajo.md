@@ -69,6 +69,8 @@ Cada uno tiene su propio null, del color de su tipo: sale del que está junto al
 
 `Alt+W`, `/qode:agents` o un clic en ese panel abren la **pantalla de subagentes**. A la izquierda están tu agente y sus subagentes; a la derecha, lo que hace el elegido: su encargo, las herramientas que usa, lo que devuelven, los cambios que hace y su informe. `a` muestra todas las sesiones del proyecto, cada una con sus agentes debajo, y `o` abre otra. `↑↓` eligen, `RePág` y `AvPág` desplazan, `f` sigue lo último y `Esc` la cierra; el ratón también sirve.
 
+Una tarea grande de **riesgo alto** no se cierra hasta que un verificador la haya revisado desde su último cambio. Es de riesgo alto si qode.cli lo anota en el documento o si editó permisos o contraseñas, datos guardados o lo que se instala y publica. qode.cli te pregunta, y puedes cerrarla sin verificar.
+
 Tienen los permisos de tu sesión y su [modo](modos-y-permisos.md), y si uno necesita permiso la pregunta dice cuál pregunta. Ningún permiso deja que un explorador cambie algo, que un verificador edite un archivo ni que un escritor salga de sus rutas. El escritor y el verificador cargan tus extensiones, así que lo que ellas prohíben también les aplica. Todos usan tu modelo. Lo que edita un escritor aparece en los cambios, como cualquier otra edición.
 
 ## Continuar otro día

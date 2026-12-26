@@ -80,3 +80,13 @@ test("a document written by hand or by another tool is read and completed", () =
     assert.match(after, /- \[ \] no id\r\n- \[ \] T4 — More\r\n/);
     assert.match(after, /\r\n\r\n## Risk\r\n\r\nnone\r\n\r\n## Log\r\n\r\n- 2026-01-02: a\r\n$/);
 });
+
+test("the high risk mark is written once, and read in either language", () => {
+    for (const [language, line] of [["en", "- Risk level: high"], ["es", "- Nivel de riesgo: alto"]] as const) {
+        const text = newDocument({ title: "T", objective: "O", eachTask: true, requirements: ["r"], tasks: ["a"] }, language, "d");
+        assert.equal(readDocument(text).highRisk, undefined);
+        const marked = changeDocument(changeDocument(text, { highRisk: true }, "d"), { highRisk: true }, "d");
+        assert.equal(marked.split(line).length, 2);
+        assert.equal(readDocument(marked).highRisk, true);
+    }
+});

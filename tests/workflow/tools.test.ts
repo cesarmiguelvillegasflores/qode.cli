@@ -35,11 +35,16 @@ function prepare(t: TestContext, answers: ((options: string[]) => string | undef
         current: () => current?.name,
         adopt: (details) => (current = details),
         move: (move) => moves.push(move),
+        canVerify: () => true,
     };
+    const entries: unknown[] = [];
     const ctx = {
         cwd: folder,
         hasUI: true,
-        sessionManager: { getSessionFile: () => (saved ? "session.jsonl" : undefined) },
+        sessionManager: {
+            getSessionFile: () => (saved ? "session.jsonl" : undefined),
+            getBranch: () => entries,
+        },
         ui: {
             select: async (title: string, choices: string[]) => {
                 asked.push({ title, options: choices });
@@ -50,7 +55,7 @@ function prepare(t: TestContext, answers: ((options: string[]) => string | undef
     const start = (more: object = {}) =>
         (startWorkTool(options) as any).execute("1", { ...params, ...more }, undefined, undefined, ctx);
     const update = (changes: object) => (updateWorkTool(options) as any).execute("2", changes, undefined, undefined, ctx);
-    return { folder, start, update, moves, asked, current: () => current };
+    return { folder, start, update, moves, asked, entries, current: () => current };
 }
 
 const readHead = (folder: string) => readFileSync(join(folder, ".git", "HEAD"), "utf8").trim().replace("ref: refs/heads/", "");
@@ -108,4 +113,33 @@ test("updating without a work says how to open one", async (t) => {
     const { update } = prepare(t);
     await assert.rejects(update({ log: "x" }), /No current work/);
     await assert.rejects(update({ name: "nothing", log: "x" }), /There is no odd\/tasks\/nothing\.md/);
+});
+
+test("a work of high risk is not closed without a verifier, unless the user says so", async (t) => {
+    const { folder, start, update, asked, entries } = prepare(t, [second, second, first, second]);
+    await start();
+    const path = join(folder, "odd", "tasks", "csv.md");
+    const done = (step: number) => ({ step, status: "completed", evidence: "npm test" });
+    await update({ highRisk: true, updates: [done(1)] });
+    assert.match(readFileSync(path, "utf8"), /- Commits: [^\n]*\n- Risk level: high\n\n## Specs/);
+    assert.equal(asked.length, 2);
+
+    await assert.rejects(update({ updates: [done(2)] }), /no verifier has checked it/);
+    assert.deepEqual(asked[2]!.options, ["Verify it first", "Close it without verifying"]);
+    assert.match(readFileSync(path, "utf8"), /- \[ \] T2/);
+
+    await update({ updates: [done(2)] });
+    assert.match(readFileSync(path, "utf8"), /- \[x\] T2[^]*Closed without a verifier/);
+    assert.equal(entries.length, 0);
+});
+
+test("once verified, or with no risk, it closes without asking", async (t) => {
+    const { start, update, asked, entries } = prepare(t, [second, second]);
+    await start();
+    entries.push({
+        type: "message",
+        message: { role: "toolResult", toolName: "qode_subagent", details: { runs: [{ agent: "verifier", status: "done" }] } },
+    });
+    await update({ highRisk: true, updates: [1, 2].map((step) => ({ step, status: "completed", evidence: "x" })) });
+    assert.equal(asked.length, 2);
 });

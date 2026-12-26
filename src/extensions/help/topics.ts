@@ -171,7 +171,9 @@ export const TOPICS: readonly Topic[] = [
             "right; a shows all the sessions of the project and o opens another one. For a large one qode lists the requirements and steps before " +
             "changing files and opens its task document, odd/tasks/<name>.md in the project, with " +
             "the user's requirements in their words, the tasks with the evidence of each one done, " +
-            "the risk and a log; the TASKS panel follows it. When opening it, qode asks whether to " +
+            "the risk and a log; the TASKS panel follows it. A high risk one (said by the model, or because it edited " +
+            "permissions, data or delivery files) cannot be closed until a verifier has checked it since its last " +
+            "change, unless the user chooses to close it without. When opening it, qode asks whether to " +
             "create the branch feat/<name> in its own worktree (the folder <project>-worktrees/<name>, " +
             "next to the project, where the conversation moves) or to work here, and whether to " +
             "commit after each task. Uncommitted changes do not go to a new worktree. /qode:work " +

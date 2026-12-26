@@ -8,9 +8,13 @@ import type { Language } from "../../shared/language.ts";
 import { TASK_STATUSES, completedCount, describe } from "../../shared/tasks.ts";
 import type { TaskStatus } from "../../shared/tasks.ts";
 import { escapeLine, escapeText } from "../../shared/text.ts";
+import { SUBAGENT_TOOL } from "../../shared/subagents.ts";
 import { START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
 import type { WorkDetails } from "../../shared/work.ts";
+import { editedByAi } from "../../shared/edits.ts";
 import { changeDocument, newDocument, readDocument } from "./document.ts";
+import type { WorkDocument } from "./document.ts";
+import { isVerified, riskyPaths } from "./risk.ts";
 import { FOLDER, documentPath, readText, writeText } from "./documents.ts";
 import { branchOf, createWorktree, readRepository, rootOf, sameFolderIn, taken, worktreePath } from "./worktree.ts";
 import { texts } from "./texts.ts";
@@ -35,6 +39,42 @@ export interface WorkToolOptions {
     adopt: (details: WorkDetails) => void;
     // The conversation has to move there when the turn ends.
     move: (move: Move) => void;
+    // Whether there are subagents to verify with.
+    canVerify: () => boolean;
+}
+
+// A work of high risk is not closed until a verifier has checked it, unless the user says so.
+// Returns whether it is closed without one.
+async function guardClosing(
+    before: WorkDocument,
+    after: WorkDocument,
+    options: WorkToolOptions,
+    ctx: ExtensionContext,
+    signal: AbortSignal | undefined,
+) {
+    const isDone = ({ tasks }: WorkDocument) => tasks.every((task) => task.status === "completed");
+    if (isDone(before) || !isDone(after) || !options.canVerify()) {
+        return false;
+    }
+    const entries = ctx.sessionManager.getBranch();
+    const risky = riskyPaths(editedByAi(entries, ctx.cwd), ctx.cwd);
+    if ((!after.highRisk && risky.length === 0) || isVerified(entries)) {
+        return false;
+    }
+    const t = texts().verify;
+    const why = risky.length > 0 ? risky.slice(0, 3).map((r) => `${t[r.kind]}: ${escapeLine(r.path)}`) : [t.declared];
+    const answer = await ctx.ui.select(`${t.question(escapeLine(after.title))}\n\n${why.join("\n")}`, [t.first, t.without], {
+        blockedKind: "question",
+        ...(signal && { signal }),
+    });
+    if (answer !== t.without) {
+        throw new Error(
+            "This work is high risk and no verifier has checked it since its last change, so its last task stays " +
+                `open. Send one with ${SUBAGENT_TOOL} (agent verifier) with the requirements and what changed, fix ` +
+                "what it finds, verify again if you changed anything, and then mark the task.",
+        );
+    }
+    return true;
 }
 
 const reply = (text: string, details?: WorkDetails) => ({
@@ -147,7 +187,7 @@ export function updateWorkTool(options: WorkToolOptions) {
         parameters: updateParameters(),
         defaultActive: false,
         executionMode: "sequential",
-        async execute(_id, { name: named, ...changes }, _signal, _update, ctx: ExtensionContext) {
+        async execute(_id, { name: named, ...changes }, signal, _update, ctx: ExtensionContext) {
             const name = named ?? options.current();
             if (!name) {
                 throw new Error(`No current work: open one with ${START_WORK_TOOL}, or give its name.`);
@@ -158,7 +198,10 @@ export function updateWorkTool(options: WorkToolOptions) {
                 throw new Error(`There is no ${FOLDER}/${name}.md in ${root}. The user can resume a work with /qode:work.`);
             }
             const isChange = Object.values(changes).some((value) => value !== undefined);
-            const after = isChange ? changeDocument(before, changes, options.today()) : before;
+            let after = isChange ? changeDocument(before, changes, options.today()) : before;
+            if (await guardClosing(readDocument(before), readDocument(after), options, ctx, signal)) {
+                after = changeDocument(after, { unverified: true }, options.today());
+            }
             if (after !== before) {
                 writeText(root, name, after);
             }
@@ -228,6 +271,13 @@ function updateParameters() {
         ),
         add: Type.Optional(Type.Array(Type.String(), { description: "Titles of new tasks" })),
         risk: Type.Optional(Type.String({ description: "The risk of the work: none, or what it touches and why" })),
+        highRisk: Type.Optional(
+            Type.Boolean({
+                description:
+                    "true if a mistake would be hard to notice or undo, or reaches beyond the change (data, " +
+                    "security, contracts others use, concurrency, delivery, or no test would catch it)",
+            }),
+        ),
         log: Type.Optional(Type.String({ description: "A decision, finding or blocker worth keeping" })),
     });
 }

@@ -64,7 +64,8 @@ Small steps, and steps that depend on each other, you do yourself.
 ## 5. Close
 
 - Run the whole suite once.
-- Set `risk` in the document.
+- Set `risk` in the document, and `highRisk` if it is high. Set it as soon as you know it, not only at the end.
+- A high risk task needs a verifier before its last task can be marked done: send it, fix what it finds, verify again if you changed anything.
 - Report what was done, what was checked and what was not, what is pending, and the risk.
 - Do not merge the branch, push or remove the worktree unless the user asks.
 

@@ -5,6 +5,7 @@ import { LANGUAGE_EVENT, currentLanguage } from "../../shared/language.ts";
 import { MODE_EVENT, currentMode } from "../../shared/mode.ts";
 import { SpeechBubble } from "../../shared/null/bubble.ts";
 import { completedCount } from "../../shared/tasks.ts";
+import { SUBAGENT_TOOL } from "../../shared/subagents.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { CHAT_EVENT, ZONES_EVENT } from "../../shared/zones.ts";
 import type { ChatNotice, Zone, ZonesNotice } from "../../shared/zones.ts";
@@ -128,6 +129,7 @@ export function workflow(pi: ExtensionAPI) {
         move: (move: Move) => {
             pending = move;
         },
+        canVerify: () => pi.getActiveTools().includes(SUBAGENT_TOOL),
     };
     pi.registerTool(sizeTaskTool((size) => (request.size = size)));
     pi.registerTool(startWorkTool(tools));

@@ -7,6 +7,8 @@ export const SUBAGENT_TOOL = "qode_subagent";
 
 // The one kind that changes files.
 export const WRITER_AGENT = "writer";
+// The one that checks what another changed.
+export const VERIFIER_AGENT = "verifier";
 
 export type RunStatus = "waiting" | "running" | "done" | "failed" | "stopped";
 
