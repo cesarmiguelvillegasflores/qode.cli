@@ -33,8 +33,8 @@ It uses your current model, apart from the conversation: it does not interrupt t
 | Group | What you learn |
 |---|---|
 | **Basics** | What an agent, a model and a provider are, tokens and the context window, and the thinking level |
-| **Using qode.cli** | Tools and permissions, sessions, compacting, commands and shortcuts, and the [qode workflow](#the-qode-workflow) |
-| **Extending the agent** | Skills, MCP servers, prompt templates, extensions, and `AGENTS.md` |
+| **Using qode.cli** | Tools and permissions, sessions, compacting, commands and shortcuts, the [qode workflow](#the-qode-workflow), and the [documentation](../../README.md) |
+| **Extending the agent** | [Skills, MCP servers, extensions and packages](#skills-mcp-and-extensions), prompt templates, and `AGENTS.md` |
 | **Something else** | Your own question about pi and qode.cli, which your current model answers |
 
 Type to search for a topic, also one inside a list. `/help topic` opens it directly.
@@ -48,8 +48,19 @@ This entry opens a list of its own; Esc or «Back» return.
 | **ODD (Organic Driven Development)**, **Subagents**, **Models and profiles**, **RDD**, **Pull requests** | A lesson on each part of the [workflow](workflow.md) |
 | **The guides the AI follows** | What the model is told, to read in your language. Read only |
 | **My rules** | Opens [your own rules](workflow.md#your-own-rules) in the editor |
+| **What is ODD** | The [page](../learn/odd.md), in the documentation screen |
 
 `/help guides` and `/help my-rules` go straight there.
+
+### Skills, MCP and extensions
+
+**Skills**, **MCP servers** and **Extensions and packages** each open a list:
+
+| Entry | What it gives you |
+|---|---|
+| **Read in the documentation** | What it is, how to install or add one, and for skills how to create one and their parts, in the documentation screen |
+| **With null** | The lesson that teaches it by doing |
+| **See and manage yours** | The screen of `Alt+E`, on yours |
 
 `/welcome` makes null explain the whole screen again, as the first time.
 

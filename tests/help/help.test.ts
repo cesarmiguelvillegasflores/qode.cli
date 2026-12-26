@@ -216,7 +216,7 @@ test("the skills lesson follows what the user does: menu, Tab, sending and reply
     assert.deepEqual(await t.press(CTRL_H), { consume: true });
     // The replay does not open another.
     assert.deepEqual(await t.press(CTRL_H_REPEATED), { consume: true });
-    await t.inTalk(..."skill", ENTER);
+    await t.inTalk(..."what is a skill", ENTER);
     assert.equal(t.talk(), undefined);
     // null comes out of the bar's title to its place.
     await setTimeout(TRAVEL);
@@ -269,7 +269,7 @@ test("the skills lesson follows what the user does: menu, Tab, sending and reply
 test("if the menu is closed without choosing, asks to open it again", async () => {
     const t = prepare();
     await t.press(CTRL_H);
-    await t.inTalk(..."skill", ENTER);
+    await t.inTalk(..."what is a skill", ENTER);
     await t.press(ENTER);
     t.status.focus = COMMANDS_MENU;
     await t.wait();
@@ -522,7 +522,7 @@ test("the balloon comes out of null, which stays beside the chat, and on choosin
     assert.equal((balloon.options.col as number) + lines.at(-1)!.indexOf("▼"), 4);
     // null has not moved.
     assert.deepEqual(t.places, []);
-    await t.inTalk(..."mcp", ENTER);
+    await t.inTalk(..."is an mcp", ENTER);
     assert.match(t.scene(), /MCP/);
     assert.deepEqual(t.places, []);
     // Towards the chat, which is what the next step points at.
@@ -556,7 +556,7 @@ test("in a lesson, the balloon comes out of where null floats and the next one s
     // It goes quiet: its other balloon no longer says anything of the lesson.
     assert.doesNotMatch(t.scene(), /Right now sonnet/);
     // The first step points at nothing: null returns to its place and talks from there.
-    await t.inTalk(..."mcp", ENTER);
+    await t.inTalk(..."is an mcp", ENTER);
     assert.deepEqual(t.places.slice(before), ["at-home", "returning"]);
     await setTimeout(TRAVEL);
     assert.equal(t.places.at(-1), "at-home");

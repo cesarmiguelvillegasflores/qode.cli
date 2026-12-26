@@ -8,6 +8,8 @@ import { LANGUAGE_EVENT, currentLanguage } from "../../shared/language.ts";
 import { reserveLeft, scrollX } from "../../shared/side.ts";
 import { createUserRules, guidePath, guideText } from "../../shared/guides.ts";
 import type { GuideId } from "../../shared/guides.ts";
+import { ADDONS_EVENT, DOCS_EVENT } from "../../shared/screens.ts";
+import type { AddonsNotice, DocsNotice } from "../../shared/screens.ts";
 import { EDIT_EVENT } from "../../shared/files.ts";
 import type { EditNotice } from "../../shared/files.ts";
 import { makeTransparent } from "../../shared/transparency.ts";
@@ -186,7 +188,7 @@ export function help(pi: ExtensionAPI) {
         if (selectionMade?.kind === "topic") {
             startLesson(ctx, selectionMade.id);
         } else if (selectionMade || classroom?.inClosing) {
-            // A question for the model, a guide or the rules: null goes back to its place.
+            // A question, something to read or the user's own things: null goes back to its place.
             classroom?.terminate();
         } else {
             classroom?.talk();
@@ -197,6 +199,14 @@ export function help(pi: ExtensionAPI) {
             openRules(ctx);
         } else if (selectionMade?.kind === "guide") {
             void readGuide(ctx, selectionMade.id);
+        } else if (selectionMade?.kind === "doc") {
+            const { page, section } = selectionMade;
+            pi.events.emit(DOCS_EVENT, {
+                ...(page !== undefined && { page }),
+                ...(section !== undefined && { section }),
+            } satisfies DocsNotice);
+        } else if (selectionMade?.kind === "addons") {
+            pi.events.emit(ADDONS_EVENT, { section: selectionMade.section } satisfies AddonsNotice);
         }
     }
 

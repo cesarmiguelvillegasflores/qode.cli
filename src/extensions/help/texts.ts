@@ -30,7 +30,32 @@ export const texts = createTexts({
             "  - Write the comments in English.\n\nSave with Ctrl+S: they count from your next message. " +
             "What is inside a comment like this one\nis not sent. They don't change the permissions or " +
             "what qode.cli enforces.\n-->\n\n",
-        menus: { workflow: "The qode workflow", guides: "The guides the AI follows", "my-rules": "My rules" },
+        menus: {
+            workflow: "The qode workflow",
+            guides: "The guides the AI follows",
+            "about-skills": "Skills",
+            "about-mcp": "MCP servers",
+            "about-extensions": "Extensions and packages",
+            "my-rules": "My rules",
+        },
+        docs: "Documentation: read about everything",
+        entries: {
+            odd: "What is ODD",
+            skills: "What skills are",
+            "skills-install": "How to install a skill",
+            "skills-create": "How to create a skill",
+            "skills-parts": "The parts of a skill",
+            mcp: "What MCP servers are",
+            "mcp-install": "How to add an MCP server",
+            extensions: "What extensions and packages are",
+            "extensions-install": "How to install a package or plugin",
+            "extensions-write": "How to write your own extension",
+        },
+        see: {
+            skills: "See and manage your skills",
+            mcp: "See and manage your MCP servers",
+            extensions: "See and manage your extensions",
+        },
         guides: {
             rules: "The fixed rules",
             "large-task": "A large task",
@@ -57,6 +82,8 @@ export const texts = createTexts({
             yours: "Read it and change it",
             rules: "Rules and skills",
             agents: "Subagents",
+            read: "Read in the documentation",
+            withNull: "With null",
         },
         other: "Ask about something else…",
         topics: {
@@ -106,7 +133,32 @@ export const texts = createTexts({
             "  - Pregúntame antes de añadir una dependencia.\n  - Escribe los comentarios en español.\n\n" +
             "Guarda con Ctrl+S: cuentan desde tu siguiente mensaje. Lo que está dentro de un comentario\n" +
             "como este no se envía. No cambian los permisos ni lo que qode.cli obliga.\n-->\n\n",
-        menus: { workflow: "Flujo de trabajo con qode", guides: "Las guías que sigue la IA", "my-rules": "Mis reglas" },
+        menus: {
+            workflow: "Flujo de trabajo con qode",
+            guides: "Las guías que sigue la IA",
+            "about-skills": "Skills",
+            "about-mcp": "Servidores MCP",
+            "about-extensions": "Extensiones y paquetes",
+            "my-rules": "Mis reglas",
+        },
+        docs: "Documentación: leer sobre todo",
+        entries: {
+            odd: "Qué es ODD",
+            skills: "Qué son las skills",
+            "skills-install": "Cómo instalar una skill",
+            "skills-create": "Cómo crear una skill",
+            "skills-parts": "Las partes de una skill",
+            mcp: "Qué son los servidores MCP",
+            "mcp-install": "Cómo añadir un servidor MCP",
+            extensions: "Qué son las extensiones y los paquetes",
+            "extensions-install": "Cómo instalar un paquete o plugin",
+            "extensions-write": "Cómo escribir tu propia extensión",
+        },
+        see: {
+            skills: "Ver y gestionar tus skills",
+            mcp: "Ver y gestionar tus servidores MCP",
+            extensions: "Ver y gestionar tus extensiones",
+        },
         guides: {
             rules: "Las reglas fijas",
             "large-task": "Una tarea grande",
@@ -133,6 +185,8 @@ export const texts = createTexts({
             yours: "Verlo y cambiarlo",
             rules: "Reglas y skills",
             agents: "Subagentes",
+            read: "Leer en la documentación",
+            withNull: "Con null",
         },
         other: "Preguntar otra cosa…",
         topics: {
@@ -163,3 +217,5 @@ export type TopicId = keyof ReturnType<typeof texts>["topics"];
 export type GroupId = Exclude<keyof ReturnType<typeof texts>["groups"], "other">;
 // The lists that open from another: the first one is not among them.
 export type SubmenuId = Exclude<keyof ReturnType<typeof texts>["menus"], "my-rules">;
+// A page of the documentation, or one of its sections, offered in a submenu.
+export type EntryId = keyof ReturnType<typeof texts>["entries"];

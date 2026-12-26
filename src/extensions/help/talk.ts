@@ -18,6 +18,7 @@ import type { MenuId, Option } from "./topics.ts";
 import { texts } from "./texts.ts";
 import type { TopicId } from "./texts.ts";
 import type { GuideId } from "../../shared/guides.ts";
+import type { AddonsSection } from "../../shared/screens.ts";
 
 // Columns of the content when null says something or the question is typed. With only the
 // options, those they need.
@@ -35,6 +36,8 @@ export type Selection =
     | { kind: "topic"; id: TopicId }
     | { kind: "question"; text: string }
     | { kind: "guide"; id: GuideId }
+    | { kind: "doc"; page?: string; section?: number }
+    | { kind: "addons"; section: AddonsSection }
     | { kind: "my-rules" };
 
 export interface TalkOptions {
@@ -254,6 +257,15 @@ export class Talk implements Content {
             this.show(option.id as MenuId);
         } else if (option.kind === "guide") {
             this.o.onChoose({ kind: "guide", id: option.id as GuideId });
+        } else if (option.kind === "doc") {
+            const { page, section } = option;
+            this.o.onChoose({
+                kind: "doc",
+                ...(page !== undefined && { page }),
+                ...(section !== undefined && { section }),
+            });
+        } else if (option.kind === "addons") {
+            this.o.onChoose({ kind: "addons", section: option.id.slice("see:".length) as AddonsSection });
         } else if (option.kind === "my-rules") {
             this.o.onChoose({ kind: "my-rules" });
         } else if (!this.o.needsModel(option.id as TopicId) || this.o.hasModel()) {

@@ -6,8 +6,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ## [Sin publicar]
 
-### Añadido
-
+- En `/help`, «Skills», «Servidores MCP» y «Extensiones y paquetes» abren su propia lista: qué son, cómo instalarlos o crearlos, la lección de null y los tuyos.
 - Una pantalla de skills, servidores MCP, paquetes y extensiones (`Alt+E`, `/qode:addons`): verlos, apagarlos, quitarlos o añadir nuevos.
 - La skill `skill-creator` de Anthropic viene con qode.cli (Apache 2.0): pídele una skill con tus palabras.
 - Una pantalla de documentación (`Alt+H`, `/qode:docs`) que muestra dentro de la terminal las mismas páginas que GitHub, en tu idioma, con páginas nuevas sobre qué son ODD, las skills, los servidores MCP y las extensiones.

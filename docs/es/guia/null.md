@@ -33,8 +33,8 @@ Usa tu modelo actual, aparte de la conversación: no interrumpe al agente ni ocu
 | Grupo | Qué aprendes |
 |---|---|
 | **Lo básico** | Qué es un agente, un modelo y un proveedor, los tokens y la ventana de contexto, y el nivel de razonamiento |
-| **Usar qode.cli** | Herramientas y permisos, sesiones, compactar, comandos y atajos, y el [flujo de trabajo con qode](#flujo-de-trabajo-con-qode) |
-| **Ampliar el agente** | Skills, servidores MCP, plantillas de prompt, extensiones, y `AGENTS.md` |
+| **Usar qode.cli** | Herramientas y permisos, sesiones, compactar, comandos y atajos, el [flujo de trabajo con qode](#flujo-de-trabajo-con-qode) y la [documentación](../../README.es.md) |
+| **Ampliar el agente** | [Skills, servidores MCP, extensiones y paquetes](#skills-mcp-y-extensiones), plantillas de prompt y `AGENTS.md` |
 | **Otra cosa** | Tu propia pregunta sobre pi y qode.cli, que responde tu modelo actual |
 
 Escribe para buscar un tema, también uno que esté dentro de una lista. `/help tema` lo abre directamente.
@@ -48,8 +48,19 @@ Esta entrada abre su propia lista; con Esc o «Volver» regresas.
 | **ODD (Organic Driven Development)**, **Subagentes**, **Modelos y perfiles**, **RDD**, **Pull requests** | Una lección sobre cada parte del [flujo de trabajo](flujo-de-trabajo.md) |
 | **Las guías que sigue la IA** | Lo que se le dice al modelo, para leerlo en tu idioma. Solo lectura |
 | **Mis reglas** | Abre [tus propias reglas](flujo-de-trabajo.md#tus-propias-reglas) en el editor |
+| **Qué es ODD** | La [página](../aprender/odd.md), en la pantalla de documentación |
 
 `/help guides` y `/help my-rules` van directos.
+
+### Skills, MCP y extensiones
+
+**Skills**, **Servidores MCP** y **Extensiones y paquetes** abren cada una su lista:
+
+| Entrada | Qué te da |
+|---|---|
+| **Leer en la documentación** | Qué es, cómo instalarlo o añadirlo y, en las skills, cómo crear una y sus partes, en la pantalla de documentación |
+| **Con null** | La lección que lo enseña con la práctica |
+| **Ver y gestionar** | La pantalla de `Alt+E`, en lo tuyo |
 
 `/welcome` hace que null vuelva a explicar toda la pantalla, como la primera vez.
 

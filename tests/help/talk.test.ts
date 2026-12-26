@@ -122,7 +122,7 @@ test("moving with the arrows and choosing", () => {
 test("in Spanish, searching and choosing a topic", () => {
     setLanguage("es");
     const t = create();
-    t.press(..."mcp", ENTER);
+    t.press(..."es un servidor", ENTER);
     assert.deepEqual(t.chosenOnes, [{ kind: "topic", id: "mcp" }]);
 });
 

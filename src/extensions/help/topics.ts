@@ -2,8 +2,9 @@ import { fuzzyFilter } from "@earendil-works/pi-tui";
 import { GUIDES } from "../../shared/guides.ts";
 import type { GuideId } from "../../shared/guides.ts";
 import type { Item } from "../../shared/rows.ts";
+import type { AddonsSection } from "../../shared/screens.ts";
 import { texts } from "./texts.ts";
-import type { GroupId, SubmenuId, TopicId } from "./texts.ts";
+import type { EntryId, GroupId, SubmenuId, TopicId } from "./texts.ts";
 
 export interface Topic {
     id: TopicId;
@@ -256,6 +257,7 @@ export const TOPICS: readonly Topic[] = [
     {
         id: "skills",
         group: "extend",
+        parent: "about-skills",
         data:
             "A skill is a folder with a SKILL.md file: frontmatter with `name` and `description`, " +
             "then instructions; it can bundle scripts, references and assets. pi lists only each " +
@@ -269,6 +271,7 @@ export const TOPICS: readonly Topic[] = [
     {
         id: "mcp",
         group: "extend",
+        parent: "about-mcp",
         data:
             "MCP (Model Context Protocol) is a standard way to connect an agent to external " +
             "programs (servers) that provide tools and resources: databases, browsers, issue " +
@@ -300,6 +303,7 @@ export const TOPICS: readonly Topic[] = [
     {
         id: "extensions",
         group: "extend",
+        parent: "about-extensions",
         data:
             "Extensions are TypeScript modules that add behavior to pi: commands, keyboard " +
             "shortcuts, tools, interface elements and reactions to events. qode.cli itself is pi " +
@@ -331,13 +335,22 @@ export function findTopic(id: string) {
 export type MenuId = "root" | SubmenuId;
 
 // The list each one opens from.
-export const PARENT: Record<SubmenuId, MenuId> = { workflow: "root", guides: "workflow" };
+export const PARENT: Record<SubmenuId, MenuId> = {
+    workflow: "root",
+    guides: "workflow",
+    "about-skills": "root",
+    "about-mcp": "root",
+    "about-extensions": "root",
+};
 
-// What can be chosen in the talk: a topic, another list, a guide to read, the user's rules,
-// going back or typing a question.
+// What can be chosen in the talk: a topic, another list, a guide or a page of the documentation
+// to read, the screen of the user's add-ons, their rules, going back or typing a question.
 export interface Option extends Item {
-    id: TopicId | SubmenuId | GuideId | "my-rules" | "back" | "other";
-    kind: "topic" | "menu" | "guide" | "my-rules" | "back" | "other";
+    id: TopicId | SubmenuId | GuideId | `doc:${string}` | `see:${AddonsSection}` | "my-rules" | "back" | "other";
+    kind: "topic" | "menu" | "guide" | "doc" | "addons" | "my-rules" | "back" | "other";
+    // For "doc": the page, or none for the first one, and its `##` section, from 1.
+    page?: string;
+    section?: number;
 }
 
 const topic = ({ id, group }: Topic): Option => ({
@@ -363,6 +376,44 @@ const rules = (group: GroupId): Option => ({
     title: texts().menus["my-rules"],
 });
 
+const doc = (entry: EntryId, page: string, section?: number): Option => ({
+    id: `doc:${entry}`,
+    kind: "doc",
+    group: texts().groups.read,
+    title: texts().entries[entry],
+    page,
+    ...(section !== undefined && { section }),
+});
+
+// What each of those submenus holds: what to read, null's lesson and the user's own.
+const ADDONS: Record<AddonsSection, () => Option[]> = {
+    skills: () => [
+        doc("skills", "learn/skills"),
+        doc("skills-install", "learn/skills", 3),
+        doc("skills-create", "learn/skills", 4),
+        doc("skills-parts", "learn/skills", 5),
+    ],
+    mcp: () => [doc("mcp", "learn/mcp"), doc("mcp-install", "learn/mcp", 1)],
+    extensions: () => [
+        doc("extensions", "learn/extensions"),
+        doc("extensions-install", "learn/extensions", 2),
+        doc("extensions-write", "learn/extensions", 4),
+    ],
+};
+
+const addonsMenu = (section: AddonsSection): Option[] => [
+    ...ADDONS[section](),
+    ...inside(`about-${section}`).map((option) => ({ ...option, group: texts().groups.withNull })),
+    { id: `see:${section}`, kind: "addons", group: texts().groups.yours, title: texts().see[section] },
+];
+
+const workflowMenu = (): Option[] => [
+    ...inside("workflow"),
+    doc("odd", "learn/odd"),
+    menu("guides", "yours"),
+    rules("yours"),
+];
+
 export function options(list: MenuId = "root"): Option[] {
     const t = texts();
     const back: Option = { id: "back", kind: "back", group: t.groups.other, title: t.back };
@@ -376,11 +427,27 @@ export function options(list: MenuId = "root"): Option[] {
         return [...guides, back];
     }
     if (list === "workflow") {
-        return [...inside("workflow"), menu("guides", "yours"), rules("yours"), back];
+        return [...workflowMenu(), back];
+    }
+    if (list !== "root") {
+        return [...addonsMenu(list.slice("about-".length) as AddonsSection), back];
     }
     const first = TOPICS.filter((each) => !each.parent).map(topic);
     // With how to use qode.cli, after its commands.
-    first.splice(first.findIndex(({ id }) => id === "commands") + 1, 0, menu("workflow", "use"));
+    first.splice(
+        first.findIndex(({ id }) => id === "commands") + 1,
+        0,
+        menu("workflow", "use"),
+        { id: "doc:all", kind: "doc", group: t.groups.use, title: t.docs },
+    );
+    // Before what else extends the agent.
+    first.splice(
+        first.findIndex(({ id }) => id === "templates"),
+        0,
+        menu("about-skills", "extend"),
+        menu("about-mcp", "extend"),
+        menu("about-extensions", "extend"),
+    );
     return [...first, { id: "other", kind: "other", group: t.groups.other, title: t.other }];
 }
 
@@ -388,7 +455,8 @@ export function options(list: MenuId = "root"): Option[] {
 export function searchable(): Option[] {
     const all = options("root");
     const [other] = all.splice(-1);
-    return [...all, ...inside("workflow"), menu("guides", "yours"), rules("yours"), other!];
+    const addons = (["skills", "mcp", "extensions"] as const).flatMap(addonsMenu);
+    return [...all, ...workflowMenu(), ...addons, other!];
 }
 
 // Searches by title and by id. "Ask something else" always comes out, at the end: what is
