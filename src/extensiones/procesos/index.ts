@@ -7,32 +7,46 @@ import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { desplazamientoX } from "../../comun/lado.ts";
 import { EVENTO_PROCESOS, EVENTO_VER_PROCESOS } from "../../comun/procesos.ts";
 import type { AvisoProcesos, AvisoVerProcesos, Proceso } from "../../comun/procesos.ts";
+import { HERRAMIENTA_SEGUNDO_PLANO } from "../../comun/shell.ts";
 import { transparentar } from "../../comun/transparencia.ts";
 import { buscarContenedor, componenteConFoco, esEditor, obtenerTui, sinPreguntas } from "../../comun/tui.ts";
 import { pausar, reanudar, terminar } from "./control.ts";
+import { Entrega } from "./entrega.ts";
+import { TIPO_AVISO, aviso, dibujarAviso, herramientaSegundoPlano } from "./herramienta.ts";
 import { leerProcesos } from "./lista.ts";
 import { entornoDelUsuario, marcar } from "./marca.ts";
 import { sistema } from "./sistemas/index.ts";
 import type { Sistema } from "./sistemas/tipos.ts";
 import { textos } from "./textos.ts";
+import { Trabajos } from "./trabajos.ts";
 import { ANCHO_VISTA, Vista } from "./vista.ts";
 import type { Orden } from "./vista.ts";
 
 const CADA = 2000;
 
+// Fuera de la función a propósito: con /new, /resume o /reload los trabajos siguen en
+// marcha.
+const trabajos = new Trabajos();
+
 const HACER = { pausar, reanudar, terminar };
 // Van al modelo, así que no se traducen.
 const HECHO: Record<Orden, string> = { pausar: "paused", reanudar: "resumed", terminar: "ended" };
 
-// Va al modelo, así que no se traduce. Sin ella espera a un servidor que no acaba.
+// Van al modelo, así que no se traducen. Sin ellas espera a un servidor que no acaba.
 export const REGLA =
     "bash waits for the command to end, so run servers, watchers and anything else that keeps running in the " +
     "background, with its output in a file outside the project (npm run dev > /tmp/dev.log 2>&1 &), and read " +
     "that file to check that it started. The user sees what is running in a panel";
+// La que va cuando está bash_background.
+export const REGLA_TRABAJOS =
+    `bash waits for the command to end. Use ${HERRAMIENTA_SEGUNDO_PLANO} instead for anything that takes long ` +
+    "(a test suite, a build, waiting for CI) or keeps running (a server, a watcher): it returns at once and you " +
+    "get a notice when it ends, so never sleep or poll to wait for it. Read its output file to check that a " +
+    "server started. The user sees what is running in a panel";
 
-// Lo que sigue en marcha después de que acabe su comando, como un servidor local. Lo
-// dibuja la extensión `lateral`, y aquí se administran: /qode:processes, Alt+S o un clic
-// en su panel.
+// Lo que sigue en marcha después de que acabe su comando, como un servidor local, y los
+// comandos que el agente lanza sin esperarlos. Los dibuja la extensión `lateral`, y aquí
+// se administran: /qode:processes, Alt+S o un clic en su panel.
 export function procesos(pi: ExtensionAPI) {
     let detener = () => {};
     // Devuelve si se pudo.
@@ -42,8 +56,37 @@ export function procesos(pi: ExtensionAPI) {
     let contexto: ExtensionContext | undefined;
     // Lo que el usuario hizo con ellos desde el último mensaje.
     const hechos = new Map<string, Orden>();
+    let entrega: Entrega | undefined;
+
+    pi.registerTool(herramientaSegundoPlano(pi, trabajos));
+    pi.registerMessageRenderer(TIPO_AVISO, dibujarAviso);
+    pi.on("agent_start", () => entrega?.empieza());
+    pi.on("agent_settled", ({ aborted }) => entrega?.asienta(aborted === true));
+    pi.on("message_start", ({ message }) => {
+        if (message.role === "custom" && message.customType === TIPO_AVISO) {
+            const id = (message.details as { id?: unknown } | undefined)?.id;
+            if (typeof id === "number") {
+                entrega?.llego(id);
+            }
+        }
+    });
 
     pi.on("session_start", (_e, ctx) => {
+        // Sin interfaz qode sale al responder, así que no habría a quién avisar. Y sin
+        // el bash de Pi no se ofrece: no se ejecutan comandos, o los ejecuta otra
+        // extensión a su manera, como en otra máquina o encerrados.
+        const activas = pi.getActiveTools();
+        const bash = pi.getAllTools().find(({ name }) => name === "bash");
+        if (!ctx.hasUI || !activas.includes("bash") || bash?.sourceInfo.source !== "builtin") {
+            pi.setActiveTools(activas.filter((nombre) => nombre !== HERRAMIENTA_SEGUNDO_PLANO));
+        }
+        const propia = new Entrega({
+            enviar: (fin, despertar) =>
+                pi.sendMessage(aviso(fin), { triggerTurn: despertar, deliverAs: "steer" }),
+            ocioso: () => ctx.isIdle(),
+        });
+        entrega = propia;
+        trabajos.escuchar((fin) => propia.entregar(fin));
         marcar(process.env, { qode: process.pid, proyecto: ctx.cwd });
         detener();
         lista = [];
@@ -70,10 +113,18 @@ export function procesos(pi: ExtensionAPI) {
             return { consume: true };
         });
     });
-    pi.on("session_shutdown", () => {
+    pi.on("session_shutdown", ({ reason }) => {
         detener();
         detener = () => {};
         contexto = undefined;
+        entrega?.cerrar();
+        entrega = undefined;
+        trabajos.escuchar(undefined);
+        if (reason === "quit") {
+            trabajos.cerrar();
+        } else if (reason !== "reload") {
+            trabajos.olvidar();
+        }
     });
 
     pi.on("user_bash", () => {
@@ -94,8 +145,9 @@ export function procesos(pi: ExtensionAPI) {
     });
 
     pi.on("before_agent_start", ({ systemPromptOptions }) => {
-        if (systemPromptOptions.selectedTools.includes("bash")) {
-            systemPromptOptions.promptGuidelines.push(REGLA);
+        const { selectedTools, promptGuidelines } = systemPromptOptions;
+        if (selectedTools.includes("bash")) {
+            promptGuidelines.push(selectedTools.includes(HERRAMIENTA_SEGUNDO_PLANO) ? REGLA_TRABAJOS : REGLA);
         }
         if (hechos.size === 0) {
             return undefined;
@@ -114,8 +166,18 @@ export function procesos(pi: ExtensionAPI) {
 
     async function hacer(orden: Orden, proceso: Proceso) {
         const t = textos();
+        // Antes de terminarlo, que su final puede llegar enseguida.
+        const trabajo = orden === "terminar" ? proceso.trabajo : undefined;
+        if (trabajo !== undefined) {
+            trabajos.detener(trabajo);
+        }
         const bien = sistema !== undefined && (await HACER[orden](proceso, sistema).catch(() => false));
-        if (bien && orden === "reanudar" && hechos.get(proceso.comando) === "pausar") {
+        if (trabajo !== undefined) {
+            // Su aviso ya dice que lo terminó el usuario.
+            if (!bien) {
+                trabajos.detener(trabajo, false);
+            }
+        } else if (bien && orden === "reanudar" && hechos.get(proceso.comando) === "pausar") {
             // Está como lo dejó el agente.
             hechos.delete(proceso.comando);
         } else if (bien) {

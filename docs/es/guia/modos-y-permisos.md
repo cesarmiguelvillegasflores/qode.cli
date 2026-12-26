@@ -23,6 +23,7 @@ Muestra exactamente lo que va a hacer, y tú lo permites una vez, durante esta s
 
 - **El permiso es del comando, no de todo bash**: permitir `npm test` no permite `npm publish`. De subórdenes conocidas (`git commit`, `npm run build`, `cargo test`…) se recuerda el prefijo; de lo demás, el comando exacto.
 - **Editar archivos y ejecutar comandos son permisos separados**: permitir ediciones nunca permite comandos.
+- **Un comando [en segundo plano](procesos-y-tareas.md#comandos-que-el-agente-no-espera) pide permiso como los demás**, y un permiso o una regla de un comando vale para las dos formas.
 - **Los cambios en `.git` y `.pi` siempre preguntan**, también en modo auto, porque pueden ejecutar código.
 - **Los permisos guardados** se ven y se quitan con `/permissions`. También puedes [escribir reglas para prohibir](../primeros-pasos/configuracion.md#reglas-de-permisos).
 

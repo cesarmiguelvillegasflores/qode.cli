@@ -3,6 +3,7 @@ import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { MODO_INICIAL, modoActual } from "../../comun/modo.ts";
 import { EVENTO_PERMISO } from "../../comun/permiso.ts";
 import type { AvisoPermiso } from "../../comun/permiso.ts";
+import { ejecutaComandos } from "../../comun/shell.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { deniega, leerBandera, permite } from "./autorizado.ts";
 import { gestionar } from "./comando.ts";
@@ -24,7 +25,7 @@ const REGLA_MAXIMA = 80;
 function recordable(clase: Clase, herramienta: string, input: unknown) {
     let tipo: keyof Lista;
     let reglas: string[];
-    if (herramienta === "bash") {
+    if (ejecutaComandos(herramienta)) {
         tipo = "bash";
         reglas = reglasPara((input as { command: string }).command);
     } else if (clase === "otra") {
@@ -131,7 +132,7 @@ export function permisos(pi: ExtensionAPI) {
         if (respuesta === enSesion || guardar) {
             if (esEdicion) {
                 archivos = true;
-            } else if (e.toolName === "bash") {
+            } else if (ejecutaComandos(e.toolName)) {
                 sesion.bash.push(...reglasPara((e.input as { command: string }).command));
             } else {
                 sesion.tools.push(e.toolName);

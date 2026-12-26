@@ -21,6 +21,19 @@ El panel PROCESOS muestra los comandos de este proyecto que siguen en segundo pl
 - **Para terminar uno**, qode.cli le pide que se cierre y, si en 3 segundos no lo hace, lo fuerza.
 - **El agente se entera** con tu siguiente mensaje, para que no cuente con un servidor que cerraste.
 
+### Comandos que el agente no espera
+
+Para algo lento, como las pruebas, una compilación o esperar el CI, el agente puede lanzarlo y seguir con otra cosa. Cuando termina, qode.cli se lo dice solo, con el resultado y las últimas líneas de la salida, **aunque el agente ya hubiera acabado y tú no hayas escrito nada**. También sirve para un servidor: el agente se entera si se cae.
+
+- Pide el mismo permiso que cualquier otro comando.
+- Sale en el panel PROCESOS, donde puedes pausarlo o terminarlo. Si lo terminas tú, el agente se entera sin que lo despierte.
+- `Esc` detiene al agente, no al comando.
+- Tras `/new`, `/resume` o `/fork` sigue en marcha, pero ya no avisa: esa conversación se cerró.
+- Al cerrar qode.cli se termina.
+- Cada aviso hace trabajar al modelo y gasta tokens.
+
+Necesita interfaz: con `-p` el agente espera sus comandos.
+
 ### En cada sistema
 
 - **Linux**: todo lo anterior.

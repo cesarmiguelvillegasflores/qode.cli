@@ -309,3 +309,43 @@ test("sin interfaz, --allow permite solo lo que dice", async (t) => {
     assert.equal(await llamar("bash", { command: "npm test x" }), false);
     assert.equal(await llamar("mcp__b", {}), false);
 });
+
+test("bash_background pasa por lo mismo que bash en cada modo", async (t) => {
+    const { proyecto } = crearCarpetas(t);
+    const { dialogos, llamar } = abrir(proyecto);
+    const fondo = (command: string, respuesta?: string) => llamar("bash_background", { command }, respuesta);
+
+    for (const modo of MODOS) {
+        ponerModo(modo);
+        for (const command of ["git status", "npm test", "rm -rf /", "cat .env", "node .env"]) {
+            dialogos.length = 0;
+            const conBash = [await llamar("bash", { command }), dialogos.map(({ opciones }) => opciones)];
+            dialogos.length = 0;
+            const enFondo = [await fondo(command), dialogos.map(({ opciones }) => opciones)];
+            assert.deepEqual(enFondo, conBash, `${modo}: ${command}`);
+        }
+    }
+});
+
+test("el permiso de un comando vale para las dos formas, y no para otro comando", async (t) => {
+    const { proyecto } = crearCarpetas(t);
+    const { dialogos, llamar } = abrir(proyecto);
+
+    assert.equal(await llamar("bash_background", { command: "npm test" }, SESION), true);
+    assert.equal(await llamar("bash", { command: "npm test -- --watch" }), true);
+    assert.equal(await llamar("bash_background", { command: "npm test" }), true);
+    assert.equal(dialogos.length, 1);
+    assert.equal(await llamar("bash_background", { command: "npm publish" }), false);
+});
+
+test("lo que prohíbe bash también lo prohíbe en segundo plano", async (t) => {
+    const { proyecto } = crearCarpetas(t);
+    const archivo = join(dirname(proyecto), "agente", "qode-permisos.json");
+    mkdirSync(dirname(archivo), { recursive: true });
+    for (const deny of [{ bash: ["git push *"] }, { tools: ["bash"] }]) {
+        writeFileSync(archivo, JSON.stringify({ deny }));
+        const { dialogos, llamar } = abrir(proyecto);
+        assert.equal(await llamar("bash_background", { command: "git push origin" }, UNA_VEZ), false);
+        assert.equal(dialogos.length, 0);
+    }
+});

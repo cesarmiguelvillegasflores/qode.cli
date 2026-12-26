@@ -1,13 +1,14 @@
 // Lo que ya está permitido sin preguntar: en el archivo, en la sesión o con
 // --allow.
 
+import { ejecutaComandos } from "../../comun/shell.ts";
 import type { Lista } from "./guardados.ts";
 import { cumple, prohibe } from "./reglas.ts";
 
 export type Llamada = { toolName: string; input: unknown };
 
 const comandoDe = ({ toolName, input }: Llamada) =>
-    toolName === "bash" ? String((input as { command?: unknown }).command ?? "") : undefined;
+    ejecutaComandos(toolName) ? String((input as { command?: unknown }).command ?? "") : undefined;
 
 export function permite(lista: Lista, llamada: Llamada) {
     const comando = comandoDe(llamada);
@@ -16,8 +17,10 @@ export function permite(lista: Lista, llamada: Llamada) {
 
 export function deniega(lista: Lista, llamada: Llamada) {
     const comando = comandoDe(llamada);
+    // Prohibir la herramienta bash prohíbe ejecutar comandos, con esa o con otra.
     return (
-        lista.tools.includes(llamada.toolName) || (comando !== undefined && prohibe(comando, lista.bash))
+        lista.tools.includes(llamada.toolName) ||
+        (comando !== undefined && (lista.tools.includes("bash") || prohibe(comando, lista.bash)))
     );
 }
 

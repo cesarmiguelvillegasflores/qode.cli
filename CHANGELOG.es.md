@@ -4,6 +4,12 @@
 
 Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el [versionado semántico](https://semver.org/lang/es/). Las versiones anteriores a la 0.5.0 se numeraron después, a partir de cada subida a `main`.
 
+## [Sin publicar]
+
+### Añadido
+
+- El agente puede lanzar un comando lento o un servidor, seguir con otra cosa y enterarse solo cuando termine, con los mismos permisos que cualquier comando.
+
 ## [0.5.0] - 2026-12-25
 
 Entiende y controla lo que hace la IA: una vista de cambios a pantalla completa en la que null explica el código, tu propio editor, lazygit y los procesos en segundo plano.

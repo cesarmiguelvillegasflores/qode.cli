@@ -1,6 +1,7 @@
 import type { Actividad } from "../../comun/actividad.ts";
 import { HERRAMIENTA_PLAN } from "../../comun/modo.ts";
 import { HERRAMIENTA_PREGUNTA } from "../../comun/pregunta.ts";
+import { HERRAMIENTA_SEGUNDO_PLANO } from "../../comun/shell.ts";
 import { HERRAMIENTA_TAREAS } from "../../comun/tareas.ts";
 
 // Lo demás (subagentes, servidores MCP, otras extensiones) es «conectando».
@@ -12,6 +13,7 @@ const POR_HERRAMIENTA = new Map<string, Actividad>([
     ["write", "construyendo"],
     ["edit", "construyendo"],
     ["bash", "ejecutando"],
+    [HERRAMIENTA_SEGUNDO_PLANO, "ejecutando"],
     // Planear es pensar.
     [HERRAMIENTA_PLAN, "pensando"],
     [HERRAMIENTA_PREGUNTA, "pensando"],

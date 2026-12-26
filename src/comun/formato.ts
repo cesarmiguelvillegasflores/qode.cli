@@ -18,6 +18,14 @@ export function formatearTiempo(ms: number) {
     return `${Math.floor(horas / 24)}d${horas % 24}h`;
 }
 
+/** Lo que tardó algo ya acabado: «8s», «2m03s» o, desde la hora, «2h13m». */
+export function formatearDuracion(ms: number) {
+    const segundos = Math.max(0, Math.round(ms / 1000));
+    if (segundos < 60) return `${segundos}s`;
+    if (segundos < 3600) return `${Math.floor(segundos / 60)}m${String(segundos % 60).padStart(2, "0")}s`;
+    return formatearTiempo(ms);
+}
+
 /** «950», «9.3k», «182k» o «1.2M». */
 export function formatearTokens(tokens: number) {
     if (tokens < 1000) return String(tokens);

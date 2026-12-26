@@ -98,7 +98,7 @@ Open any change in Neovim, VS Code, Helix… with `Ctrl+E`, and choose which one
 
 <img src="imagenes/capturas/paneles.webp" alt="The side panels: status, changes, processes and tasks" width="420">
 
-The side panels show what is running in the background, such as a local server, and the steps of the plan as they are completed. `Alt+S` pauses, resumes or ends a process. [Processes and tasks](docs/en/guide/processes-and-tasks.md)
+The side panels show what is running in the background, such as a local server, and the steps of the plan as they are completed. `Alt+S` pauses, resumes or ends a process. And the agent can launch something slow, carry on with something else and find out by itself when it ends. [Processes and tasks](docs/en/guide/processes-and-tasks.md)
 
 ### Permissions and modes
 

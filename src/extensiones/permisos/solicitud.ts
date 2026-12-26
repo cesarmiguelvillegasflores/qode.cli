@@ -3,6 +3,7 @@ import { isToolCallEventType } from "@earendil-works/pi-coding-agent";
 import type { ToolCallEvent } from "@earendil-works/pi-coding-agent";
 import { HERRAMIENTA_PLAN } from "../../comun/modo.ts";
 import { HERRAMIENTA_PREGUNTA } from "../../comun/pregunta.ts";
+import { ejecutaComandos } from "../../comun/shell.ts";
 import { HERRAMIENTA_TAREAS } from "../../comun/tareas.ts";
 import { escapar } from "../../comun/texto.ts";
 import type { Clase } from "./decision.ts";
@@ -80,7 +81,7 @@ function solicitarArchivo(
     }
 }
 
-function solicitarComando(comando: string): Solicitud {
+function solicitarComando(herramienta: string, comando: string): Solicitud {
     const t = textos();
     const detalle = `$ ${escapar(comando)}`;
     if (esPeligroso(comando)) {
@@ -88,9 +89,9 @@ function solicitarComando(comando: string): Solicitud {
     }
     const lee = esSoloLectura(comando);
     if (nombraSensible(comando)) {
-        return { clase: lee ? "claves" : "comandoClaves", pregunta: t.claves("bash"), detalle };
+        return { clase: lee ? "claves" : "comandoClaves", pregunta: t.claves(herramienta), detalle };
     }
-    return { clase: lee ? "comandoLectura" : "comando", pregunta: t.permitir("bash"), detalle };
+    return { clase: lee ? "comandoLectura" : "comando", pregunta: t.permitir(herramienta), detalle };
 }
 
 export function crearSolicitud(e: Llamada, proyecto: string): Solicitud {
@@ -111,8 +112,9 @@ export function crearSolicitud(e: Llamada, proyecto: string): Solicitud {
     if (isToolCallEventType("edit", evento)) {
         return solicitarArchivo("edit", evento.input.path, proyecto);
     }
-    if (isToolCallEventType("bash", evento)) {
-        return solicitarComando(evento.input.command);
+    // bash_background es el mismo comando sin esperar: se pide como el de bash.
+    if (ejecutaComandos(e.toolName)) {
+        return solicitarComando(e.toolName, String((e.input as { command?: unknown }).command ?? ""));
     }
     return {
         clase: LIBRES.has(e.toolName) ? "lectura" : e.toolName === "powershell" ? "comando" : "otra",

@@ -23,6 +23,7 @@ It shows exactly what it is going to do, and you allow it once, for this session
 
 - **A permission covers that command, not all of bash**: allowing `npm test` does not allow `npm publish`. For known subcommands (`git commit`, `npm run build`, `cargo test`…) the prefix is remembered; otherwise, the exact command.
 - **Editing files and running commands are separate permissions**: allowing edits never allows commands.
+- **A command [in the background](processes-and-tasks.md#commands-the-agent-does-not-wait-for) asks like any other**, and a permission or a rule for a command covers both.
 - **Changes to `.git` and `.pi` always ask**, also in auto mode, because they can run code.
 - **Saved permissions** are listed and removed with `/permissions`. You can also [write rules that forbid](../getting-started/configuration.md#permission-rules).
 

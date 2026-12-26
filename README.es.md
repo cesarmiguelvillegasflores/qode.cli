@@ -98,7 +98,7 @@ Abre cualquier cambio en Neovim, VS Code, Helix… con `Ctrl+E`, y elige cuál c
 
 <img src="imagenes/capturas/paneles.webp" alt="Los paneles laterales: estado, cambios, procesos y tareas" width="420">
 
-Los paneles laterales muestran lo que sigue en segundo plano, como un servidor local, y los pasos del plan a medida que se completan. `Alt+S` pausa, reanuda o termina un proceso. [Procesos y tareas](docs/es/guia/procesos-y-tareas.md)
+Los paneles laterales muestran lo que sigue en segundo plano, como un servidor local, y los pasos del plan a medida que se completan. `Alt+S` pausa, reanuda o termina un proceso. Y el agente puede lanzar algo lento, seguir con otra cosa y enterarse solo cuando termine. [Procesos y tareas](docs/es/guia/procesos-y-tareas.md)
 
 ### Permisos y modos
 

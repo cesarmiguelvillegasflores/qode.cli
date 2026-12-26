@@ -4,6 +4,12 @@
 
 Everything notable that changed in each version of qode.cli. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [semantic versioning](https://semver.org/). The versions before 0.5.0 were numbered afterwards, from each upload to `main`.
 
+## [Unreleased]
+
+### Added
+
+- The agent can launch a slow command or a server, carry on with something else and be told by itself when it ends, with the same permissions as any command.
+
 ## [0.5.0] - 2026-12-25
 
 Understand and control what the AI does: a full-screen changes view with null explaining the code, your own editor, lazygit and the background processes.

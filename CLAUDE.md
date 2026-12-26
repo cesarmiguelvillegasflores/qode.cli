@@ -47,7 +47,7 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 
 ### Rules for every extension
 
-- **Permissions are the safety boundary.** What each class of call may do in each mode is the table in `permisos/decision.ts`; never add a way around it. Without an interface, whatever would ask is blocked.
+- **Permissions are the safety boundary.** What each class of call may do in each mode is the table in `permisos/decision.ts`; never add a way around it. Without an interface, whatever would ask is blocked. A new tool that runs shell commands goes in `ejecutaComandos()` (`src/comun/shell.ts`).
 - Pass tool input, and any text from outside, through `escapar()` or `escaparLinea()` (`src/comun/texto.ts`) before showing it. Never use `console.log` in an extension: it corrupts pi's interface.
 - Pi puts a question in the editor's place and focuses it, even under an overlay. Every capturing overlay must set `visible: sinPreguntas(tui)` (`src/comun/tui.ts`), or a key meant for it answers a question the user cannot see.
 - Pi runs each extension function again on `/new`, `/resume`, `/fork` and `/reload`. Undo on `session_shutdown` whatever was wrapped, opened or timed. Keep process state outside the function only on purpose.

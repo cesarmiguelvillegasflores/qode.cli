@@ -7,6 +7,7 @@ import type { Estado, Estados, Sistema } from "./sistemas/tipos.ts";
 interface Datos extends Estado {
     pid: number;
     argumentos: string[];
+    trabajo?: number;
 }
 
 /**
@@ -17,12 +18,17 @@ interface Datos extends Estado {
 export async function leerProcesos(proyecto: string, sistema: Sistema): Promise<Proceso[]> {
     const { estados, marcas } = await sistema.marcados();
     const nuestros = [...extender(estados, marcas)].filter(
-        ([pid, marca]) => marca.proyecto === proyecto && !estados.get(pid)!.acabado && !enPrimerPlano(pid, marca, estados),
+        ([pid, marca]) =>
+            marca.proyecto === proyecto &&
+            !estados.get(pid)!.acabado &&
+            (marca.trabajo !== undefined || !enPrimerPlano(pid, marca, estados)),
     );
     const ordenes = await sistema.ordenes(nuestros.map(([pid]) => pid));
-    const suyos = nuestros.flatMap(([pid]): Datos[] => {
+    const suyos = nuestros.flatMap(([pid, marca]): Datos[] => {
         const argumentos = ordenes.get(pid);
-        return argumentos ? [{ pid, ...estados.get(pid)!, argumentos }] : [];
+        // El número de un trabajo solo significa algo en el qode que lo lanzó.
+        const trabajo = marca.qode === process.pid ? marca.trabajo : undefined;
+        return argumentos ? [{ pid, ...estados.get(pid)!, argumentos, ...(trabajo && { trabajo }) }] : [];
     });
     const hijosDe = (pid: number) => suyos.filter(({ padre }) => padre === pid);
     return suyos
@@ -34,6 +40,7 @@ export async function leerProcesos(proyecto: string, sistema: Sistema): Promise<
             comando: describir(datos, hijosDe, proyecto),
             desde: datos.desde,
             pausado: datos.pausado,
+            ...(datos.trabajo && { trabajo: datos.trabajo }),
         }));
 }
 

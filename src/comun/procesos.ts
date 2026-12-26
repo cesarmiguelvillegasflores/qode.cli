@@ -10,6 +10,8 @@ export interface Proceso {
     // Cuándo empezó, en milisegundos desde 1970.
     desde: number;
     pausado: boolean;
+    // El de bash_background que lo lanzó, si fue este qode.
+    trabajo?: number;
 }
 
 // La lista cambió; vacía si no hay.

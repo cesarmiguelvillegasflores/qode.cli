@@ -18,6 +18,14 @@ export const textos = crearTextos({
         ayuda: "↑↓ choose · esc close",
         noPudo: "The system didn't allow it: it may belong to another user",
         noTermina: "It didn't end, not even by force",
+        lanzado: (id: number) => `Running in the background (job ${id}): it will tell when it ends`,
+        segundoPlano: "Background",
+        acabo: {
+            bien: (_codigo: number | undefined) => "succeeded",
+            error: (codigo: number | undefined) => (codigo === undefined ? "could not run" : `failed (code ${codigo})`),
+            plazo: (_codigo: number | undefined) => "timed out",
+            detenido: (_codigo: number | undefined) => "ended by you",
+        },
     },
     es: {
         descripcion: "Pausar, reanudar o terminar los procesos en segundo plano",
@@ -36,5 +44,13 @@ export const textos = crearTextos({
         ayuda: "↑↓ elegir · esc cerrar",
         noPudo: "El sistema no lo permitió: puede ser de otro usuario",
         noTermina: "No terminó, ni a la fuerza",
+        lanzado: (id) => `En segundo plano (trabajo ${id}): avisará al terminar`,
+        segundoPlano: "Segundo plano",
+        acabo: {
+            bien: () => "terminó bien",
+            error: (codigo) => (codigo === undefined ? "no se pudo ejecutar" : `falló (código ${codigo})`),
+            plazo: () => "venció el plazo",
+            detenido: () => "lo terminaste tú",
+        },
     },
 });

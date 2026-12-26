@@ -19,3 +19,15 @@
 - A guideline in the system prompt tells the model to run servers in the background: `bash` would wait for them forever.
 - `/qode:processes`, Alt+S (`TECLA_PROCESOS`) or a click on the panel (`EVENTO_VER_PROCESOS`) opens `vista.ts`, where Enter pauses or resumes the chosen one and X, twice, ends it. `control.ts` signals the whole tree: `SIGSTOP`, `SIGCONT`, or `SIGTERM` and, after 3 s, `SIGKILL`. It reads the processes again before each action and compares the start time, so a reused pid is never signaled. A paused server keeps its port.
 - What the user did is told to the model with the next message, so that it does not count on a server that no longer answers.
+
+## Background jobs
+
+`bash_background` runs a command without waiting for it and tells the model when it ends. It lives in `procesos/` because a job is a background process: it shows in the same panel and is paused and ended there.
+
+- `trabajos.ts` runs it with pi's `createLocalBashOperations()` (the same shell, process group and tree kill as `bash`, with the `shellPath` and `shellCommandPrefix` settings), keeps the end of the output in memory and all of it in a file only the user can read, under the temporary directory. `trabajos` lives outside the extension function, so jobs survive `/reload`, `/new` and `/resume`; only a reload keeps them notifying, since the other two close the conversation that asked. `quit` ends them and removes their output.
+- A job is a child of qode, which `lista.ts` would take for a command that has not ended: `QODE_TRABAJO` in its environment says otherwise. `marcar()` deletes it, so a qode launched by a job does not pass it on.
+- `entrega.ts` is why sending the notice is not just `pi.sendMessage()`. It is sent with `triggerTurn`, which wakes an idle agent, and `deliverAs: "steer"`. Esc empties pi's queues, custom messages included, so it is kept until `message_start` shows it arrived and, if the run was aborted, sent again without waking. During a compaction (idle, yet `ctx.isIdle()` false) it waits, since a turn cannot start.
+- A job the user ends from the panel does not wake the agent, and is not also listed in the next message's note about what the user did.
+- Pi sends a custom message to the model with the user role, so the notice says it is not the user and prefixes every line of the output, which cannot pass for the rest.
+- The tool is removed without an interface (nobody to tell), without `bash` (`--exclude-tools bash` must not leave another way to run commands) and when another extension replaces `bash`, since its sandbox or remote shell would be bypassed. Another extension's `tool_call` gate that only looks at `bash` does not see it.
+- To check with a real session, register `fauxProvider()` from `@earendil-works/pi-ai` in an extension given with `-e`, with responses that call the tool.
