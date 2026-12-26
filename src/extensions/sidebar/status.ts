@@ -39,8 +39,8 @@ export type Detail = (typeof DETAILS)[number];
 export type StatusZone = Zone;
 
 const SEPARATOR = " · ";
-// Rows each list of integrations can take.
-const LIST_ROWS = 3;
+// Those shown of each list: the rest are in the screen its command opens.
+const SHOWN = 3;
 
 // The sign tells the statuses apart without color too.
 const MARKERS: Record<Integration["status"], [sign: string, color: ThemeColor]> = {
@@ -110,58 +110,36 @@ export function drawStatus(status: Status, detail: Detail, theme: Theme) {
         withShortcut(t.session, escapeLine(session) || t.newSessionFlag, session === "" ? "dim" : "text", SESSIONS_KEY),
     );
     if (detail === "full") {
+        // Apart from what is of the session.
+        lines.push("");
         pointTo("integrations", () => {
-            put("MCP", ...drawList(status.mcp, isFree, theme));
-            put("Plugins", ...drawList(status.plugins, isFree, theme));
+            put("MCP", ...drawList(status.mcp, "/qode:mcp", isFree, theme));
+            put("Plugins", ...drawList(status.plugins, "/qode:plugins", isFree, theme));
         });
     }
     return { lines, zones };
 }
 
-// "● docs ◐ sentry", in as many rows as needed. If not all fit in `LIST_ROWS`, the last one
-// says how many are left.
-function drawList(list: readonly Integration[], width: number, theme: Theme): Line[] {
+// "● docs ◐ sentry +2 more · /qode:mcp", in as many rows as needed.
+function drawList(list: readonly Integration[], command: string, width: number, theme: Theme): Line[] {
     const t = texts();
     if (list.length === 0) {
         return [theme.fg("dim", t.noneOf)];
     }
-    return share(list, width).map(({ items, hiddenOnes }) =>
-        [
-            ...items.map(({ name, status }) => {
-                const [sign, color] = MARKERS[status];
-                return `${theme.fg(color, sign)} ${theme.fg("text", name)}`;
-            }),
-            ...(hiddenOnes > 0 ? [theme.fg("dim", t.others(hiddenOnes))] : []),
-        ].join("  "),
-    );
-}
-
-interface ListRow {
-    items: Integration[];
-    hiddenOnes: number;
-}
-
-function share(list: readonly Integration[], width: number): ListRow[] {
-    const measures = ({ name }: Integration) => visibleWidth(name) + 2;
-    const rows: ListRow[] = [];
-    let busy = 0;
-    for (const [i, original] of list.entries()) {
-        const item = { ...original, name: trim(escapeLine(original.name), width - 2, "end") };
-        const row = rows.at(-1);
-        if (row && busy + 2 + measures(item) <= width) {
-            row.items.push(item);
-            busy += 2 + measures(item);
-        } else if (rows.length < LIST_ROWS) {
-            rows.push({ items: [item], hiddenOnes: 0 });
-            busy = measures(item);
+    const pieces = list.slice(0, SHOWN).map(({ name, status }) => {
+        const [sign, color] = MARKERS[status];
+        return `${theme.fg(color, sign)} ${theme.fg("text", trim(escapeLine(name), width - 2, "end"))}`;
+    });
+    if (list.length > SHOWN) {
+        pieces.push(theme.fg("dim", t.others(list.length - SHOWN) + SEPARATOR) + theme.fg("muted", command));
+    }
+    const rows: Line[] = [];
+    for (const piece of pieces) {
+        const last = rows.at(-1);
+        if (last !== undefined && visibleWidth(last) + 2 + visibleWidth(piece) <= width) {
+            rows[rows.length - 1] = `${last}  ${piece}`;
         } else {
-            // The notice needs room: removes as many as needed from the last row.
-            row!.hiddenOnes = list.length - i;
-            while (busy + 2 + visibleWidth(texts().others(row!.hiddenOnes)) > width && row!.items.length > 0) {
-                busy -= measures(row!.items.pop()!) + 2;
-                row!.hiddenOnes++;
-            }
-            break;
+            rows.push(piece);
         }
     }
     return rows;

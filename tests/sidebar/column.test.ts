@@ -71,6 +71,7 @@ test("STATS shows the project, the session and the integrations", () => {
         "│ Profile  Balanced · project                      │",
         "│ Mode     plan                                    │",
         "│ Session  Fix the login                     alt+r │",
+        "│                                                  │",
         "│ MCP      ● docs  ○ sentry                        │",
         "│ Plugins  ● omarchy                               │",
         "╰──────────────────────────────────────────────────╯",
@@ -125,11 +126,15 @@ test("without a repository or without a model it says so or leaves it out", () =
     assert.match(draw({ mcp: [] }).text, /MCP +none/);
 });
 
-test("counts the integrations that do not fit", () => {
-    const mcp = Array.from({ length: 30 }, (_, i) => ({ name: `server-${i}`, status: "list" as const }));
-    const { text } = draw({ mcp });
-    const views = text.match(/server-/g)!.length;
-    assert.match(text, new RegExp(`\\+${30 - views} more`));
+test("only the first three of each list are shown, with the command that shows the rest", () => {
+    const list = (kind: string) =>
+        Array.from({ length: 5 }, (_, i) => ({ name: `${kind}-${i}`, status: "list" as const }));
+    const { text } = draw({ mcp: list("server"), plugins: list("plugin") });
+    assert.deepEqual(text.match(/server-\d/g), ["server-0", "server-1", "server-2"]);
+    assert.deepEqual(text.match(/plugin-\d/g), ["plugin-0", "plugin-1", "plugin-2"]);
+    assert.match(text, /\+2 more · \/qode:mcp/);
+    assert.match(text, /\+2 more · \/qode:plugins/);
+    assert.doesNotMatch(draw({}).text, /qode:/);
 });
 
 test("nothing goes off even if the names are very long or wide, in both languages", () => {

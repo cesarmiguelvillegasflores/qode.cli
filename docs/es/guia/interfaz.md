@@ -12,7 +12,7 @@ A la izquierda: carpeta, rama, modelo y nivel de razonamiento. A la derecha, lo 
 
 <img src="../../../assets/screenshots/panels.webp" alt="Los paneles ESTADO, CAMBIOS, PROCESOS y TAREAS" width="420">
 
-- **ESTADO**: proyecto, ruta (si la terminal es alta), rama, modelo, el [perfil](flujo-de-trabajo.md#un-modelo-para-cada-rol) en uso (Calidad, Equilibrado, Ahorro o el tuyo, y de dónde sale), modo, sesión, servidores MCP y plugins (`●` listo, `◐` conectando, `○` no disponible). Un clic en la rama abre lazygit, y en la sesión, las sesiones.
+- **ESTADO**: proyecto, ruta (si la terminal es alta), rama, modelo, el [perfil](flujo-de-trabajo.md#un-modelo-para-cada-rol) en uso (Calidad, Equilibrado, Ahorro o el tuyo, y de dónde sale), modo, sesión y, aparte, servidores MCP y plugins (`●` listo, `◐` conectando, `○` no disponible): los tres primeros de cada uno, y `/qode:mcp` o `/qode:plugins` muestra el resto. Un clic en la rama abre lazygit, y en la sesión, las sesiones.
 - **CAMBIOS**: los últimos 5 archivos cambiados y sin confirmar, con `✦` en los que el agente editó en esta sesión. Consulta [Revisar los cambios](cambios.md).
 - **PROCESOS**: lo que sigue en marcha en segundo plano. Solo aparece cuando hay algo. Consulta [Procesos y tareas](procesos-y-tareas.md).
 - **TAREAS**: los pasos del trabajo en curso. Solo aparece cuando hay pasos.
