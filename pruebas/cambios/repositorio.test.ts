@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, parse } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -79,7 +79,7 @@ test("no lo ofrece en la carpeta personal o por encima, ni donde ya hay uno", (t
     const proyecto = join(personal, "web", "src");
     mkdirSync(proyecto, { recursive: true });
     assert.equal(sePuedeCrear(proyecto, personal), true);
-    for (const no of [personal, join(dir, "home"), "/"]) {
+    for (const no of [personal, join(dir, "home"), parse(dir).root]) {
         assert.equal(sePuedeCrear(no, personal), false);
     }
     // Uno que git no pudo leer, también en una carpeta de más arriba.

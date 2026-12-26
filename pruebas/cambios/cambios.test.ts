@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { afterEach, test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
@@ -273,7 +274,7 @@ test("sin cambios o sin git avisa en vez de abrir", async () => {
 test("se puede abrir ya en un archivo, y «e» lo edita por su primer cambio", async () => {
     const borrado: Archivo = { ruta: "z.ts", tipo: "borrado", mas: 0, menos: 1 };
     const diffs = { "src/a.ts": ["@@ -4 +4,2 @@", " igual", "+dos"], "z.ts": ["@@ -1 +0,0 @@", "-x"] };
-    const v = preparar([B, A, borrado], diffs, 30, "/r/recetas/src/a.ts");
+    const v = preparar([B, A, borrado], diffs, 30, join("/r/recetas/src/a.ts"));
     // La primera tecla da tiempo a leer el diff.
     await v.pulsar("\x1b[A", "e");
     assert.deepEqual(v.editados, [["src/a.ts", 5]]);
@@ -281,7 +282,7 @@ test("se puede abrir ya en un archivo, y «e» lo edita por su primer cambio", a
     assert.match(v.ver(), /no se abre/);
     await v.pulsar(ESC);
     assert.equal(v.cerrada(), true);
-    const otra = preparar([B, A, borrado], diffs, 30, "/r/recetas/z.ts");
+    const otra = preparar([B, A, borrado], diffs, 30, join("/r/recetas/z.ts"));
     await otra.pulsar("\x1b[A", "e");
     assert.match(otra.ver(), /1 - x/);
     assert.deepEqual(otra.editados, []);

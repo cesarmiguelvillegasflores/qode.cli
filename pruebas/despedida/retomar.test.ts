@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { after, test } from "node:test";
 import { callarComandoDePi, comandoParaRetomar } from "../../src/extensiones/despedida/retomar.ts";
 import type { SesionGuardada } from "../../src/extensiones/despedida/retomar.ts";
@@ -27,14 +27,15 @@ test("abre qode con el ID de la sesión", () => {
 
 test("una sesión de otra carpeta se abre por su ruta", () => {
     const otra = sesion({ getSessionDir: () => "/otra" });
-    assert.equal(comandoParaRetomar(otra, AGENTE), `qode --session ${archivo}`);
+    assert.equal(comandoParaRetomar(otra, AGENTE), `qode --session ${process.platform === "win32" ? `'${archivo}'` : archivo}`);
 });
 
 test("añade las carpetas propias, entre comillas si hace falta", () => {
+    const agente = resolve("/otro/agente");
     const propia = sesion({ getCustomSessionDir: () => "/mis sesiones/d'hoy" });
     assert.equal(
-        comandoParaRetomar(propia, "/otro/agente"),
-        `qode --agent-dir /otro/agente --session-dir '/mis sesiones/d'\\''hoy' --session 0199-id`,
+        comandoParaRetomar(propia, agente),
+        `qode --agent-dir ${process.platform === "win32" ? `'${agente}'` : agente} --session-dir '/mis sesiones/d'\\''hoy' --session 0199-id`,
     );
 });
 

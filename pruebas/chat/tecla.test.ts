@@ -23,7 +23,9 @@ test("lo demás abre el chat y sigue su camino", () => {
 
 test("salir, soltar una tecla, el ratón y las respuestas de la terminal no lo abren", () => {
     const ignoradas = [
-        "\x1b", "\x03", "\x04", "\x1a",
+        "\x1b", "\x03", "\x04",
+        // Suspender. En Windows, Ctrl+Z deshace.
+        ...(process.platform === "win32" ? [] : ["\x1a"]),
         // Soltar la «a» con el protocolo de kitty.
         "\x1b[97;1:3u",
         // El ratón (moverse, la rueda), el foco y una respuesta.

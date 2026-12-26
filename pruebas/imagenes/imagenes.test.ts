@@ -67,7 +67,7 @@ test("una imagen pegada sale como una marca y va con el mensaje", async (t) => {
     // El modelo sabe también dónde están, una sola vez.
     const { message } = p.empezar();
     assert.equal(message.display, false);
-    assert.ok(message.content.includes(una) && message.content.includes(otra));
+    assert.ok([una, otra].every((ruta) => message.content.includes(JSON.stringify(ruta))));
     assert.equal(p.empezar(), undefined);
 });
 

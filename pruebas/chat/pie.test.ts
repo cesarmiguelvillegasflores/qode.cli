@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { test } from "node:test";
 import { CustomEditor } from "@earendil-works/pi-coding-agent";
 import type { EditorComponent } from "@earendil-works/pi-tui";
@@ -29,7 +29,7 @@ test("el modo va lo primero, aunque no quepa lo demás", () => {
 });
 
 test("quita del borde la carpeta, que ya está en la barra, y se puede deshacer", () => {
-    const editor = editorCon(" ~/proyecto (main) ─");
+    const editor = editorCon(` ~${sep}proyecto (main) ─`);
     const deshacer = quitarCarpetaDelBorde(editor, CWD);
     assert.equal(editor.renderTopBorder(40, 0), "─".repeat(40));
     deshacer();

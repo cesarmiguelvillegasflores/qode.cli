@@ -29,7 +29,12 @@ async function lanzar(t: TestContext, { terco = false, proyecto = "/p" } = {}) {
     const env = entornoDelUsuario({ ...process.env, ...(terco && { TERCO: "1" }) }, "/programas");
     // El de un qode ya cerrado: si no, sería un comando sin acabar.
     marcar(env, { qode: 2 ** 30, proyecto });
-    const proceso = spawn(process.execPath, ["-e", PADRE], { env, stdio: ["ignore", "pipe", "ignore"] });
+    const proceso = spawn(process.execPath, ["-e", PADRE], {
+        env,
+        stdio: ["ignore", "pipe", "ignore"],
+        // Con su propio grupo, como los lanza Pi. En Windows abriría una ventana.
+        detached: !WINDOWS,
+    });
     const pid = proceso.pid!;
     const hijo = Number(await new Promise((resolver) => proceso.stdout.once("data", resolver)));
     t.after(() => {

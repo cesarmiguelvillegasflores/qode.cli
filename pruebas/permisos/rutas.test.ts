@@ -45,7 +45,9 @@ test("reconoce lo que queda fuera y su destino real", (t) => {
 
 test("no da por buena una ruta que no puede comprobar", (t) => {
     const { proyecto } = crearCarpetas(t);
-    for (const ruta of ["roto.ts", "roto.ts/c.ts", "src/a.ts/c.ts", "file://%"]) {
+    // Windows no distingue una carpeta que falta de un archivo usado como carpeta: no deja escribir ahí.
+    const enUnArchivo = process.platform === "win32" ? [] : ["src/a.ts/c.ts"];
+    for (const ruta of ["roto.ts", "roto.ts/c.ts", ...enUnArchivo, "file://%"]) {
         assert.equal(ubicar(ruta, proyecto).tipo, "incierta", ruta);
     }
     assert.equal(ubicar("c.ts", proyecto, { debeExistir: true }).tipo, "incierta");

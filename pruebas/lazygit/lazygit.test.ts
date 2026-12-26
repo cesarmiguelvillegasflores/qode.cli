@@ -93,6 +93,7 @@ test("con el agente trabajando pregunta antes", { skip: process.platform === "wi
 test("si el programa falla, la terminal vuelve a ser de qode", async () => {
     const hecho: string[] = [];
     const tui: any = { stop: () => hecho.push("parar"), start: () => hecho.push("seguir"), requestRender() {} };
-    assert.match((await prestarTerminal(tui, { programa: "qode-no-existe", args: [], carpeta: tmpdir() }))!, /ENOENT/);
+    // En Windows lo abre su consola, que solo dice que falló.
+    assert.match((await prestarTerminal(tui, { programa: "qode-no-existe", args: [], carpeta: tmpdir() }))!, /ENOENT|^1$/);
     assert.deepEqual(hecho, ["parar", "seguir"]);
 });

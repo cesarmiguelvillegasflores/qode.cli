@@ -47,7 +47,10 @@ test("guarda en el mismo archivo: conserva los permisos y el enlace", async (t) 
     const { contenido, bytes } = await abrir(enlace);
     assert.equal((await guardar(enlace, `${contenido}dos`, bytes)).tipo, "guardado");
     assert.equal(readFileSync(real, "utf8"), "\ufeffuno\r\ndos");
-    assert.equal(statSync(real).mode & 0o777, 0o755);
+    // Windows no tiene permiso de ejecución.
+    if (process.platform !== "win32") {
+        assert.equal(statSync(real).mode & 0o777, 0o755);
+    }
     assert.ok(lstatSync(enlace).isSymbolicLink());
 });
 

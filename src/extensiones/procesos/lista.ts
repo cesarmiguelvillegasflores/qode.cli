@@ -41,9 +41,11 @@ export async function leerProcesos(proyecto: string, sistema: Sistema): Promise<
 function extender(estados: Estados, marcas: ReadonlyMap<number, Marca>) {
     const todas = new Map([...marcas].filter(([pid]) => estados.has(pid)));
     const grupos = new Map<number, Marca>();
+    const suyo = estados.get(process.pid)?.grupo;
     for (const [pid, marca] of todas) {
         const grupo = estados.get(pid)!.grupo;
-        if (grupo !== undefined) {
+        // Nunca el del propio qode: metería lo que no es de un comando.
+        if (grupo !== undefined && grupo !== suyo) {
             grupos.set(grupo, marca);
         }
     }

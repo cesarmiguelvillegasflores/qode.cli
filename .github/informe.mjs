@@ -14,6 +14,9 @@ export default async function* informe(eventos) {
         const texto = `✖ ${data.name}\n${causa?.message ?? causa}\n${(causa?.stack ?? "").split("\n").filter((linea) => /^\s+at .*(pruebas|src)[\\/]/.test(linea)).slice(0, 3).join("\n")}`;
         fallos.set(archivo, [...(fallos.get(archivo) ?? []), texto.slice(0, 900)]);
     }
+    if (fallos.size > 0) {
+        yield `::error title=Archivos que fallan::${[...fallos.keys()].join("%0A")}\n`;
+    }
     for (const [archivo, textos] of fallos) {
         const todo = textos.join("\n\n").replace(/\x1b\[[0-9;]*m/g, "").slice(0, TOPE);
         const escapado = todo.replaceAll("%", "%25").replaceAll("\r", "").replaceAll("\n", "%0A");
