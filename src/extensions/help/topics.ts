@@ -281,7 +281,10 @@ export const TOPICS: readonly Topic[] = [
             "filesystem -- npx -y @modelcontextprotocol/server-filesystem .` adds the official " +
             "file system server (it needs Node.js), and `qode mcp add <name> --url <url>` adds a " +
             "remote one; add `-l` to save it in the project, and check it with `qode mcp list`. " +
-            "It is easier inside qode.cli: Alt+E, \"Add an MCP server\" asks for the address or " +
+            "It is easier inside qode.cli: Alt+E, \"Search the MCP store\" lists well-known servers " +
+            "ready to add (GitHub, Sentry, Linear, Notion, Vercel, Supabase, Stripe, Canva, Context7, " +
+            "DeepWiki, Hugging Face, Playwright, Chrome DevTools, Filesystem) and searches the official " +
+            "MCP registry, whose results are not reviewed. There too, \"Add an MCP server\" asks for the address or " +
             "command and a name, connects, and opens the browser if the server asks to sign in; a " +
             "server that only takes a key asks to paste it, typed hidden and saved in the agent's " +
             "folder (qode-keys, not encrypted). For GitHub (https://api.githubcopilot.com/mcp/) it " +

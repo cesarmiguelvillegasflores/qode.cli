@@ -60,7 +60,7 @@ export async function waitFor<T>(
     return reply;
 }
 
-// pi's input, drawn as dots.
+// pi's input, drawn as dots. Empty if nothing was written; undefined if it was closed.
 export function askSecret(ctx: ExtensionContext, title: string) {
     return ctx.ui.custom<string | undefined>((tui, theme, keys, done) => {
         const input = new Input({ prompt: "" });
@@ -76,7 +76,7 @@ export function askSecret(ctx: ExtensionContext, title: string) {
                 if (keys.matches(data, "tui.select.cancel")) {
                     done(undefined);
                 } else if (keys.matches(data, "tui.select.confirm") || data === "\n") {
-                    done(input.getValue().trim() || undefined);
+                    done(input.getValue().trim());
                 } else {
                     input.handleInput(data);
                     tui.requestRender();

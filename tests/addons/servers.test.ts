@@ -43,7 +43,7 @@ test("a header goes before the address, and variables are passed by name", () =>
     assert.deepEqual(addArguments("g", "https://a.test/mcp", false, "Bearer ${T}"), [
         "mcp", "add", "g", "--header", "Authorization=Bearer ${T}", "--url", "https://a.test/mcp",
     ]);
-    assert.deepEqual(addArguments("s", "npx pkg", false, undefined, ["KEY"]), [
+    assert.deepEqual(addArguments("s", "npx pkg", false, undefined, [["KEY", "${KEY}"]]), [
         "mcp", "add", "s", "--env", "KEY=${KEY}", "--", "npx", "pkg",
     ]);
 });

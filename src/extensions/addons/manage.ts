@@ -90,13 +90,18 @@ export function words(line: string) {
 export const isServerName = (name: string) => /^[A-Za-z0-9_-]+$/.test(name);
 
 // The arguments of `pi mcp add`: an address, or the command that starts a local server.
-export function addArguments(name: string, target: string, project: boolean, header?: string, env: string[] = []) {
+export function addArguments(
+    name: string,
+    target: string,
+    project: boolean,
+    header?: string,
+    env: [name: string, value: string][] = [],
+) {
     const options = ["mcp", "add", name, ...(project ? ["-l"] : [])];
     if (/^https?:\/\//.test(target.trim())) {
         return [...options, ...(header ? ["--header", `Authorization=${header}`] : []), "--url", target.trim()];
     }
-    // Each one by its name: the value stays in the user's environment.
-    return [...options, ...env.flatMap((each) => ["--env", `${each}=\${${each}}`]), "--", ...words(target)];
+    return [...options, ...env.flatMap(([key, value]) => ["--env", `${key}=${value}`]), "--", ...words(target)];
 }
 
 export const removeArguments = (name: string, project: boolean) => ["mcp", "remove", name, ...(project ? ["-l"] : [])];

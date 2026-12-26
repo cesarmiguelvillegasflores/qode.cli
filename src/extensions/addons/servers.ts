@@ -4,7 +4,7 @@ import { openUrl } from "../../shared/openUrl.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { GH_HEADER, checkServer, ghLogin, ghStatus, isGitHub, parseTarget, signIn, suggestName } from "./connect.ts";
 import { askSecret, waitFor } from "./dialogs.ts";
-import { saveKey } from "./keys.ts";
+import { saveKey, saveVariable } from "./keys.ts";
 import { addArguments, isServerName } from "./manage.ts";
 import { runPiOrFail } from "./run.ts";
 import { texts } from "./texts.ts";
@@ -18,8 +18,8 @@ export interface Wanted {
     name?: string;
     // It only takes a key.
     key?: boolean;
-    // Environment variables it needs, passed on by name.
-    env?: string[];
+    // Environment variables it uses.
+    env?: { name: string; required: boolean }[];
 }
 
 interface Added {
@@ -27,7 +27,7 @@ interface Added {
     target: string;
     url: string | undefined;
     project: boolean;
-    env: string[];
+    env: [name: string, value: string][];
 }
 
 // Where to save it: for every project or only for this one.
@@ -68,7 +68,11 @@ export async function addServer(ctx: ExtensionContext, wanted: Wanted = {}): Pro
     if (project === undefined || !(await ctx.ui.confirm(t.confirmServer, warning(name, escapeLine(target))))) {
         return undefined;
     }
-    const server = { name, target, url, project, env: wanted.env ?? [] };
+    const env = await askVariables(ctx, name, wanted.env ?? []);
+    if (env === undefined) {
+        return undefined;
+    }
+    const server = { name, target, url, project, env };
     if (isGitHub(url)) {
         return withGitHub(ctx, server);
     }
@@ -76,6 +80,23 @@ export async function addServer(ctx: ExtensionContext, wanted: Wanted = {}): Pro
         return withKey(ctx, server);
     }
     return save(ctx, server);
+}
+
+// The value of each variable: pasted and saved like a key, or taken from the environment.
+async function askVariables(ctx: ExtensionContext, server: string, variables: { name: string; required: boolean }[]) {
+    const values: Added["env"] = [];
+    for (const { name, required } of variables) {
+        const value = await askSecret(ctx, texts().server.variable(server, name, required));
+        if (value === undefined) {
+            return undefined;
+        }
+        if (value) {
+            values.push([name, saveVariable(getAgentDir(), server, name, value)]);
+        } else if (required) {
+            values.push([name, `\${${name}}`]);
+        }
+    }
+    return values;
 }
 
 // Writes it with pi's own command, and sees whether it answers.

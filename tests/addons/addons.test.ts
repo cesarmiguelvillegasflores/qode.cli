@@ -146,7 +146,7 @@ test("each section ends with how to add to it, and escapes what comes from files
     const empty: Inventory = { skills: [], servers: [], packages: [], extensions: [], errors: [] };
     assert.deepEqual(
         entries(empty).map(({ id }) => id),
-        ["add:createSkill", "add:installSkill", "add:addServer", "add:installPackage"],
+        ["add:createSkill", "add:installSkill", "add:storeServer", "add:addServer", "add:installPackage"],
     );
     const inventory: Inventory = {
         ...empty,

@@ -6,7 +6,18 @@ MCP (Model Context Protocol) es una forma estándar de conectar el agente con ot
 
 Un servidor es un programa hecho para hablar MCP, no cualquier comando. Corre en tu equipo (**local**) o en internet (**remoto**, con una dirección).
 
-## Añadir uno
+## La tienda
+
+`Alt+E` › «Buscar en la tienda de MCP» muestra servidores conocidos listos para añadir, según cómo se entra:
+
+- **Con tu cuenta** (se abre el navegador): Sentry, Linear, Notion, Vercel, Supabase, Stripe, Canva.
+- **Con clave:** GitHub.
+- **Sin cuenta:** Context7, DeepWiki, Hugging Face.
+- **En tu equipo:** Playwright, Chrome DevTools, Filesystem.
+
+«Buscar en el registro de MCP» busca por nombre en el [registro oficial](https://registry.modelcontextprotocol.io). **Cualquiera puede publicar ahí: esos resultados no están revisados.** La tienda solo sale a internet cuando buscas.
+
+## Añadir uno tuyo
 
 - **Desde la pantalla:** `Alt+E` o `/qode:addons` › «Añadir un servidor MCP». Pide la dirección o el comando, después un nombre (propone uno: `Enter` lo acepta) y si es para todos tus proyectos o solo este. Luego conecta y dice qué pasó.
 - **Desde una terminal:**

@@ -6,7 +6,18 @@ MCP (Model Context Protocol) is a standard way to connect the agent to other pro
 
 A server is a program made to speak MCP, not any command. It runs on your computer (**local**) or on the internet (**remote**, with an address).
 
-## Add one
+## The store
+
+`Alt+E` › «Search the MCP store» lists well-known servers ready to add, by how you get in:
+
+- **With your account** (your browser opens): Sentry, Linear, Notion, Vercel, Supabase, Stripe, Canva.
+- **With a key:** GitHub.
+- **No account:** Context7, DeepWiki, Hugging Face.
+- **On your computer:** Playwright, Chrome DevTools, Filesystem.
+
+«Search the MCP registry» looks in the [official registry](https://registry.modelcontextprotocol.io) by name. **Anyone can publish there: those results are not reviewed.** The store only goes to the internet when you search.
+
+## Add one of your own
 
 - **From the screen:** `Alt+E` or `/qode:addons` › «Add an MCP server». It asks for the address or the command, then a name (one is proposed: `Enter` accepts it), and whether it is for all your projects or only this one. Then it connects and says what happened.
 - **From a terminal:**

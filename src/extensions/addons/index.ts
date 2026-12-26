@@ -1,8 +1,7 @@
 import { basename } from "node:path";
-import { getAgentDir, getMarkdownTheme } from "@earendil-works/pi-coding-agent";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { Markdown, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import { Browser } from "../../shared/browser.ts";
+import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import { EDIT_EVENT } from "../../shared/files.ts";
 import type { EditNotice } from "../../shared/files.ts";
 import { LANGUAGE_EVENT } from "../../shared/language.ts";
@@ -10,8 +9,7 @@ import { ADDONS_EVENT, DOCS_EVENT } from "../../shared/screens.ts";
 import type { AddonsNotice, AddonsSection, DocsNotice } from "../../shared/screens.ts";
 import { ADDONS_KEY } from "../../shared/shortcuts.ts";
 import { escapeLine } from "../../shared/text.ts";
-import { makeTransparent } from "../../shared/transparency.ts";
-import { findContainer, focusedComponent, getTui, isEditor, noQuestions } from "../../shared/tui.ts";
+import { focusedComponent, getTui, isEditor } from "../../shared/tui.ts";
 import { isGitHub } from "./connect.ts";
 import { actionsOf, details, entries } from "./entries.ts";
 import type { ActionId, Entry } from "./entries.ts";
@@ -20,7 +18,9 @@ import type { Inventory, Session } from "./inventory.ts";
 import { removeKey } from "./keys.ts";
 import { remove, removeArguments, removedPath, setEnabled, setServerEnabled } from "./manage.ts";
 import { runPi, runPiOrFail } from "./run.ts";
+import { browse } from "./screen.ts";
 import { addServer, askProject, connect, withGitHub } from "./servers.ts";
+import { serverStore } from "./store/servers.ts";
 import { texts } from "./texts.ts";
 
 const LEARN: Record<AddonsSection, string> = { skills: "learn/skills", mcp: "learn/mcp", extensions: "learn/extensions" };
@@ -53,36 +53,6 @@ export function addons(pi: ExtensionAPI) {
         }
     });
 
-    function screen(ctx: ExtensionContext, inventory: Inventory, list: Entry[], picked?: string, said?: string) {
-        const current = getTui(ctx);
-        makeTransparent(current);
-        return ctx.ui.custom<Entry | undefined>(
-            (tui, theme, _keys, terminate) => {
-                const editor = findContainer(tui)?.children.find(isEditor);
-                return new Browser<Entry>({
-                    title: texts().title,
-                    items: list,
-                    content: (entry, width) =>
-                        new Markdown(details(entry, inventory), 0, 0, getMarkdownTheme()).render(width),
-                    picked,
-                    note: said,
-                    choose: (entry) => terminate(entry),
-                    texts: texts(),
-                    closeKeys: [ADDONS_KEY],
-                    theme,
-                    terminalRows: () => tui.terminal.rows,
-                    border: (text) => editor?.borderColor?.(text) ?? theme.fg("border", text),
-                    redraw: () => tui.requestRender(),
-                    close: () => terminate(undefined),
-                });
-            },
-            {
-                overlay: true,
-                overlayOptions: { anchor: "top-left", width: "100%", visible: noQuestions(current) },
-            },
-        );
-    }
-
     async function open(ctx: ExtensionContext, { section }: AddonsNotice = {}) {
         if (ctx.mode !== "tui") {
             ctx.ui.notify(texts().interactiveOnly, "error");
@@ -103,13 +73,20 @@ export function addons(pi: ExtensionAPI) {
                 for (const error of inventory.errors) {
                     ctx.ui.notify(escapeLine(error), "warning");
                 }
-                const entry = await screen(ctx, inventory, list, picked, said);
+                const entry = await browse<Entry>(ctx, {
+                    title: texts().title,
+                    items: list,
+                    markdown: (shown) => details(shown, inventory),
+                    texts: texts(),
+                    picked,
+                    note: said,
+                });
                 if (!entry) {
                     return;
                 }
                 picked = entry.id;
                 try {
-                    const result = await act(ctx, entry);
+                    const result = await act(ctx, entry, inventory);
                     if (result === "leave") {
                         return;
                     }
@@ -125,13 +102,16 @@ export function addons(pi: ExtensionAPI) {
     }
 
     // What to say on coming back to the screen, or "leave" not to come back.
-    async function act(ctx: ExtensionContext, entry: Entry): Promise<string | undefined> {
+    async function act(ctx: ExtensionContext, entry: Entry, inventory: Inventory): Promise<string | undefined> {
         const t = texts();
         if (entry.kind === "add") {
             if (entry.add === "createSkill") {
                 ctx.ui.setEditorText(`/skill:${SKILL_CREATOR} `);
                 ctx.ui.notify(t.describe, "info");
                 return "leave";
+            }
+            if (entry.add === "storeServer") {
+                return serverStore(ctx, inventory.servers);
             }
             return entry.add === "addServer" ? addServer(ctx) : install(ctx);
         }

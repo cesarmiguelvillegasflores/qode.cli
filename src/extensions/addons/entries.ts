@@ -8,12 +8,14 @@ import { texts } from "./texts.ts";
 
 // The rows of the screen and what each one says on the right.
 
+export type AddId = "createSkill" | "installSkill" | "storeServer" | "addServer" | "installPackage";
+
 export type Entry = BrowserItem & { section: AddonsSection } & (
         | { kind: "skill"; skill: Skill }
         | { kind: "server"; server: Server }
         | { kind: "package"; installed: Package }
         | { kind: "extension"; extension: Extension }
-        | { kind: "add"; add: "createSkill" | "installSkill" | "addServer" | "installPackage" }
+        | { kind: "add"; add: AddId }
     );
 
 const note = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" · ") || undefined;
@@ -21,7 +23,7 @@ const note = (...parts: (string | false | undefined)[]) => parts.filter(Boolean)
 // Each section ends with how to add to it.
 export function entries({ skills, servers, packages, extensions }: Inventory): Entry[] {
     const t = texts();
-    const add = (section: AddonsSection, id: "createSkill" | "installSkill" | "addServer" | "installPackage"): Entry => ({
+    const add = (section: AddonsSection, id: AddId): Entry => ({
         id: `add:${id}`,
         section,
         group: t.groups[section],
@@ -54,6 +56,7 @@ export function entries({ skills, servers, packages, extensions }: Inventory): E
             kind: "server",
             server,
         })),
+        add("mcp", "storeServer"),
         add("mcp", "addServer"),
         ...packages.map((installed): Entry => ({
             ...row("extensions", `package:${installed.scope}:${installed.source}`, installed.source, undefined),

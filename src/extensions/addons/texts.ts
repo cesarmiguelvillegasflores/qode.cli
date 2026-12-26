@@ -17,6 +17,7 @@ export const texts = createTexts({
         add: {
             createSkill: "+ Create a skill",
             installSkill: "+ Install from npm, git or a folder",
+            storeServer: "+ Search the MCP store",
             addServer: "+ Add an MCP server",
             installPackage: "+ Install a package",
         },
@@ -39,6 +40,8 @@ export const texts = createTexts({
                 "A skill teaches the agent how to do one kind of work.\n\nPress **Enter**: the screen closes and `skill-creator` is written in the chat. Say in your own words what the skill should do; it asks what it needs and writes it.\n\nTo write it yourself, or to know its parts, open `Alt+H` › Skills.",
             installSkill:
                 "Skills come in a git repository, an npm package or a folder, for example:\n\n- `git:github.com/anthropics/skills`\n- `npm:@author/package`\n- `./my-folder`\n\n**Read what you install:** a skill can tell the model to run programs, and a package can bring extensions, which run with full access to your computer.",
+            storeServer:
+                "Well-known servers ready to add, and the official registry to search for more. Press **Enter** to open it.\n\nThe store only goes to the internet when you search the registry.",
             addServer:
                 "An MCP server is a program that gives the agent new tools.\n\nPress **Enter**: it asks for its address or the command that starts it, and then for a name. Then it connects, and opens your browser if the server asks you to sign in. For example `npx -y @modelcontextprotocol/server-filesystem .` or `https://example.com/mcp`.\n\n**Add only servers you trust:** a local one runs on your computer with your permissions. Do not write keys or passwords there: name an environment variable, such as `${TOKEN}`. More in `Alt+H` › MCP servers.",
             installPackage:
@@ -64,6 +67,8 @@ export const texts = createTexts({
             signingIn: (name: string) => `Sign in to ${name}`,
             browser: "Your browser opens: sign in there and allow access. If it does not open, use the address below.",
             notSignedIn: (name: string, why: string) => `${name} is added, but there was no sign-in:\n${why}`,
+            variable: (server: string, name: string, required: boolean) =>
+                `${name} for ${server}${required ? "" : " (optional)"}. Paste it, or leave it empty ${required ? `to use the ${name} of your environment` : "to skip it"}.`,
             pasteKey: "Paste a key",
             later: "Leave it for later",
             key: (name: string) =>
@@ -132,6 +137,7 @@ export const texts = createTexts({
         add: {
             createSkill: "+ Crear una skill",
             installSkill: "+ Instalar desde npm, git o una carpeta",
+            storeServer: "+ Buscar en la tienda de MCP",
             addServer: "+ Añadir un servidor MCP",
             installPackage: "+ Instalar un paquete",
         },
@@ -154,6 +160,8 @@ export const texts = createTexts({
                 "Una skill enseña al agente cómo hacer un tipo de trabajo.\n\nPulsa **Enter**: la pantalla se cierra y `skill-creator` queda escrita en el chat. Di con tus palabras qué debe hacer la skill; te pregunta lo que necesite y la escribe.\n\nPara escribirla tú, o saber sus partes, abre `Alt+H` › Skills.",
             installSkill:
                 "Las skills vienen en un repositorio de git, un paquete de npm o una carpeta, por ejemplo:\n\n- `git:github.com/anthropics/skills`\n- `npm:@autor/paquete`\n- `./mi-carpeta`\n\n**Lee lo que instalas:** una skill puede decirle al modelo que ejecute programas, y un paquete puede traer extensiones, que corren con acceso total a tu equipo.",
+            storeServer:
+                "Servidores conocidos listos para añadir, y el registro oficial para buscar más. Pulsa **Enter** para abrirla.\n\nLa tienda solo sale a internet cuando buscas en el registro.",
             addServer:
                 "Un servidor MCP es un programa que da herramientas nuevas al agente.\n\nPulsa **Enter**: pide su dirección o el comando que lo arranca, y después un nombre. Luego conecta, y abre el navegador si el servidor pide iniciar sesión. Por ejemplo `npx -y @modelcontextprotocol/server-filesystem .` o `https://example.com/mcp`.\n\n**Añade solo servidores de confianza:** uno local corre en tu equipo con tus permisos. No escribas ahí claves ni contraseñas: nombra una variable de entorno, como `${TOKEN}`. Más en `Alt+H` › Servidores MCP.",
             installPackage:
@@ -179,6 +187,8 @@ export const texts = createTexts({
             signingIn: (name) => `Inicia sesión en ${name}`,
             browser: "Se abre tu navegador: entra ahí y permite el acceso. Si no se abre, usa la dirección de abajo.",
             notSignedIn: (name, why) => `${name} está añadido, pero no se inició sesión:\n${why}`,
+            variable: (server, name, required) =>
+                `${name} de ${server}${required ? "" : " (opcional)"}. Pégalo, o déjalo vacío ${required ? `para usar el ${name} de tu entorno` : "para saltarlo"}.`,
             pasteKey: "Pegar una clave",
             later: "Dejarlo para luego",
             key: (name) =>
