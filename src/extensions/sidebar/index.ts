@@ -17,11 +17,15 @@ import { currentMode } from "../../shared/mode.ts";
 import { PROCESSES_EVENT, SHOW_PROCESSES_EVENT } from "../../shared/processes.ts";
 import type { ProcessesNotice, ShowProcessesNotice, ProcessInfo } from "../../shared/processes.ts";
 import { SHOW_SESSIONS_EVENT, firstMessageOf, sessionTitle } from "../../shared/session.ts";
+import { strokeOf } from "../../shared/null/size.ts";
+import { SHOW_SUBAGENTS_EVENT, SUBAGENTS_EVENT, isUnderway } from "../../shared/subagents.ts";
+import type { Run, ShowSubagentsNotice, SubagentsNotice } from "../../shared/subagents.ts";
 import { TASKS_EVENT } from "../../shared/tasks.ts";
 import type { TasksNotice, Task } from "../../shared/tasks.ts";
 import { findContainer, focusedComponent, isEditor, getTui } from "../../shared/tui.ts";
 import { CHAT_EVENT, ZONES_EVENT, zonesKey } from "../../shared/zones.ts";
 import type { ChatNotice, ZonesNotice, Zone } from "../../shared/zones.ts";
+import { Births } from "./births.ts";
 import { WIDTH } from "./box.ts";
 import { VIEW_CHANGES, changeList, collect } from "./changes.ts";
 import type { SeenFile } from "./changes.ts";
@@ -42,6 +46,9 @@ const EVERY_CONNECTION = 1000;
 // declare their tools to the model (`direct`).
 const STARTUP = 30_000;
 
+// Between two frames of the subagents' nulls.
+const FRAME = 120;
+
 // The top bar takes the first row, and another free one separates them.
 const ROW = 2;
 // The free column between the conversation and the panels goes in the overlay: otherwise pi
@@ -50,7 +57,7 @@ const MARGIN = 1;
 
 // A column on the right, from the top bar to the bottom of the screen, with the panels: STATS
 // (project, model, mode, session and integrations), the changes and, if any, the background
-// processes and the todos. Pi has no columns: everything of its own, the chat too, is drawn
+// processes, the subagents and the todos. Pi has no columns: everything of its own, the chat too, is drawn
 // narrower and the panels are an overlay in the gap.
 export function sidebar(pi: ExtensionAPI) {
     let isOpen = false;
@@ -58,6 +65,9 @@ export function sidebar(pi: ExtensionAPI) {
     let processes: readonly ProcessInfo[] = [];
     let redraw = () => {};
     let undo = () => {};
+    let subagentRuns: readonly Run[] = [];
+    let births = new Births();
+    let isShown = () => false;
 
     // With the keyboard in the changes list, the file it is on.
     let focusTarget: Content["focus"];
@@ -77,6 +87,18 @@ export function sidebar(pi: ExtensionAPI) {
         redraw();
     });
 
+    pi.events.on(SUBAGENTS_EVENT, (data) => {
+        subagentRuns = (data as SubagentsNotice).runs;
+        births.notice(subagentRuns, isShown());
+        redraw();
+    });
+    pi.events.on(ZONES_EVENT, (data) => {
+        const { origin, zones } = data as ZonesNotice;
+        if (origin === "chat") {
+            births.origin = zones.find(({ id }) => id === "null");
+        }
+    });
+
     pi.on("session_start", (_e, ctx) => {
         if (ctx.mode !== "tui") {
             return;
@@ -86,12 +108,15 @@ export function sidebar(pi: ExtensionAPI) {
         const reader = readData(ctx);
         const fits = () => hasRoom(tui.terminal.columns, tui.terminal.rows);
         const isSeen = () => isOpen && fits();
+        isShown = isSeen;
+        const stroke = strokeOf(process.env);
         const content = (): Content => ({
             status: reader.read(),
             tasks,
             processes,
             files: reader.files(),
             focus: focusTarget,
+            subagents: { runs: subagentRuns, arriving: births.arriving, stroke, now: Date.now() },
         });
 
         const narrowDown = (total: number) => (isSeen() ? widthBeside(total, tui.terminal.columns) : total);
@@ -133,6 +158,9 @@ export function sidebar(pi: ExtensionAPI) {
                 pi.events.emit(SHOW_SESSIONS_EVENT, undefined);
             } else if (action.kind === "lazygit") {
                 pi.events.emit(LAZYGIT_EVENT, undefined);
+            } else if (action.kind === "subagents") {
+                const notice: ShowSubagentsNotice = action.id === undefined ? {} : { id: action.id };
+                pi.events.emit(SHOW_SUBAGENTS_EVENT, notice);
             } else if (action.kind === "processes") {
                 const { kind: _type, ...notice } = action;
                 pi.events.emit(SHOW_PROCESSES_EVENT, notice satisfies ShowProcessesNotice);
@@ -201,7 +229,19 @@ export function sidebar(pi: ExtensionAPI) {
             }
             return { consume: true };
         });
+        // Their nulls move while they work.
+        const animation = setInterval(() => {
+            if (isSeen() && subagentRuns.some(isUnderway)) {
+                redraw();
+            }
+        }, FRAME);
+        animation.unref();
         undo = () => {
+            clearInterval(animation);
+            births.stop();
+            births = new Births();
+            subagentRuns = [];
+            isShown = () => false;
             layers.forEach((remove) => remove());
             focusTarget = undefined;
             column.remove();
@@ -235,7 +275,7 @@ export function sidebar(pi: ExtensionAPI) {
             onPress: (action: Action) => void;
         },
     ) {
-        let column: Column = { lines: [], zones: [], buttons: [] };
+        let column: Column = { lines: [], zones: [], buttons: [], slots: [] };
         let announcedZones = "";
 
         const announceZones = (zones: Zone[]) => {
@@ -274,6 +314,12 @@ export function sidebar(pi: ExtensionAPI) {
                     const col = columns - WIDTH - 1;
                     announceZones(
                         column.zones.map((zone) => ({ ...zone, row: zone.row + ROW, col: zone.col + col })),
+                    );
+                    // Past the border and its free column.
+                    births.place(
+                        column.slots.map(({ id, row }) => ({ id, row: row + ROW, col: col + 2 })),
+                        tui,
+                        () => ctx.ui.theme,
                     );
                     return column.lines.map((line) => " ".repeat(MARGIN) + line);
                 },

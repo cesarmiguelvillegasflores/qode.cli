@@ -2,12 +2,12 @@ import { defineTool } from "@earendil-works/pi-coding-agent";
 import type { ExtensionContext, ExtensionUIContext, Theme } from "@earendil-works/pi-coding-agent";
 import { Container, Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
-import { formatCost, formatDuration, formatTokens } from "../../shared/format.ts";
-import { SUBAGENT_TOOL } from "../../shared/subagents.ts";
+import { SUBAGENT_TOOL, doingOf, factsOf, iconOf, nameOf } from "../../shared/subagents.ts";
+import type { Run } from "../../shared/subagents.ts";
 import { escapeLine, escapeText } from "../../shared/text.ts";
 import type { Definition } from "./definitions.ts";
-import { inParallel, newRun, runTask } from "./run.ts";
-import type { Child, Reply, Run } from "./run.ts";
+import { inParallel, runTask } from "./run.ts";
+import type { Child, Reply } from "./run.ts";
 import { texts } from "./texts.ts";
 
 export const MAX_TASKS = 8;
@@ -18,7 +18,13 @@ export interface SubagentToolOptions {
     // The session's tools that a subagent with this definition can have.
     toolsFor: (definition: Definition) => string[];
     create: (definition: Definition, tools: string[], ui: ExtensionUIContext, ctx: ExtensionContext) => Promise<Child>;
-    nextNumber: (agent: string) => number;
+    // Where the session's runs are kept (store.ts).
+    runs: {
+        add(agent: string, title: string, task: string, now: number): Run;
+        attach(run: Run, child: Child): void;
+        changed(run: Run): void;
+        finish(run: Run, report: string): void;
+    };
     onUsage: (run: Run, reply: Reply) => void;
     now: () => number;
 }
@@ -26,8 +32,6 @@ export interface SubagentToolOptions {
 interface Details {
     runs: Run[];
 }
-
-export const nameOf = (run: Run) => `${texts().agents[run.agent] ?? run.agent} ${run.number}`;
 
 // The subagents' questions are asked in the session the user sees, one at a time and saying who
 // asks. Everything else they would show is left out.
@@ -80,8 +84,8 @@ export function subagentTool(options: SubagentToolOptions) {
                 }
                 return { definition, tools, task: task.task, title: task.title };
             });
-            const runs = jobs.map(({ definition, title }) =>
-                newRun(definition.name, options.nextNumber(definition.name), title),
+            const runs = jobs.map(({ definition, title, task }) =>
+                options.runs.add(definition.name, title, task, options.now()),
             );
             const snapshot = (): Details => ({ runs: runs.map((run) => ({ ...run })) });
             const update = () => onUpdate?.({ content: [], details: snapshot() });
@@ -94,11 +98,22 @@ export function subagentTool(options: SubagentToolOptions) {
                     jobs.map(({ definition, tools, task }, i) => () => {
                         const run = runs[i]!;
                         const ui = to(() => nameOf(run));
-                        return runTask(() => options.create(definition, tools, ui, ctx), run, task, {
+                        const create = async () => {
+                            const child = await options.create(definition, tools, ui, ctx);
+                            options.runs.attach(run, child);
+                            return child;
+                        };
+                        return runTask(create, run, task, {
                             signal,
                             now: options.now,
-                            onChange: update,
+                            onChange: () => {
+                                options.runs.changed(run);
+                                update();
+                            },
                             onUsage: (reply) => options.onUsage(run, reply),
+                        }).then((report) => {
+                            options.runs.finish(run, report);
+                            return report;
                         });
                     }),
                 );
@@ -127,27 +142,12 @@ export function subagentTool(options: SubagentToolOptions) {
     });
 }
 
-const ICONS = {
-    waiting: ["○", "muted"],
-    running: ["◐", "accent"],
-    done: ["✓", "success"],
-    failed: ["✗", "error"],
-    stopped: ["■", "muted"],
-} as const;
-
 function drawRun(run: Run, now: number, theme: Theme) {
-    const t = texts();
-    const [icon, color] = ICONS[run.status] ?? ICONS.failed;
-    const doing = run.status === "running" ? escapeLine(run.activity) || t.starting : t[run.status];
-    const facts = [
-        ...(run.startedAt === undefined ? [] : [formatDuration((run.endedAt ?? now) - run.startedAt)]),
-        ...(run.toolCalls > 0 ? [t.tools(run.toolCalls)] : []),
-        ...(run.tokens > 0 ? [`${formatTokens(run.tokens)} tokens`, formatCost(run.cost)] : []),
-    ];
+    const [icon, color] = iconOf(run);
     return (
         `${theme.fg(color, icon)} ${theme.fg("toolTitle", theme.bold(nameOf(run)))} ` +
         theme.fg("text", escapeLine(run.title)) +
-        `\n  ${theme.fg("muted", [doing, ...facts].join(" · "))}`
+        `\n  ${theme.fg("muted", [doingOf(run), ...factsOf(run, now)].join(" · "))}`
     );
 }
 

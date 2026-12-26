@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
-import { MINIMUM, Tracking, activityOf } from "../../src/extensions/activity/tracking.ts";
+import { MINIMUM, Tracking } from "../../src/extensions/activity/tracking.ts";
+import { activityOf } from "../../src/shared/activity.ts";
 
 function prepare(t: TestContext) {
     t.mock.timers.enable({ apis: ["setTimeout"] });

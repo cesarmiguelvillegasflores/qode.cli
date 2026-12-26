@@ -1,5 +1,5 @@
 import type { Activity } from "../../shared/activity.ts";
-import { OBJECT_WIDTH, frameOf } from "./poses.ts";
+import { OBJECT_WIDTH, frameOf } from "../../shared/null/poses.ts";
 
 // The object's space opens and closes one column per step, so the chat slides instead of
 // jumping.

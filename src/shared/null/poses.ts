@@ -1,7 +1,7 @@
-import type { Activity } from "../../shared/activity.ts";
-import { MINI_SIZE, reduce } from "../../shared/null/size.ts";
-import { MINI_WIDTH, SPRITE } from "../../shared/pet.ts";
-import type { Stroke } from "../../shared/dots.ts";
+import type { Activity } from "../activity.ts";
+import type { Stroke } from "../dots.ts";
+import { MINI_WIDTH, SPRITE } from "../pet.ts";
+import { MINI_SIZE, reduce } from "./size.ts";
 
 // null in miniature with what it carries in each activity: a cloud, a magnifier, a pickaxe, a
 // keyboard or a plug. They are the user's drawings at half size, one dot for every two pixels,

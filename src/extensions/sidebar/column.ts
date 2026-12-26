@@ -1,5 +1,6 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { CHANGES_PANEL_KEY, PROCESSES_KEY, keyName } from "../../shared/shortcuts.ts";
+import { AGENTS_KEY, CHANGES_PANEL_KEY, PROCESSES_KEY, keyName } from "../../shared/shortcuts.ts";
+import { isUnderway } from "../../shared/subagents.ts";
 import type { ProcessInfo } from "../../shared/processes.ts";
 import type { Task } from "../../shared/tasks.ts";
 import type { Zone } from "../../shared/zones.ts";
@@ -13,6 +14,8 @@ import { drawList, rowsOf, isCurrent } from "./list.ts";
 import { PANELS } from "./panels.ts";
 import type { Panel } from "./panels.ts";
 import { drawProcesses } from "./processes.ts";
+import { drawSubagents, fullRows } from "./subagents.ts";
+import type { Subagents } from "./subagents.ts";
 import { share } from "./layout.ts";
 import type { Request } from "./layout.ts";
 import { texts } from "./texts.ts";
@@ -25,8 +28,10 @@ export const MIN_ROWS = 21;
 const BORDERS = 2;
 // The lines of a list with which it can already be used (with them all panels fit in MIN_ROWS),
 // and those wanted in view before another panel takes more.
-const MIN_LINES: Record<Exclude<Panel, "status">, number> = { changes: 2, processes: 1, todos: 2 };
+const MIN_LINES: Record<Exclude<Panel, "status">, number> = { changes: 2, processes: 1, subagents: 1, todos: 2 };
 const COMFORTABLE_LINES = 6;
+// Two of them with their null.
+const COMFORTABLE_SUBAGENTS = 9;
 
 export function hasRoom(columnCount: number, rows: number) {
     return columnCount >= MIN_COLUMNS && rows >= MIN_ROWS;
@@ -48,6 +53,7 @@ export interface Content {
     processes: readonly ProcessInfo[];
     // undefined while they are read.
     files: readonly SeenFile[] | undefined;
+    subagents?: Subagents | undefined;
     // With the keyboard in the changes list, the file it is on.
     focus?: { option: string | undefined } | undefined;
 }
@@ -59,6 +65,7 @@ function arrange(content: Content, height: number, theme: Theme): ReadonlyMap<Pa
         changes: rowsOf(changeList(files, theme)),
         processes: processes.length,
         todos: drawTodos(tasks, Infinity, theme).length,
+        subagents: fullRows(content.subagents?.runs.length ?? 0),
     };
     const visibleOnes = PANELS.filter((panel) => panel === "status" || listRows[panel] > 0);
     const requests = visibleOnes.map((panel): Request => {
@@ -74,7 +81,7 @@ function arrange(content: Content, height: number, theme: Theme): ReadonlyMap<Pa
         return {
             panel,
             elevations: Array.from({ length: lines - minimum + 1 }, (_, i) => minimum + i + BORDERS),
-            comfortable: Math.min(lines, COMFORTABLE_LINES) + BORDERS,
+            comfortable: Math.min(lines, panel === "subagents" ? COMFORTABLE_SUBAGENTS : COMFORTABLE_LINES) + BORDERS,
         };
     });
     return share(requests, height);
@@ -82,7 +89,7 @@ function arrange(content: Content, height: number, theme: Theme): ReadonlyMap<Pa
 
 // What can be clicked: the branch or the session in the STATS panel, a process or a file of the
 // changes.
-export type Action = { kind: "lazygit" } | { kind: "sessions" } | { kind: "processes"; pid?: number } | { kind: "change"; option: string };
+export type Action = { kind: "lazygit" } | { kind: "sessions" } | { kind: "processes"; pid?: number } | { kind: "change"; option: string } | { kind: "subagents"; id?: string };
 
 export interface Button {
     action: Action;
@@ -98,19 +105,26 @@ export interface Column {
     // With the row and column counted from the column's corner, like the buttons.
     zones: Zone[];
     buttons: Button[];
+    // The first row of each subagent's null, counted the same way.
+    slots: { id: string; row: number }[];
 }
 
 // What each clickable STATS row opens.
 const OPENS: Record<string, Action> = { branch: { kind: "lazygit" }, session: { kind: "sessions" } };
 
 // The one that leads to each panel.
-const KEYS: Partial<Record<Panel, string>> = { changes: CHANGES_PANEL_KEY, processes: PROCESSES_KEY };
+const KEYS: Partial<Record<Panel, string>> = {
+    changes: CHANGES_PANEL_KEY,
+    processes: PROCESSES_KEY,
+    subagents: AGENTS_KEY,
+};
 
 // Each panel's zone, so null can point at it.
 const ZONES: Record<Panel, string> = {
     status: "status",
     changes: "changes",
     processes: "processes",
+    subagents: "subagents",
     todos: "tasks",
 };
 
@@ -121,10 +135,10 @@ export function drawColumn(
     theme: Theme,
     border: (text: string) => string,
 ): Column {
-    const column: Column = { lines: [], zones: [], buttons: [] };
+    const column: Column = { lines: [], zones: [], buttons: [], slots: [] };
     const t = texts();
     for (const [panel, rows] of arrange(content, height, theme)) {
-        const { lines, counter, zones = [], buttons = [] } = drawContent(panel, content, rows - BORDERS, theme);
+        const { lines, counter, zones = [], buttons = [], slots = [] } = drawContent(panel, content, rows - BORDERS, theme);
         const title = theme.fg("accent", theme.bold(t.panels[panel]));
         const key = KEYS[panel];
         // The only one that takes the keyboard. While it has it, its border says so.
@@ -140,6 +154,7 @@ export function drawColumn(
             ...zones.map((zone): Zone => ({ ...zone, row: row + 1 + zone.row, ...spot })),
         );
         column.buttons.push(...buttons.map((button): Button => ({ ...button, row: row + 1 + button.row, ...spot })));
+        column.slots.push(...slots.map((slot) => ({ ...slot, row: row + 1 + slot.row })));
     }
     return column;
 }
@@ -151,6 +166,7 @@ interface Drawing {
     // With the row counted from the first line.
     buttons?: Pick<Button, "action" | "row" | "height">[];
     zones?: StatusZone[];
+    slots?: Column["slots"];
 }
 
 function drawContent(panel: Panel, content: Content, height: number, theme: Theme): Drawing {
@@ -178,6 +194,16 @@ function drawContent(panel: Panel, content: Content, height: number, theme: Them
                     const pid = lines.length < processes.length && row === height - 1 ? undefined : processes[row]?.pid;
                     return { action: { kind: "processes", ...(pid !== undefined && { pid }) }, row, height: 1 };
                 }),
+            };
+        }
+        case "subagents": {
+            const { lines, ids, slots } = drawSubagents(content.subagents!, height, theme);
+            const underway = content.subagents!.runs.filter(isUnderway).length;
+            return {
+                lines,
+                slots,
+                ...(underway > 0 && { counter: texts().underway(underway) }),
+                buttons: ids.map((id, row) => ({ action: { kind: "subagents", ...(id && { id }) }, row, height: 1 })),
             };
         }
         case "todos":

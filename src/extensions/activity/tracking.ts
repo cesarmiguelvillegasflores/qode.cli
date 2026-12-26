@@ -1,28 +1,5 @@
+import { activityOf } from "../../shared/activity.ts";
 import type { Activity } from "../../shared/activity.ts";
-import { PLAN_TOOL } from "../../shared/mode.ts";
-import { QUESTION_TOOL } from "../../shared/question.ts";
-import { BACKGROUND_TOOL } from "../../shared/shell.ts";
-import { TASKS_TOOL } from "../../shared/tasks.ts";
-
-// The rest (subagents, MCP servers, other extensions) is "connecting".
-const BY_TOOL = new Map<string, Activity>([
-    ["read", "exploring"],
-    ["grep", "exploring"],
-    ["find", "exploring"],
-    ["ls", "exploring"],
-    ["write", "building"],
-    ["edit", "building"],
-    ["bash", "running"],
-    [BACKGROUND_TOOL, "running"],
-    // Planning is thinking.
-    [PLAN_TOOL, "thinking"],
-    [QUESTION_TOOL, "thinking"],
-    [TASKS_TOOL, "thinking"],
-]);
-
-export function activityOf(tool: string): Activity {
-    return BY_TOOL.get(tool) ?? "connecting";
-}
 
 // A read takes milliseconds: without a minimum, its state would never be seen.
 export const MINIMUM = 900;

@@ -1,5 +1,5 @@
 import { MINI_WIDTH } from "../../shared/pet.ts";
-import { OBJECT_WIDTH } from "./poses.ts";
+import { OBJECT_WIDTH } from "../../shared/null/poses.ts";
 
 // null in miniature takes the left of the bottom area: its first rows next to the chat and the
 // last next to the footer.

@@ -14,6 +14,7 @@
 | `Ctrl+R` | Revisar y editar los cambios sin confirmar | `/qode:changes` |
 | `Alt+A` | Elegir un cambio en el panel CAMBIOS | `/qode:changes-panel` |
 | `Alt+S` | Pausar, reanudar o terminar los procesos en segundo plano | `/qode:processes` |
+| `Alt+W` | La pantalla de subagentes | `/qode:agents` |
 | `Alt+G` | Abrir lazygit | `/lazygit` |
 | `Alt+R` | Abrir o renombrar una sesión | `/qode:sessions` |
 | `Ctrl+G` | Escribir el mensaje en tu editor | |

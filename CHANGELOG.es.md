@@ -12,6 +12,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 - Las tareas grandes tienen, si quieres, rama y carpeta propias, y un documento de tarea (`odd/tasks/<nombre>.md`) con tus requisitos, las tareas y la prueba de cada una, el riesgo y un registro. El panel TAREAS lo sigue.
 - `/qode:work` muestra, abre y continúa esos documentos desde cualquier worktree, y null te avisa al abrir si hay uno sin terminar.
 - Subagentes exploradores: qode.cli puede enviar varios ayudantes que solo leen, cada uno con una pregunta, y recibir sus informes. Ves lo que hace y gasta cada uno.
+- Cada subagente tiene un null de su color que sale del chat hacia el nuevo panel SUBAGENTES, y una pantalla (`Alt+W`, `/qode:agents`) para seguir lo que hacen tu agente y sus subagentes, en esta sesión o en todas.
 - El agente puede lanzar un comando lento o un servidor, seguir con otra cosa y enterarse solo cuando termine, con los mismos permisos que cualquier comando.
 
 ### Cambiado

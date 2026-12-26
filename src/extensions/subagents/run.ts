@@ -1,24 +1,9 @@
+import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
 import type { AgentSessionEvent } from "@earendil-works/pi-coding-agent";
+import type { Run } from "../../shared/subagents.ts";
 
 // Follows one subagent from its events. It does not know how its session is created.
-
-export type RunStatus = "waiting" | "running" | "done" | "failed" | "stopped";
-
-export interface Run {
-    // Which definition it is and its number in the session, from 1.
-    agent: string;
-    number: number;
-    title: string;
-    status: RunStatus;
-    // The last tool it used, such as "read src/a.ts".
-    activity: string;
-    toolCalls: number;
-    tokens: number;
-    cost: number;
-    startedAt?: number | undefined;
-    endedAt?: number | undefined;
-}
 
 export interface Child {
     subscribe(listener: (event: AgentSessionEvent) => void): () => void;
@@ -26,6 +11,9 @@ export interface Child {
     abort(): Promise<unknown>;
     dispose(): void;
     getLastAssistantText(): string | undefined;
+    // Its conversation so far, with the reply being written, and the file that keeps it.
+    messages?(): readonly AgentMessage[];
+    file?: string | undefined;
 }
 
 export interface Reply {
@@ -45,8 +33,8 @@ export interface Watch {
 // The most of a report that reaches the main agent.
 export const MAX_REPORT = 30_000;
 
-export function newRun(agent: string, number: number, title: string): Run {
-    return { agent, number, title, status: "waiting", activity: "", toolCalls: 0, tokens: 0, cost: 0 };
+export function newRun(agent: string, number: number, title: string, id = `${agent}-${number}`): Run {
+    return { id, agent, number, title, status: "waiting", activity: "", toolCalls: 0, tokens: 0, cost: 0 };
 }
 
 function describeCall(tool: string, args: unknown) {
@@ -77,13 +65,17 @@ export async function runTask(create: () => Promise<Child>, run: Run, task: stri
             watch.signal?.addEventListener("abort", abort, { once: true });
             unsubscribe = child.subscribe((event) => {
                 if (event.type === "tool_execution_start") {
-                    set({ activity: describeCall(event.toolName, event.args), toolCalls: run.toolCalls + 1 });
+                    const activity = describeCall(event.toolName, event.args);
+                    set({ activity, tool: event.toolName, toolCalls: run.toolCalls + 1 });
+                } else if (event.type === "tool_execution_end") {
+                    set({ tool: undefined });
                 } else if (event.type === "message_end" && event.message.role === "assistant") {
                     const { usage, provider, model, stopReason, errorMessage } = event.message as AssistantMessage;
                     // A later reply that goes well, after a retry, clears it.
                     failure = stopReason === "error" ? (errorMessage ?? "The model failed.") : undefined;
                     watch.onUsage({ provider, model, usage });
                     set({
+                        model,
                         tokens: run.tokens + usage.input + usage.output + usage.cacheRead + usage.cacheWrite,
                         cost: run.cost + usage.cost.total,
                     });

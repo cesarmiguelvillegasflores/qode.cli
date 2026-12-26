@@ -39,6 +39,9 @@ export const CHANGES_PANEL_KEY = "alt+a" satisfies KeyId;
 // Opens the project's sessions (`sessions` extension).
 export const SESSIONS_KEY = "alt+r" satisfies KeyId;
 
+// Opens the subagents' screen (`subagents` extension).
+export const AGENTS_KEY = "alt+w" satisfies KeyId;
+
 // Opens the background processes (`processes` extension). Alt+P is pi's on WSL.
 export const PROCESSES_KEY = "alt+s" satisfies KeyId;
 

@@ -10,3 +10,11 @@
 - **Limit:** the user's own extensions are not loaded in a subagent, so a `tool_call` guard of theirs does not apply to it. Acceptable while subagents only read; decide it again before one can write.
 - `run.ts` follows one run from its events and never throws: Esc aborts them all. At most 4 run at once, 8 per call.
 - The tool is only active with an interface and `read` available: without one nobody could answer their questions.
+
+## Seeing them
+
+- `store.ts` has the session's runs. Each is also kept as `<id>.run.json` beside the subagents' sessions (`records.ts`), written when its status changes, so another day or another terminal can show it; one whose process ended without finishing counts as stopped.
+- On each change the store announces them with `SUBAGENTS_EVENT` (`src/shared/subagents.ts`, with the names and texts). `sidebar/` draws the SUBAGENTS panel from it and asks for the screen with `SHOW_SUBAGENTS_EVENT`.
+- A subagent is drawn as null in miniature in its kind's color (`agentColor()` in `src/shared/roles.ts`), posed by its current tool, with `src/shared/agentBlock.ts`; the poses are in `src/shared/null/poses.ts`, shared with `chat`. The miniature is the smallest size that keeps both eyes.
+- **Birth** (`sidebar/births.ts`): a new run's null travels from the chat's null zone (published by `chat`) to the first row of its block, which is left empty meanwhile. It needs both on screen.
+- **Screen** (`view.ts`, `screen.ts`, `transcript.ts`): `/qode:agents`, Alt+W or the panel. Live conversations come from the child session in memory; the rest, from the session files, read again only when they change. `o` switches session from the command handler, the only place pi allows it. It hides while a question is asked (`noQuestions`).

@@ -23,7 +23,7 @@ import { Animation } from "./animation.ts";
 import { dressBorder } from "./border.ts";
 import { setBox } from "./box.ts";
 import { setFooterBar, removeFolderFromBorder } from "./footer.ts";
-import { drawPose, paintPose } from "./poses.ts";
+import { drawPose, paintPose } from "../../shared/null/poses.ts";
 import { effectOf } from "./key.ts";
 import { MINI_COL, ROWS_BESIDE_CHAT, objectFits, withNull, indentFor } from "./zone.ts";
 

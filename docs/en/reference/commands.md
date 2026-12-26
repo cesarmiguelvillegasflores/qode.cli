@@ -12,6 +12,7 @@ Type `/` in the chat, or press `Ctrl+P` to search them.
 | `/permissions` | See and remove the saved permissions |
 | `/qode:workflow [on\|off\|docs en\|docs auto]` | Turn the [workflow](../guide/workflow.md) on or off, and choose the language of task documents |
 | `/qode:work [name]` | See, open and continue the [task documents](../guide/workflow.md#the-task-document) |
+| `/qode:agents` | The [subagents screen](../guide/workflow.md#explorers) |
 | `/qode:changes` | Review and edit uncommitted changes |
 | `/qode:changes-panel` | Choose a change in the CHANGES panel |
 | `/qode:processes` | Manage the background processes |

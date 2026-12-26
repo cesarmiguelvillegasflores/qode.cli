@@ -51,6 +51,12 @@ export function rolesOf(topic: string | undefined): Roles {
     return OWN.get(topic) ?? COMMON;
 }
 
+// The color of each kind of subagent and of its null. Every palette has these different from the
+// main null's and from the text (tests/subagents/panel.test.ts).
+export function agentColor(agent: string): ThemeColor {
+    return agent === "explorer" ? "thinkingHigh" : "warning";
+}
+
 /**
  * Paints with a role, according to the theme, or directly with a pi token. The chat's border is
  * read each time: whoever keeps what was painted must check it.

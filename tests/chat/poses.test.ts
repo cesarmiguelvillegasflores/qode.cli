@@ -6,7 +6,7 @@ import type { Activity } from "../../src/shared/activity.ts";
 import { MINI_SIZE, silhouette } from "../../src/shared/null/size.ts";
 import { MINI_WIDTH } from "../../src/shared/pet.ts";
 import { braille, octant } from "../../src/shared/dots.ts";
-import { OBJECT_WIDTH, drawPose, frameOf, paintPose } from "../../src/extensions/chat/poses.ts";
+import { OBJECT_WIDTH, drawPose, frameOf, paintPose } from "../../src/shared/null/poses.ts";
 
 const plain = (text: string) => text;
 // A moment of each frame, during a long loop.

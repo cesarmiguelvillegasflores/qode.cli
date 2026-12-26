@@ -14,6 +14,7 @@
 | `Ctrl+R` | Review and edit uncommitted changes | `/qode:changes` |
 | `Alt+A` | Choose a change in the CHANGES panel | `/qode:changes-panel` |
 | `Alt+S` | Pause, resume or end the background processes | `/qode:processes` |
+| `Alt+W` | The subagents screen | `/qode:agents` |
 | `Alt+G` | Open lazygit | `/lazygit` |
 | `Alt+R` | Open or rename a session | `/qode:sessions` |
 | `Ctrl+G` | Write the message in your editor | |

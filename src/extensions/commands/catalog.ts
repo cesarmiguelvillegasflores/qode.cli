@@ -10,6 +10,7 @@ import {
     CHANGES_PANEL_KEY,
     PROCESSES_KEY,
     SESSIONS_KEY,
+    AGENTS_KEY,
 } from "../../shared/shortcuts.ts";
 import type { Item } from "../../shared/rows.ts";
 import { escapeLine } from "../../shared/text.ts";
@@ -47,6 +48,7 @@ const KNOWN: [group: GroupId, commands: Known[]][] = [
             { name: "permissions" },
             { name: "qode:workflow" },
             { name: "qode:work" },
+            { name: "qode:agents", keys: [AGENTS_KEY] },
             { name: "qode:changes", keys: [CHANGES_KEY] },
             { name: "qode:changes-panel", keys: [CHANGES_PANEL_KEY] },
             { name: "qode:processes", keys: [PROCESSES_KEY] },

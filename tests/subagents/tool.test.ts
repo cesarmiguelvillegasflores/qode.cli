@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { AGENTS_FOLDER, loadDefinitions } from "../../src/extensions/subagents/definitions.ts";
+import { newRun } from "../../src/extensions/subagents/run.ts";
 import { createRelay, subagentTool } from "../../src/extensions/subagents/tool.ts";
 import { setLanguage } from "../../src/shared/language.ts";
 
@@ -50,7 +51,12 @@ test("each task goes to its own subagent and the reports come back in order", as
             dispose: () => {},
             getLastAssistantText: () => `Report ${asked.length}`,
         }),
-        nextNumber: () => ++number,
+        runs: {
+            add: (agent, title) => newRun(agent, ++number, title),
+            attach: () => {},
+            changed: () => {},
+            finish: () => {},
+        },
         onUsage: () => {},
         now: () => 0,
     });

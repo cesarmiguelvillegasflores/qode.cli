@@ -45,7 +45,7 @@ Each feature is a folder in `src/extensions/` (see `docs/adr/0001-organize-by-ex
 | `panels/` (pi's menus, long questions), `commands/`, `shortcuts/`, `reasoning/`, `src/shared/frame.ts` | `docs/architecture/menus.md` |
 | `language/`, `search/` | `docs/architecture/language.md` |
 | `workflow/`, `odd/` (the workflow the model follows) | `docs/architecture/workflow.md` |
-| `subagents/`, `odd/agents/` (`qode_subagent`, the explorer) | `docs/architecture/subagents.md` |
+| `subagents/`, `odd/agents/` (`qode_subagent`, the explorer, their screen, panel and nulls) | `docs/architecture/subagents.md` |
 
 ### Rules for every extension
 
@@ -57,7 +57,7 @@ Each feature is a folder in `src/extensions/` (see `docs/adr/0001-organize-by-ex
 - Keys are read with `ctx.ui.onTerminalInput()`, only with the focus on pi's editor (`isEditor(focusedComponent(tui))`), and are named in `src/shared/shortcuts.ts`.
 - Text: `texts.ts` with `createTexts()`, both languages, read when drawing and never when loading the module; never use a visible text as an identifier. Register commands again on `LANGUAGE_EVENT`; do not use `ctx.reload()`, which resets the session permissions. What the model reads is in English and not translated.
 - Colors come from the active theme on every draw; the start screen, the bar and null use `paintWith()` (`src/shared/roles.ts`).
-- null is always computed from the original sprite (`SPRITE`): never redraw or distort it, and never show it twice.
+- null is always computed from the original sprite (`SPRITE`): never redraw or distort it, and never show the main one twice (those of the subagents are other nulls, each in its color).
 - `src/shared/` relies on pi internals (`findContainer()`, `tui.children`, `compositeLineAt`…). When updating pi, check every "pi internals" and "when updating pi" in `docs/architecture/`, and keep `typebox` at pi's version.
 - When a feature, command or shortcut changes, update what null knows of it (`help/topics.ts`), its page in `docs/en/` and `docs/es/`, and both changelogs.
 

@@ -57,6 +57,10 @@ It is part of your project: commit it with the code, so that the work can be con
 
 When understanding something takes a lot of reading, qode.cli can send **explorers**: assistants of its own, each with one question, that read at the same time and report back. You see each one in the chat: what it is doing, how long it has been and what it has spent, which is also counted in the top bar. Ctrl+O shows their reports, and Esc stops them.
 
+Each explorer also has its own null, in another color: it comes out of the one beside the chat and takes its place in the **SUBAGENTS** panel on the right, with its name and what it is doing.
+
+`Alt+W`, `/qode:agents` or a click on that panel opens the **subagents screen**. On the left are your agent and its subagents; on the right, what the chosen one is doing: its task, the tools it uses, what they return, the changes it makes and its report. `a` shows every session of every project with theirs, and `o` opens another session. `↑↓` choose, `PgUp` and `PgDn` scroll, `f` follows the latest and `Esc` closes it; the mouse works too.
+
 An explorer only reads, in any [mode](modes-and-permissions.md): it cannot change files or run commands that change something. It has the permissions of your session, and if it needs one, such as to read a file with passwords, the question says which explorer asks. It uses your model, does not see the conversation and does not load your extensions or skills.
 
 ## Continuing another day

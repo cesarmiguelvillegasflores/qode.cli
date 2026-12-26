@@ -3,7 +3,7 @@ import type { Panel } from "./panels.ts";
 
 export const texts = createTexts({
     en: {
-        panels: { status: "STATS", changes: "CHANGES", processes: "PROCESSES", todos: "TASKS" } satisfies Record<Panel, string>,
+        panels: { status: "STATS", changes: "CHANGES", processes: "PROCESSES", subagents: "SUBAGENTS", todos: "TASKS" } satisfies Record<Panel, string>,
         project: "Project",
         path: "Path",
         branch: "Branch",
@@ -28,7 +28,7 @@ export const texts = createTexts({
         after: (n: number) => `↓ ${n} more`,
     },
     es: {
-        panels: { status: "ESTADO", changes: "CAMBIOS", processes: "PROCESOS", todos: "TAREAS" },
+        panels: { status: "ESTADO", changes: "CAMBIOS", processes: "PROCESOS", subagents: "SUBAGENTES", todos: "TAREAS" },
         project: "Proyecto",
         path: "Ruta",
         branch: "Rama",

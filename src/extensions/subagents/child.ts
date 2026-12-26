@@ -8,6 +8,7 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext, ExtensionUIContext, ModelRuntime } from "@earendil-works/pi-coding-agent";
 import type { Guard } from "../../shared/subagents.ts";
+import type { Child } from "./run.ts";
 import type { Definition } from "./definitions.ts";
 
 export interface ChildOptions {
@@ -28,7 +29,8 @@ export function sessionsFolder(session: string) {
 
 // A session of pi in this same process, with only the subagent's tools and the same
 // permissions: none of the user's extensions, skills or prompt templates.
-export async function createChild({ ctx, definition, tools, thinkingLevel, guard, ui, announce }: ChildOptions) {
+export async function createChild(options: ChildOptions): Promise<Child> {
+    const { ctx, definition, tools, thinkingLevel, guard, ui, announce } = options;
     const agentDir = getAgentDir();
     const settingsManager = SettingsManager.create(ctx.cwd, agentDir, { projectTrusted: ctx.isProjectTrusted() });
     const resourceLoader = new DefaultResourceLoader({
@@ -59,5 +61,16 @@ export async function createChild({ ctx, definition, tools, thinkingLevel, guard
     });
     // With an interface, so what needs permission is asked and not just blocked.
     await session.bindExtensions({ uiContext: ui, mode: "rpc" });
-    return session;
+    return {
+        subscribe: (listener) => session.subscribe(listener),
+        prompt: (text) => session.prompt(text),
+        abort: () => session.abort(),
+        dispose: () => session.dispose(),
+        getLastAssistantText: () => session.getLastAssistantText(),
+        messages: () => {
+            const { streamingMessage } = session.agent.state;
+            return streamingMessage ? [...session.messages, streamingMessage] : session.messages;
+        },
+        file: session.sessionFile,
+    };
 }

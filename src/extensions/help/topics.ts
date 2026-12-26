@@ -162,7 +162,10 @@ export const TOPICS: readonly Topic[] = [
             "sized it wrong, the user can say so. When understanding takes much reading, the model can " +
             "send explorer subagents (tool qode_subagent) that only read, several at once, with the " +
             "session's model and permissions; the chat shows what each does and spends, Ctrl+O shows " +
-            "their reports and Esc stops them. For a large one qode lists the requirements and steps before " +
+            "their reports and Esc stops them. Each one has a null of its own color that goes from the chat " +
+            "to the SUBAGENTS panel on the right. Alt+W, /qode:agents or a click on that panel opens the " +
+            "subagents screen: the agent and its subagents on the left, what the chosen one does on the " +
+            "right; a shows all sessions and o opens another one. For a large one qode lists the requirements and steps before " +
             "changing files and opens its task document, odd/tasks/<name>.md in the project, with " +
             "the user's requirements in their words, the tasks with the evidence of each one done, " +
             "the risk and a log; the TASKS panel follows it. When opening it, qode asks whether to " +

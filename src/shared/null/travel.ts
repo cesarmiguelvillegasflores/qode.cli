@@ -14,11 +14,15 @@ export interface TravelOptions {
     // Asked on each frame: the terminal may change size.
     upTo: () => Zone;
     onArrive: () => void;
+    // Without it, the main null's color.
+    paint?: (line: string) => string;
+    // How long it takes, in milliseconds, when the usual is too quick to be seen.
+    duration?: number;
 }
 
 // null slides, without talking, from one drawing of itself to another, changing size on the
 // way. Returns how to interrupt it: then it does not arrive.
-export function travel({ tui, topic, from, upTo, onArrive }: TravelOptions): () => void {
+export function travel({ tui, topic, from, upTo, onArrive, paint, duration }: TravelOptions): () => void {
     makeTransparent(tui);
     const layer = openLayer(tui);
     const stroke = strokeOf(process.env);
@@ -28,8 +32,9 @@ export function travel({ tui, topic, from, upTo, onArrive }: TravelOptions): () 
         const screen = { rows: tui.terminal.rows, columnCount: tui.terminal.columns };
         const output = poseAt(from, screen);
         const arrival = poseAt(upTo(), screen);
-        const ms = Date.now() - beginning;
-        if (ms >= durationOf(output, arrival)) {
+        const usual = durationOf(output, arrival);
+        const ms = ((Date.now() - beginning) * usual) / (duration ?? usual);
+        if (ms >= usual) {
             interrupt();
             onArrive();
             return;
@@ -38,7 +43,7 @@ export function travel({ tui, topic, from, upTo, onArrive }: TravelOptions): () 
         move(
             layer,
             dot,
-            lines.map((line) => paintWith(tui, topic(), "logo", line)),
+            lines.map((line) => paint?.(line) ?? paintWith(tui, topic(), "logo", line)),
         );
         mark(layer.lines);
         tui.requestRender();
