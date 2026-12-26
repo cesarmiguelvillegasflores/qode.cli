@@ -47,4 +47,4 @@ Colores de sintaxis, selección con el teclado o el ratón, copiar y pegar, y de
 
 ---
 
-← [Modos y permisos](modos-y-permisos.md) · [null, tu guía](null.md) →
+← [Flujo de trabajo](flujo-de-trabajo.md) · [null, tu guía](null.md) →

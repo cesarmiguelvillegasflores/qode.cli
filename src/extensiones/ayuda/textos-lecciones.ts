@@ -157,6 +157,13 @@ export const textosLecciones = crearTextos({
                 "/resume brings back an older one, /tree goes back to an earlier message to try " +
                 "another path, and /new starts from scratch. I'll leave when you switch sessions.",
         },
+        flujo: {
+            que: "On every request, I follow a way of working so that the effort matches the task.",
+            pequena: "A small task, one that could be finished from your request and git diff alone, is just done, without ceremony.",
+            grande: "A large one (several sessions, or things that could get lost) I tell you about, agree on the steps with you and tick them off in TASKS.",
+            cierre: "Before saying «done» I check it, and I close with what is pending and its risk. These are instructions to the model, so ask if something is missing.",
+            apagar: "You can turn it off or on with /qode:workflow. Your AGENTS.md or CLAUDE.md wins over it.",
+        },
         compactar: {
             que:
                 "When the conversation gets very long, qode.cli summarizes the oldest messages to " +
@@ -378,6 +385,13 @@ export const textosLecciones = crearTextos({
                 (e.historial.envio("/session") ? "Ahí arriba tienes sus detalles. " : "") +
                 "/resume recupera una anterior, /tree vuelve a un mensaje anterior para probar otro " +
                 "camino y /new empieza de cero. Yo me iré cuando cambies de sesión.",
+        },
+        flujo: {
+            que: "En cada petición sigo una forma de trabajar, para que el esfuerzo vaya con la tarea.",
+            pequena: "Una tarea pequeña, que se podría terminar solo con tu petición y git diff, se hace sin ceremonia.",
+            grande: "Una grande (varias sesiones, o cosas que se podrían perder) te la aviso, acordamos los pasos y los voy marcando en TAREAS.",
+            cierre: "Antes de decir «listo» lo compruebo, y cierro con lo pendiente y su riesgo. Son instrucciones al modelo: si falta algo, pídelo.",
+            apagar: "La puedes apagar o encender con /qode:workflow. Tu AGENTS.md o CLAUDE.md manda sobre ella.",
         },
         compactar: {
             que:

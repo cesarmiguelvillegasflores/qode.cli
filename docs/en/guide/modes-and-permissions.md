@@ -50,4 +50,4 @@ qode -p --allow "edit,npm test" "fix the tests"
 
 ---
 
-← [Sessions](sessions.md) · [Review changes](changes.md) →
+← [Sessions](sessions.md) · [Workflow](workflow.md) →

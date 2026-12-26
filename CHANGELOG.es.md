@@ -8,6 +8,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ### Añadido
 
+- Un flujo de trabajo para el modelo: mide cada tarea, la comprueba y termina con lo pendiente y su riesgo. `/qode:workflow` lo apaga.
 - El agente puede lanzar un comando lento o un servidor, seguir con otra cosa y enterarse solo cuando termine, con los mismos permisos que cualquier comando.
 
 ## [0.5.0] - 2026-12-25

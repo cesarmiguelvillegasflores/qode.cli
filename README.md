@@ -100,6 +100,10 @@ Open any change in Neovim, VS Code, Helix… with `Ctrl+E`, and choose which one
 
 The side panels show what is running in the background, such as a local server, and the steps of the plan as they are completed. `Alt+S` pauses, resumes or ends a process. And the agent can launch something slow, carry on with something else and find out by itself when it ends. [Processes and tasks](docs/en/guide/processes-and-tasks.md)
 
+### Effort that matches the task
+
+A small change is just done. A large one is announced, its steps are agreed with you and ticked off. Either way it is checked before saying it is done, and it ends with what is pending and its risk. `/qode:workflow` turns it off. [Workflow](docs/en/guide/workflow.md)
+
 ### Permissions and modes
 
 `Shift+Tab` changes how much freedom the agent has:

@@ -31,6 +31,7 @@ flowchart TD
 | `src/cli.ts` | Reads the arguments and opens pi with the extensions |
 | `src/extensiones/` | One folder per feature, which does not import the others |
 | `src/comun/` | What several extensions share |
+| `reglas/`, `skills/` | How the model is told to work, in Markdown ([workflow](../guide/workflow.md)) |
 | `pruebas/` | The tests, with the same folders |
 
 Node runs the TypeScript directly, with no build step.

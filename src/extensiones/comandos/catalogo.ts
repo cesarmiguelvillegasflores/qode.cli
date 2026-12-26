@@ -45,6 +45,7 @@ const CONOCIDOS: [grupo: IdGrupo, comandos: Conocido[]][] = [
             { nombre: "clear" },
             { nombre: "mode", teclas: [TECLA_MODO] },
             { nombre: "permissions" },
+            { nombre: "qode:workflow" },
             { nombre: "qode:changes", teclas: [TECLA_CAMBIOS] },
             { nombre: "qode:changes-panel", teclas: [TECLA_PANEL_CAMBIOS] },
             { nombre: "qode:processes", teclas: [TECLA_PROCESOS] },

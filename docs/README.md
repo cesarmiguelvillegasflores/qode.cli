@@ -21,6 +21,7 @@ How to use each part.
 - [The interface](en/guide/interface.md): top bar, side panels, chat and menus.
 - [Sessions](en/guide/sessions.md): open, rename and resume conversations.
 - [Modes and permissions](en/guide/modes-and-permissions.md): how much freedom the agent has.
+- [Workflow](en/guide/workflow.md): how it works on each task, by its size.
 - [Review changes](en/guide/changes.md): see, understand and edit what changed.
 - [null, your guide](en/guide/null.md): it explains the application and the AI's code.
 - [Your editor and lazygit](en/guide/editor-and-git.md): Neovim, VS Code…, and git without leaving.

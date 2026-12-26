@@ -55,7 +55,7 @@ que un archivo nuevo de desarrollo no llegue por descuido.
    ```bash
    git merge --no-ff --no-commit -s ours dev
    git rm -rq .
-   git checkout dev -- src imagenes package.json package-lock.json LICENSE .gitignore \
+   git checkout dev -- src reglas skills imagenes package.json package-lock.json LICENSE .gitignore \
        README.md README.es.md CHANGELOG.md CHANGELOG.es.md \
        docs/README.md docs/README.es.md docs/en docs/es
    git commit

@@ -50,4 +50,4 @@ qode -p --allow "edit,npm test" "arregla las pruebas"
 
 ---
 
-← [Sesiones](sesiones.md) · [Revisar los cambios](cambios.md) →
+← [Sesiones](sesiones.md) · [Flujo de trabajo](flujo-de-trabajo.md) →

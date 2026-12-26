@@ -8,6 +8,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Added
 
+- A workflow for the model: it sizes each task, verifies it and ends with what is pending and its risk. `/qode:workflow` turns it off.
 - The agent can launch a slow command or a server, carry on with something else and be told by itself when it ends, with the same permissions as any command.
 
 ## [0.5.0] - 2026-12-25

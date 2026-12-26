@@ -10,6 +10,7 @@ Escribe `/` en el chat, o pulsa `Ctrl+P` para buscarlos.
 |---|---|
 | `/mode [nombre]` | Cambiar de modo: `plan`, `manual` o `auto` |
 | `/permissions` | Ver y quitar los permisos guardados |
+| `/qode:workflow [on\|off]` | Activar o desactivar el [flujo de trabajo](../guia/flujo-de-trabajo.md) |
 | `/qode:changes` | Revisar y editar los cambios sin confirmar |
 | `/qode:changes-panel` | Elegir un cambio en el panel CAMBIOS |
 | `/qode:processes` | Administrar los procesos en segundo plano |

@@ -100,6 +100,10 @@ Abre cualquier cambio en Neovim, VS Code, Helix… con `Ctrl+E`, y elige cuál c
 
 Los paneles laterales muestran lo que sigue en segundo plano, como un servidor local, y los pasos del plan a medida que se completan. `Alt+S` pausa, reanuda o termina un proceso. Y el agente puede lanzar algo lento, seguir con otra cosa y enterarse solo cuando termine. [Procesos y tareas](docs/es/guia/procesos-y-tareas.md)
 
+### El esfuerzo va con la tarea
+
+Un cambio pequeño se hace sin más. Uno grande se avisa, sus pasos se acuerdan contigo y se van marcando. En los dos casos se comprueba antes de decir que está listo, y termina con lo pendiente y su riesgo. `/qode:workflow` lo apaga. [Flujo de trabajo](docs/es/guia/flujo-de-trabajo.md)
+
 ### Permisos y modos
 
 `Shift+Tab` cambia cuánta libertad tiene el agente:

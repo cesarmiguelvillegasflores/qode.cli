@@ -12,6 +12,7 @@ import { chat } from "./extensiones/chat/index.ts";
 import { comandos } from "./extensiones/comandos/index.ts";
 import { despedida } from "./extensiones/despedida/index.ts";
 import { editor } from "./extensiones/editor/index.ts";
+import { flujo } from "./extensiones/flujo/index.ts";
 import { idioma } from "./extensiones/idioma/index.ts";
 import { imagenes } from "./extensiones/imagenes/index.ts";
 import { inicio } from "./extensiones/inicio/index.ts";
@@ -61,6 +62,7 @@ if (argumentos[0] === "-v" || argumentos[0] === "--version") {
             lateral,
             razonamiento,
             modos,
+            flujo,
             tareas,
             procesos,
             cambios,

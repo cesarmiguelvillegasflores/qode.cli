@@ -44,6 +44,7 @@ Each feature is a folder in `src/extensiones/` (see `docs/adr/0001-organizar-por
 | `bienvenida/`, `ayuda/` (lessons, questions), `src/comun/null/`, zones, `src/comun/transparencia.ts` | `docs/arquitectura/null.md` |
 | `paneles/` (pi's menus, long questions), `comandos/`, `atajos/`, `razonamiento/`, `src/comun/marco.ts` | `docs/arquitectura/menus.md` |
 | `idioma/`, `busqueda/` | `docs/arquitectura/idioma.md` |
+| `flujo/`, `reglas/`, `skills/` (the workflow the model follows) | `docs/arquitectura/flujo.md` |
 
 ### Rules for every extension
 
@@ -73,6 +74,6 @@ The user documentation is in `docs/en/` and `docs/es/`, one page per topic with 
 
 Versions are in `package.json`, and what changed in each one, in `CHANGELOG.md` and `CHANGELOG.es.md` (same versions, checked by the same test). `.github/workflows/pruebas.yml` runs the tests on Linux, macOS and Windows, and `versiones.yml` creates the GitHub release of each `v*` tag from both changelogs.
 
-`main` is what users install and only holds `src/`, `imagenes/`, `package.json`, `package-lock.json`, `LICENSE`, `.gitignore`, the two README files, the user documentation (`docs/README*.md`, `docs/en/`, `docs/es/`) and the changelogs, identical to those in `dev`. Everything else (this file, `.github/`, `.claude/`, `docs/arquitectura/`, `docs/adr/`, `pruebas/`, `tsconfig.json`, the contributing guides) is for developing qode and exists only in `dev`, so the pages in `main` link to it with absolute URLs to `dev` (a test checks it), and `src/` must not need it at runtime. Publish with the skill's "Publicar en main" and never merge `main` into `dev`: it would delete those files.
+`main` is what users install and only holds `src/`, `reglas/`, `skills/`, `imagenes/`, `package.json`, `package-lock.json`, `LICENSE`, `.gitignore`, the two README files, the user documentation (`docs/README*.md`, `docs/en/`, `docs/es/`) and the changelogs, identical to those in `dev`. Everything else (this file, `.github/`, `.claude/`, `docs/arquitectura/`, `docs/adr/`, `pruebas/`, `tsconfig.json`, the contributing guides) is for developing qode and exists only in `dev`, so the pages in `main` link to it with absolute URLs to `dev` (a test checks it), and `src/` must not need it at runtime. Publish with the skill's "Publicar en main" and never merge `main` into `dev`: it would delete those files.
 
 All work is done and committed directly on `dev`, in `~/Projects/qode_cli-dev`, without feature branches or worktrees. Commit each notable change (a finished, verified feature or user-visible change, not every edit) without being asked, and undo or restore through git rather than by hand. All of this follows `.claude/skills/historial-de-cambios/SKILL.md`.

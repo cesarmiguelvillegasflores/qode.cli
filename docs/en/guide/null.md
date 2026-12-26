@@ -33,7 +33,7 @@ It uses your current model, apart from the conversation: it does not interrupt t
 | Group | What you learn |
 |---|---|
 | **Basics** | What an agent, a model and a provider are, tokens and the context window, and the thinking level |
-| **Using qode.cli** | Tools and permissions, sessions, compacting, and commands and shortcuts |
+| **Using qode.cli** | Tools and permissions, sessions, compacting, commands and shortcuts, and the [workflow](workflow.md) |
 | **Extending the agent** | Skills, MCP servers, prompt templates, extensions, and `AGENTS.md` and `CLAUDE.md` |
 | **Something else** | Your own question about pi and qode.cli, which your current model answers |
 

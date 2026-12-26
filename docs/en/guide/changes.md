@@ -47,4 +47,4 @@ Syntax colors, selection with the keyboard or the mouse, copy and paste, and und
 
 ---
 
-← [Modes and permissions](modes-and-permissions.md) · [null, your guide](null.md) →
+← [Workflow](workflow.md) · [null, your guide](null.md) →

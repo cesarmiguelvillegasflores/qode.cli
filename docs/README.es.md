@@ -21,6 +21,7 @@ Cómo se usa cada parte.
 - [La interfaz](es/guia/interfaz.md): barra superior, paneles laterales, chat y menús.
 - [Sesiones](es/guia/sesiones.md): abrir, renombrar y retomar conversaciones.
 - [Modos y permisos](es/guia/modos-y-permisos.md): cuánta libertad tiene el agente.
+- [Flujo de trabajo](es/guia/flujo-de-trabajo.md): cómo trabaja cada tarea, según su tamaño.
 - [Revisar los cambios](es/guia/cambios.md): ver, entender y editar lo que cambió.
 - [null, tu guía](es/guia/null.md): explica la aplicación y el código de la IA.
 - [Tu editor y lazygit](es/guia/editor-y-git.md): Neovim, VS Code…, y git sin salir.

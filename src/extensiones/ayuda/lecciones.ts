@@ -136,6 +136,14 @@ export function crearLeccion(tema: IdTema, info: Info): Leccion {
                 paso((t) => t.herramientas.permiso, mientras("permiso")),
                 paso((t) => t.herramientas.fin),
             ]);
+        case "flujo":
+            return sin([
+                paso((t) => t.flujo.que),
+                paso((t) => t.flujo.pequena),
+                paso((t) => t.flujo.grande),
+                paso((t) => t.flujo.cierre),
+                paso((t) => t.flujo.apagar, { zona: "editor" }),
+            ]);
         case "sesiones":
             return sin([
                 paso((t) => t.sesiones.que),

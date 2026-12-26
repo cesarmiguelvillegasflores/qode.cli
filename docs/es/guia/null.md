@@ -33,7 +33,7 @@ Usa tu modelo actual, aparte de la conversación: no interrumpe al agente ni ocu
 | Grupo | Qué aprendes |
 |---|---|
 | **Lo básico** | Qué es un agente, un modelo y un proveedor, los tokens y la ventana de contexto, y el nivel de razonamiento |
-| **Usar qode.cli** | Herramientas y permisos, sesiones, compactar, y comandos y atajos |
+| **Usar qode.cli** | Herramientas y permisos, sesiones, compactar, comandos y atajos, y el [flujo de trabajo](flujo-de-trabajo.md) |
 | **Ampliar el agente** | Skills, servidores MCP, plantillas de prompt, extensiones, y `AGENTS.md` y `CLAUDE.md` |
 | **Otra cosa** | Tu propia pregunta sobre pi y qode.cli, que responde tu modelo actual |
 

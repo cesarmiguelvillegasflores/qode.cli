@@ -109,7 +109,7 @@ test("solo enseña las opciones, con el mismo margen por todos los lados", () =>
 
 test("si no caben todas, dice por cuál va", () => {
     const { charla } = crear();
-    assert.ok(charla.dibujar(charla.ancho, 17).some((l) => l.includes("1/15")));
+    assert.ok(charla.dibujar(charla.ancho, 17).some((l) => l.includes(`1/${opciones().length}`)));
 });
 
 test("moverse con las flechas y elegir", () => {

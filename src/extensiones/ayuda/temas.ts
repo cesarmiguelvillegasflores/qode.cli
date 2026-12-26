@@ -146,6 +146,22 @@ export const TEMAS: readonly Tema[] = [
             "`!!` runs it without sending the output.",
     },
     {
+        id: "flujo",
+        grupo: "usar",
+        datos:
+            "qode.cli has a workflow the model follows on every request: it changes files only when " +
+            "asked, explores first, asks the user only what only they can decide, and sizes the task. " +
+            "A task is small when someone could finish it from the request and git diff alone: it " +
+            "is just done. It is large when they could not (several sessions, waiting on something " +
+            "external, requirements that could be lost): qode says so, agrees on the steps before " +
+            "changing files and keeps the TASKS panel up to date. It writes the test first when " +
+            "there are tests and the behavior is clear, verifies before saying it is done, and ends " +
+            "each change with what is pending and its risk. These are instructions to the model, not " +
+            "something qode.cli enforces; permissions still apply. /qode:workflow turns it off or on. " +
+            "The project's AGENTS.md or CLAUDE.md wins over it. The details of verifying are in the " +
+            "qode-verify skill, which comes with qode.cli (/skill:qode-verify).",
+    },
+    {
         id: "skills",
         grupo: "ampliar",
         datos:
