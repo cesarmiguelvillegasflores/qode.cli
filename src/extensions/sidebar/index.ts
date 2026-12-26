@@ -17,7 +17,7 @@ import { currentMode } from "../../shared/mode.ts";
 import { PROCESSES_EVENT, SHOW_PROCESSES_EVENT } from "../../shared/processes.ts";
 import type { ProcessesNotice, ShowProcessesNotice, ProcessInfo } from "../../shared/processes.ts";
 import { SHOW_SESSIONS_EVENT, firstMessageOf, sessionTitle } from "../../shared/session.ts";
-import { strokeOf } from "../../shared/null/size.ts";
+import { agentArt } from "../../shared/null/icon.ts";
 import { SHOW_SUBAGENTS_EVENT, SUBAGENTS_EVENT, isUnderway } from "../../shared/subagents.ts";
 import type { Run, ShowSubagentsNotice, SubagentsNotice } from "../../shared/subagents.ts";
 import { TASKS_EVENT } from "../../shared/tasks.ts";
@@ -109,14 +109,14 @@ export function sidebar(pi: ExtensionAPI) {
         const fits = () => hasRoom(tui.terminal.columns, tui.terminal.rows);
         const isSeen = () => isOpen && fits();
         isShown = isSeen;
-        const stroke = strokeOf(process.env);
+        const art = agentArt(tui, process.env);
         const content = (): Content => ({
             status: reader.read(),
             tasks,
             processes,
             files: reader.files(),
             focus: focusTarget,
-            subagents: { runs: subagentRuns, arriving: births.arriving, stroke, now: Date.now() },
+            subagents: { runs: subagentRuns, arriving: births.arriving, art, now: Date.now() },
         });
 
         const narrowDown = (total: number) => (isSeen() ? widthBeside(total, tui.terminal.columns) : total);
@@ -318,8 +318,7 @@ export function sidebar(pi: ExtensionAPI) {
                     // Past the border and its free column.
                     births.place(
                         column.slots.map(({ id, row }) => ({ id, row: row + ROW, col: col + 2 })),
-                        tui,
-                        () => ctx.ui.theme,
+                        { tui, topic: () => ctx.ui.theme, art: content().subagents!.art },
                     );
                     return column.lines.map((line) => " ".repeat(MARGIN) + line);
                 },

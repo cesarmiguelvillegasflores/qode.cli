@@ -1,8 +1,9 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { BLOCK_ROWS, drawBlock } from "../../shared/agentBlock.ts";
-import type { Stroke } from "../../shared/dots.ts";
-import { agentColor } from "../../shared/roles.ts";
+import { drawBlock } from "../../shared/agentBlock.ts";
+import { paintRgb } from "../../shared/null/icon.ts";
+import type { AgentArt } from "../../shared/null/icon.ts";
+import { agentRgb } from "../../shared/roles.ts";
 import { iconOf, isUnderway, nameOf } from "../../shared/subagents.ts";
 import type { Run } from "../../shared/subagents.ts";
 import { escapeLine, trim } from "../../shared/text.ts";
@@ -14,7 +15,7 @@ export interface Subagents {
     runs: readonly Run[];
     // Those whose null is still on its way to the panel.
     arriving: ReadonlySet<string>;
-    stroke: Stroke;
+    art: AgentArt;
     now: number;
 }
 
@@ -31,16 +32,17 @@ function inOrder(runs: readonly Run[]) {
     return [...runs.filter(isUnderway), ...runs.filter((run) => !isUnderway(run)).reverse()];
 }
 
-/** The rows with every one of them as null, with a free row between two. */
-export function fullRows(count: number) {
-    return count === 0 ? 0 : count * (BLOCK_ROWS + 1) - 1;
+/** The rows with every one of them as a null of `rows` rows, with a free row between two. */
+export function fullRows(count: number, rows: number) {
+    return count === 0 ? 0 : count * (rows + 1) - 1;
 }
 
 /** Each subagent with its null, in `height` rows at most: those that do not fit, in a line. */
-export function drawSubagents({ runs, arriving, stroke, now }: Subagents, height: number, theme: Theme): SubagentsDrawing {
+export function drawSubagents({ runs, arriving, art, now }: Subagents, height: number, theme: Theme): SubagentsDrawing {
     const ordered = inOrder(runs);
     const count = ordered.length;
-    const rowsWith = (blocks: number) => (blocks === count ? fullRows(count) : blocks * (BLOCK_ROWS + 1) + count - blocks);
+    const rowsWith = (blocks: number) =>
+        blocks === count ? fullRows(count, art.rows) : blocks * (art.rows + 1) + count - blocks;
     let blocks = count;
     while (blocks > 0 && rowsWith(blocks) > height) {
         blocks--;
@@ -54,7 +56,7 @@ export function drawSubagents({ runs, arriving, stroke, now }: Subagents, height
     ordered.forEach((run, i) => {
         if (i < blocks) {
             drawing.slots.push({ id: run.id, row: drawing.lines.length });
-            const block = drawBlock(run, INNER, { theme, stroke, now, empty: arriving.has(run.id) });
+            const block = drawBlock(run, INNER, { theme, art, now, empty: arriving.has(run.id) });
             block.forEach((line) => add(line, run.id));
             if (i < count - 1) {
                 add("", run.id);
@@ -62,7 +64,7 @@ export function drawSubagents({ runs, arriving, stroke, now }: Subagents, height
             return;
         }
         const [icon, color] = iconOf(run);
-        const name = theme.fg(agentColor(run.agent), nameOf(run));
+        const name = paintRgb(theme, agentRgb(run.agent, theme), nameOf(run));
         const title = trim(escapeLine(run.title), Math.max(1, INNER - visibleWidth(name) - 3), "end");
         add(`${theme.fg(color, icon)} ${name} ${theme.fg("muted", title)}`, run.id);
     });

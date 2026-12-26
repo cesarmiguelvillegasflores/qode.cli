@@ -7,15 +7,17 @@ import { INNER, WIDTH } from "../../src/extensions/sidebar/box.ts";
 import { Births } from "../../src/extensions/sidebar/births.ts";
 import { MIN_ROWS, drawColumn } from "../../src/extensions/sidebar/column.ts";
 import { drawSubagents } from "../../src/extensions/sidebar/subagents.ts";
-import { braille } from "../../src/shared/dots.ts";
 import { setLanguage } from "../../src/shared/language.ts";
-import { agentColor, rolesOf } from "../../src/shared/roles.ts";
+import { APART, agentRgb, distance, rolesOf } from "../../src/shared/roles.ts";
+import type { Rgb } from "../../src/shared/roles.ts";
+import { textArt } from "../../src/shared/null/icon.ts";
 import type { Run } from "../../src/shared/subagents.ts";
 
 afterEach(() => setLanguage("en"));
 
 const theme = { fg: (_c: string, text: string) => text, bold: (text: string) => text } as never;
 
+const art = textArt({});
 const run = (number: number, status: Run["status"] = "running"): Run => ({
     id: `r${number}`,
     agent: "explorer",
@@ -31,7 +33,7 @@ const run = (number: number, status: Run["status"] = "running"): Run => ({
 });
 
 const draw = (runs: Run[], height: number, arriving = new Set<string>()) =>
-    drawSubagents({ runs, arriving, stroke: braille, now: 8000 }, height, theme);
+    drawSubagents({ runs, arriving, art, now: 8000 }, height, theme);
 
 test("each has its null, those at work first and the finished newest first", () => {
     setLanguage("es");
@@ -65,7 +67,7 @@ test("the panel fits in the lowest terminal and says how to open the screen", ()
         tasks: [],
         processes: [],
         files: [],
-        subagents: { runs: [1, 2, 3, 4].map((n) => run(n)), arriving: new Set<string>(), stroke: braille, now: 0 },
+        subagents: { runs: [1, 2, 3, 4].map((n) => run(n)), arriving: new Set<string>(), art, now: 0 },
     };
     const column = drawColumn(content as never, MIN_ROWS - 2, theme, (t) => t);
     const lines = column.lines.map(stripTerminalSequences);
@@ -86,12 +88,21 @@ test("only a new run at work is born, and only with the panel and the chat's nul
     assert.deepEqual([...births.arriving], ["r2"]);
 });
 
-test("a subagent's color is not the main null's in any theme", () => {
+test("a subagent's color is far from the main null's in every theme", () => {
     const folder = join(import.meta.dirname, "../../src/extensions/themes/palettes");
     for (const file of readdirSync(folder)) {
         const palette = JSON.parse(readFileSync(join(folder, file), "utf8"));
-        const resolve = (token: string) => palette.vars?.[palette.colors[token]] ?? palette.colors[token];
-        const logo = rolesOf(palette.name).logo;
-        assert.notEqual(resolve(agentColor("explorer")), resolve(logo), file);
+        const hex = (token: string): string => {
+            const value = palette.colors[token];
+            return palette.vars?.[value] ?? value;
+        };
+        const rgb = (color: string) => [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)) as unknown as Rgb;
+        const main = rgb(hex(rolesOf(palette.name).logo));
+        const topic = {
+            name: palette.name,
+            appearance: palette.appearance,
+            getFgAnsi: () => `\x1b[38;2;${main.join(";")}m`,
+        } as never;
+        assert.ok(distance(agentRgb("explorer", topic), main) >= APART, file);
     }
 });

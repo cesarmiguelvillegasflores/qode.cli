@@ -3,7 +3,7 @@ import { basename } from "node:path";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import { strokeOf } from "../../shared/null/size.ts";
+import { agentArt } from "../../shared/null/icon.ts";
 import { firstMessageOf, sessionTitle } from "../../shared/session.ts";
 import type { Run } from "../../shared/subagents.ts";
 import { findContainer, getTui, isEditor, noQuestions } from "../../shared/tui.ts";
@@ -31,10 +31,7 @@ export function openScreen(ctx: ExtensionContext, { store, initial, open }: Scre
         id: sessionManager.getSessionId(),
         path: sessionManager.getSessionFile() ?? "",
         project: basename(ctx.cwd) || ctx.cwd,
-        title: sessionTitle(
-            sessionManager.getSessionName(),
-            firstMessageOf(sessionManager.getEntries()) ?? "",
-        ),
+        title: titleOf(sessionManager.getSessionName(), firstMessageOf(sessionManager.getEntries()) ?? ""),
         count: store.runs().length,
     };
     const read = createReader();
@@ -52,13 +49,14 @@ export function openScreen(ctx: ExtensionContext, { store, initial, open }: Scre
                 current,
                 initial,
                 sessions: async () =>
-                    (await SessionManager.listAll())
+                    // The same as /resume shows in this folder.
+                    (await SessionManager.list(ctx.cwd, sessionManager.getSessionDir() || undefined))
                         .sort((a, b) => b.modified.getTime() - a.modified.getTime())
                         .map((session) => ({
                             id: session.id,
                             path: session.path,
-                            project: basename(session.cwd) || session.cwd,
-                            title: sessionTitle(session.name, session.firstMessage),
+                            project: current.project,
+                            title: titleOf(session.name, session.firstMessage),
                             count: countRecords(sessionsFolder(session.id)),
                         })),
                 runs: (session) =>
@@ -78,7 +76,7 @@ export function openScreen(ctx: ExtensionContext, { store, initial, open }: Scre
                 },
                 report: (session, run) => recordOf(session, run)?.report,
                 theme,
-                stroke: strokeOf(process.env),
+                art: agentArt(tui, process.env),
                 now: Date.now,
                 terminalRows: () => tui.terminal.rows,
                 border: (text) => editor?.borderColor?.(text) ?? theme.fg("border", text),
@@ -92,6 +90,11 @@ export function openScreen(ctx: ExtensionContext, { store, initial, open }: Scre
             overlayOptions: { anchor: "top-left", width: "100%", visible: noQuestions(tui) },
         },
     );
+}
+
+// A skill run as the first message is named as it is typed, not by its whole text.
+function titleOf(name: string | undefined, firstMessageText: string) {
+    return sessionTitle(name, firstMessageText).replace(/^<skill name="([^"]*)".*$/, "/skill:$1");
 }
 
 function messagesOf(entries: ReturnType<ExtensionContext["sessionManager"]["getBranch"]>): AgentMessage[] {

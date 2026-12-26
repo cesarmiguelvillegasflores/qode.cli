@@ -82,11 +82,13 @@ export function doingOf(run: Run) {
     return run.status === "running" ? escapeLine(run.activity) || t.starting : t[run.status];
 }
 
+export const callsOf = ({ toolCalls }: Run) => subagentTexts().calls(toolCalls);
+
 /** How long it has been, its calls and what it has spent. */
 export function factsOf(run: Run, now: number) {
     return [
         ...(run.startedAt === undefined ? [] : [formatDuration((run.endedAt ?? now) - run.startedAt)]),
-        ...(run.toolCalls > 0 ? [subagentTexts().calls(run.toolCalls)] : []),
+        ...(run.toolCalls > 0 ? [callsOf(run)] : []),
         ...(run.tokens > 0 ? [`${formatTokens(run.tokens)} tokens`, formatCost(run.cost)] : []),
     ];
 }

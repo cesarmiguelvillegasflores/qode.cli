@@ -59,7 +59,7 @@ Cuando entender algo pide leer mucho, qode.cli puede enviar **exploradores**: ay
 
 Cada explorador tiene además su propio null, de otro color: sale del que está junto al chat y ocupa su lugar en el panel **SUBAGENTES** de la derecha, con su nombre y lo que está haciendo.
 
-`Alt+W`, `/qode:agents` o un clic en ese panel abren la **pantalla de subagentes**. A la izquierda están tu agente y sus subagentes; a la derecha, lo que hace el elegido: su encargo, las herramientas que usa, lo que devuelven, los cambios que hace y su informe. `a` muestra todas las sesiones de todos los proyectos con los suyos, y `o` abre otra sesión. `↑↓` eligen, `RePág` y `AvPág` desplazan, `f` sigue lo último y `Esc` la cierra; el ratón también sirve.
+`Alt+W`, `/qode:agents` o un clic en ese panel abren la **pantalla de subagentes**. A la izquierda están tu agente y sus subagentes; a la derecha, lo que hace el elegido: su encargo, las herramientas que usa, lo que devuelven, los cambios que hace y su informe. `a` muestra todas las sesiones del proyecto, cada una con sus agentes debajo, y `o` abre otra. `↑↓` eligen, `RePág` y `AvPág` desplazan, `f` sigue lo último y `Esc` la cierra; el ratón también sirve.
 
 Un explorador solo lee, en cualquier [modo](modos-y-permisos.md): no puede cambiar archivos ni ejecutar comandos que cambien algo. Tiene los permisos de tu sesión y, si necesita uno, como leer un archivo con contraseñas, la pregunta dice qué explorador pregunta. Usa tu modelo, no ve la conversación y no carga tus extensiones ni skills.
 

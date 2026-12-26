@@ -1,60 +1,61 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { activityOf } from "./activity.ts";
-import type { Stroke } from "./dots.ts";
-import { OBJECT_WIDTH, drawPose, paintPose } from "./null/poses.ts";
-import { drawSize, MINI_SIZE } from "./null/size.ts";
-import { MINI_WIDTH } from "./pet.ts";
-import { agentColor } from "./roles.ts";
-import { doingOf, factsOf, iconOf, nameOf } from "./subagents.ts";
+import { paintRgb } from "./null/icon.ts";
+import type { AgentArt } from "./null/icon.ts";
+import { agentRgb } from "./roles.ts";
+import { callsOf, doingOf, factsOf, iconOf, nameOf } from "./subagents.ts";
 import type { Run } from "./subagents.ts";
 import { escapeLine, trim } from "./text.ts";
 
 // A subagent as its own null, in its color, with what it is doing beside it. The side panel and
-// the subagents' screen draw it the same way.
+// the subagents' screen draw it the same way. With the null as an image it takes two rows; in
+// characters, four.
 
-export const BLOCK_ROWS = 4;
-// null and what it carries, and a free column.
-const DRAWING = MINI_WIDTH + OBJECT_WIDTH + 1;
-export const MIN_BLOCK_WIDTH = DRAWING + 12;
+// A free column before the null and after it.
+const PADDING = 1;
 
 export interface BlockOptions {
     theme: Theme;
-    stroke: Stroke;
+    art: AgentArt;
     now: number;
     // Its null is still on the way.
     empty?: boolean;
 }
 
-/** The four rows of a run, of `width` columns at most. */
-export function drawBlock(run: Run, width: number, { theme, stroke, now, empty }: BlockOptions): string[] {
-    const color = agentColor(run.agent);
-    const paint = (text: string) => theme.fg(color, text);
-    const drawing = empty ? [] : nullRows(run, stroke, paint, theme, now);
-    const room = Math.max(0, width - DRAWING);
-    const cut = (text: string) => trim(text, room, "end");
-    const [icon, iconColor] = iconOf(run);
-    // The time goes with what it is doing, so the spending fits on its own line.
-    const facts = factsOf(run, now);
-    const time = run.startedAt === undefined ? "" : ` · ${facts.shift()}`;
-    const text = [
-        `${theme.fg(iconColor, icon)} ${theme.fg(color, theme.bold(trim(nameOf(run), room - 2, "end")))}`,
-        theme.fg("text", cut(escapeLine(run.title))),
-        theme.fg("muted", trim(doingOf(run), Math.max(1, room - visibleWidth(time)), "end") + time),
-        theme.fg("dim", cut(facts.join(" · "))),
-    ];
-    return text.map((line, row) => {
-        const left = drawing[row] ?? "";
-        return left + " ".repeat(DRAWING - visibleWidth(left)) + line;
-    });
-}
+export const blockMinWidth = (art: AgentArt) => art.width + 2 * PADDING + 20;
 
-// While it works, the pose of its tool; otherwise, standing still.
-function nullRows(run: Run, stroke: Stroke, paint: (text: string) => string, theme: Theme, now: number) {
-    if (run.status !== "running") {
-        return drawSize(MINI_SIZE, stroke).map(paint);
-    }
-    const activity = run.tool ? activityOf(run.tool) : "thinking";
-    const canvas = drawPose(activity, now - (run.startedAt ?? now));
-    return paintPose(canvas, MINI_WIDTH + OBJECT_WIDTH, stroke, paint, (text) => theme.fg("text", text));
+/** The rows of a run, as many as its null takes, of `width` columns at most. */
+export function drawBlock(run: Run, width: number, { theme, art, now, empty }: BlockOptions): string[] {
+    const paint = (text: string) => paintRgb(theme, agentRgb(run.agent, theme), text);
+    const drawing = empty ? [] : art.draw(run, theme, now);
+    const indent = PADDING + art.width + PADDING;
+    const room = Math.max(0, width - indent);
+    const [icon, iconColor] = iconOf(run);
+    const name = trim(nameOf(run), Math.max(1, room - 2), "end");
+    const heading = `${theme.fg(iconColor, icon)} ${paint(theme.bold(name))}`;
+    const title = escapeLine(run.title);
+    // The time goes with what it is doing, so the spending is not cut off.
+    // In two rows there is less room: the calls are left out and the tokens shortened.
+    const facts = factsOf(run, now)
+        .filter((fact) => art.rows > 2 || fact !== callsOf(run))
+        .map((fact) => (art.rows > 2 ? fact : fact.replace(/ tokens$/, " tok")));
+    const time = run.startedAt === undefined ? "" : ` · ${facts.shift()}`;
+    const doing = (most: number) => theme.fg("muted", trim(doingOf(run), Math.max(1, most), "end") + time);
+    const text =
+        art.rows > 2
+            ? [
+                  heading,
+                  theme.fg("text", trim(title, room, "end")),
+                  doing(room - visibleWidth(time)),
+                  theme.fg("dim", trim(facts.join(" · "), room, "end")),
+              ]
+            : [
+                  `${heading} ${theme.fg("text", trim(title, Math.max(0, room - name.length - 3), "end"))}`,
+                  doing(room - visibleWidth(time) - visibleWidth(facts.join(" · ")) - 3) +
+                      theme.fg("dim", facts.length > 0 ? ` · ${facts.join(" · ")}` : ""),
+              ];
+    return text.map((line, row) => {
+        const left = drawing[row] === undefined ? " ".repeat(indent) : `${" ".repeat(PADDING)}${drawing[row]}${" ".repeat(PADDING)}`;
+        return left + line;
+    });
 }

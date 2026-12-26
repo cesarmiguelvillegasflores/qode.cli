@@ -9,7 +9,7 @@ import { newRun } from "../../src/extensions/subagents/run.ts";
 import { Store } from "../../src/extensions/subagents/store.ts";
 import { View } from "../../src/extensions/subagents/view.ts";
 import type { SessionRow, ViewOptions } from "../../src/extensions/subagents/view.ts";
-import { braille } from "../../src/shared/dots.ts";
+import { textArt } from "../../src/shared/null/icon.ts";
 import type { Run } from "../../src/shared/subagents.ts";
 
 function temporary(t: { after(fn: () => void): void }) {
@@ -52,7 +52,7 @@ function open(more: Partial<ViewOptions> = {}) {
     const second = { ...newRun("explorer", 2, "second", "b"), status: "done" as const };
     const view = new View({
         current: session("here", 2),
-        sessions: async () => [session("there")],
+        sessions: async () => [{ ...session("there"), title: "other" }],
         runs: (s) => (s.id === "here" ? [first, second] : []),
         messages: (_s, run) =>
             run
@@ -60,7 +60,7 @@ function open(more: Partial<ViewOptions> = {}) {
                 : [{ role: "user", content: "the question" } as never],
         report: () => undefined,
         theme: theme as never,
-        stroke: braille,
+        art: textArt({}),
         now: () => 0,
         terminalRows: () => 24,
         border: (text) => text,
@@ -93,13 +93,13 @@ test("the screen shows the session's agents and what the chosen one does, at any
     assert.equal(done.closed, 1);
 });
 
-test("with all sessions, another one unfolds and can be opened", async (t) => {
+test("with all the project's sessions, another one unfolds and can be opened", async (t) => {
     const { view, screen, done } = open();
     t.after(() => view.dispose());
     screen();
     view.handleInput("a");
     await new Promise((resolve) => setImmediate(resolve));
-    assert.match(screen(), /all sessions[^]*▾ here · title[^]*▸ there · title/);
+    assert.match(screen(), /project sessions[^]*▾ title 2 subagents[^]*Your agent[^]*▸ other/);
     // The current one is already open.
     view.handleInput("o");
     assert.equal(done.opened, "");

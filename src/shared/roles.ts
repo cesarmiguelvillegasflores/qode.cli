@@ -51,10 +51,29 @@ export function rolesOf(topic: string | undefined): Roles {
     return OWN.get(topic) ?? COMMON;
 }
 
-// The color of each kind of subagent and of its null. Every palette has these different from the
-// main null's and from the text (tests/subagents/panel.test.ts).
-export function agentColor(agent: string): ThemeColor {
-    return agent === "explorer" ? "thinkingHigh" : "warning";
+export type Rgb = readonly [number, number, number];
+
+// Each kind of subagent has its own color, so its null is never taken for the main one: themes
+// built from the terminal's palette can give two of their tokens the same. The second is for
+// themes whose main color is close to the first.
+const AGENT_COLORS: Record<string, { dark: readonly [Rgb, Rgb]; light: readonly [Rgb, Rgb] }> = {
+    explorer: {
+        dark: [[245, 158, 66], [80, 200, 170]],
+        light: [[176, 86, 0], [13, 118, 100]],
+    },
+};
+// Nearer than this, two colors are taken for one.
+export const APART = 90;
+
+export const distance = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+export function agentRgb(agent: string, topic: Theme): Rgb {
+    const colors = AGENT_COLORS[agent] ?? AGENT_COLORS["explorer"]!;
+    const [first, second] = colors[topic.appearance === "light" ? "light" : "dark"];
+    const role = rolesOf(topic.name).logo;
+    const main = /38;2;(\d+);(\d+);(\d+)/.exec(topic.getFgAnsi?.(role) ?? "");
+    const isClose = main && distance(first, [Number(main[1]), Number(main[2]), Number(main[3])]) < APART;
+    return isClose ? second : first;
 }
 
 /**

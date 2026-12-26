@@ -30,8 +30,8 @@ const BORDERS = 2;
 // and those wanted in view before another panel takes more.
 const MIN_LINES: Record<Exclude<Panel, "status">, number> = { changes: 2, processes: 1, subagents: 1, todos: 2 };
 const COMFORTABLE_LINES = 6;
-// Two of them with their null.
-const COMFORTABLE_SUBAGENTS = 9;
+// Those worth showing with their null before another panel takes more rows.
+const COMFORTABLE_SUBAGENTS = 2;
 
 export function hasRoom(columnCount: number, rows: number) {
     return columnCount >= MIN_COLUMNS && rows >= MIN_ROWS;
@@ -65,7 +65,7 @@ function arrange(content: Content, height: number, theme: Theme): ReadonlyMap<Pa
         changes: rowsOf(changeList(files, theme)),
         processes: processes.length,
         todos: drawTodos(tasks, Infinity, theme).length,
-        subagents: fullRows(content.subagents?.runs.length ?? 0),
+        subagents: fullRows(content.subagents?.runs.length ?? 0, content.subagents?.art.rows ?? 0),
     };
     const visibleOnes = PANELS.filter((panel) => panel === "status" || listRows[panel] > 0);
     const requests = visibleOnes.map((panel): Request => {
@@ -81,7 +81,13 @@ function arrange(content: Content, height: number, theme: Theme): ReadonlyMap<Pa
         return {
             panel,
             elevations: Array.from({ length: lines - minimum + 1 }, (_, i) => minimum + i + BORDERS),
-            comfortable: Math.min(lines, panel === "subagents" ? COMFORTABLE_SUBAGENTS : COMFORTABLE_LINES) + BORDERS,
+            comfortable:
+                Math.min(
+                    lines,
+                    panel === "subagents"
+                        ? fullRows(COMFORTABLE_SUBAGENTS, content.subagents!.art.rows)
+                        : COMFORTABLE_LINES,
+                ) + BORDERS,
         };
     });
     return share(requests, height);

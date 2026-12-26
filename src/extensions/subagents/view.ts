@@ -2,10 +2,11 @@ import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, matchesKey, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { BLOCK_ROWS, MIN_BLOCK_WIDTH, drawBlock } from "../../shared/agentBlock.ts";
+import { blockMinWidth, drawBlock } from "../../shared/agentBlock.ts";
 import { titledBorder } from "../../shared/box.ts";
-import type { Stroke } from "../../shared/dots.ts";
-import { agentColor } from "../../shared/roles.ts";
+import { paintRgb } from "../../shared/null/icon.ts";
+import type { AgentArt } from "../../shared/null/icon.ts";
+import { agentRgb } from "../../shared/roles.ts";
 import { factsOf, iconOf, isUnderway, nameOf, subagentTexts } from "../../shared/subagents.ts";
 import type { Run } from "../../shared/subagents.ts";
 import { escapeLine, trim } from "../../shared/text.ts";
@@ -23,7 +24,7 @@ export interface SessionRow {
 
 export interface ViewOptions {
     current: SessionRow;
-    // Every project's, from newest to oldest.
+    // This project's, from newest to oldest.
     sessions: () => Promise<SessionRow[]>;
     runs: (session: SessionRow) => Run[];
     // Without a run, the main agent's.
@@ -33,7 +34,7 @@ export interface ViewOptions {
     // Which one to show on opening.
     initial?: string | undefined;
     theme: Theme;
-    stroke: Stroke;
+    art: AgentArt;
     now: () => number;
     terminalRows: () => number;
     border: (text: string) => string;
@@ -48,6 +49,8 @@ export interface Item {
     kind: "session" | "main" | "run";
     session: SessionRow;
     run?: Run;
+    // How far in the tree it is.
+    depth: number;
 }
 
 // Between two frames of null's poses.
@@ -105,19 +108,20 @@ export class View implements Component {
 
     invalidate() {}
 
+    // This session's agents; with all of the project's, a tree of sessions and their agents.
     private list(): Item[] {
         const { current, runs } = this.options;
-        const itemsOf = (session: SessionRow): Item[] => [
-            { key: `main:${session.id}`, kind: "main", session },
-            ...runs(session).map((run): Item => ({ key: run.id, kind: "run", session, run })),
+        const agentsOf = (session: SessionRow, depth: number): Item[] => [
+            { key: `main:${session.id}`, kind: "main", session, depth },
+            ...runs(session).map((run): Item => ({ key: run.id, kind: "run", session, run, depth: depth + 1 })),
         ];
         if (!this.isAll) {
-            return itemsOf(current);
+            return agentsOf(current, 0);
         }
         const others = (this.allSessions ?? []).filter(({ id }) => id !== current.id);
         return [current, ...others].flatMap((session): Item[] => [
-            { key: `session:${session.id}`, kind: "session", session },
-            ...(this.unfolded.has(session.id) ? itemsOf(session) : []),
+            { key: `session:${session.id}`, kind: "session", session, depth: 0 },
+            ...(this.unfolded.has(session.id) ? agentsOf(session, 1) : []),
         ]);
     }
 
@@ -180,7 +184,8 @@ export class View implements Component {
     // Only another session can be opened: this one is already.
     private get canOpen() {
         const item = this.chosen;
-        return item !== undefined && item.kind !== "run" && item.session.id !== this.options.current.id;
+        const isSession = item?.kind === "session" || item?.kind === "main";
+        return isSession && item.session.id !== this.options.current.id;
     }
 
     private openChosen() {
@@ -252,7 +257,7 @@ export class View implements Component {
         this.listWidth =
             width < MIN_TWO_COLUMNS
                 ? 0
-                : Math.max(MIN_BLOCK_WIDTH, Math.min(LIST.most, Math.floor(width * LIST.share)));
+                : Math.max(blockMinWidth(this.options.art), Math.min(LIST.most, Math.floor(width * LIST.share)));
         const inner = width - 4;
         const separator = this.listWidth > 0 ? 3 : 0;
         const paneWidth = inner - this.listWidth - separator;
@@ -285,43 +290,51 @@ export class View implements Component {
         return titledBorder(theme, border, width, title, theme.fg("muted", "×"));
     }
 
+    // A line of the tree that is not a subagent.
+    private drawRow(item: Item, room: number): string {
+        const { theme } = this.options;
+        const t = texts();
+        const { session } = item;
+        if (item.kind === "main") {
+            return theme.fg("text", `◆ ${t.yourAgent}`);
+        }
+        const count = session.count > 0 ? t.subagents(session.count) : "";
+        const most = Math.max(1, room - (count ? visibleWidth(count) + 1 : 0));
+        const name = escapeLine(session.title || t.newSession);
+        const text = theme.fg("text", theme.bold(trim(`${this.unfolded.has(session.id) ? "▾" : "▸"} ${name}`, most, "end")));
+        return count ? `${text} ${theme.fg("dim", count)}` : text;
+    }
+
     // Each item with its lines; the chosen one stays in view.
     private drawList(): string[] {
-        const { theme, stroke, now, current } = this.options;
+        const { theme, art, now } = this.options;
         const t = texts();
-        const room = this.listWidth - 2;
         const runs = this.items.filter(({ kind }) => kind === "run").length;
-        // All as null, or only those at work, if they do not fit.
-        const allFit = runs * (BLOCK_ROWS + 1) + (this.items.length - runs) <= this.bodyHeight;
+        // All with their null, or only those at work, if they do not fit.
+        const allFit = runs * (art.rows + 1) + (this.items.length - runs) <= this.bodyHeight;
         const lines: { key: string; text: string }[] = [];
         let pickedFrom = 0;
         let pickedUpTo = 0;
         for (const item of this.items) {
             const isPicked = item.key === this.chosen?.key;
+            const indent = "  ".repeat(item.depth);
             const mark = isPicked ? theme.fg("accent", "▸ ") : "  ";
+            const room = Math.max(1, this.listWidth - 2 - indent.length);
             const add = (text: string) => lines.push({ key: item.key, text });
             const from = lines.length;
-            if (item.kind === "session") {
-                const arrow = this.unfolded.has(item.session.id) ? "▾" : "▸";
-                const count = t.subagents(item.session.count);
-                const about = escapeLine(item.session.title) || t.newSession;
-                const title = `${arrow} ${escapeLine(item.session.project)} · ${about}`;
-                const name = trim(title, Math.max(1, room - visibleWidth(count) - 1), "end");
-                add(mark + theme.fg("text", theme.bold(name)) + " " + theme.fg("dim", count));
-            } else if (item.kind === "main") {
-                add(mark + theme.fg("text", `◆ ${t.yourAgent}`));
+            const { run } = item;
+            if (!run) {
+                add(mark + indent + this.drawRow(item, room));
+            } else if (allFit || isUnderway(run)) {
+                const block = drawBlock(run, room, { theme, art, now: now() });
+                block.forEach((line, i) => add((i === 0 ? mark : "  ") + indent + line));
+                // A free row between two subagents.
+                add("");
             } else {
-                const run = item.run!;
-                if (allFit || isUnderway(run)) {
-                    const block = drawBlock(run, room, { theme, stroke, now: now() });
-                    block.forEach((line, i) => add((i === 0 ? mark : "  ") + line));
-                    lines.push({ key: item.key, text: "" });
-                } else {
-                    const [icon, color] = iconOf(run);
-                    const name = theme.fg(agentColor(run.agent), nameOf(run));
-                    const title = trim(escapeLine(run.title), Math.max(1, room - visibleWidth(name) - 3), "end");
-                    add(`${mark}${theme.fg(color, icon)} ${name} ${theme.fg("muted", title)}`);
-                }
+                const [icon, color] = iconOf(run);
+                const name = paintRgb(theme, agentRgb(run.agent, theme), nameOf(run));
+                const title = trim(escapeLine(run.title), Math.max(1, room - visibleWidth(name) - 3), "end");
+                add(`${mark}${indent}${theme.fg(color, icon)} ${name} ${theme.fg("muted", title)}`);
             }
             if (isPicked) {
                 pickedFrom = from;
@@ -354,7 +367,7 @@ export class View implements Component {
         const dot = theme.fg("dim", " · ");
         const header = run
             ? [
-                  theme.fg(agentColor(run.agent), theme.bold(nameOf(run))),
+                  paintRgb(theme, agentRgb(run.agent, theme), theme.bold(nameOf(run))),
                   theme.fg("text", subagentTexts()[run.status === "running" ? "running" : run.status]),
                   ...[run.model && escapeLine(run.model), ...factsOf(run, now())].flatMap((fact) =>
                       fact ? [theme.fg("muted", fact)] : [],
@@ -364,10 +377,11 @@ export class View implements Component {
                   theme.fg("accent", theme.bold(item.kind === "main" ? t.yourAgent : t.session)),
                   theme.fg("muted", escapeLine(`${session.project} · ${session.title || t.newSession}`)),
               ].join(dot);
-        const conversation = item.kind === "session" ? [] : messages(session, run);
+        const hasConversation = item.kind === "main" || item.kind === "run";
+        const conversation = hasConversation ? messages(session, run) : [];
         const isLive = run ? isUnderway(run) : session.id === this.options.current.id;
         let lines = this.transcript(conversation, width, theme, isLive);
-        if (lines.length === 0 && item.kind !== "session") {
+        if (lines.length === 0 && hasConversation) {
             const kept = run && report(session, run);
             const nothing = item.kind === "main" && this.items.length === 1 ? t.noSubagents : t.nothingToShow;
             lines = kept
