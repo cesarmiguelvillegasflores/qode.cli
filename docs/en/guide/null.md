@@ -34,7 +34,7 @@ It uses your current model, apart from the conversation: it does not interrupt t
 |---|---|
 | **Basics** | What an agent, a model and a provider are, tokens and the context window, and the thinking level |
 | **Using qode.cli** | Tools and permissions, sessions, compacting, commands and shortcuts, and the [qode workflow](#the-qode-workflow) |
-| **Extending the agent** | Skills, MCP servers, prompt templates, extensions, and `AGENTS.md` and `CLAUDE.md` |
+| **Extending the agent** | Skills, MCP servers, prompt templates, extensions, and `AGENTS.md` |
 | **Something else** | Your own question about pi and qode.cli, which your current model answers |
 
 Type to search for a topic, also one inside a list. `/help topic` opens it directly.

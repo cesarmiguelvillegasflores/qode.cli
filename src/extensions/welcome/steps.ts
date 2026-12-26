@@ -57,7 +57,9 @@ export const STEPS: Step[] = [
     { zone: "session", text: "session" },
     { zone: "integrations", text: "integrations" },
     { zone: "changes", text: "changes" },
-    // Its panel is only there while there are steps.
+    // These two panels are only there while there is something in them.
+    { zone: "changes", missing: "subagents", text: "hiddenSubagents" },
+    { zone: "subagents", text: "subagents" },
     { zone: "changes", missing: "tasks", text: "hiddenTasks" },
     { zone: "tasks", text: "tasks" },
     // The start card.

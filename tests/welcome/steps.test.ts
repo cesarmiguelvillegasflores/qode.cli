@@ -41,7 +41,7 @@ test("with everything on screen explains each part of the interface", () => {
     assert.deepEqual(textsOf(situationWith(() => true)), [
         "greeting",
         "bar", "folder", "branch", "model", "reasoning", "context", "cost", "speed", "usage",
-        "status", "session", "integrations", "changes", "tasks",
+        "status", "session", "integrations", "changes", "subagents", "tasks",
         "data", "commands", "stop", "help", "exit",
         "editor", "mode",
         "farewell",
@@ -49,15 +49,21 @@ test("with everything on screen explains each part of the interface", () => {
 });
 
 test("without the panels on the right, does not explain them", () => {
-    const ofPanel = ["status", "session", "integrations", "tasks", "changes"];
+    const ofPanel = ["status", "session", "integrations", "subagents", "tasks", "changes"];
     const texts = textsOf(situationWith((id) => !ofPanel.includes(id)));
     assert.ok(ofPanel.every((id) => !texts.includes(id)));
 });
 
 test("without steps, the todos are told from the changes", () => {
     const texts = textsOf(situationWith((id) => id !== "tasks"));
-    assert.equal(texts[texts.indexOf("changes") + 1], "hiddenTasks");
+    assert.equal(texts[texts.indexOf("subagents") + 1], "hiddenTasks");
     assert.ok(!texts.includes("tasks"));
+});
+
+test("without subagents yet, their panel is told from the changes", () => {
+    const texts = textsOf(situationWith((id) => id !== "subagents"));
+    assert.equal(texts[texts.indexOf("changes") + 1], "hiddenSubagents");
+    assert.ok(!texts.includes("subagents"));
 });
 
 test("explains what was consumed even if not all is seen, or without a model how to see it", () => {

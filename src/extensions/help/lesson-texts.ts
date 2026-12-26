@@ -257,9 +257,9 @@ export const lessonTexts = createTexts({
         },
         "context-files": {
             what:
-                "AGENTS.md and CLAUDE.md are notes for the agent about your project: how to test it, " +
+                "AGENTS.md is a file of notes for the agent about your project: how to test it, " +
                 "the style, what not to touch.",
-            reads: "The agent reads them at the start of every conversation, from this folder and the ones above it.",
+            reads: "The agent reads it at the start of every conversation, from this folder and the ones above it.",
             create: "Want one? Ask the agent: «create a short AGENTS.md for this project».",
         },
     } satisfies Record<string, Text | Record<string, Text>>,
@@ -511,9 +511,9 @@ export const lessonTexts = createTexts({
         },
         "context-files": {
             what:
-                "AGENTS.md y CLAUDE.md son notas para el agente sobre tu proyecto: cómo probarlo, el " +
+                "AGENTS.md es un archivo de notas para el agente sobre tu proyecto: cómo probarlo, el " +
                 "estilo, qué no tocar.",
-            reads: "El agente los lee al empezar cada conversación, en esta carpeta y en las de arriba.",
+            reads: "El agente lo lee al empezar cada conversación, en esta carpeta y en las de arriba.",
             create: "¿Quieres uno? Pídeselo al agente: «crea un AGENTS.md corto para este proyecto».",
         },
     },

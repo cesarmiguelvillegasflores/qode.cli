@@ -55,6 +55,12 @@ export const texts = createTexts({
             integrations:
                 "What you've added to qode.cli: MCP servers, which give the agent more tools, and " +
                 "plugins. ● is ready, ◐ is connecting and ○ isn't available.",
+            hiddenSubagents:
+                "When the agent sends subagents, helpers that each do one task, a panel appears under " +
+                "this one: each has a null of its own color. Alt+W shows their work.",
+            subagents:
+                "The subagents the agent sent, each with a null of its own color and what it is doing. " +
+                "Click it, or press Alt+W, to see their work.",
             hiddenTasks:
                 "When the agent takes on work with several steps, or you approve a plan, one more panel " +
                 "appears under this one with its tasks, ticked off as it goes.",
@@ -73,7 +79,9 @@ export const texts = createTexts({
                 "Press Ctrl+P, or type / in the chat, to see every command, like /theme to change " +
                 "the colors. Ctrl+K shows all the shortcuts.",
             stop: "Stops qode.cli while it's working, if it's going the wrong way.",
-            help: "Press Ctrl+H whenever you want me to explain something: I'll teach you right here.",
+            help:
+                "Press Ctrl+H whenever you want me to explain something: I'll teach you right here. In " +
+                "«The qode workflow» you'll see how I work and can add your own rules.",
             exit: "Closes qode.cli. Your conversation is saved: /resume brings it back.",
             editor:
                 "This is the chat. Ask for what you need in plain words and press Enter to send " +
@@ -145,6 +153,12 @@ export const texts = createTexts({
             integrations:
                 "Lo que has añadido a qode.cli: servidores MCP, que dan más herramientas al agente, y " +
                 "plugins. ● está listo, ◐ se está conectando y ○ no está disponible.",
+            hiddenSubagents:
+                "Cuando el agente envía subagentes, ayudantes que hacen cada uno un encargo, sale " +
+                "debajo un panel: cada uno con un null de su color. Con Alt+W ves su trabajo.",
+            subagents:
+                "Los subagentes que envió el agente, cada uno con un null de su color y lo que está " +
+                "haciendo. Haz clic, o pulsa Alt+W, para ver su trabajo.",
             hiddenTasks:
                 "Cuando el agente hace un trabajo de varios pasos, o apruebas un plan, sale debajo otro " +
                 "panel con esos pasos, que va tachando.",
@@ -163,7 +177,9 @@ export const texts = createTexts({
                 "Pulsa Ctrl+P o escribe / en el chat para ver todos los comandos, como /theme para " +
                 "cambiar los colores. Ctrl+K muestra todos los atajos.",
             stop: "Detiene a qode.cli mientras trabaja, por si va por mal camino.",
-            help: "Pulsa Ctrl+H cuando quieras que te explique algo: te lo enseño aquí mismo.",
+            help:
+                "Pulsa Ctrl+H cuando quieras que te explique algo: te lo enseño aquí mismo. En «Flujo " +
+                "de trabajo con qode» ves cómo trabajo y puedes añadir tus reglas.",
             exit: "Cierra qode.cli. Tu conversación queda guardada: con /resume vuelves a ella.",
             editor:
                 "Este es el chat. Pide lo que necesites con tus palabras y pulsa Enter para " +

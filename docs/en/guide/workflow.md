@@ -113,7 +113,7 @@ qode.cli's own guides are in [`odd/`](../../../odd/README.md), in English, which
 
 These are instructions to the model, not something qode.cli enforces: a model can skip one. [Permissions](modes-and-permissions.md) do apply always.
 
-What your project says in `AGENTS.md` or `CLAUDE.md` comes first. So if your project works on a single branch or runs its tests its own way, write it there.
+What your project says in `AGENTS.md` comes first. So if your project works on a single branch or runs its tests its own way, write it there.
 
 The details of how to check a change are in the `qode-verify` skill, which comes with qode.cli. The model reads it when it needs it, and you can call it with `/skill:qode-verify`.
 

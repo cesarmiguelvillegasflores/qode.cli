@@ -34,7 +34,7 @@ Usa tu modelo actual, aparte de la conversación: no interrumpe al agente ni ocu
 |---|---|
 | **Lo básico** | Qué es un agente, un modelo y un proveedor, los tokens y la ventana de contexto, y el nivel de razonamiento |
 | **Usar qode.cli** | Herramientas y permisos, sesiones, compactar, comandos y atajos, y el [flujo de trabajo con qode](#flujo-de-trabajo-con-qode) |
-| **Ampliar el agente** | Skills, servidores MCP, plantillas de prompt, extensiones, y `AGENTS.md` y `CLAUDE.md` |
+| **Ampliar el agente** | Skills, servidores MCP, plantillas de prompt, extensiones, y `AGENTS.md` |
 | **Otra cosa** | Tu propia pregunta sobre pi y qode.cli, que responde tu modelo actual |
 
 Escribe para buscar un tema, también uno que esté dentro de una lista. `/help tema` lo abre directamente.
