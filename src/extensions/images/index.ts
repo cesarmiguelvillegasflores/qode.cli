@@ -1,21 +1,30 @@
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { detectSupportedImageMimeTypeFromFile } from "@earendil-works/pi-coding-agent";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { getKeybindings } from "@earendil-works/pi-tui";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { getCapabilities, getCellDimensions, getKeybindings, truncateToWidth } from "@earendil-works/pi-tui";
 import type { Component, EditorComponent } from "@earendil-works/pi-tui";
+import { imageLines } from "../../shared/kitty.ts";
 import { wrapMethod } from "../../shared/wrap.ts";
 import { escapeLine } from "../../shared/text.ts";
-import { findContainer, isEditor, getTui } from "../../shared/tui.ts";
+import { findContainer, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
 import { changeMarkers, isPastedImage, markerAtEnd, markersOf, lastMarker } from "./markers.ts";
+import { arrange, cellsFor, loadPicture } from "./preview.ts";
+import type { Picture, Thumbnail } from "./preview.ts";
 import { texts } from "./texts.ts";
 
+const WIDGET = "qode-images";
+// The rows of a thumbnail; fewer on a short terminal.
+const ROWS = { tall: 6, short: 3, from: 30 };
+
 // Pi saves the pasted image in a temporary file and writes its path in the chat, so the model
-// decides to open it. Here "[Image 1]" is written and, on sending the message, the image goes
-// with it.
+// decides to open it. Here "[Image 1]" is written, its thumbnail shows above the chat and, on
+// sending the message, the image goes with it.
 export function images(pi: ExtensionAPI) {
     // They last the whole session: a message can be recalled with ↑ and sent again.
     const paths = new Map<number, string>();
+    // Their thumbnails; null while loading or if it could not be.
+    const pictures = new Map<number, Picture | null>();
     let lastOne = 0;
     // Those of the message that is about to start a turn.
     let toTell: string | undefined;
@@ -54,11 +63,53 @@ export function images(pi: ExtensionAPI) {
         return marker && paths.has(marker.num) ? marker.long : 1;
     }
 
+    // Above the chat, what the message being written carries.
+    function showPreview(ctx: ExtensionContext) {
+        ctx.ui.setWidget(WIDGET, (tui, theme) => {
+            const isFree = noQuestions(tui);
+            return {
+                invalidate() {},
+                render(width: number) {
+                    const named = markersOf(ctx.ui.getEditorText()).filter((num) => paths.has(num));
+                    if (named.length === 0 || !isFree()) {
+                        return [];
+                    }
+                    const most = tui.terminal.rows >= ROWS.from ? ROWS.tall : ROWS.short;
+                    const isDrawn = getCapabilities().images === "kitty";
+                    const thumbnails = named.flatMap((num): Thumbnail[] => {
+                        const picture = pictures.get(num);
+                        if (picture === undefined) {
+                            pictures.set(num, null);
+                            void loadPicture(paths.get(num)!).then((loaded) => {
+                                pictures.set(num, loaded ?? null);
+                                tui.requestRender();
+                            });
+                        }
+                        if (!picture) {
+                            return [];
+                        }
+                        const label = `${texts().marker(num)} ${picture.width}×${picture.height}`;
+                        if (!isDrawn) {
+                            return [{ lines: [], columns: 0, label: `▣ ${label}` }];
+                        }
+                        const { columns, rows } = cellsFor(picture, getCellDimensions(), most, width - 2);
+                        const lines = imageLines(tui, paths.get(num)!, columns, rows, () => ({ png: picture.png }));
+                        return [{ lines, columns, label }];
+                    });
+                    return arrange(thumbnails, width - 2, (label) => theme.fg("muted", label)).map((line) =>
+                        truncateToWidth(` ${line}`, width),
+                    );
+                },
+            };
+        });
+    }
+
     pi.on("session_start", (_e, ctx) => {
         if (ctx.mode !== "tui") {
             return;
         }
         lastOne = lastMarker(ctx.sessionManager.getEntries());
+        showPreview(ctx);
         const container = findContainer(getTui(ctx));
         if (!container) {
             return;

@@ -24,6 +24,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Changed
 
+- Pasted images show a thumbnail above the chat before you send them.
 - qode.cli sounds when the agent asks you for something and when it finishes; `/qode:sound` turns it off.
 - The up arrow also recalls what you wrote in earlier sessions of the project.
 - The STATS panel says which profile is in use.

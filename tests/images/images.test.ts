@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, test } from "node:test";
 import type { TestContext } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { Container, Editor } from "@earendil-works/pi-tui";
+import { Container, Editor, resetCapabilitiesCache, setCapabilities } from "@earendil-works/pi-tui";
 import { setLanguage } from "../../src/shared/language.ts";
 import { images } from "../../src/extensions/images/index.ts";
 import { isPastedImage, markerAtEnd, markersOf } from "../../src/extensions/images/markers.ts";
@@ -26,7 +26,7 @@ function prepare({ sees = true, messages = [] as string[] } = {}) {
     const eventList = new Map<string, Function>();
     const notices: string[] = [];
     const sentItems: any[] = [];
-    const tui: any = { terminal: { rows: 30, columns: 80 }, requestRender() {}, children: [new Container()] };
+    const tui: any = { terminal: { rows: 30, columns: 80, write() {} }, fullRedraws: 0, start() {}, requestRender() {}, children: [new Container()] };
     const editor: any = new Editor(tui, { borderColor: (x: string) => x, selectList: {} } as any);
     editor.actionHandlers = new Map();
     editor.onSubmit = () => {};
@@ -37,17 +37,24 @@ function prepare({ sees = true, messages = [] as string[] } = {}) {
         on: (name: string, f: Function) => eventList.set(name, f),
         sendMessage: async (...data: unknown[]) => void sentItems.push(data),
     } as unknown as ExtensionAPI);
+    let widget: { render(width: number): string[] } | undefined;
     const ctx = {
         mode: "tui",
         model: { name: "Model", input: sees ? ["text", "image"] : ["text"] },
         sessionManager: {
             getEntries: () => messages.map((content) => ({ type: "message", message: { role: "user", content } })),
         },
-        ui: { notify: (a: string) => notices.push(a), custom: (f: Function) => void f(tui, {}, {}, () => {}) },
+        ui: {
+            notify: (a: string) => notices.push(a),
+            custom: (f: Function) => void f(tui, {}, {}, () => {}),
+            getEditorText: () => editor.getText(),
+            setWidget: (_key: string, f: Function) => (widget = f(tui, { fg: (_c: string, text: string) => text })),
+        },
     };
     eventList.get("session_start")!({}, ctx);
     return {
         editor, notices, sentItems,
+        preview: () => widget!.render(80),
         send: (extra = {}) => eventList.get("input")!({ text: editor.getText(), ...extra }, ctx),
         start: () => eventList.get("before_agent_start")!({}, ctx),
         close: () => eventList.get("session_shutdown")!({}, ctx),
@@ -136,4 +143,24 @@ test("recognizes pi's markers and paths", () => {
     assert.equal(markerAtEnd("[Image 1] "), undefined);
     assert.equal(isPastedImage("/tmp/a.png", "/tmp"), false);
     assert.equal(isPastedImage(`/other/pi-clipboard-${crypto.randomUUID()}.png`, "/tmp"), false);
+});
+
+test("what is being written shows the images it carries", async (t) => {
+    const terminal = (images: "kitty" | null) => setCapabilities({ images, trueColor: true, hyperlinks: false });
+    terminal(null);
+    t.after(resetCapabilitiesCache);
+    const p = prepare();
+    assert.deepEqual(p.preview(), []);
+    p.editor.insertTextAtCursor(pasted(t));
+    // It loads the first time it is drawn.
+    assert.deepEqual(p.preview(), []);
+    await t.waitFor(() => assert.deepEqual(p.preview(), [" ▣ [Image 1] 1×1"]));
+    // On kitty, the image itself with its label below.
+    terminal("kitty");
+    const [image, label] = p.preview();
+    assert.ok(image!.includes("\u{10EEEE}"));
+    assert.equal(label, " [Image 1] 1×1");
+    p.editor.handleInput(BACKSPACE);
+    p.editor.handleInput(BACKSPACE);
+    assert.deepEqual(p.preview(), []);
 });

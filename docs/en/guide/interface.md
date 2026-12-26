@@ -23,7 +23,7 @@ They need a terminal of at least 114 columns and 21 rows.
 
 null sits beside the chat. The chat's border says what the agent is doing (thinking, exploring, building, running or connecting) and null acts it out.
 
-- `Ctrl+V` pastes a copied image: it shows as `[Image 1]` and is sent with your message.
+- `Ctrl+V` pastes a copied image: it shows as `[Image 1]`, its thumbnail appears above the chat and it is sent with your message. Terminals without kitty graphics show its number and size instead of the picture.
 - `Ctrl+G` opens your message in [your editor](editor-and-git.md).
 - `!` at the start runs a command yourself; `!!` does the same without telling the model.
 - `Esc` stops the agent.

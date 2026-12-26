@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { placeholders, raster, transmission } from "../../src/shared/null/icon.ts";
+import { placeholders, transmission } from "../../src/shared/kitty.ts";
+import { raster } from "../../src/shared/null/icon.ts";
 import { SPRITE } from "../../src/shared/pet.ts";
 
 test("the icon is the sprite pixel by pixel, centered and never stretched", () => {
@@ -35,9 +36,11 @@ test("its place is taken by one character per cell, and it is sent in chunks", (
     assert.equal(lines.length, 2);
     assert.ok(lines.every((line) => visibleWidth(line) === 5 && line.startsWith("\x1b[38;2;81;160;1m")));
 
-    const sequence = transmission(7, Buffer.alloc(52 * 52 * 4), 52, 52, 5, 2);
+    const sequence = transmission(7, { rgba: Buffer.alloc(52 * 52 * 4), width: 52, height: 52 }, 5, 2);
     const chunks = sequence.split("\x1b\\").filter(Boolean);
     assert.ok(chunks.length > 1 && chunks.every((chunk) => chunk.split(";")[1]!.length <= 4096));
     assert.match(chunks[0]!, /^\x1b_Ga=T,U=1,f=32,s=52,v=52,c=5,r=2,i=7,q=2,m=1;/);
     assert.match(chunks.at(-1)!, /^\x1b_Gq=2,m=0;/);
+    // A PNG carries its own size.
+    assert.match(transmission(7, { png: Buffer.from("png") }, 5, 2), /^\x1b_Ga=T,U=1,f=100,c=5,r=2,i=7,q=2,m=0;cG5n\x1b\\$/);
 });

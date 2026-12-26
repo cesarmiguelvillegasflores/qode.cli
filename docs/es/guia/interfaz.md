@@ -23,7 +23,7 @@ Necesitan una terminal de al menos 114 columnas y 21 filas.
 
 null está al lado del chat. El borde del chat dice qué hace el agente (pensar, explorar, construir, ejecutar o conectar) y null lo representa.
 
-- `Ctrl+V` pega una imagen copiada: sale como `[Imagen 1]` y se envía con tu mensaje.
+- `Ctrl+V` pega una imagen copiada: sale como `[Imagen 1]`, su miniatura aparece sobre el chat y se envía con tu mensaje. Las terminales sin los gráficos de kitty muestran su número y tamaño en vez de la imagen.
 - `Ctrl+G` abre tu mensaje en [tu editor](editor-y-git.md).
 - `!` al principio ejecuta tú mismo un comando; `!!` hace lo mismo sin contárselo al modelo.
 - `Esc` detiene al agente.

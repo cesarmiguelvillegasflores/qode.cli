@@ -42,6 +42,7 @@
 
 **Images** (`src/extensions/images/`) attaches the images pasted in the chat. Pi saves the clipboard's image in a temporary file and writes its path with the editor's `insertTextAtCursor()`; the extension wraps it and writes `[Image 1]` instead (`markers.ts`), except in a `!` command, which needs the path. On `input` it reads the files the message names and sends them with it; pi resizes them.
 
+- While the message names them, a widget above the chat shows their thumbnails (`preview.ts`). On kitty they are images placed with Unicode placeholders (`src/shared/kitty.ts`), not pi's `Image`: pi does not composite overlays over its image lines, so the side panels would break. Other terminals get the number and size.
 - It relies on the name pi gives the file (`pi-clipboard-<uuid>`): check it when updating pi. If it changes, the path is written as in pi, and the model opens it with `read`.
 - The model is also told the paths, in a hidden message, so that it can use the file (copy it into the project, for example). One that cannot see images gets the path in the text, and the user a warning.
 - Numbers are not repeated in a session, and the marks last as long as it does, so a message recalled with ↑ sends its image again. Backspace deletes a whole mark, sending pi's editor as many as it has characters.
