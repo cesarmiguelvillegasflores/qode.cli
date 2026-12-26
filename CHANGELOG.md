@@ -24,6 +24,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Changed
 
+- The up arrow also recalls what you wrote in earlier sessions of the project.
 - The STATS panel says which profile is in use.
 - The subagents screen says which model each agent uses and how much it thinks.
 - The agent can ask you questions with several answers: mark as many as you want, add your own and send them.

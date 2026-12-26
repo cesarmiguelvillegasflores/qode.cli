@@ -17,6 +17,7 @@
 | `Alt+W` | La pantalla de subagentes | `/qode:agents` |
 | `Alt+G` | Abrir lazygit | `/lazygit` |
 | `Alt+R` | Abrir o renombrar una sesión | `/qode:sessions` |
+| `↑`, `↓` | Recuperar lo que escribiste antes, también en las otras sesiones del proyecto | |
 | `Ctrl+G` | Escribir el mensaje en tu editor | |
 | `Ctrl+V` | Pegar una imagen copiada | |
 | `Esc` | Detener al agente | |

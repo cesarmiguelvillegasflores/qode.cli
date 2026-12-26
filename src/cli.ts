@@ -27,6 +27,7 @@ import { processes } from "./extensions/processes/index.ts";
 import { profiles } from "./extensions/profiles/index.ts";
 import { reasoning } from "./extensions/reasoning/index.ts";
 import { sessions } from "./extensions/sessions/index.ts";
+import { history } from "./extensions/history/index.ts";
 import { subagents } from "./extensions/subagents/index.ts";
 import { tasks } from "./extensions/tasks/index.ts";
 import { argumentsWithThemes, themes } from "./extensions/themes/index.ts";
@@ -76,6 +77,7 @@ if (args[0] === "-v" || args[0] === "--version") {
             changes,
             lazygit,
             sessions,
+            history,
             editor,
             images,
             welcome,

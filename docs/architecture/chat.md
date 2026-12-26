@@ -22,6 +22,14 @@
 - It tells the state on `pi.events` (`ACTIVITY_EVENT`) and `chat` draws null doing it (`src/shared/null/poses.ts`): a thought bubble, a magnifying glass, a pickaxe, a keyboard or a plug. They are the user's drawings at half size, like the miniature. The body is always computed from `SPRITE` (only the feet, a squinting eye and where the eyes look change) and moves whole with what it does, one dot at most (`dx`, `dy` of each `FrameImage`): it floats while thinking, leans after the glass, drops with the pickaxe, sways between two keys and shakes with the sparks. Body and eyes move by whole dots so they keep their shape. The objects are dot maps, moved just enough to fit in null's four rows, so nothing is added above the chat. `#` is null and `O` the object, in the theme's `text`; a cell has one color, so a shared one takes that of whoever fills more of it.
 - `animation.ts` opens `OBJECT_WIDTH` columns for the object, one at a time, and closes them at the end. null goes back to its still miniature while the agent asks something or null is elsewhere, and the object is not drawn if it would leave the chat narrower than its minimum (`objectFits()`).
 
+## Prompt history
+
+**History** (`src/extensions/history/`) fills pi's editor, on `session_start`, with the prompts of the project's saved sessions, so that ↑ works in a new session too. Pi only adds those sent by the running process and those of a resumed session.
+
+- It is read from the session files (`prompts.ts`), the newest first and only until there are enough: no file of its own. So a `/command` typed in an earlier run is not recalled, since pi does not save it as a message. A skill's message is turned back into its `/skill:name`.
+- It relies on pi adding a resumed session's prompts after `session_start`, and on `addToHistory()` moving a repeated one to the latest: check both when updating pi.
+- The editor keeps its history across `/new` and `/reload`, so each one is filled once per folder.
+
 ## Images
 
 **Images** (`src/extensions/images/`) attaches the images pasted in the chat. Pi saves the clipboard's image in a temporary file and writes its path with the editor's `insertTextAtCursor()`; the extension wraps it and writes `[Image 1]` instead (`markers.ts`), except in a `!` command, which needs the path. On `input` it reads the files the message names and sends them with it; pi resizes them.

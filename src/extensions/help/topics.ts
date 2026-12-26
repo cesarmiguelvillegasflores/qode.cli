@@ -89,7 +89,7 @@ export const TOPICS: readonly Topic[] = [
             "in settings.json removes them (for example [\"-grep\"]) or lists the tools to use; " +
             "extensions and MCP servers can add more. For slow commands and servers the model has bash_background: it " +
             "does not wait, and qode.cli tells it when the command ends, even if it had already finished its turn; " +
-            "it asks for the same permission as bash, shows in the PROCESSES panel and ends when qode.cli closes. Ctrl+V in the chat pastes a copied image: it shows as [Image 1] and is sent with the message, if the model can see images. When a decision is the user's, the model can ask with ask_user: options to choose from (several at once when it applies: space marks them), the " +
+            "it asks for the same permission as bash, shows in the PROCESSES panel and ends when qode.cli closes. The up arrow in the chat recalls earlier messages, also those of the project's other sessions. Ctrl+V in the chat pastes a copied image: it shows as [Image 1] and is sent with the message, if the model can see images. When a decision is the user's, the model can ask with ask_user: options to choose from (several at once when it applies: space marks them), the " +
             "first marked as recommended, and a last row where the user types an answer of their own and " +
             "sends it with Enter; Esc leaves it unanswered and stops it. qode.cli has three modes, shown below the chat; " +
             "Shift+Tab switches between them and /mode [plan|manual|auto] chooses one. Every session " +
