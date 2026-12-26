@@ -2,17 +2,17 @@ import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
 import { findContainer, isEditor } from "./tui.ts";
 
-// Elementos propios de qode.cli cuyo color puede elegir cada tema: los tokens de
-// Pi no los distinguen, y una paleta sola los pintaría iguales.
+// qode.cli's own elements whose color each theme can choose: pi's tokens do not tell them
+// apart, and a palette alone would paint them the same.
 export interface Roles {
-    // El principal: «qode.cli» y null, en cualquier parte. «borde» es el del
-    // chat, que cambia con el modo bash.
+    // The main one: "qode.cli" and null, anywhere. "border" is the chat's, which changes in
+    // bash mode.
     logo: ThemeColor | "border";
-    // El resumen de la pantalla de inicio.
+    // The start screen's summary.
     label: ThemeColor;
     datum: ThemeColor;
     value: ThemeColor;
-    // Lo gastado en la sesión, en la barra superior.
+    // What was spent in the session, in the top bar.
     cost: ThemeColor;
 }
 
@@ -39,8 +39,8 @@ const OWN = new Map<string | undefined, Roles>([
     ["qode-theme-light", { ...QODE, cost: "syntaxNumber" }],
 ]);
 
-// Atenuado, el borde del chat parece más fino, pero la terminal lo mezcla con el
-// fondo: sobre el crema del tema claro queda blanquecino, y con él el logo.
+// Dimmed, the chat's border looks thinner, but the terminal mixes it with the background: on
+// the light theme's cream it turns whitish, and the logo with it.
 const UNDIMMED = new Set<string | undefined>(["qode-theme-light"]);
 
 export function dimsBorder(topic: string | undefined): boolean {
@@ -52,8 +52,8 @@ export function rolesOf(topic: string | undefined): Roles {
 }
 
 /**
- * Pinta con un papel, según el tema, o directamente con un token de Pi. El
- * borde del chat se lee cada vez: quien guarde lo pintado debe comprobarlo.
+ * Paints with a role, according to the theme, or directly with a pi token. The chat's border is
+ * read each time: whoever keeps what was painted must check it.
  */
 export function paintWith(tui: TUI, topic: Theme, color: Role | ThemeColor, text: string): string {
     const roles = rolesOf(topic.name);
@@ -61,7 +61,7 @@ export function paintWith(tui: TUI, topic: Theme, color: Role | ThemeColor, text
     if (token !== "border") {
         return topic.fg(token, text);
     }
-    // Con un menú abierto, el editor sigue en el contenedor (paneles).
+    // With a menu open, the editor is still in the container (panels).
     const editor = findContainer(tui)?.children.find(isEditor);
     return editor?.borderColor?.(text) ?? topic.fg("border", text);
 }

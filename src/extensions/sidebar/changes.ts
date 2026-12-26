@@ -15,29 +15,29 @@ import type { List } from "./list.ts";
 import { texts } from "./texts.ts";
 
 export interface SeenFile {
-    // Absoluta y sin enlaces.
+    // Absolute and without links.
     path: string;
     visible: string;
-    // Lo editó el agente en esta sesión.
+    // The agent edited it in this session.
     byAi: boolean;
-    // Lo que tiene sin confirmar, si hay git.
+    // What it has uncommitted, if there is git.
     change?: File;
 }
 
-// Los que enseña el panel; los demás se ven en la vista de cambios.
+// Those the panel shows; the rest are seen in the changes view.
 const LAST = 5;
 
-// Lo que se puede elegir además de un archivo.
+// What can be chosen besides a file.
 export const VIEW_CHANGES = "all";
 
-// Cuándo cambió. Uno borrado ya no lo dice, y va al final.
+// When it changed. A deleted one no longer says, and goes last.
 function moment(path: string) {
     return lstatSync(path, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 }
 
 /**
- * Lo que hay sin confirmar, del último cambio al primero: al confirmarlo se va. Sin
- * git no se sabe, y son los que editó el agente.
+ * What is uncommitted, from the latest change to the first: on committing it goes away. Without
+ * git it is not known, and these are those the agent edited.
  */
 export function collect(byAi: readonly string[], changes: Changes | undefined, project: string): SeenFile[] {
     const real = resolveIt(project, project) ?? project;
@@ -47,7 +47,7 @@ export function collect(byAi: readonly string[], changes: Changes | undefined, p
               const path = join(changes.root, change.path);
               return { path, visible: relative(real, path), byAi: theirItems.has(path), change };
           })
-        : // Uno que creó y ya no está no se puede ver ni editar.
+        : // One it created that is gone can be neither seen nor edited.
           byAi.filter(exists).map((path): SeenFile => {
               const visible = relative(real, path);
               return { path, visible: visible.startsWith("..") ? abbreviateFolder(path) : visible, byAi: true };

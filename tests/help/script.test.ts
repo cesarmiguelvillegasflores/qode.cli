@@ -11,7 +11,7 @@ function status(screen: Screen = "chat", history = new History(), chat = ""): St
     return { screen, chat, working: false, mode: "manual", history };
 }
 
-// Como la lección de proveedor.
+// Like the provider lesson.
 const STEPS: LessonStep[] = [
     { text: say("what") },
     { text: say("login"), done: (e) => e.history.saw("login") },
@@ -21,46 +21,46 @@ const STEPS: LessonStep[] = [
 
 const says = (script: Script) => script.step?.text({} as never, status());
 
-test("el historial sabe qué vio, qué envió y qué respondió el agente después", () => {
+test("the history knows what was seen, what was sent and what the agent replied afterwards", () => {
     const h = new History();
     assert.equal(h.saw("login"), false);
     h.append({ kind: "screen", screen: "login" });
     h.append({ kind: "reply" });
-    h.append({ kind: "sending", text: " /skill:pdf hazlo" });
+    h.append({ kind: "sending", text: " /skill:pdf doit" });
     assert.equal(h.saw("login"), true);
     assert.equal(h.sending(), true);
     assert.equal(h.sending("/skill:"), true);
     assert.equal(h.sending("/mcp"), false);
-    // La respuesta fue antes del envío.
+    // The reply was before the send.
     assert.equal(h.replyAfterSend("/skill:"), false);
     h.append({ kind: "reply" });
     assert.equal(h.replyAfterSend("/skill:"), true);
     assert.equal(h.happened("model"), false);
 });
 
-test("los pasos de explicar siguen con Enter y los de hacer, con lo que pasa", () => {
+test("explaining steps go on with Enter and doing ones, with what happens", () => {
     const h = new History();
     const script = new Script(STEPS);
     assert.equal(script.advance(status("chat", h)), false);
     assert.equal(script.isManual, true);
     script.follow();
     assert.equal(says(script), "login");
-    // Enter no termina un paso de hacer.
+    // Enter does not end a doing step.
     script.follow();
     assert.equal(says(script), "login");
-    // Abre /login: el paso se cumple y null comenta la lista mientras se ve.
+    // Opens /login: the step is done and null comments on the list while it is seen.
     h.append({ kind: "screen", screen: "login" });
     script.advance(status("login", h));
     assert.equal(says(script), "en login");
-    // Al cerrarla, sigue.
+    // On closing it, goes on.
     script.advance(status("chat", h));
     assert.equal(says(script), "secrets");
 });
 
-test("si el usuario se adelanta, null lo alcanza", () => {
+test("if the user gets ahead, null catches up", () => {
     const h = new History();
     const script = new Script(STEPS);
-    // Abrió y cerró /login mientras null aún explicaba.
+    // Opened and closed /login while null was still explaining.
     h.append({ kind: "screen", screen: "login" });
     script.advance(status("chat", h));
     assert.equal(says(script), "what");
@@ -69,7 +69,7 @@ test("si el usuario se adelanta, null lo alcanza", () => {
     assert.equal(says(script), "secrets");
 });
 
-test("atrás vuelve al paso de explicar anterior; → salta cualquiera", () => {
+test("back returns to the previous explaining step; → skips any", () => {
     const h = new History();
     const script = new Script(STEPS);
     script.follow();

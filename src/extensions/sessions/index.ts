@@ -16,13 +16,13 @@ import { VIEW_WIDTH, View } from "./view.ts";
 import type { Selection } from "./view.ts";
 
 const COMMAND = "qode:sessions";
-// Lo que recibe el comando para empezar una, en vez del id de otra.
+// What the command receives to start one, instead of another's id.
 const NEW = "new";
 
 const reasonOf = (error: unknown) => escapeLine(error instanceof Error ? error.message : String(error));
 
-// Las sesiones del proyecto en un panel centrado, para abrir otra o cambiarles el
-// nombre: /qode:sessions, Alt+R o un clic en la sesión del panel STATS.
+// The project's sessions in a centered panel, to open another or rename them: /qode:sessions,
+// Alt+R or a click on the session in the STATS panel.
 export function sessions(pi: ExtensionAPI) {
     let isOpen = false;
     let context: ExtensionContext | undefined;
@@ -61,7 +61,7 @@ export function sessions(pi: ExtensionAPI) {
             firstMessageText: sessionTitle(undefined, firstMessageOf(sessionManager.getEntries()) ?? ""),
         };
         const currentTui = getTui(ctx);
-        // Fuera del borde del panel se ve la conversación.
+        // Outside the panel's border the conversation is seen.
         makeTransparent(currentTui);
         return ctx.ui.custom<Selection | undefined>(
             (tui, theme, _keys, terminate) => {
@@ -83,7 +83,7 @@ export function sessions(pi: ExtensionAPI) {
                     anchor: "center",
                     width: VIEW_WIDTH,
                     visible: noQuestions(currentTui),
-                    // Durante una lección de la ayuda, null va a su izquierda.
+                    // During a help lesson, null goes to its left.
                     offsetX: scrollX(VIEW_WIDTH, currentTui.terminal.columns),
                 },
             },
@@ -95,7 +95,7 @@ export function sessions(pi: ExtensionAPI) {
             if (session.current) {
                 pi.setSessionName(name);
             } else {
-                // Como /resume.
+                // Like /resume.
                 SessionManager.open(session.path).appendSessionInfo(name);
             }
             return true;
@@ -112,7 +112,7 @@ export function sessions(pi: ExtensionAPI) {
                 void execute(editor, "resume");
             }
         } else if (selectionMade.kind === "new" || !selectionMade.session.current) {
-            // Pi solo deja cambiar de sesión desde un comando.
+            // Pi only allows switching sessions from a command.
             const target = selectionMade.kind === "new" ? NEW : selectionMade.session.id;
             pi.sendUserMessage(`/${COMMAND} ${target}`, { expandPromptTemplates: true });
         }
@@ -132,24 +132,24 @@ export function sessions(pi: ExtensionAPI) {
         await (target ? ctx.switchSession(target.path) : ctx.newSession());
     }
 
-    // Pi detiene al agente al cambiar de sesión, sin avisar. Pasan por aquí el panel, /new,
-    // /clear y /resume.
+    // Pi stops the agent on switching sessions, without warning. The panel, /new, /clear and
+    // /resume all go through here.
     pi.on("session_before_switch", async (_e, ctx) => {
         if (ctx.mode !== "tui" || ctx.isIdle()) {
             return undefined;
         }
-        // Con `confirm`, las respuestas saldrían siempre en inglés.
+        // With `confirm`, the answers would always come out in English.
         const { title, detail, yes, no } = texts().changing;
         if ((await ctx.ui.select(`${title}\n\n${detail}`, [yes, no])) === yes) {
             return undefined;
         }
-        // /new y /resume ya quitaron el indicador de que trabaja.
+        // /new and /resume already removed the working indicator.
         ctx.ui.setWorkingVisible(true);
         return { cancel: true };
     });
 
     pi.events.on(SHOW_SESSIONS_EVENT, () => {
-        // Con un clic se puede pedir también durante una pregunta.
+        // A click can also ask for it during a question.
         if (context && noQuestions(getTui(context))()) {
             void open(context);
         }
@@ -165,7 +165,7 @@ export function sessions(pi: ExtensionAPI) {
         context = ctx;
         const tui = getTui(ctx);
         ctx.ui.onTerminalInput((data) => {
-            // En los menús las teclas son suyas.
+            // In the menus the keys are theirs.
             if (
                 !matchesKey(data, SESSIONS_KEY) ||
                 isKeyRelease(data) ||
@@ -193,8 +193,8 @@ export function sessions(pi: ExtensionAPI) {
     pi.events.on(LANGUAGE_EVENT, register);
 }
 
-// Las de este proyecto, de la más reciente a la más antigua.
+// This project's, from newest to oldest.
 function listItems({ cwd, sessionManager }: ExtensionContext) {
-    // Con --no-session no hay carpeta: valen las guardadas de otras veces.
+    // With --no-session there is no folder: those saved from other times are used.
     return SessionManager.list(cwd, sessionManager.getSessionDir() || undefined);
 }

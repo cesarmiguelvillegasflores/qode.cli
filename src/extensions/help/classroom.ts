@@ -20,27 +20,27 @@ export interface ClassroomOptions {
     tui: TUI;
     topic: () => Theme;
     lesson: Lesson;
-    // Se puede cambiar mientras dura: el modelo, la última herramienta…
+    // May change while it lasts: the model, the last tool…
     info: Info;
-    // Una zona de la pantalla por su id (o prefijo terminado en «:»).
+    // A zone of the screen by its id (or a prefix ending in ":").
     zone: (id: string) => Zone | undefined;
-    // De dónde sale null y adonde vuelve.
+    // Where null comes from and goes back to.
     home: () => Zone | undefined;
-    // Desde dónde habla sin moverse, junto al chat, si cabe ahí: él con el chat
-    // que tiene al lado (Escenario.enCasa).
+    // Where it talks from without moving, next to the chat, if it fits there: it with the chat
+    // beside it (Stage.atHome).
     besideChat: () => Zone | undefined;
-    // Si null ya está fuera (por la lección anterior), desde dónde empieza.
+    // If null is already out (from the previous lesson), where it starts from.
     from?: Pose;
     announce: (place: NullPlace) => void;
-    // Si el agente no está trabajando: entonces Esc es de la lección.
+    // Whether the agent is not working: then Esc belongs to the lesson.
     agentStopped: () => boolean;
     onFinish: () => void;
 }
 
 type Consumption = { consume: true } | undefined;
 
-// Lo que hace cada trozo de cada pie al pulsarlo con el puntero, en el orden
-// en que aparecen («enter seguir · ← volver · esc salir»).
+// What each part of each footer does when pressed with the pointer, in the order they appear
+// ("enter next · ← back · esc exit").
 export type FooterAction = "skip" | "goBack" | "exit" | "keyboard";
 type FooterKey =
     | "continueFooter"
@@ -62,14 +62,13 @@ export const ACTIONS: Record<FooterKey, readonly (FooterAction | undefined)[]> =
     controlFooter: ["skip", "goBack", "exit", "keyboard"],
 };
 
-// Lo que puede tardar en abrirse la pantalla de un comando.
+// How long a command's screen may take to open.
 const RECENT = 3000;
 
-// Una lección en marcha: null flota sobre la pantalla (Escena) mientras el
-// usuario usa qode.cli de verdad. En cada fotograma mira qué pantalla está
-// abierta y qué hay en el chat, lo apunta en el historial y el guion salta lo
-// que ya está hecho. No toma las teclas: solo usa Enter, →, ← y Esc con el chat
-// vacío.
+// A lesson under way: null floats over the screen (Scene) while the user uses qode.cli for
+// real. On each frame it looks at which screen is open and what is in the chat, notes it in the
+// history and the script skips what is already done. It does not take the keys: it only uses
+// Enter, →, ← and Esc with the chat empty.
 export class Classroom {
     private readonly o: ClassroomOptions;
     private readonly script: Script;
@@ -77,18 +76,18 @@ export class Classroom {
     private readonly history = new History();
     private screen: Screen = "chat";
     private chat = "";
-    // Lo que había en el chat al pulsar Enter: si se vacía o se abre una
-    // pantalla (como con /login), se envió.
+    // What was in the chat when Enter was pressed: if it empties or a screen opens (as with
+    // /login), it was sent.
     private pending: string | undefined;
-    // Pi está preguntando algo abajo (un permiso).
+    // Pi is asking something below (a permission).
     private asking = false;
-    // null tiene el teclado.
+    // null has the keyboard.
     private control = false;
-    // null calla donde está mientras el usuario elige en la charla, que sale
-    // de él: la lección no mira la pantalla ni atiende teclas.
+    // null stays quiet where it is while the user chooses in the talk, which comes out of it:
+    // the lesson does not watch the screen or handle keys.
     private silent = false;
-    // El último comando ejecutado que abre una pantalla conocida, y la
-    // pantalla que se le atribuye a un selector genérico mientras dura.
+    // The last command run that opens a known screen, and the screen attributed to a generic
+    // selector while it lasts.
     private lastCommand: { screen: Screen; when: number } | undefined;
     private context: Screen | undefined;
 
@@ -112,24 +111,23 @@ export class Classroom {
         return this.scene.opened;
     }
 
-    // Si null tiene el teclado (Ctrl+H): las teclas son de la lección aunque
-    // haya un menú abierto.
+    // Whether null has the keyboard (Ctrl+H): the keys belong to the lesson even with a menu
+    // open.
     get controlling() {
         return this.control;
     }
 
-    // En el último paso, que invita a pulsar Ctrl+H para aprender otra cosa.
+    // On the last step, which invites pressing Ctrl+H to learn something else.
     get inClosing() {
         return this.script.num >= this.script.steps.length - 1;
     }
 
-    // Dónde flota null, para que la charla salga de él; nada si está en su
-    // sitio.
+    // Where null is floating, so the talk comes out of it; nothing if it is in its place.
     get pose() {
         return this.scene.pose;
     }
 
-    // La lección terminó y null va hacia su sitio.
+    // The lesson ended and null is heading to its place.
     get returning() {
         return this.scene.returning;
     }
@@ -140,20 +138,20 @@ export class Classroom {
         this.scene.update();
     }
 
-    // Sigue la lección donde estaba.
+    // The lesson goes on where it was.
     talk() {
         this.silent = false;
         this.scene.update();
     }
 
-    // Ctrl+H: pasa el teclado de qode.cli a null, o se lo devuelve.
+    // Ctrl+H: passes the keyboard from qode.cli to null, or gives it back.
     toggleControl() {
         this.control = !this.control;
         this.change(() => {});
     }
 
-    // Un botón del globo, pulsado con el puntero: hace lo mismo que su tecla,
-    // sin quitarle el foco al menú abierto.
+    // A button of the balloon, pressed with the pointer: does the same as its key, without
+    // taking focus from the open menu.
     press(action: FooterAction) {
         if (this.scene.returning) {
             return;
@@ -163,12 +161,12 @@ export class Classroom {
         } else if (action === "keyboard") {
             this.toggleControl();
         } else {
-            // Saltar un paso de explicar es lo mismo que seguir.
+            // Skipping an explaining step is the same as going on.
             this.change(() => (action === "goBack" ? this.script.back() : this.script.skip()));
         }
     }
 
-    // Las teclas, antes que Pi. Solo consume las que son de la lección.
+    // The keys, before pi. Only those belonging to the lesson are consumed.
     key(data: string): Consumption {
         if (isKeyRelease(data) || this.scene.returning || this.silent) {
             return undefined;
@@ -195,7 +193,7 @@ export class Classroom {
             return undefined;
         }
         if (matchesKey(data, Key.escape)) {
-            // Con el agente trabajando, Esc lo detiene, como siempre.
+            // With the agent working, Esc stops it, as always.
             if (!this.o.agentStopped()) {
                 return undefined;
             }
@@ -211,9 +209,9 @@ export class Classroom {
         return undefined;
     }
 
-    // Con el teclado, null atiende Enter o → (siguiente), ← (atrás) y Esc
-    // (salir), y se queda el resto para que no llegue al menú o al chat sin
-    // querer. Ctrl+H, que lo devuelve, lo atiende index.ts.
+    // With the keyboard, null handles Enter or → (next), ← (back) and Esc (exit), and keeps the
+    // rest so they do not reach the menu or the chat by accident. Ctrl+H, which gives it back,
+    // is handled by index.ts.
     private controlKey(data: string): { consume: true } {
         if (matchesKey(data, Key.escape)) {
             this.terminate();
@@ -228,30 +226,30 @@ export class Classroom {
         return { consume: true };
     }
 
-    // Lo que avisa Pi: cambios de modelo, el fin de una respuesta…
+    // What pi announces: model changes, the end of a reply…
     pointAt(done: Done) {
         this.history.append(done);
         this.change(() => {});
     }
 
-    // El menú de comandos ejecuta un comando (sin la barra).
+    // The command menu runs a command (without the slash).
     command(name: string) {
         this.rememberCommand(name);
     }
 
-    // La extensión de permisos pregunta o recibe la respuesta.
+    // The permissions extension asks or receives the answer.
     ask(asking: boolean) {
         this.asking = asking;
         this.change(() => {});
     }
 
-    // Termina: null vuelve a su sitio y devuelve el teclado.
+    // Finishes: null goes back to its place and returns the keyboard.
     terminate() {
         this.control = false;
         this.scene.goBack();
     }
 
-    // Quita todo en el acto.
+    // Removes everything at once.
     close() {
         this.scene.close();
     }
@@ -268,7 +266,7 @@ export class Classroom {
 
     private change(make: () => unknown): { consume: true } {
         make();
-        // Fuera del fotograma en curso: volver() y actualizar() dibujan.
+        // Outside the current frame: goBack() and update() draw.
         queueMicrotask(() => {
             if (this.silent) {
                 return;
@@ -288,9 +286,8 @@ export class Classroom {
         this.lastCommand = screen && { screen, when: Date.now() };
     }
 
-    // Una pantalla que no se reconoce por su clase es la del comando que se
-    // acaba de ejecutar, si abre una: la primera de /login es un selector
-    // genérico. Vale hasta volver al chat.
+    // A screen that is not recognized by its class is that of the command just run, if it opens
+    // one: the first of /login is a generic selector. Valid until returning to the chat.
     private withContext(screen: Screen): Screen {
         if (screen === "chat") {
             this.context = undefined;
@@ -306,8 +303,8 @@ export class Classroom {
         return this.context ?? "other";
     }
 
-    // Qué hay delante: el chat, una pantalla de Pi en el sitio del editor, un
-    // menú de qode con el foco o la pregunta de un permiso.
+    // What is in front: the chat, a pi screen in the editor's place, a qode menu with focus or
+    // a permission question.
     private readScreen(): Screen {
         if (this.asking) {
             return "permission";
@@ -323,7 +320,7 @@ export class Classroom {
         return focusTarget ? screenOf(focusTarget) : "chat";
     }
 
-    // En cada fotograma: apunta lo que cambió.
+    // On each frame: notes what changed.
     private observe() {
         const focusTarget = focusedComponent(this.o.tui);
         if (isEditor(focusTarget)) {
@@ -331,20 +328,20 @@ export class Classroom {
             if (this.pending !== undefined && text.trim() === "") {
                 this.sent();
             } else if (this.pending !== undefined && text !== this.pending) {
-                // Enter solo aceptó una sugerencia.
+                // Enter only accepted a suggestion.
                 this.pending = undefined;
             }
             this.chat = text;
         }
         const current = this.readScreen();
-        // Un comando que abre una pantalla, como /login, también se envió.
+        // A command that opens a screen, like /login, was sent too.
         if (this.pending !== undefined && current !== "chat") {
             this.sent();
         }
         const screen = this.withContext(current);
         if (screen !== this.screen) {
             if (screen === "chat" || this.screen === "chat") {
-                // Un menú se abrió después que null: hay que volver delante.
+                // A menu opened after null: it has to get back in front.
                 queueMicrotask(() => this.scene.inFront());
             }
             this.screen = screen;
@@ -375,19 +372,19 @@ export class Classroom {
         const step = steps[index]!;
         const status = this.status();
         const t = lessonTexts();
-        // Solo cuentan los pasos que tienen sentido con lo que ha pasado: de
-        // dos alternativas («mira lo que hace» o «cuando escribas…») sale una.
+        // Only the steps that make sense with what has happened count: of two alternatives
+        // ("watch what it does" or "when you type…") one comes out.
         const valid = steps.filter((other, i) => i === index || other.onlyIf?.(status) !== false);
         const num = valid.indexOf(step) + 1;
         const total = `${valid.length}/${valid.length}`;
-        // Con el teclado, el usuario lleva la lección: null dice el paso, no
-        // comenta la pantalla (que invita a cerrarla con Esc, que ahora sale).
+        // With the keyboard, the user drives the lesson: null says the step, it does not
+        // comment on the screen (which invites closing it with Esc, which now exits).
         const comment = this.control ? undefined : reaction(step, this.o.info, status);
         const withMouse = this.o.tui.mode === "fullscreen";
         const settingKey: FooterKey = this.control
             ? "controlFooter"
-            : // En un menú las teclas son suyas: Ctrl+H las pasa a null (o
-              // con el puntero, se pulsa en el globo).
+            : // In a menu the keys are its own: Ctrl+H passes them to null (or,
+              // with the pointer, it is pressed in the balloon).
               this.screen !== "chat"
               ? withMouse
                   ? "menuMouseFooter"
@@ -395,7 +392,7 @@ export class Classroom {
               : comment
                 ? "waitFooter"
                 : this.script.isManual
-                  ? // Con algo escrito, Enter lo envía en vez de seguir.
+                  ? // With something typed, Enter sends it instead of going on.
                     status.chat.trim() !== ""
                       ? "typedChatFooter"
                       : num === valid.length
@@ -405,8 +402,8 @@ export class Classroom {
                     ? "agentFooter"
                     : "waitFooter";
         const help = t[settingKey];
-        // Los largos (en un menú, con el teclado) se parten en dos líneas si no
-        // caben: no cuentan para el ancho, para no ensanchar todos los globos.
+        // The long ones (in a menu, with the keyboard) are split in two lines if they do not
+        // fit: they do not count for the width, so as not to widen every balloon.
         const footers = [t.continueFooter, t.finalFooter, t.waitFooter, t.agentFooter, t.typedChatFooter];
         const base: Stage = {
             ...(this.control && { highlighted: true }),
@@ -415,19 +412,19 @@ export class Classroom {
                 help,
                 ...(withMouse && { actions: ACTIONS[settingKey] }),
                 counter: `${num}/${valid.length}`,
-                // Igual en todos los pasos, para que el globo no cambie.
+                // The same in every step, so the balloon does not change.
                 width: Math.max(...footers.map(visibleWidth)) + GAP + visibleWidth(total),
             },
         };
-        // La pregunta de Pi va abajo: null se aparta.
+        // Pi's question goes below: null moves out of the way.
         if (this.screen === "permission") {
             return { ...base, place: "up" };
         }
-        // Lo que señala el paso, salvo si null está comentando otra cosa.
+        // What the step points at, unless null is commenting on something else.
         const zone = !comment && step.zone ? this.o.zone(step.zone) : undefined;
         if (this.screen !== "chat") {
-            // Al lado del menú, sin taparlo; los menús se corren a la derecha
-            // para dejarle sitio. Si no se sabe dónde está, abajo.
+            // Beside the menu, without covering it; menus shift right to make room for it. If
+            // it is not known where it is, below.
             const menu = this.o.zone("menu");
             if (menu) {
                 return { ...base, ...(zone && { zone }), beside: menu };
@@ -438,7 +435,7 @@ export class Classroom {
         if (zone) {
             return { ...base, zone };
         }
-        // Sin nada que señalar, habla desde su sitio; si no cabe, arriba.
+        // With nothing to point at, it talks from its place; if it does not fit, above.
         const atHome = this.o.besideChat();
         return atHome ? { ...base, atHome } : { ...base, place: "up" };
     }

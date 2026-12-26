@@ -2,9 +2,9 @@ import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import type { EditorComponent, TuiMouseEvent } from "@earendil-works/pi-tui";
 import { wrapMethod } from "../../shared/wrap.ts";
 
-// Columnas a cada lado: el borde y un espacio de aire.
+// Columns on each side: the border and a space of padding.
 export const SIDE = 2;
-// Con menos, los lados quitarían demasiado sitio al texto.
+// With fewer, the sides would take too much room from the text.
 const MIN_WIDTH = 20;
 
 type Paint = (text: string) => string;
@@ -12,13 +12,11 @@ type Paint = (text: string) => string;
 const isRule = (line: string | undefined) =>
     line !== undefined && stripTerminalSequences(line).startsWith("─");
 
-// Cierra por los lados lo que el editor de Pi dibuja entre dos rayas, en
-// `ancho - 2 * LADO` columnas. Debajo de la segunda van las sugerencias, sin
-// caja. Devuelve undefined si no tiene esa forma: es un editor de otra
-// extensión, con su propio dibujo.
+// Closes the sides of what pi's editor draws between two rules, in `width - 2 * SIDE` columns.
+// The suggestions go below the second one, without a box. Returns undefined if it does not have
+// that shape: it is another extension's editor, with its own drawing.
 export function fit(lines: readonly string[], border: Paint): string[] | undefined {
-    // Desde el final: en el texto también puede haber una línea con rayas, pero
-    // en las sugerencias no.
+    // From the end: the text can also have a line with rules, but the suggestions cannot.
     const background = lines.findLastIndex(isRule);
     if (background <= 0 || !isRule(lines[0])) {
         return undefined;
@@ -34,7 +32,7 @@ export function fit(lines: readonly string[], border: Paint): string[] | undefin
     });
 }
 
-// Pone al editor bordes completos. Devuelve cómo quitárselos.
+// Gives the editor full borders. Returns how to remove them.
 export function setBox(editor: EditorComponent): () => void {
     let fitted = false;
     const removeDrawing = wrapMethod(editor, "render", (draw) => (width) => {

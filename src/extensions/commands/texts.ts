@@ -16,7 +16,7 @@ export const texts = createTexts({
             prompt: "Prompts",
             skill: "Skills",
         },
-        // Por el nombre del comando.
+        // By the command's name.
         titles: {
             model: "Switch model",
             new: "New session",

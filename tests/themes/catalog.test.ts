@@ -8,7 +8,7 @@ import {
     titleOf,
 } from "../../src/extensions/themes/catalog.ts";
 
-test("el catálogo tiene exactamente los temas de paletas/", () => {
+test("the catalog has exactly the themes of palettes/", () => {
     const files = readdirSync(PALETTES_FOLDER)
         .filter((a) => a.endsWith(".json"))
         .map((a) => a.slice(0, -".json".length))
@@ -16,19 +16,19 @@ test("el catálogo tiene exactamente los temas de paletas/", () => {
     assert.deepEqual(THEMES.map(({ name }) => name).sort(), files);
 });
 
-test("ordena system primero, luego los de qode y al final el resto", () => {
+test("sorts system first, then qode's and at the end the rest", () => {
     assert.deepEqual(
-        sortThemes(["mio", "light", "nord", "dark", "system", "catppuccin-mocha", "qode-theme-light", "qode-theme-dark"]),
-        ["system", "qode-theme-dark", "qode-theme-light", "catppuccin-mocha", "nord", "dark", "light", "mio"],
+        sortThemes(["mine", "light", "nord", "dark", "system", "catppuccin-mocha", "qode-theme-light", "qode-theme-dark"]),
+        ["system", "qode-theme-dark", "qode-theme-light", "catppuccin-mocha", "nord", "dark", "light", "mine"],
     );
 });
 
-test("omite los temas que Pi no tiene cargados", () => {
+test("leaves out the themes pi has not loaded", () => {
     assert.deepEqual(sortThemes(["dracula"]), ["dracula"]);
 });
 
-test("da un título a cada tema", () => {
+test("gives each theme a title", () => {
     assert.equal(titleOf("catppuccin-frappe"), "Catppuccin Frappé");
     assert.equal(titleOf("system"), "System (terminal colors)");
-    assert.equal(titleOf("mio"), "mio");
+    assert.equal(titleOf("mine"), "mine");
 });

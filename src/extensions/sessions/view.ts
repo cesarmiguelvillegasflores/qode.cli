@@ -25,7 +25,7 @@ export interface Options {
     sessions: readonly Session[];
     now: number;
     onChoose: (selectionMade: Selection) => void;
-    // Guarda el nombre; vacío lo quita. Si no puede, lo avisa y devuelve false.
+    // Saves the name; empty removes it. If it cannot, it says so and returns false.
     rename: (session: Session, name: string) => boolean;
     theme: Theme;
     terminalRows: () => number;
@@ -33,7 +33,7 @@ export interface Options {
     close: () => void;
 }
 
-// Las sesiones del proyecto y, al renombrar una, su nombre en el mismo panel.
+// The project's sessions and, when renaming one, its name in the same panel.
 export class View implements Component, Focusable {
     private readonly options: Options;
     private readonly menu: Menu<Row>;
@@ -77,7 +77,7 @@ export class View implements Component, Focusable {
         return this.withFocus;
     }
 
-    // El cursor se dibuja donde se escribe.
+    // The cursor is drawn where one types.
     set focused(value: boolean) {
         this.withFocus = value;
         this.menu.focused = value && !this.renaming;

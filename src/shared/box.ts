@@ -4,9 +4,8 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 const MARKER = "■";
 
 /**
- * El borde de arriba de una caja (╭─ ■ TÍTULO ──── dato ─╮), con el título y, en la
- * esquina derecha, un dato o un atajo. Los dos van pintados, y el dato se quita si no
- * cabe.
+ * The top edge of a box (╭─ ■ TITLE ──── datum ─╮), with the title and, in the right corner, a
+ * datum or a shortcut. Both are painted, and the datum is dropped if it does not fit.
  */
 export function titledBorder(
     theme: Theme,

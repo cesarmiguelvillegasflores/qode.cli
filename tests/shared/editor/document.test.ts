@@ -3,10 +3,10 @@ import { test } from "node:test";
 import { EditorDocument } from "../../../src/shared/editor/document.ts";
 
 const ODD = [
-    "", "a", "a\n", "\n\n", "\ta\r\nb\nc\rd\r\n", "\ufeffhola\n", "sin salto final", "👩‍👩‍👧 e\u0301 日本\n", "\x1b[31m\u202e\n", "a\rb\n\r\r\n",
+    "", "a", "a\n", "\n\n", "\ta\r\nb\nc\rd\r\n", "\ufeffhello\n", "no final break", "👩‍👩‍👧 e\u0301 日本\n", "\x1b[31m\u202e\n", "a\rb\n\r\r\n",
 ];
 
-test("sin tocar nada, el archivo queda idéntico", () => {
+test("without touching anything, the file stays identical", () => {
     for (const content of ODD) {
         const document = new EditorDocument(content);
         assert.equal(document.content(), content);
@@ -14,8 +14,8 @@ test("sin tocar nada, el archivo queda idéntico", () => {
     }
 });
 
-test("cualquier serie de cambios se deshace y se rehace entera", () => {
-    // Siempre la misma serie, para poder repetir un fallo.
+test("any series of changes is undone and redone whole", () => {
+    // Always the same series, to be able to repeat a failure.
     let seed = 7;
     const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
     for (const content of ODD) {
@@ -51,33 +51,33 @@ test("cualquier serie de cambios se deshace y se rehace entera", () => {
             while (d.undo()) undone++;
             assert.equal(d.content(), content);
             assert.equal(d.modified, false);
-            // Lo que ya estaba deshecho antes no cuenta.
+            // What was already undone before does not count.
             while (undone-- > 0) d.redo();
             assert.equal(d.content(), end);
         }
     }
 });
 
-test("lo escrito usa los finales de línea del archivo, y los demás no cambian", () => {
+test("what is typed uses the file's line endings, and the others do not change", () => {
     const d = new EditorDocument("a\r\nb\nc");
     d.write("1\n2");
     assert.equal(d.content(), "1\r\n2a\r\nb\nc");
 });
 
-test("una palabra se deshace de una vez", () => {
+test("a word is undone at once", () => {
     const d = new EditorDocument("");
-    for (const letter of "hola mundo") {
+    for (const letter of "hello mundo") {
         d.write(letter);
     }
     d.undo();
-    assert.equal(d.content(), "hola ");
+    assert.equal(d.content(), "hello ");
 });
 
-test("guardar marca ese estado, aunque después se deshaga", () => {
+test("saving marks that state, even if undone afterwards", () => {
     const d = new EditorDocument("");
     d.write("a");
     const { content, confirm } = d.prepareSave();
-    // Mientras se guardaba se siguió escribiendo.
+    // While it was being saved, typing went on.
     d.write("b");
     confirm();
     assert.equal(content, "a");
@@ -88,7 +88,7 @@ test("guardar marca ese estado, aunque después se deshaga", () => {
     assert.equal(d.modified, true);
 });
 
-test("la sangría es la del archivo", () => {
+test("the indentation is the file's", () => {
     const withTabs = new EditorDocument("a {\n\tb\n}");
     withTabs.goTo({ line: 1, col: 2 }, false);
     withTabs.skip();
@@ -103,7 +103,7 @@ test("la sangría es la del archivo", () => {
     assert.equal(withTwo.content(), "a\n  b\n\nc");
 });
 
-test("el cursor salta los emojis enteros y recuerda su columna", () => {
+test("the cursor skips whole emojis and remembers its column", () => {
     const d = new EditorDocument("👩‍👩‍👧x\n\n\tab");
     d.move("right", false);
     assert.equal(d.cursor.col, "👩‍👩‍👧".length);

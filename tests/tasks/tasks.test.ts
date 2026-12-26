@@ -42,35 +42,35 @@ function prepare(branch: unknown[] = [], activeOnes = ["read"]) {
     };
 }
 
-test("sin plan hay herramienta, y al aprobarlo sus pasos son la lista", async () => {
+test("without a plan there is a tool, and on approving it its steps are the list", async () => {
     const t = prepare();
     assert.deepEqual(t.list(), []);
     assert.deepEqual(t.status.activeOnes, ["read", TASKS_TOOL]);
-    t.approve(["Leer", " ", "Cambiar"]);
+    t.approve(["Read", " ", "Change"]);
     assert.deepEqual(t.list().map(({ title, status }) => [title, status]), [
-        ["Leer", "pending"],
-        ["Cambiar", "pending"],
+        ["Read", "pending"],
+        ["Change", "pending"],
     ]);
     assert.deepEqual(t.status.activeOnes, ["read", TASKS_TOOL]);
     const { content, details } = await t.mark({
         updates: [
             { step: 1, status: "completed" },
-            { step: 2, status: "in_progress", note: "dos archivos" },
+            { step: 2, status: "in_progress", note: "two files" },
         ],
     });
     assert.deepEqual(details.tasks, t.list());
-    assert.equal(content[0].text, "1. [completed] Leer\n2. [in_progress] Cambiar (dos archivos)");
+    assert.equal(content[0].text, "1. [completed] Read\n2. [in_progress] Change (two files)");
 });
 
-test("un paso que no existe falla sin cambiar nada", async () => {
+test("a step that does not exist fails without changing anything", async () => {
     const t = prepare();
-    t.approve(["Leer"]);
+    t.approve(["Read"]);
     const bad = { updates: [{ step: 1, status: "completed" }, { step: 3, status: "completed" }] };
     await assert.rejects(t.mark(bad), /no step 3/);
     assert.equal(t.list()[0]!.status, "pending");
 });
 
-test("los pasos nuevos van al final y la nota se conserva", () => {
+test("new steps go at the end and the note is kept", () => {
     const list = apply(
         [{ title: "A", status: "in_progress", note: "n" }],
         [{ step: 1, status: "completed" }, { step: 2, status: "in_progress" }],
@@ -84,7 +84,7 @@ test("los pasos nuevos van al final y la nota se conserva", () => {
     assert.equal(currentIndex(createTasks(["A"])), 0);
 });
 
-test("la lista sale de la rama actual de la sesión", () => {
+test("the list comes from the session's current branch", () => {
     const plan = result("present_plan", { approved: "auto", steps: ["A", "B"] });
     const markedOne = result(TASKS_TOOL, { tasks: [{ title: "A", status: "completed" }] });
     const t = prepare([plan, markedOne, result("read", undefined)]);
@@ -95,22 +95,22 @@ test("la lista sale de la rama actual de la sesión", () => {
     assert.deepEqual(t.list(), []);
 });
 
-test("un plan nuevo sustituye al anterior y uno sin aprobar no", () => {
+test("a new plan replaces the previous one and an unapproved one does not", () => {
     const plan = (steps: unknown, approved?: string) => result("present_plan", { approved, steps });
     assert.deepEqual(restore([plan(["A"], "manual"), plan(["B"], "auto")]), createTasks(["B"]));
     assert.deepEqual(restore([plan(["A"], "manual"), result("present_plan", {})]), createTasks(["A"]));
 });
 
-test("lo que no se entiende de la sesión se ignora", () => {
+test("what is not understood in the session is ignored", () => {
     const oddOne = result(TASKS_TOOL, {
-        tasks: [null, { title: 3, status: "pending" }, { title: "X", status: "otro" }, { title: "B", status: "pending" }],
+        tasks: [null, { title: 3, status: "pending" }, { title: "X", status: "other" }, { title: "B", status: "pending" }],
     });
     assert.deepEqual(restore([oddOne]), createTasks(["B"]));
-    // De una versión anterior, que no guardaba los pasos.
+    // From an earlier version, which did not save the steps.
     assert.deepEqual(restore([result("present_plan", { approved: "auto" })]), []);
 });
 
-test("el modelo escribe su lista sin plan y empieza otra con replace", async () => {
+test("the model writes its list without a plan and starts another with replace", async () => {
     const t = prepare();
     await t.mark({ add: ["A", "B"] });
     await t.mark({ add: ["C"] });
@@ -121,7 +121,7 @@ test("el modelo escribe su lista sin plan y empieza otra con replace", async () 
     assert.deepEqual(t.list(), []);
 });
 
-test("en el modo plan no tiene la herramienta", () => {
+test("in plan mode it does not have the tool", () => {
     const t = prepare();
     setMode("plan");
     t.changeMode();

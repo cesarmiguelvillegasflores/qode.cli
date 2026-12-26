@@ -1,34 +1,36 @@
 import { basename, dirname } from "node:path";
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 
-// Las dos formas de `textos().marca`: el idioma puede cambiar con una ya escrita.
+// Both forms of `texts().marker`: the language can change with one already written.
 const MARKER = /\[(?:Image|Imagen) (\d+)\]/g;
 const AT_END = /\[(?:Image|Imagen) (\d+)\]$/;
-// Como llama Pi al archivo donde guarda la imagen pegada.
+// How pi names the file where it saves the pasted image.
 const PASTED = /^pi-clipboard-[\da-f-]{36}\.\w+$/;
 
-/** Si lo que se va a escribir en el chat es la ruta de una imagen que Pi acaba de guardar. */
+/**
+ * Whether what is about to be written in the chat is the path of an image pi has just saved.
+ */
 export function isPastedImage(text: string, temporary: string) {
     return dirname(text) === temporary && PASTED.test(basename(text));
 }
 
-/** Los números de las imágenes que nombra un texto, en orden y sin repetir. */
+/** The numbers of the images a text names, in order and without repeats. */
 export function markersOf(text: string) {
     return [...new Set(Array.from(text.matchAll(MARKER), ([, num]) => Number(num)))];
 }
 
-/** Cambia las marcas para las que `por` da otro texto. */
+/** Changes the markers for which `per` gives another text. */
 export function changeMarkers(text: string, per: (num: number) => string | undefined) {
     return text.replace(MARKER, (marker, num) => per(Number(num)) ?? marker);
 }
 
-/** La marca que acaba justo donde acaba el texto: se borra entera. */
+/** The marker ending right where the text ends: it is deleted whole. */
 export function markerAtEnd(text: string) {
     const foundOne = AT_END.exec(text);
     return foundOne ? { num: Number(foundOne[1]), long: foundOne[0].length } : undefined;
 }
 
-/** El número más alto que ya se usó en la conversación, para no repetirlo. */
+/** The highest number already used in the conversation, so it is not repeated. */
 export function lastMarker(entries: readonly SessionEntry[]) {
     let lastOne = 0;
     for (const entry of entries) {

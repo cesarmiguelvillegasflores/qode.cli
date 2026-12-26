@@ -5,18 +5,18 @@ import { PALETTES_FOLDER } from "../../src/extensions/themes/catalog.ts";
 
 const THEMES = ["--theme", PALETTES_FOLDER];
 
-test("añade los temas al final de una sesión normal", () => {
+test("adds the themes at the end of a normal session", () => {
     assert.deepEqual(argumentsWithThemes([]), THEMES);
-    assert.deepEqual(argumentsWithThemes(["-p", "hola"]), ["-p", "hola", ...THEMES]);
+    assert.deepEqual(argumentsWithThemes(["-p", "hello"]), ["-p", "hello", ...THEMES]);
 });
 
-test("los pone antes de --", () => {
+test("puts them before --", () => {
     assert.deepEqual(argumentsWithThemes(["-c", "--", "x"]), ["-c", ...THEMES, "--", "x"]);
 });
 
-test("no toca los subcomandos de Pi", () => {
+test("does not touch pi's subcommands", () => {
     for (const args of [
-        ["install", "npm:algo"],
+        ["install", "npm:something"],
         ["config"],
         ["auth", "login"],
         ["mcp", "list"],
@@ -26,6 +26,6 @@ test("no toca los subcomandos de Pi", () => {
     }
 });
 
-test("un subcomando después de -- es un mensaje", () => {
+test("a subcommand after -- is a message", () => {
     assert.deepEqual(argumentsWithThemes(["--", "list"]), [...THEMES, "--", "list"]);
 });

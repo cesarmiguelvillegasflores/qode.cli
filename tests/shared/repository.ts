@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { TestContext } from "node:test";
 import type { Run } from "../../src/shared/git.ts";
 
-// Como `pi.exec`: sin entrada estándar.
+// Like `pi.exec`: without standard input.
 export const execute: Run = (command, args, { cwd }) =>
     new Promise((resolveIt) => {
         const proc = spawn(command, args, { cwd, stdio: ["ignore", "pipe", "ignore"] });
@@ -14,7 +14,7 @@ export const execute: Run = (command, args, { cwd }) =>
         proc.on("close", (code) => resolveIt({ code: code ?? 1, stdout }));
     });
 
-// Un repositorio vacío en una carpeta temporal, sin la configuración del usuario.
+// An empty repository in a temporary folder, without the user's configuration.
 export function createRepository(t: TestContext) {
     const folder = realpathSync(mkdtempSync(join(tmpdir(), "qode-git-")));
     t.after(() => rmSync(folder, { recursive: true, force: true }));

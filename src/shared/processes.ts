@@ -1,26 +1,27 @@
-// Los procesos en segundo plano: lo que sigue en marcha después de que acabe el
-// comando que lo lanzó, como un servidor local. Los busca la extensión `procesos` y
-// los dibuja `lateral`. Se hablan por `pi.events`.
+// The background processes: what keeps running after the command that launched it ends, like a
+// local server. The `processes` extension looks for them and `sidebar` draws them. They talk
+// through `pi.events`.
 
 export interface ProcessInfo {
     pid: number;
-    // Cuándo empezó, como lo cuenta el sistema: con el número, lo distingue de cualquier otro.
+    // When it started, as the system counts it: with the number, it tells it apart from any
+    // other.
     start: number;
     command: string;
-    // Cuándo empezó, en milisegundos desde 1970.
+    // When it started, in milliseconds since 1970.
     from: number;
     isPaused: boolean;
-    // El de bash_background que lo lanzó, si fue este qode.
+    // The bash_background one that launched it, if it was this qode.
     job?: number;
 }
 
-// La lista cambió; vacía si no hay.
+// The list changed; empty if there is none.
 export const PROCESSES_EVENT = "qode:processes-changed";
 export interface ProcessesNotice {
     processes: readonly ProcessInfo[];
 }
 
-// Abrir el panel para administrarlos, con ese elegido (extensión `procesos`).
+// Open the panel to manage them, with that one chosen (`processes` extension).
 export const SHOW_PROCESSES_EVENT = "qode:show-processes";
 export interface ShowProcessesNotice {
     pid?: number;

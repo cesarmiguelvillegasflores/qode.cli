@@ -7,27 +7,27 @@ import { escapeLine, trim } from "../../shared/text.ts";
 import { adjust, onBothSides, paintCounter, paintType } from "./line.ts";
 import { texts } from "./texts.ts";
 
-// La búsqueda y una separación.
+// The search and a gap.
 const ROWS_ABOVE = 2;
-// La marca del elegido, la letra del cambio y un espacio detrás de cada una.
+// The mark of the chosen one, the letter of the change and a space after each.
 const INDENT = 4;
 
 export interface Selectable {
     file: File;
-    // Los de su worktree.
+    // Those of its worktree.
     changes: Changes;
-    // Absoluta.
+    // Absolute.
     path: string;
 }
 
 type Row =
     | { kind: "empty" }
-    // El título de un worktree.
+    // A worktree's title.
     | { kind: "group"; tree: Tree }
-    // `indice` es la posición en la lista.
+    // `index` is the position in the list.
     | { kind: "item"; selectable: Selectable; index: number };
 
-// Los archivos cambiados de cada worktree, con búsqueda: la columna izquierda.
+// The changed files of each worktree, with search: the left column.
 export class List {
     readonly search: Input;
     private readonly theme: Theme;
@@ -51,36 +51,36 @@ export class List {
         return this.items[this.index];
     }
 
-    // «2/5», o nada si ninguno coincide.
+    // "2/5", or nothing if none match.
     get position() {
         return this.picked ? `${this.index + 1}/${this.items.length}` : "";
     }
 
-    /** Lo que se volvió a leer, sin perder la búsqueda ni el elegido. */
+    /** What was read again, without losing the search or the chosen one. */
     replaceIt(trees: readonly Tree[]) {
         const before = this.picked?.path;
         const { index } = this;
         this.trees = trees;
         this.filter();
         if (before === undefined || !this.choose(before)) {
-            // Ya no tiene cambios: el que queda en su sitio.
+            // It has no changes anymore: whatever is left in its place.
             this.index = Math.max(0, Math.min(index, this.items.length - 1));
         }
     }
 
-    /** Elige ese archivo; false si no está. */
+    /** Chooses that file; false if it is not there. */
     choose(path: string) {
         const index = this.items.findIndex((selectable) => selectable.path === path);
         this.index = Math.max(0, index);
         return index >= 0;
     }
 
-    // Sin salirse por los extremos.
+    // Without going past the ends.
     move(steps: number) {
         this.index = Math.max(0, Math.min(this.index + steps, this.items.length - 1));
     }
 
-    // Una tecla para la búsqueda.
+    // A key for the search.
     write(data: string) {
         const before = this.search.getValue();
         this.search.handleInput(data);
@@ -99,7 +99,7 @@ export class List {
         for (const tree of this.trees) {
             const { changes } = tree;
             const files = searching ? fuzzyFilter(changes.files, text, ({ path }) => path) : changes.files;
-            // Sin buscar se ven todos, también los que no tienen cambios.
+            // Without searching all are seen, also those with no changes.
             if (searching && files.length === 0) {
                 continue;
             }
@@ -115,7 +115,7 @@ export class List {
         }
     }
 
-    // En esa fila del último dibujo.
+    // At that row of the last drawing.
     private itemAt(y: number) {
         const row = y < ROWS_ABOVE ? undefined : this.rows[this.start + y - ROWS_ABOVE];
         return row?.kind === "item" ? row : undefined;
@@ -125,14 +125,14 @@ export class List {
         return this.itemAt(y) !== undefined;
     }
 
-    /** Elige el archivo de esa fila; false si no hay ninguno. */
+    /** Chooses the file on that row; false if there is none. */
     press(y: number) {
         const row = this.itemAt(y);
         this.index = row?.index ?? this.index;
         return row !== undefined;
     }
 
-    /** `alto` filas de `ancho` columnas. `activa` si tiene el teclado. */
+    /** `height` rows of `width` columns. `isActive` if it has the keyboard. */
     draw(width: number, height: number, active: boolean): string[] {
         const spot = Math.max(1, height - ROWS_ABOVE);
         this.start = scroll(this.rows, this.index, this.start, spot);
@@ -158,7 +158,7 @@ export class List {
         const { file } = row.selectable;
         const chosen = row.index === this.index;
         const counter = paintCounter(theme, file);
-        // Con poco sitio importa más el nombre.
+        // With little room the name matters most.
         const isFree = width - INDENT - visibleWidth(counter) - 1;
         const name = trim(escapeLine(file.path), isFree > 4 ? isFree : width - INDENT, "start");
         const left =
@@ -168,12 +168,12 @@ export class List {
         return chosen && active ? theme.bg("selectedBg", line) : line;
     }
 
-    // «master · recetas»: la rama y la carpeta.
+    // "master · recipes": the branch and the folder.
     private drawTree({ branch, name, changes }: Tree, width: number) {
         const { theme } = this;
         const clean = changes.files.length === 0 ? theme.fg("dim", texts().clean) : "";
         const folder = escapeLine(name);
-        // Si no caben los dos, se recorta la rama.
+        // If both do not fit, the branch is trimmed.
         const isFree = width - (clean === "" ? 0 : visibleWidth(clean) + 1);
         const shortBranch = branch && trim(escapeLine(branch), Math.max(isFree - visibleWidth(folder) - 3, 0), "end");
         const rest = trim(shortBranch ? ` · ${folder}` : folder, isFree - visibleWidth(shortBranch ?? ""), "end");

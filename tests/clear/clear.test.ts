@@ -15,12 +15,12 @@ function open() {
     return { commands, subscribers };
 }
 
-test("/clear empieza una sesión nueva y avisa en ella de /resume", async () => {
+test("/clear starts a new session and mentions /resume in it", async () => {
     const { commands } = open();
     const notices: string[] = [];
     let newOnes = 0;
     await commands.get("clear").handler("", {
-        ui: { notify: () => assert.fail("usa el ctx de la sesión anterior") },
+        ui: { notify: () => assert.fail("uses the previous session's ctx") },
         newSession: async (options: any) => {
             newOnes++;
             await options.withSession({ ui: { notify: (text: string) => notices.push(text) } });
@@ -31,7 +31,7 @@ test("/clear empieza una sesión nueva y avisa en ella de /resume", async () => 
     assert.deepEqual(notices, [texts().ready]);
 });
 
-test("/clear vuelve a registrarse en el idioma nuevo", () => {
+test("/clear registers again in the new language", () => {
     const { commands, subscribers } = open();
     const english = commands.get("clear").description;
     setLanguage("es");

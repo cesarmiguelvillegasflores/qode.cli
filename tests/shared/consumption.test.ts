@@ -5,9 +5,9 @@ import { sessionConsumption } from "../../src/shared/consumption.ts";
 
 const usage = (total: number, tokens = {}) => ({ cost: { total }, ...tokens });
 
-test("suma respuestas, herramientas, resúmenes y entradas de uso", () => {
+test("adds up replies, tools, summaries and usage entries", () => {
     const entries = [
-        { type: "message", message: { role: "user", content: "hola" } },
+        { type: "message", message: { role: "user", content: "hello" } },
         { type: "message", message: { role: "assistant", usage: usage(0.25, { input: 10, cacheRead: 200, cacheWrite: 30, output: 5 }) } },
         { type: "message", message: { role: "toolResult", usage: usage(0.1, { input: 1, output: 2 }) } },
         { type: "message", message: { role: "toolResult" } },
@@ -23,6 +23,6 @@ test("suma respuestas, herramientas, resúmenes y entradas de uso", () => {
     assert.equal(output, 27);
 });
 
-test("una sesión vacía no cuesta nada", () => {
+test("an empty session costs nothing", () => {
     assert.deepEqual(sessionConsumption([]), { cost: 0, entry: 0, output: 0 });
 });

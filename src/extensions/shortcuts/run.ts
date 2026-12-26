@@ -3,7 +3,7 @@ import type { Shortcut } from "./catalog.ts";
 
 const MODIFIERS: Record<string, number> = { shift: 1, alt: 2, ctrl: 4, super: 8 };
 
-// Lo que cambia de cada tecla en su secuencia: número y final.
+// What changes of each key in its sequence: number and ending.
 const SEQUENCES: Record<string, [num: number, end: string]> = {
     escape: [27, "u"],
     esc: [27, "u"],
@@ -29,8 +29,8 @@ const SEQUENCES: Record<string, [num: number, end: string]> = {
     ),
 };
 
-// Lo que envía una terminal con el protocolo de Kitty al pulsar una tecla
-// escrita como en Pi («ctrl+left»). Pi lo entiende en cualquier terminal.
+// What a terminal with the Kitty protocol sends on pressing a key written as in pi
+// ("ctrl+left"). Pi understands it on any terminal.
 export function sequenceOf(key: string) {
     const [, prefix = "", base = ""] =
         /^((?:(?:shift|alt|ctrl|super)\+)*)(.+)$/.exec(key.toLowerCase()) ?? [];
@@ -42,8 +42,8 @@ export function sequenceOf(key: string) {
     return num === undefined ? undefined : `\x1b[${num};${sumValue + 1}${end}`;
 }
 
-// Hace lo mismo que pulsar la tecla: pasa por el camino de las teclas de la
-// terminal, porque unas las atiende Pi, otras el editor y otras las extensiones.
+// Does the same as pressing the key: it goes the way of the terminal's keys, because some are
+// handled by pi, others by the editor and others by the extensions.
 export function execute({ keys, writing }: Shortcut, tui: TUI, editor: EditorComponent) {
     const { handleTerminalInput } = tui as unknown as {
         handleTerminalInput(data: string): void;
@@ -56,8 +56,8 @@ export function execute({ keys, writing }: Shortcut, tui: TUI, editor: EditorCom
         }
         return;
     }
-    // Solo sirve al principio del mensaje. Con el editor vacío se teclea, para
-    // que se abra el autocompletado.
+    // It only works at the start of the message. With the editor empty it is typed, so the
+    // autocomplete opens.
     const draft = editor.getExpandedText?.() ?? editor.getText();
     if (draft === "") {
         [...writing].forEach(press);

@@ -2,19 +2,19 @@ import { MINI_WIDTH, PET_WIDTH, SPRITE } from "../pet.ts";
 import { braille, drawDots, octant } from "../dots.ts";
 import type { Stroke } from "../dots.ts";
 
-// null a cualquier tamaño entre el entero y la miniatura, calculado siempre
-// del sprite original y con sus proporciones. Los tamaños son su ancho en
-// puntos (dos por columna): el entero tiene un punto por píxel del sprite.
+// null at any size between whole and miniature, always computed from the original sprite and
+// with its proportions. The sizes are its width in dots (two per column): the whole one has one
+// dot per pixel of the sprite.
 export const FULL_SIZE = PET_WIDTH * 2;
 export const MINI_SIZE = MINI_WIDTH * 2;
 
-// Un punto se llena si el sprite cubre al menos esta parte de él. Con menos de
-// la mitad, los trazos finos de los ojos se conservan en todos los tamaños.
+// A dot is filled if the sprite covers at least this part of it. With less than half, the thin
+// strokes of the eyes are kept at every size.
 const COVERAGE = 0.4;
 
 const silhouettes = new Map<number, boolean[][]>();
 
-// Los puntos llenos de null con ese ancho.
+// The filled dots of null at that width.
 export function silhouette(width: number): boolean[][] {
     let dots = silhouettes.get(width);
     if (!dots) {
@@ -24,7 +24,7 @@ export function silhouette(width: number): boolean[][] {
     return dots;
 }
 
-// Los puntos llenos de un sprite con ese ancho.
+// The filled dots of a sprite at that width.
 export function reduce(sprite: readonly string[], width: number): boolean[][] {
     const scale = sprite[0]!.length / width;
     const height = Math.round(sprite.length / scale);
@@ -37,7 +37,7 @@ export function reduce(sprite: readonly string[], width: number): boolean[][] {
     );
 }
 
-// Qué parte de un rectángulo del sprite está dibujada, de 0 a 1.
+// How much of a rectangle of the sprite is drawn, from 0 to 1.
 function covered(sprite: readonly string[], x: number, y: number, width: number, height: number) {
     const common = (from: number, long: number, pixel: number) =>
         Math.max(0, Math.min(from + long, pixel + 1) - Math.max(from, pixel));
@@ -52,16 +52,14 @@ function covered(sprite: readonly string[], x: number, y: number, width: number,
     return area / (width * height);
 }
 
-// null con ese ancho, corrido dentro de la primera celda: hasta 1 punto a la
-// derecha y hasta 3 abajo.
+// null at that width, shifted within the first cell: up to 1 dot to the right and up to 3 down.
 export function drawSize(width: number, stroke: Stroke, right = 0, down = 0): string[] {
     return drawDots(silhouette(width), stroke, right, down);
 }
 
-// Con qué caracteres dibujar puntos: octantes, que son macizos, en las terminales
-// que los dibujan ellas mismas sin depender de la fuente; si no, los mismos
-// puntos en braille. No hay forma de preguntarlo: se reconocen por su entorno,
-// que también heredan los multiplexores.
+// Which characters to draw dots with: octants, which are solid, on terminals that draw them
+// themselves without depending on the font; otherwise, the same dots in braille. There is no
+// way to ask: they are recognized by their environment, which multiplexers inherit too.
 export function strokeOf(environment: NodeJS.ProcessEnv): Stroke {
     const withOctants =
         environment["KITTY_WINDOW_ID"] !== undefined ||
@@ -71,7 +69,7 @@ export function strokeOf(environment: NodeJS.ProcessEnv): Stroke {
     return withOctants ? octant : braille;
 }
 
-// null en miniatura, junto al chat.
+// null in miniature, next to the chat.
 export function miniDrawing(environment: NodeJS.ProcessEnv): readonly string[] {
     return drawSize(MINI_SIZE, strokeOf(environment));
 }

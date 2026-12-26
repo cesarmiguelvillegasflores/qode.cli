@@ -1,4 +1,4 @@
-// Un servidor MCP o un plugin, y si está disponible.
+// An MCP server or a plugin, and whether it is available.
 export interface Integration {
     name: string;
     status: "list" | "connecting" | "down";

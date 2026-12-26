@@ -5,12 +5,12 @@ import type { Marker } from "../marker.ts";
 import { announceWithSignal } from "./types.ts";
 import type { Status, Statuses, System } from "./types.ts";
 
-// El inicio de un proceso va en centésimas desde que arrancó el sistema.
+// A process's start is in hundredths since the system booted.
 const MS_PER_TICK = 10;
 
-/** Linux lo cuenta todo en archivos, en `/proc`. */
+/** Linux tells everything in files, in `/proc`. */
 export function createLinux(root = "/proc"): System {
-    // undefined si es de otro usuario o acaba de terminar.
+    // undefined if it belongs to another user or has just ended.
     const read = (pid: number, file: string) =>
         readFile(join(root, String(pid), file), "utf8").catch(() => undefined);
 
@@ -52,7 +52,7 @@ export function createLinux(root = "/proc"): System {
     };
 }
 
-// «pid (nombre) estado padre …». El nombre puede llevar espacios y paréntesis.
+// "pid (name) state parent …". The name can contain spaces and parentheses.
 function readStatus(stat: string, startupState: number): Status | undefined {
     const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
     const [parent, start] = [Number(fields[1]), Number(fields[19])];

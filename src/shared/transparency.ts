@@ -1,22 +1,20 @@
 import { compositeTuiLine, sliceByColumn, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 
-// Pi compone cada overlay como un rectángulo opaco: hasta sus espacios tapan
-// lo que hay debajo con el fondo de la terminal. Las líneas marcadas se
-// componen celda a celda: lo que queda fuera de la silueta de null, o de los
-// bordes de un globo o un panel, deja ver lo de debajo; los bordes toman su
-// fondo, y lo de dentro (la cara, el interior) conserva el de la terminal.
+// Pi composes each overlay as an opaque rectangle: even its spaces cover what is below with the
+// terminal's background. Marked lines are composed cell by cell: what is outside null's
+// silhouette, or a balloon's or panel's borders, lets what is below show; the borders take its
+// background, and the inside (the face, the interior) keeps the terminal's.
 
-// «fuera»: un espacio unido al borde del bloque por otros espacios; no se
-// pinta. «borde»: una celda dibujada cuya parte vacía da afuera; se pinta con
-// el fondo de lo que hay debajo. «opaca»: se pinta como siempre.
+// "outside": a space joined to the block's edge by other spaces; it is not painted. "border": a
+// drawn cell whose empty part faces outwards; it is painted with the background of what is
+// below. "opaque": painted as always.
 export type Cell = "outside" | "border" | "opaque";
 
 type Side = "up" | "down" | "left" | "right";
 const ALL: readonly Side[] = ["up", "down", "left", "right"];
 
-// Hacia dónde queda la parte vacía de cada medio bloque o cuadrante. Un bloque
-// lleno no tiene ninguna; cualquier otro carácter (el borde del globo, la
-// colita) se trata como vacío por todos lados.
+// Which side the empty part of each half block or quadrant is on. A full block has none; any
+// other character (the balloon's border, the tail) is treated as empty on all sides.
 const EMPTY: Record<string, readonly Side[]> = {
     "█": [],
     "▀": ["down"],
@@ -44,8 +42,8 @@ const STEPS: Record<Side, [number, number]> = {
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-// Las celdas de una línea sin estilos: un carácter por columna; la segunda
-// columna de uno ancho queda como "" (dibujada).
+// The cells of a line without styles: one character per column; the second column of a wide one
+// is left as "" (drawn).
 function cells(line: string): string[] {
     const result: string[] = [];
     for (const { segment } of segmenter.segment(stripTerminalSequences(line))) {
@@ -58,7 +56,7 @@ function cells(line: string): string[] {
     return result;
 }
 
-// Qué celdas de un bloque de líneas se pintan y cómo.
+// Which cells of a block of lines are painted and how.
 export function mask(lines: string[]): Cell[][] {
     const grid = lines.map(cells);
     const width = Math.max(0, ...grid.map((row) => row.length));
@@ -66,7 +64,7 @@ export function mask(lines: string[]): Cell[][] {
     const char = (f: number, c: number) => grid[f]?.[c] ?? " ";
     const outside = grid.map(() => Array<boolean>(width).fill(false));
 
-    // Los espacios del contorno, y desde ellos los unidos por otros espacios.
+    // The spaces of the outline, and from them those joined by other spaces.
     const pendingOnes: [number, number][] = [];
     for (let f = 0; f < height; f++) {
         for (let c = 0; c < width; c++) {
@@ -108,7 +106,7 @@ export function mask(lines: string[]): Cell[][] {
 
 const SEQUENCE = /^\x1b(?:\[[0-?]*[ -/]*[@-~]|\][\s\S]*?(?:\x07|\x1b\\)|_[\s\S]*?(?:\x07|\x1b\\)|[\s\S])/;
 
-// El fondo tras aplicar los parámetros de un SGR.
+// The background after applying an SGR's parameters.
 function applySgr(background: string, params: string): string {
     const list = params === "" ? ["0"] : params.split(";");
     for (let i = 0; i < list.length; i++) {
@@ -125,7 +123,7 @@ function applySgr(background: string, params: string): string {
         } else if ((n >= 40 && n <= 47) || (n >= 100 && n <= 107)) {
             background = `\x1b[${n}m`;
         } else if (n === 38 || n === 48 || n === 58) {
-            // Color extendido: 5;n o 2;r;g;b.
+            // Extended color: 5;n or 2;r;g;b.
             const howMany = list[i + 1] === "5" ? 2 : list[i + 1] === "2" ? 4 : 0;
             if (n === 48 && howMany > 0) {
                 background = `\x1b[${list.slice(i, i + 1 + howMany).join(";")}m`;
@@ -136,8 +134,8 @@ function applySgr(background: string, params: string): string {
     return background;
 }
 
-// El fondo activo en cada columna de una línea, hasta `hasta` (sin incluir):
-// la secuencia que lo pone, o "" si es el de la terminal.
+// The background active at each column of a line, up to `until` (excluded): the sequence that
+// sets it, or "" if it is the terminal's.
 export function backgrounds(line: string, upTo: number): string[] {
     const result: string[] = [];
     let background = "";
@@ -170,7 +168,7 @@ export function backgroundAt(line: string, col: number): string {
     return backgrounds(line, col + 1)[col] ?? "";
 }
 
-// Pone `fondo` justo antes del primer carácter visible de un trozo con estilos.
+// Puts `background` right before the first visible character of a chunk with styles.
 function withBackground(chunk: string, background: string): string {
     if (background === "") {
         return chunk;
@@ -182,8 +180,8 @@ function withBackground(chunk: string, background: string): string {
     return chunk.slice(0, i) + background + chunk.slice(i);
 }
 
-// Compone una línea de null sobre la de debajo, solo en sus celdas que no
-// están «fuera», por tramos seguidos del mismo tipo y fondo.
+// Composes a null line over the one below, only on its cells that are not "outside", by
+// consecutive runs of the same kind and background.
 export function compose(base: string, line: string, lineCells: Cell[], col: number, total: number): string {
     const baseBackground = backgrounds(base, col + lineCells.length);
     const backgroundOf = (c: number) => (lineCells[c] === "border" ? (baseBackground[col + c] ?? "") : "");
@@ -209,16 +207,16 @@ export function compose(base: string, line: string, lineCells: Cell[], col: numb
 
 type Compose = (base: string, line: string, col: number, width: number, total: number) => string;
 
-// Las líneas que se componen con transparencia, con su máscara. Las dibujan
-// también componentes que no ven la TUI (enmarcar), así que el registro es
-// común; se olvidan las más antiguas para que no crezca sin fin.
+// The lines composed with transparency, with their mask. Components that do not see the TUI
+// (frame) draw them too, so the registry is shared; the oldest are forgotten so it does not
+// grow without end.
 const log = new Map<string, Cell[]>();
 const MAX_RECORDED = 4000;
 const wrappedOnes = new WeakSet<object>();
 
-// Envuelve el compositeLineAt de Pi (interno, como viewportTop: compararlo al
-// actualizar Pi) para que componga así las líneas marcadas. Sin él, todo se
-// compone opaco como antes. Basta una vez por TUI; repetirlo no hace nada.
+// Wraps pi's compositeLineAt (internal, like viewportTop: compare it when updating pi) so it
+// composes marked lines that way. Without it, everything is composed opaque as before. Once per
+// TUI is enough; repeating it does nothing.
 export function makeTransparent(tui: object) {
     const withMethod = tui as { compositeLineAt?: Compose };
     const original = withMethod.compositeLineAt;
@@ -234,8 +232,8 @@ export function makeTransparent(tui: object) {
     };
 }
 
-// Marca las líneas de un overlay para componerlas con transparencia: con su
-// máscara, o la que sale de tomarlas como un bloque entero (mascara()).
+// Marks an overlay's lines to be composed with transparency: with their mask, or the one that
+// comes from taking them as a whole block (mask()).
 export function mark(lines: readonly string[], cells: readonly Cell[][] = mask([...lines])) {
     lines.forEach((line, i) => {
         log.delete(line);

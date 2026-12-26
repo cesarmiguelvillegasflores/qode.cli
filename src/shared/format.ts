@@ -1,15 +1,15 @@
-// Cómo se escriben las cantidades en la barra superior y en el resumen al cerrar.
+// How amounts are written in the top bar and in the summary on closing.
 
 export function formatCost(cost: number) {
     return `$${cost.toFixed(cost < 10 ? 3 : 2)}`;
 }
 
-/** «42 tok/s», o «– tok/s» si aún no se ha medido. */
+/** "42 tok/s", or "– tok/s" if not measured yet. */
 export function formatSpeed(speed: number | null) {
     return `${speed === null ? "–" : Math.max(1, Math.round(speed))} tok/s`;
 }
 
-/** «45m», «2h13m» o «3d4h», redondeando hacia arriba al minuto. */
+/** "45m", "2h13m" or "3d4h", rounding up to the minute. */
 export function formatTime(ms: number) {
     const minutes = Math.max(0, Math.ceil(ms / 60_000));
     if (minutes < 60) return `${minutes}m`;
@@ -18,7 +18,7 @@ export function formatTime(ms: number) {
     return `${Math.floor(hours / 24)}d${hours % 24}h`;
 }
 
-/** Lo que tardó algo ya acabado: «8s», «2m03s» o, desde la hora, «2h13m». */
+/** How long something already finished took: "8s", "2m03s" or, from an hour, "2h13m". */
 export function formatDuration(ms: number) {
     const seconds = Math.max(0, Math.round(ms / 1000));
     if (seconds < 60) return `${seconds}s`;
@@ -26,10 +26,10 @@ export function formatDuration(ms: number) {
     return formatTime(ms);
 }
 
-/** «950», «9.3k», «182k» o «1.2M». */
+/** "950", "9.3k", "182k" or "1.2M". */
 export function formatTokens(tokens: number) {
     if (tokens < 1000) return String(tokens);
-    // Desde 999 500, en miles se redondearía a «1000k».
+    // From 999,500, in thousands it would round to "1000k".
     const inThousands = tokens < 999_500;
     const value = tokens / (inThousands ? 1000 : 1_000_000);
     const rounded = value < 9.95 ? value.toFixed(1).replace(/\.0$/, "") : String(Math.round(value));

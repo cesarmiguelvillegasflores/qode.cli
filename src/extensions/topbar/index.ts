@@ -22,22 +22,21 @@ import type { ZonesNotice } from "../../shared/zones.ts";
 import { drawLine, lineZones } from "./line.ts";
 import type { Data } from "./line.ts";
 
-// Cada cuánto se pregunta el uso del plan y se rehace la cuenta atrás.
+// How often the plan usage is asked for and the countdown redone.
 const EVERY_MINUTE = 60_000;
-// Mientras el modelo escribe, el consumo se redibuja como mucho así de seguido.
+// While the model writes, the consumption is redrawn at most this often.
 const LIVE = 250;
 
-// Pi vuelve a ejecutar la extensión al cambiar de sesión, y Anthropic responde
-// 429 si se le pregunta seguido: lo sabido vive fuera, en el proceso y en un
-// archivo, para que una sesión nueva, otra ventana de qode o el modelo al que
-// se vuelve muestre el uso al momento.
+// Pi runs the extension again on switching sessions, and Anthropic replies 429 if asked too
+// often: what is known lives outside, in the process and in a file, so a new session, another
+// qode window or the model one goes back to shows the usage at once.
 const KNOWN_USAGE = createMemory(() => join(getAgentDir(), USAGE_FILE));
 
-// Pi no tiene una zona fija arriba: la línea es un overlay sin foco anclado a
-// la primera fila, que tapa la fila de la conversación que haya debajo.
+// Pi has no fixed area at the top: the line is an overlay without focus anchored to the first
+// row, which covers whatever conversation row is below.
 export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
     let data: Data = { folder: "" };
-    // Pi pide el overlay en cada fotograma: se guarda hasta que algo cambie.
+    // Pi asks for the overlay on each frame: it is kept until something changes.
     let lines: string[] | undefined;
     let drawnWidth = 0;
     let drawnLanguage = currentLanguage();
@@ -50,7 +49,7 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
     let usage: Usage | undefined;
     let querying = false;
     let requery = false;
-    // Lo gastado en los mensajes ya guardados y en el que se está escribiendo.
+    // What was spent on the saved messages and on the one being written.
     let savedCost = 0;
     let ongoingCost = 0;
     const speedometer = createSpeedometer();
@@ -63,7 +62,7 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
         redraw();
     }
 
-    // Dice a la bienvenida dónde quedó cada segmento, solo cuando cambia.
+    // Tells the welcome where each segment ended up, only when it changes.
     function announceZones(width: number) {
         const zones = lineZones(data, width);
         const settingKey = zonesKey(zones);
@@ -80,9 +79,9 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
         change();
     }
 
-    // Contexto, costo y uso del plan, a la derecha. Sin modelo no hay nada que
-    // medir. Contar el costo recorre toda la sesión, así que solo se hace al
-    // terminar un mensaje, no mientras se escribe.
+    // Context, cost and plan usage, on the right. Without a model there is nothing to measure.
+    // Counting the cost goes through the whole session, so it is only done when a message ends,
+    // not while it is written.
     function readConsumption(ctx: ExtensionContext, recount = true) {
         if (recount) {
             savedCost = sessionConsumption(ctx.sessionManager.getEntries()).cost;
@@ -99,7 +98,7 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
         change();
     }
 
-    // Para el tiempo real: agrupa los avisos seguidos en un solo redibujado.
+    // For real time: groups consecutive notices into a single redraw.
     function readLive(ctx: ExtensionContext) {
         if (pending) {
             return;
@@ -122,7 +121,7 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
         change();
     }
 
-    // Lo sabido del plan del modelo actual, mientras llega el dato nuevo.
+    // What is known of the current model's plan, while the new datum arrives.
     function rememberUsage(ctx: ExtensionContext) {
         const model = realModel(ctx);
         usage = model ? memory.remember(planOf(model))?.usage : undefined;
@@ -136,7 +135,7 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
         setUsage(added);
     }
 
-    // Lo que otra ventana de qode supo después, o lo guardado al cerrar.
+    // What another qode window learned later, or what was saved on closing.
     async function fetchUsage(ctx: ExtensionContext) {
         await memory.update();
         const model = active ? realModel(ctx) : undefined;
@@ -146,10 +145,9 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
         }
     }
 
-    // Los proveedores que lo permiten informan del uso sin enviar un mensaje:
-    // se les pregunta al empezar, al cambiar de modelo, tras cada turno y cada
-    // minuto. Nunca dos consultas a la vez: si el modelo cambia durante una,
-    // se pregunta otra vez al terminar.
+    // The providers that allow it report usage without sending a message: they are asked on
+    // starting, on changing model, after each turn and every minute. Never two queries at once:
+    // if the model changes during one, it is asked again when it ends.
     async function queryPlan(ctx: ExtensionContext) {
         const model = realModel(ctx);
         if (querying) {
@@ -167,7 +165,7 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
                 saveUsage(ctx, added);
             }
         } catch {
-            // Sin red, sin respuesta válida o con 429: se queda lo sabido.
+            // Without network, without a valid reply or with a 429: what is known stays.
         } finally {
             querying = false;
         }
@@ -184,8 +182,8 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
         pending = undefined;
     }
 
-    // Sin esperar, para no retrasar a Pi, y nunca dos lecturas a la vez: un
-    // aviso que llega durante una lectura la repite al terminar.
+    // Without waiting, so as not to delay pi, and never two reads at once: a notice arriving
+    // during a read repeats it when it ends.
     async function readGit(folder: string) {
         if (isReading) {
             repeat = true;
@@ -199,7 +197,7 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
                 change();
             }
         } catch {
-            // Sin git no se muestra la rama.
+            // Without git the branch is not shown.
         } finally {
             isReading = false;
         }
@@ -220,14 +218,14 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
         rememberUsage(ctx);
         readModel(ctx);
         readConsumption(ctx);
-        // Pi la quita al cambiar de sesión o recargar, sin resolver la promesa.
+        // Pi removes it on switching sessions or reloading, without resolving the promise.
         void ctx.ui.custom<void>(
             (tui, theme) => {
                 redraw = () => tui.requestRender();
                 return {
                     render(width) {
                         const language = currentLanguage();
-                        // Puede cambiar con el borde del chat, sin avisar.
+                        // It can change with the chat's border, without notice.
                         const logo = paintWith(tui, theme, "logo", "■");
                         if (!lines || width !== drawnWidth || language !== drawnLanguage || logo !== drawnLogo) {
                             drawnWidth = width;
@@ -262,13 +260,13 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
         stopClocks();
         clock = setInterval(() => {
             if (active) {
-                // También rehace la cuenta atrás hasta cada reinicio.
+                // It also redoes the countdown to each reset.
                 readConsumption(ctx, false);
                 void fetchUsage(ctx);
                 void queryPlan(ctx);
             }
         }, EVERY_MINUTE);
-        // Que el reloj no impida a qode terminar.
+        // The clock must not keep qode from exiting.
         clock.unref();
     });
 
@@ -280,7 +278,7 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
     pi.on("model_select", (_e, ctx) => {
         readModel(ctx);
         if (active) {
-            // El uso era del proveedor anterior.
+            // The usage was the previous provider's.
             rememberUsage(ctx);
             speedometer.forget();
             readConsumption(ctx);
@@ -289,7 +287,7 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
     });
     pi.on("thinking_level_select", (_e, ctx) => readModel(ctx));
 
-    // Las suscripciones (Claude, ChatGPT) informan del uso en cada respuesta.
+    // Subscriptions (Claude, ChatGPT) report usage on each reply.
     pi.on("after_provider_response", (e, ctx) => {
         const added = active ? headerUsage(e.headers, Date.now()) : undefined;
         if (added) {
@@ -297,7 +295,7 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
         }
     });
 
-    // Momentos en que cambian el contexto o el costo.
+    // Moments at which the context or the cost change.
     function rereadConsumption(_e: unknown, ctx: ExtensionContext) {
         if (active) {
             readConsumption(ctx);
@@ -323,7 +321,7 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
         }
     });
 
-    // En tiempo real: lo que cuesta la respuesta mientras se escribe.
+    // In real time: what the reply costs while it is written.
     pi.on("message_update", (e, ctx) => {
         if (!active) {
             return;
@@ -335,13 +333,13 @@ export function bar(pi: ExtensionAPI, memory: UsageMemory = KNOWN_USAGE) {
     });
 
 
-    // Momentos en que pueden haber cambiado los archivos o la rama.
+    // Moments at which the files or the branch may have changed.
     function rereadGit(_e: unknown, ctx: ExtensionContext) {
         if (active) {
             void readGit(ctx.cwd);
         }
     }
-    // Un resultado de herramienta también ocupa contexto.
+    // A tool result takes up context too.
     pi.on("tool_result", (e, ctx) => {
         rereadGit(e, ctx);
         if (active) {

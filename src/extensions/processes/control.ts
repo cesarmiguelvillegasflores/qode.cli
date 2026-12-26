@@ -2,17 +2,17 @@ import { setTimeout as wait } from "node:timers/promises";
 import type { ProcessInfo } from "../../shared/processes.ts";
 import type { System } from "./platforms/types.ts";
 
-// Lo que se le deja para cerrar bien antes de matarlo.
+// What it is given to close well before killing it.
 const DEADLINE = 3000;
 const EVERY = 100;
-// Al parar un árbol pueden nacer hijos que no estaban en la primera lectura.
+// While stopping a tree, children may be born that were not in the first read.
 const PASSES = 3;
 
 type Who = Pick<ProcessInfo, "pid" | "start">;
 
 /**
- * Un proceso con todo lo que lanzó, de arriba abajo. Vacío si ya no está: otro puede
- * tener ahora su número, pero no su momento de inicio.
+ * A process with everything it launched, from top to bottom. Empty if it is gone: another may
+ * now have its number, but not its start time.
  */
 async function readTree({ pid, start }: Who, system: System): Promise<Who[]> {
     const statuses = await system.statuses();
@@ -20,7 +20,7 @@ async function readTree({ pid, start }: Who, system: System): Promise<Who[]> {
         return [];
     }
     const tree: Who[] = [{ pid, start }];
-    // Crece mientras se recorre.
+    // Grows while it is traversed.
     for (const { pid: parent } of tree) {
         for (const [child, status] of statuses) {
             if (status.parent === parent && !tree.some((candidate) => candidate.pid === child)) {
@@ -31,7 +31,7 @@ async function readTree({ pid, start }: Who, system: System): Promise<Who[]> {
     return tree;
 }
 
-/** Lo congela donde está: conserva la memoria y los puertos, pero no avanza. */
+/** Freezes it where it is: it keeps memory and ports, but does not advance. */
 export async function pause(proc: Who, system: System) {
     const haltedOnes = new Set<number>();
     let ok = true;
@@ -48,20 +48,20 @@ export async function pause(proc: Who, system: System) {
     return ok;
 }
 
-/** Sigue por donde iba. */
+/** Goes on where it was. */
 export async function resume(proc: Who, system: System) {
-    // Los hijos primero, para que quien los espera los encuentre en marcha.
+    // Children first, so whoever waits for them finds them running.
     const tree = (await readTree(proc, system)).reverse();
     const warnedOnes = await Promise.all(tree.map(({ pid }) => system.announce(pid, "SIGCONT")));
     return warnedOnes.every(Boolean);
 }
 
-/** Le pide que se cierre y, si no lo hace a tiempo, lo mata. Devuelve si ya no queda nada. */
+/** Asks it to close and, if it does not in time, kills it. Returns whether nothing is left. */
 export async function terminate(proc: Who, system: System, deadline = DEADLINE) {
     const tree = await readTree(proc, system);
     for (const { pid } of tree) {
         await system.announce(pid, "SIGTERM");
-        // En pausa no se entera hasta que sigue.
+        // Paused it does not find out until it resumes.
         await system.announce(pid, "SIGCONT");
     }
     if ((await waitFor(tree, system, deadline)).length === 0) {

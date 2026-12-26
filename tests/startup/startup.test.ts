@@ -18,7 +18,7 @@ function open(mode: string) {
 
     start("1.2.3")({
         on: (event: string, fn: Function) => handlers.set(event, fn),
-        exec: async () => ({ code: 0, stdout: "rama-de-prueba\n" }),
+        exec: async () => ({ code: 0, stdout: "test-branch\n" }),
         getActiveTools: () => ["read", "bash", "edit"],
         events: {
             emit: (_event: string, data: unknown) => notices.push(data),
@@ -28,7 +28,7 @@ function open(mode: string) {
 
     const ctx = {
         mode,
-        cwd: "/proyectos/qode",
+        cwd: "/projects/qode",
         ui: {
             setHeader: (create: Function) => {
                 header = create(
@@ -51,40 +51,40 @@ function open(mode: string) {
     };
 }
 
-test("deja libre la primera fila para la barra superior", () => {
+test("leaves the first row free for the top bar", () => {
     const { emitNotice, lines } = open("tui");
     emitNotice("session_start");
     assert.equal(lines()?.[0], "");
     assert.match(lines()?.join("\n") ?? "", /v1\.2\.3/);
 });
 
-test("resume la versión, la carpeta, la rama y las herramientas", async () => {
+test("summarizes the version, the folder, the branch and the tools", async () => {
     const { emitNotice, lines, redrawn } = open("tui");
     emitNotice("session_start");
     assert.match(lines()!.join("\n"), /GIT +—/);
-    // La rama se lee sin esperar y redibuja al llegar.
+    // The branch is read without waiting and redraws on arriving.
     await new Promise((ready) => setImmediate(ready));
     assert.equal(redrawn(), 1);
     const text = lines()!.join("\n");
-    for (const row of [/VERSION +v1\.2\.3/, /PATH +\/proyectos\/qode/, /GIT +rama-de-prueba/, /TOOLS +3 active/]) {
+    for (const row of [/VERSION +v1\.2\.3/, /PATH +\/projects\/qode/, /GIT +test-branch/, /TOOLS +3 active/]) {
         assert.match(text, row);
     }
 });
 
-test("se adapta al alto de la terminal", () => {
+test("adapts to the terminal's height", () => {
     const { emitNotice, lines, terminal, chat } = open("tui");
     emitNotice("session_start");
     chat("cover");
     assert.ok(lines()?.some((l) => l.includes(PET[1]!)));
-    // Nunca empuja el editor de Pi fuera de la vista: debajo quedan su línea
-    // vacía, el editor y el pie.
+    // Never pushes pi's editor out of view: below remain its empty line, the editor and the
+    // footer.
     for (let rows = 1; rows <= 60; rows++) {
         terminal.rows = rows;
-        assert.ok((lines()?.length ?? 0) <= Math.max(2, rows - 5), `${rows} filas`);
+        assert.ok((lines()?.length ?? 0) <= Math.max(2, rows - 5), `${rows} rows`);
     }
 });
 
-test("avisa a la bienvenida dónde están la mascota y los atajos", () => {
+test("tells the welcome where the mascot and the shortcuts are", () => {
     const { emitNotice, lines, notices, chat } = open("tui");
     emitNotice("session_start");
     chat("cover");
@@ -99,7 +99,7 @@ test("avisa a la bienvenida dónde están la mascota y los atajos", () => {
     PET.forEach((line, i) =>
         assert.equal(drawing[mascot.row + i]?.slice(mascot.col, mascot.col + mascot.width), line),
     );
-    // Fuera de Pi algunas teclas no están configuradas y su atajo no se ve.
+    // Outside pi some keys are not configured and their shortcut is not seen.
     const shortcuts = zones.filter((z: any) => z.id.startsWith("shortcut:"));
     assert.ok(shortcuts.some((z: any) => z.id === "shortcut:commands"));
     for (const { id, row, col, width } of shortcuts) {
@@ -107,7 +107,7 @@ test("avisa a la bienvenida dónde están la mascota y los atajos", () => {
     }
 });
 
-test("en la portada está null con la invitación; al abrir el chat se va sin mover la tarjeta", () => {
+test("on the cover null is there with the invitation; on opening the chat it leaves without moving the card", () => {
     const { emitNotice, lines, chat, redrawn } = open("tui");
     chat("cover");
     emitNotice("session_start");
@@ -125,7 +125,7 @@ test("en la portada está null con la invitación; al abrir el chat se va sin mo
     assert.equal(row("VERSION"), before);
 });
 
-test("las zonas cuentan lo que Pi pone encima de la cabecera", () => {
+test("the zones count what pi puts above the header", () => {
     const { emitNotice, lines, notices, children, header } = open("tui");
     emitNotice("session_start");
     lines();
@@ -140,7 +140,7 @@ test("las zonas cuentan lo que Pi pone encima de la cabecera", () => {
     assert.equal(row(notices[1]), row(notices[0]) + 1);
 });
 
-test("no hace nada fuera de la interfaz", () => {
+test("does nothing outside the interface", () => {
     for (const mode of ["rpc", "json", "print"]) {
         const { emitNotice, lines } = open(mode);
         emitNotice("session_start");

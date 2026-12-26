@@ -22,62 +22,62 @@ import type { MemoryEntry } from "./recall.ts";
 import { texts } from "./texts.ts";
 import type { Span } from "./viewer.ts";
 
-// Lo que el saludo se queda como poco: después, cualquier tecla lo quita.
+// The least time the greeting stays: after it, any key removes it.
 const MIN_GREETING = 1500;
 
 export interface Options {
     tui: TUI;
     topic: () => Theme;
-    // La primera vez, null se forma en espiral y saluda; `alSaludar`, cuando ya lo hizo.
-    // Después está en su sitio desde el principio.
+    // The first time, null forms from a spiral and greets; `onGreet`, once it has. From then on
+    // it is in its place from the start.
     greet: boolean;
     onGreet: () => void;
-    // La respuesta según llega; undefined si no hay modelo.
+    // The reply as it arrives; undefined if there is no model.
     query: (requested: Ask, signal: AbortSignal) => AsyncIterable<string> | undefined;
     requestsOf: (path: string) => Request[];
-    // Dura más que la vista: repetir una explicación no gasta.
+    // Outlives the view: repeating an explanation costs nothing.
     memoryEntry: MemoryEntry;
 }
 
-// Lo que null necesita de la vista donde está.
+// What null needs from the view it is in.
 export interface Host {
-    // Su sitio junto a la lista, si cabe.
+    // Its place beside the list, if it fits.
     home: () => Zone | undefined;
-    // Trae esas filas del archivo a la vista y las resalta.
+    // Brings those rows of the file into view and highlights them.
     highlight: (span: Span | undefined) => void;
-    // Dónde quedaron.
+    // Where they ended up.
     zoneOf: (span: Span) => Zone;
     redraw: () => void;
 }
 
-// De qué se habla.
+// What is being talked about.
 export interface Subject {
     picked: Selectable;
     lines: readonly DiffLine[];
     pointed: Span | undefined;
-    // El primer cambio, junto al que piensa si no hay nada señalado.
+    // The first change, next to which it thinks when nothing is pointed at.
     change: Span | undefined;
 }
 
 type Status =
     | { kind: "greeting"; from: number | undefined }
-    // Dice algo que no es una explicación: que falta un modelo o que falló.
+    // Says something that is not an explanation: that a model is missing or that it failed.
     | { kind: "notice"; text: string; retry: boolean }
     | { kind: "clouds"; parts: Part[]; i: number; ended: boolean }
     | { kind: "question"; before: Extract<Status, { kind: "clouds" }> };
 
 type Action = "follow" | "goBack" | "terminate" | "ask" | "retry";
 
-// null en la vista de cambios: aparece, se ofrece y explica un archivo o lo señalado en
-// nubes, junto a las filas de las que habla. Mientras lo hace, las teclas son suyas.
+// null in the changes view: it appears, offers itself and explains a file or the selection in
+// clouds, next to the rows it is talking about. While it does, the keys are its own.
 export class Guide {
     private readonly o: Options;
     private readonly host: Host;
     private scene: Scene | undefined;
-    // Sin estado, null está en su sitio, llegando a él o marchándose.
+    // Without a state, null is in its place, on its way there or leaving.
     private status: Status | undefined;
     private subject: Subject | undefined;
-    // Lo último que se le preguntó, para reintentarlo.
+    // The last thing it was asked, to retry it.
     private question: { text: string; before: string } | undefined;
     private requested: AbortController | undefined;
     private balloon: OverlayHandle | undefined;
@@ -91,35 +91,37 @@ export class Guide {
         }
     }
 
-    /** Si toca, null se forma en espiral. Hay que llamarla con la vista ya en pantalla. */
+    /**
+     * If it is time, null forms from a spiral. Must be called with the view already on screen.
+     */
     appear() {
         if (this.status?.kind === "greeting") {
             this.exit(true);
         }
     }
 
-    /** Explica algo: las teclas son de null. */
+    /** Explains something: the keys are null's. */
     get talking() {
         return this.status !== undefined && this.status.kind !== "greeting";
     }
 
-    /** null en miniatura en su sitio, con su tecla: `ancho` columnas. */
+    /** null in miniature in its place, with its key: `width` columns. */
     drawHome(width: number): string[] {
         const { tui } = this.o;
         const topic = this.o.topic();
         const t = texts();
         const beside = ["", topic.fg("muted", t.query), topic.fg("dim", NULL_KEY), ""];
         return miniDrawing(process.env).map((line, i) => {
-            // Si está fuera, queda su hueco.
+            // If it is out, its gap remains.
             const nullValue = this.scene ? " ".repeat(visibleWidth(line)) : paintWith(tui, topic, "logo", line);
             return width >= 7 + 2 + t.query.length ? `${nullValue}  ${beside[i] ?? ""}` : nullValue;
         });
     }
 
-    /** Explica un archivo, o lo señalado en él. */
+    /** Explains a file, or what is selected in it. */
     explain(subject: Subject) {
         if (this.status?.kind === "greeting") {
-            // Sin esperar al saludo: ya sabe para qué está.
+            // Without waiting for the greeting: it already knows what it is for.
             this.o.onGreet();
         }
         this.subject = subject;
@@ -132,7 +134,7 @@ export class Guide {
         }
     }
 
-    /** Cualquier tecla; false si no es para null. */
+    /** Any key; false if it is not for null. */
     key(data: string): boolean {
         const { status } = this;
         if (status?.kind === "greeting") {
@@ -157,7 +159,7 @@ export class Guide {
         return true;
     }
 
-    /** null deja de explicar y vuelve a su sitio. */
+    /** null stops explaining and goes back to its place. */
     terminate() {
         this.requested?.abort();
         this.requested = undefined;
@@ -168,7 +170,7 @@ export class Guide {
         this.host.redraw();
     }
 
-    /** Lo quita todo en el acto. */
+    /** Removes everything at once. */
     close() {
         this.closed = true;
         this.requested?.abort();
@@ -212,7 +214,7 @@ export class Guide {
         this.host.redraw();
     }
 
-    // De lo que habla ahora o, mientras piensa, lo que va a explicar.
+    // What it is talking about now or, while thinking, what it is about to explain.
     private spanOf({ parts, i }: Extract<Status, { kind: "clouds" }>) {
         return parts.length === 0 ? (this.subject?.pointed ?? this.subject?.change) : parts[i]?.span;
     }
@@ -234,7 +236,7 @@ export class Guide {
             const first = parts.length === 0;
             parts.push(...newOnes);
             const added = { ...status, parts, ended };
-            // Lo que ya se está leyendo no se mueve.
+            // What is already being read does not move.
             if (first) {
                 this.present(added);
             } else {
@@ -276,7 +278,7 @@ export class Guide {
         }
     }
 
-    // Lo que se le pide al modelo.
+    // What the model is asked.
     private compose({ picked, lines, pointed }: Subject, question?: { text: string; before: string }) {
         return createRequest({
             file: picked.file,
@@ -324,7 +326,7 @@ export class Guide {
         this.balloon = undefined;
     }
 
-    // null sale de su sitio, si no está ya fuera.
+    // null leaves its place, if it is not already out.
     private exit(appearance: boolean) {
         if (this.closed || (this.scene && !this.scene.returning)) {
             return;
@@ -380,7 +382,7 @@ export class Guide {
     private cloud(status: Extract<Status, { kind: "clouds" }>): Stage {
         const { parts, i, ended } = status;
         const t = texts();
-        // Si habla del archivo entero, se queda junto a lo que se le pidió explicar.
+        // If it talks about the whole file, it stays next to what it was asked to explain.
         const span = this.spanOf(status) ?? this.subject?.pointed ?? this.subject?.change;
         const next = span && { zone: this.host.zoneOf(span), noFrame: true };
         const part = parts[i];

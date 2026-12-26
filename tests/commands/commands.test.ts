@@ -31,7 +31,7 @@ function open(mode = "tui") {
     const theme = { fg: (_c: string, t: string) => t, bg: (_c: string, t: string) => t, bold: (t: string) => t };
     const provider = new CombinedAutocompleteProvider(
         [
-            { name: "mia", description: "Mi comando ".repeat(20) },
+            { name: "mia", description: "My command ".repeat(20) },
             { name: "model", description: "Select model" },
             { name: "new", description: "Start a new session" },
         ],
@@ -61,7 +61,7 @@ function open(mode = "tui") {
                     const tui = { terminal, getFocusedComponent: () => status.focus, requestRender: () => (drawn = text) };
                     options?.onHandle?.({ getBounds: () => ({ row: 5, col: 7, width: 66, height: 20 }) });
                     const created = create(tui, theme, undefined, terminate);
-                    // El otro overlay solo consulta el foco y ya ha terminado.
+                    // The other overlay only looks up the focus and has already ended.
                     if (options?.overlayOptions) {
                         menu = created;
                         position = options.overlayOptions;
@@ -92,12 +92,12 @@ function open(mode = "tui") {
     };
 }
 
-test("ctrl+p abre el menú; filtrar y enter ejecuta el comando", async () => {
+test("ctrl+p opens the menu; filtering and enter runs the command", async () => {
     const t = open();
     assert.deepEqual(await t.press(CTRL_P), { consume: true });
     const { visible, ...position } = t.position() as Record<string, unknown>;
     assert.deepEqual(position, { anchor: "center", width: 66, offsetX: 0 });
-    // Se esconde mientras haya una pregunta.
+    // It hides while there is a question.
     assert.equal(typeof visible, "function");
     assert.match(t.menu()!.render(80).join("\n"), /Suggested[^]*Switch model[^]*New session[^]*Extensions[^]*\/mia/);
     for (const letter of "new") {
@@ -109,7 +109,7 @@ test("ctrl+p abre el menú; filtrar y enter ejecuta el comando", async () => {
     assert.equal(t.menu(), undefined);
 });
 
-test("las flechas mueven y tab deja el comando en el editor", async () => {
+test("the arrows move and tab leaves the command in the editor", async () => {
     const t = open();
     await t.press(CTRL_P);
     await t.inMenu("\x1b[B");
@@ -119,7 +119,7 @@ test("las flechas mueven y tab deja el comando en el editor", async () => {
     assert.deepEqual(t.sentItems, []);
 });
 
-test("escape y ctrl+p lo cierran sin ejecutar, y se puede reabrir", async () => {
+test("escape and ctrl+p close it without running, and it can be reopened", async () => {
     const t = open();
     for (const close of ["\x1b", CTRL_P]) {
         await t.press(CTRL_P);
@@ -131,7 +131,7 @@ test("escape y ctrl+p lo cierran sin ejecutar, y se puede reabrir", async () => 
     assert.deepEqual(t.sentItems, []);
 });
 
-test("sin resultados, enter y tab no hacen nada", async () => {
+test("without results, enter and tab do nothing", async () => {
     const t = open();
     await t.press(CTRL_P);
     await t.inMenu("z");
@@ -140,7 +140,7 @@ test("sin resultados, enter y tab no hacen nada", async () => {
     assert.ok(t.menu());
 });
 
-test("deja pasar otras teclas, y ctrl+p fuera del editor o al soltarla", async () => {
+test("lets other keys through, and ctrl+p outside the editor or on releasing it", async () => {
     const t = open();
     assert.equal(await t.press("a"), undefined);
     assert.equal(await t.press(CTRL_P_RELEASED), undefined);
@@ -149,14 +149,14 @@ test("deja pasar otras teclas, y ctrl+p fuera del editor o al soltarla", async (
     assert.equal(t.menu(), undefined);
 });
 
-test("cada línea mide el ancho del panel, que cabe en la terminal", async () => {
+test("each line measures the panel's width, which fits in the terminal", async () => {
     const t = open();
     await t.press(CTRL_P);
     for (const rows of [7, 10, 24, 60]) {
         t.terminal.rows = rows;
         for (let width = 1; width <= 80; width++) {
             const lines = t.menu()!.render(width);
-            assert.ok(lines.length <= rows, `${rows} filas`);
+            assert.ok(lines.length <= rows, `${rows} rows`);
             for (const line of lines) {
                 assert.equal(visibleWidth(line), width, `${width}: ${line}`);
             }
@@ -164,7 +164,7 @@ test("cada línea mide el ancho del panel, que cabe en la terminal", async () =>
     }
 });
 
-test("el panel no cambia de alto al filtrar", async () => {
+test("the panel does not change height when filtering", async () => {
     const t = open();
     await t.press(CTRL_P);
     const height = t.menu()!.render(64).length;
@@ -173,7 +173,7 @@ test("el panel no cambia de alto al filtrar", async () => {
     assert.match(t.menu()!.render(64).join("\n"), /No matching commands/);
 });
 
-test("un clic ejecuta el comando de su fila, y no los títulos", async () => {
+test("a click runs its row's command, and not the titles", async () => {
     const t = open();
     await t.press(CTRL_P);
     const lines = t.menu()!.render(64);
@@ -190,22 +190,22 @@ test("un clic ejecuta el comando de su fila, y no los títulos", async () => {
     assert.deepEqual(t.sentItems, ["/new"]);
 });
 
-test("no hace nada fuera de la interfaz", () => {
+test("does nothing outside the interface", () => {
     for (const mode of ["rpc", "json", "print"]) {
         assert.equal(open(mode).listener(), false);
     }
 });
 
-test("dice dónde están el panel y cada comando visible, y nada al cerrarse", async () => {
+test("says where the panel and each visible command are, and nothing on closing", async () => {
     const t = open();
     await t.press(CTRL_P);
     t.menu()!.render(66);
-    // Pi sabe dónde quedó el panel después de dibujarlo.
+    // Pi knows where the panel ended up after drawing it.
     await setTimeout(0);
     const lastOnes = t.zones.at(-1)!;
     assert.equal(lastOnes.origin, "menu");
     assert.deepEqual(lastOnes.zones[0], { id: "menu", row: 5, col: 7, width: 66, height: 20 });
-    // La fila 0 del panel es su borde: «Switch model» va bajo el título del grupo.
+    // The panel's row 0 is its border: "Switch model" goes under the group's title.
     const model = lastOnes.zones.find(({ id }) => id === "command:model")!;
     const drawing = t.menu()!.render(66);
     assert.match(drawing[model.row - 5]!, /Switch model/);

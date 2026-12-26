@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { SessionManager } from "@earendil-works/pi-coding-agent";
 
-// Lo que hace falta de la sesión para volver a abrirla.
+// What is needed of the session to open it again.
 export type SavedSession = Pick<
     SessionManager,
     "isPersisted" | "getSessionFile" | "getSessionId" | "getSessionDir" | "getCustomSessionDir"
@@ -17,9 +17,9 @@ function quoted(value: string) {
 }
 
 /**
- * El comando que vuelve a abrir la sesión, o undefined si no se guardó. Copia
- * `getResumeArgs()` de Pi, que no se exporta y escribe «pi» en vez de «qode»:
- * compararlas al actualizar Pi.
+ * The command that reopens the session, or undefined if it was not saved. It copies pi's
+ * `getResumeArgs()`, which is not exported and writes "pi" instead of "qode": compare them when
+ * updating pi.
  */
 export function resumeCommand(
     session: SavedSession,
@@ -37,15 +37,15 @@ export function resumeCommand(
     if (ownFolder) {
         args.push("--session-dir", ownFolder);
     }
-    // Por el ID solo se encuentran los archivos de la carpeta de sesiones.
+    // By ID only the files in the sessions folder are found.
     const inItsFolder = resolve(dirname(file)) === resolve(session.getSessionDir());
     args.push("--session", inItsFolder ? session.getSessionId() : file);
     return args.map(quoted).join(" ");
 }
 
 /**
- * Evita que Pi imprima después su propio comando, que abre pi y no qode: no lo
- * hace con una sesión que no se guarda. Solo al cerrar, cuando ya está escrita.
+ * Keeps pi from printing its own command afterwards, which opens pi and not qode: it does not
+ * for a session that is not saved. Only on closing, when it is already written.
  */
 export function silencePiCommand(session: SavedSession) {
     session.isPersisted = () => false;

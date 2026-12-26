@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { systemLanguage } from "../../src/extensions/language/system.ts";
 
-test("reconoce el español en sus variantes; lo demás es inglés", () => {
+test("recognizes Spanish in its variants; the rest is English", () => {
     for (const LANG of ["es", "es_PE.UTF-8", "es-ES", "es.UTF-8", "ES_mx"]) {
         assert.equal(systemLanguage({ LANG }), "es", LANG);
     }
@@ -11,7 +11,7 @@ test("reconoce el español en sus variantes; lo demás es inglés", () => {
     }
 });
 
-test("respeta la prioridad de las variables, y sin ellas usa el detectado", () => {
+test("respects the variables' priority, and without them uses the detected one", () => {
     assert.equal(systemLanguage({ LC_ALL: "es_ES", LC_MESSAGES: "en_US", LANG: "en_US" }), "es");
     assert.equal(systemLanguage({ LC_ALL: "", LC_MESSAGES: "es_ES", LANG: "en_US" }), "es");
     assert.equal(systemLanguage({}, "es-MX"), "es");

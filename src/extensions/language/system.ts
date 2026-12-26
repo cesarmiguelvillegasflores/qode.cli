@@ -1,7 +1,7 @@
 import type { Language } from "../../shared/language.ts";
 
-// El idioma de los mensajes del sistema, por orden de prioridad en POSIX. Sin
-// esas variables (Windows), el que detecta Node.
+// The language of system messages, in POSIX order of priority. Without those variables
+// (Windows), the one Node detects.
 export function systemLanguage(
     environment: Readonly<Record<string, string | undefined>>,
     detected = Intl.DateTimeFormat().resolvedOptions().locale,

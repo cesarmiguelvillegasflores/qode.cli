@@ -12,7 +12,7 @@ export const texts = createTexts({
         git: "GIT",
         tools: "TOOLS",
         activeOnes: (n: number) => `${n} active`,
-        // Sin repositorio o con HEAD separado.
+        // Without a repository or with a detached HEAD.
         noBranch: "—",
     },
     es: {

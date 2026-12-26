@@ -3,5 +3,5 @@ node_modules/
 .env.*
 .claude/settings.local.json
 *.log
-# Documentos de tarea de qode: en este repositorio se quedan en local.
+# qode's task documents: in this repository they stay local.
 odd/

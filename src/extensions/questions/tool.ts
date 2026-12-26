@@ -13,11 +13,11 @@ export interface Option {
 }
 
 interface Details {
-    // Sin ella, el usuario no respondió.
+    // Without it, the user did not answer.
     reply?: string;
 }
 
-// Lo que contestó el usuario, o undefined si cerró la pregunta.
+// What the user answered, or undefined if they closed the question.
 export async function askQuestion(
     ui: Pick<ExtensionContext["ui"], "select" | "input">,
     question: string,
@@ -26,7 +26,7 @@ export async function askQuestion(
 ): Promise<string | undefined> {
     const { other, writing } = texts();
     const settings = signal ? { signal } : {};
-    // Numeradas: así ninguna se confunde con otra ni con la de escribir.
+    // Numbered: that way none is confused with another or with the typing one.
     const lines = options.map(({ label, description }, i) => {
         const detail = description ? ` · ${escapeLine(description)}` : "";
         return `${i + 1}. ${escapeLine(label)}${detail}`;
@@ -41,7 +41,7 @@ export async function askQuestion(
     return options[lines.indexOf(chosen ?? "")]?.label;
 }
 
-// Lo que lee el modelo va en inglés y no se traduce.
+// What the model reads is in English and is not translated.
 export const questionTool = defineTool<ReturnType<typeof createParameters>, Details>({
     name: QUESTION_TOOL,
     label: "Question",
@@ -55,13 +55,13 @@ export const questionTool = defineTool<ReturnType<typeof createParameters>, Deta
             "asked automatically",
     ],
     parameters: createParameters(),
-    // Solo la llama el modelo, y no a la vez que otras.
+    // Only the model calls it, and not at the same time as others.
     exposure: "model-only",
     executionMode: "sequential",
     async execute(_id, { question, options }, signal, _progress, ctx) {
         const reply = await askQuestion(ctx.ui, question, options, signal);
         if (reply === undefined) {
-            // El agente se detiene y el usuario escribe lo que quiera.
+            // The agent stops and the user writes whatever they want.
             return {
                 content: [{ type: "text", text: "The user did not answer. Wait for what they tell you." }],
                 details: {},
@@ -71,7 +71,7 @@ export const questionTool = defineTool<ReturnType<typeof createParameters>, Deta
         return { content: [{ type: "text", text: `The user answered: ${reply}` }], details: { reply } };
     },
     renderCall({ question }, theme) {
-        // Aún no está mientras el modelo empieza a escribirla.
+        // Not there yet while the model starts writing it.
         return new Text(theme.fg("toolTitle", theme.bold(escapeText(question ?? ""))), 0, 0);
     },
     renderResult(result, _options, theme) {

@@ -11,7 +11,7 @@ import { fromSystem, installedOnes } from "../../src/extensions/editor/catalog.t
 
 const OPTIONS = { skip: process.platform === "win32" };
 
-// Un equipo con esos programas en su PATH.
+// A machine with those programs in its PATH.
 function machine(t: TestContext, programs: string[], environment: NodeJS.ProcessEnv = {}) {
     const home = mkdtempSync(join(tmpdir(), "qode-"));
     t.after(() => rmSync(home, { recursive: true, force: true }));
@@ -20,10 +20,10 @@ function machine(t: TestContext, programs: string[], environment: NodeJS.Process
         writeFileSync(join(home, path), text, { mode: 0o755 });
     };
     programs.forEach((program) => write(`bin/${program}`));
-    return { write, machine: { home, windows: false, environment: { PATH: `/no-existe:${join(home, "bin")}`, ...environment } } };
+    return { write, machine: { home, windows: false, environment: { PATH: `/missing:${join(home, "bin")}`, ...environment } } };
 }
 
-test("encuentra los instalados y sabe abrir cada uno en su línea", OPTIONS, (t) => {
+test("finds the installed ones and knows how to open each at its line", OPTIONS, (t) => {
     const { machine: e } = machine(t, ["zeditor", "nvim", "hx", "code"]);
     assert.deepEqual(
         installedOnes(e).map(({ name, program, windowInfo, args }) => [name, program, windowInfo, args("/a.ts", 7)]),
@@ -36,13 +36,13 @@ test("encuentra los instalados y sabe abrir cada uno en su línea", OPTIONS, (t)
     );
 });
 
-test("reconoce LazyVim", OPTIONS, (t) => {
+test("recognizes LazyVim", OPTIONS, (t) => {
     const { machine: e, write } = machine(t, ["nvim"]);
     write(".config/nvim/lazyvim.json");
     assert.equal(installedOnes(e)[0]!.name, "LazyVim");
 });
 
-test("el del sistema: el de Pi, VISUAL, EDITOR o el primero instalado", OPTIONS, (t) => {
+test("the system's: pi's, VISUAL, EDITOR or the first installed", OPTIONS, (t) => {
     const { machine: e } = machine(t, ["nano"], { VISUAL: "code --wait", EDITOR: "/usr/bin/vim" });
     assert.equal(fromSystem(e, "hx")!.name, "Helix");
     assert.deepEqual([fromSystem(e)!.name, fromSystem(e)!.windowInfo], ["VS Code", true]);
@@ -51,18 +51,18 @@ test("el del sistema: el de Pi, VISUAL, EDITOR o el primero instalado", OPTIONS,
     const { EDITOR: _e, ...nothing } = noVisual;
     assert.equal(fromSystem({ ...e, environment: nothing })!.name, "nano");
     assert.equal(fromSystem({ ...e, environment: { PATH: "" } }), undefined);
-    // De uno desconocido no se inventa cómo decirle la línea.
-    assert.deepEqual(fromSystem(e, "raro -x")!.args("/a.ts", 7), ["-x", "/a.ts"]);
+    // For an unknown one, how to tell it the line is not made up.
+    assert.deepEqual(fromSystem(e, "odd -x")!.args("/a.ts", 7), ["-x", "/a.ts"]);
 });
 
-test("con el lanzador de Omarchy, el editor elegido ahí", OPTIONS, (t) => {
+test("with Omarchy's launcher, the editor chosen there", OPTIONS, (t) => {
     const { machine: e, write } = machine(t, ["nvim"], { EDITOR: "omarchy-launch-editor --inline" });
     assert.deepEqual(fromSystem(e)!.args("/a.ts", 7), ["--inline", "/a.ts"]);
     write(".local/state/omarchy/defaults/editor", "nvim\n");
     assert.deepEqual(fromSystem(e)!.args("/a.ts", 7), ["+7", "/a.ts"]);
 });
 
-test("la elección se guarda sin tocar los demás ajustes, y lo inválido no cuenta", (t) => {
+test("the choice is saved without touching the other settings, and what is invalid does not count", (t) => {
     const { machine: e, write } = machine(t, []);
     const path = join(e.home, "qode.json");
     assert.deepEqual(readOwnEditor(path), { always: false });
@@ -74,14 +74,14 @@ test("la elección se guarda sin tocar los demás ajustes, y lo inválido no cue
     assert.deepEqual(readOwnEditor(path), { always: false });
 });
 
-test("ctrl+g escribe en el elegido, y sin él en el de Pi", OPTIONS, (t) => {
+test("ctrl+g writes in the chosen one, and without it in pi's", OPTIONS, (t) => {
     const { machine: e } = machine(t, ["nvim", "code", "emacs"]);
     const command = (id?: string) => {
         writeInChosen(() => e, () => ({ ...(id && { id }), always: false }));
         return SettingsManager.inMemory({ externalEditor: "el-de-pi" }).getExternalEditorCommand();
     };
     assert.equal(command("nvim"), "nvim");
-    // Pi lee el mensaje cuando acaba el comando.
+    // Pi reads the message when the command ends.
     assert.equal(command("code"), "code --wait");
     assert.equal(command("emacs"), "emacs -nw");
     assert.equal(command(), "el-de-pi");

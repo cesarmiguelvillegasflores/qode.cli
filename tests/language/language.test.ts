@@ -60,14 +60,14 @@ function open() {
     };
 }
 
-test("sin elegir usa el del sistema y no le dice nada al modelo", () => {
+test("without choosing, uses the system's and tells the model nothing", () => {
     process.env["LC_ALL"] = "es_PE.UTF-8";
     const q = open();
     assert.equal(currentLanguage(), "es");
     assert.deepEqual(q.sectionList(), {});
 });
 
-test("/language es cambia, guarda, rehace la lista y avisa al modelo", async () => {
+test("/language es changes, saves, rebuilds the list and tells the model", async () => {
     const q = open();
     const before = q.description();
     await q.language(" ES ");
@@ -78,13 +78,13 @@ test("/language es cambia, guarda, rehace la lista y avisa al modelo", async () 
     assert.equal(q.notices[0]?.[1], "info");
     assert.match(q.sectionList()["reply_language"] ?? "", /in Spanish/);
 
-    // Al volver a abrirlo gana lo elegido, no el sistema.
+    // On opening it again the chosen one wins, not the system's.
     setLanguage("en");
     assert.match(open().sectionList()["reply_language"] ?? "", /in Spanish/);
     assert.equal(currentLanguage(), "es");
 });
 
-test("sin argumento pregunta; Esc no cambia nada", async () => {
+test("without an argument it asks; Esc changes nothing", async () => {
     const q = open();
     await q.language();
     assert.deepEqual(q.questions, [["English", "Español"]]);
@@ -95,7 +95,7 @@ test("sin argumento pregunta; Esc no cambia nada", async () => {
     assert.equal(currentLanguage(), "es");
 });
 
-test("rechaza un idioma que no hay, sin mostrar secuencias", async () => {
+test("rejects a language that does not exist, without showing sequences", async () => {
     const q = open();
     await q.language("fr\u001b[2K");
     assert.equal(currentLanguage(), "en");
@@ -103,24 +103,24 @@ test("rechaza un idioma que no hay, sin mostrar secuencias", async () => {
     assert.doesNotMatch(q.notices[0]?.[0] ?? "", /\u001b/);
 });
 
-test("autocompleta los idiomas", () => {
+test("autocompletes the languages", () => {
     const q = open();
     assert.deepEqual(q.complete("").map((o: any) => o.value), ["en", "es"]);
     assert.deepEqual(q.complete("e").map((o: any) => o.value), ["en", "es"]);
     assert.equal(q.complete("fr"), null);
-    // Ya escrito entero, Enter debe ejecutar el comando.
+    // Already written whole, Enter must run the command.
     assert.equal(q.complete("es"), null);
 });
 
-test("si no puede guardar, avisa y el cambio sobrevive a /new", async () => {
-    writeFileSync(settings(), "{roto");
+test("if it cannot save, it warns and the change survives /new", async () => {
+    writeFileSync(settings(), "{broken");
     const q = open();
     await q.language("es");
     assert.equal(q.notices[0]?.[1], "warning");
     setLanguage("en");
     const newOne = open();
     assert.equal(currentLanguage(), "es");
-    // Al poder guardar, vuelve a mandar el archivo.
+    // Once it can save, the file rules again.
     writeFileSync(settings(), "{}");
     await newOne.language("en");
     assert.deepEqual(JSON.parse(readFileSync(settings(), "utf8")), { language: "en" });

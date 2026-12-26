@@ -7,9 +7,9 @@ import type { EditorComponent } from "@earendil-works/pi-tui";
 import { MODE_STATUS } from "../../src/shared/mode.ts";
 import { footerLine, removeFolderFromBorder } from "../../src/extensions/chat/footer.ts";
 
-const CWD = join(homedir(), "proyecto");
+const CWD = join(homedir(), "project");
 
-// Un editor de otra extensión que añade algo al borde de Pi.
+// Another extension's editor that adds something to pi's border.
 function editorWith(label: string) {
     const editor = Object.create(CustomEditor.prototype);
     editor.borderColor = (t: string) => t;
@@ -17,26 +17,26 @@ function editorWith(label: string) {
     return editor as EditorComponent & { renderTopBorder(width: number, hiddenOnes: number): string };
 }
 
-test("bajo el chat solo quedan los estados de otras extensiones", () => {
+test("below the chat only other extensions' statuses remain", () => {
     assert.equal(footerLine(new Map(), 40), "");
-    assert.match(footerLine(new Map([["b", "dos\nlíneas"], ["a", "uno"]]), 40), /^uno dos líneas/);
+    assert.match(footerLine(new Map([["b", "two\nlines"], ["a", "one"]]), 40), /^one two lines/);
 });
 
-test("el modo va lo primero, aunque no quepa lo demás", () => {
-    const statuses = new Map([["a", "uno"], [MODE_STATUS, "plan"]]);
-    assert.equal(footerLine(statuses, 40), "plan  uno");
+test("the mode goes first, even if the rest does not fit", () => {
+    const statuses = new Map([["a", "one"], [MODE_STATUS, "plan"]]);
+    assert.equal(footerLine(statuses, 40), "plan  one");
     assert.match(footerLine(statuses, 8), /^plan/);
 });
 
-test("quita del borde la carpeta, que ya está en la barra, y se puede deshacer", () => {
-    const editor = editorWith(` ~${sep}proyecto (main) ─`);
+test("removes from the border the folder, which is already in the bar, and it can be undone", () => {
+    const editor = editorWith(` ~${sep}project (main) ─`);
     const undo = removeFolderFromBorder(editor, CWD);
     assert.equal(editor.renderTopBorder(40, 0), "─".repeat(40));
     undo();
-    assert.match(editor.renderTopBorder(40, 0), /proyecto/);
+    assert.match(editor.renderTopBorder(40, 0), /project/);
 });
 
-test("respeta lo demás que otra extensión ponga en el borde", () => {
+test("respects whatever else another extension puts on the border", () => {
     const editor = editorWith(" NORMAL ─");
     removeFolderFromBorder(editor, CWD);
     assert.match(editor.renderTopBorder(40, 0), /NORMAL/);

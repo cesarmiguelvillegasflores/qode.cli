@@ -3,18 +3,17 @@ import { MINI_SIZE, reduce } from "../../shared/null/size.ts";
 import { MINI_WIDTH, SPRITE } from "../../shared/pet.ts";
 import type { Stroke } from "../../shared/dots.ts";
 
-// null en miniatura con lo que lleva en cada actividad: una nube, una lupa, un
-// pico, un teclado o un enchufe. Son los dibujos del usuario a la mitad, un punto
-// por cada dos píxeles, como la miniatura. El cuerpo se calcula siempre del sprite;
-// los objetos se pasaron a mano de sus píxeles, movidos lo justo para caber en
-// las cuatro filas que null ya ocupa.
+// null in miniature with what it carries in each activity: a cloud, a magnifier, a pickaxe, a
+// keyboard or a plug. They are the user's drawings at half size, one dot for every two pixels,
+// like the miniature. The body is always computed from the sprite; the objects were copied by
+// hand from their pixels, moved just enough to fit in the four rows null already takes.
 
-// Columnas que añaden los objetos a la derecha de null.
+// Columns the objects add to the right of null.
 export const OBJECT_WIDTH = 6;
 const COLUMNS = MINI_WIDTH + OBJECT_WIDTH;
 const ROWS = 4;
 
-// `#` es null y `O` el objeto.
+// `#` is null and `O` the object.
 interface Piece {
     x: number;
     y: number;
@@ -23,18 +22,17 @@ interface Piece {
 
 interface FrameImage {
     pieces: readonly Piece[];
-    // Puntos que null se corre a la derecha y hacia abajo, entero: con más de uno,
-    // chocaría con el objeto.
+    // Dots null moves right and down, whole: with more than one, it would bump into the object.
     dx?: 0 | 1;
     dy?: 0 | 1;
-    // Puntos que bajan los ojos en la cara; en negativo, suben. A los lados no: el
-    // derecho se pegaría al borde.
+    // Dots the eyes move down in the face; negative moves up. Not sideways: the right one would
+    // stick to the edge.
     glance?: -1 | 0 | 1;
 }
 
 interface Pose {
     body: readonly string[];
-    // Lo que dura cada fotograma, en milisegundos.
+    // How long each frame lasts, in milliseconds.
     ms: number;
     frames: readonly FrameImage[];
 }
@@ -47,14 +45,14 @@ function changeRows(sprite: readonly string[], changes: Record<number, string>):
     return sprite.map((row, y) => changes[y] ?? row);
 }
 
-// Con el pie derecho levantado.
+// With the right foot raised.
 const FOOT_RAISED = "..........####..............";
 const ON_ONE_FOOT = changeRows(SPRITE, { 23: FOOT_RAISED, 24: FOOT_RAISED });
-// Con el pie derecho adelantado, para hacer fuerza.
+// With the right foot forward, to push.
 const HIP = "....########################";
 const FOOT_FORWARD = "..........####..........####";
 const RESTING = changeRows(SPRITE, { 21: HIP, 22: HIP, 23: FOOT_FORWARD, 24: FOOT_FORWARD });
-// Con el ojo derecho entrecerrado.
+// With the right eye half shut.
 const NO_EYE = "....######..##............##";
 const FOCUSED = changeRows(ON_ONE_FOOT, {
     10: NO_EYE,
@@ -66,7 +64,7 @@ const TRAIL: Piece[] = [
     { x: 15, y: 11, dots: ["O"] },
 ];
 
-// Con 0 a 3 puntos suspensivos.
+// With 0 to 3 ellipsis dots.
 function cloud(dots: 0 | 1 | 2 | 3): Piece[] {
     const middle = ["OOOOOOOOOOO", "OO.OOOOOOOO", "OO.OO.OOOOO", "OO.OO.OO.OO"][dots]!;
     return [
@@ -87,7 +85,7 @@ function cloud(dots: 0 | 1 | 2 | 3): Piece[] {
     ];
 }
 
-// `x` es cuánto alarga el brazo.
+// `x` is how far it stretches its arm.
 function magnifier(x: 0 | 1 | 2): Piece[] {
     return [
         { x: 14, y: 8, dots: ["#".repeat(x + 2), "#".repeat(x + 2)] },
@@ -114,7 +112,7 @@ const KEYBOARD: Piece = {
     y: 14,
     dots: ["..OO.OO.OO.OO.OO.", "OOOOOOOOOOOOOOOOO"],
 };
-// El pie sobre la tecla que empieza en `x`.
+// The foot on the key that starts at `x`.
 const press = (x: number): Piece[] => [{ x, y: 12, dots: ["##", "##", "##"] }, KEYBOARD];
 
 const BEAK_UP: Piece[] = [
@@ -144,12 +142,12 @@ const BEAK_DOWN: Piece = {
 const SHARDS: Piece = { x: 18, y: 10, dots: [".....O.", "......."] };
 const FAR_SHARDS: Piece = { x: 18, y: 7, dots: ["......O", ".......", ".......", ".....O.", ".......", "......O"] };
 
-// `x` es cuánto avanza null hacia el zócalo con el enchufe.
+// `x` is how far null advances towards the socket with the plug.
 function plug(x: 0 | 2 | 3): Piece[] {
     return [
         ...(x > 0 ? [{ x: 14, y: 6, dots: ["#".repeat(x), "#".repeat(x)] }] : []),
         { x: 14 + x, y: 4, dots: ["OO..", "OOOO", "OO..", "OO..", "OOOO", "OO.."] },
-        // El cable cuelga del enchufe, sin que null lo pise al empujar.
+        // The cable hangs from the plug, without null stepping on it when pushing.
         { x: x === 3 ? 16 : 14, y: 10, dots: [".O", "O.", "O.", "OO", ".O", ".O"] },
         {
             x: 20,
@@ -161,7 +159,7 @@ function plug(x: 0 | 2 | 3): Piece[] {
 const SPARKS: Piece = { x: 17, y: 0, dots: ["...O...", "O..O..O", ".O...O."] };
 
 const POSES: Record<Activity, Pose> = {
-    // Flota despacio, y la nube va a contratiempo.
+    // It floats slowly, and the cloud moves out of step.
     thinking: {
         body: SPRITE,
         ms: 350,
@@ -176,7 +174,7 @@ const POSES: Record<Activity, Pose> = {
             { pieces: cloud(0), dy: 1, glance: -1 },
         ],
     },
-    // Se inclina tras la lupa y la sigue con los ojos.
+    // It leans behind the magnifier and follows it with its eyes.
     exploring: {
         body: ON_ONE_FOOT,
         ms: 180,
@@ -191,7 +189,7 @@ const POSES: Record<Activity, Pose> = {
             { pieces: magnifier(1), glance: -1 },
         ],
     },
-    // Toma impulso, se estira y cae con el golpe.
+    // It takes a swing, stretches and falls with the blow.
     building: {
         body: RESTING,
         ms: 130,
@@ -204,7 +202,7 @@ const POSES: Record<Activity, Pose> = {
             { pieces: [BEAK_DOWN] },
         ],
     },
-    // Se balancea entre dos teclas. Hacia abajo no puede: pisaría el teclado.
+    // It sways between two keys. Downwards it cannot: it would step on the keyboard.
     running: {
         body: ON_ONE_FOOT,
         ms: 130,
@@ -219,7 +217,7 @@ const POSES: Record<Activity, Pose> = {
             { pieces: [KEYBOARD], dx: 1 },
         ],
     },
-    // Empuja el enchufe y, al conectar, vibra con las chispas.
+    // It pushes the plug and, on connecting, shakes with the sparks.
     connecting: {
         body: FOCUSED,
         ms: 150,
@@ -237,16 +235,16 @@ const POSES: Record<Activity, Pose> = {
     },
 };
 
-// Qué puntos llena cada uno: null, el objeto o nadie.
+// What fills the dots of each: null, the object or nobody.
 export type Canvas = readonly (readonly ("null" | "obj" | undefined)[])[];
 
-// Donde tiene los ojos la miniatura, en puntos.
+// Where the miniature has its eyes, in dots.
 const EYES = { x: 6, y: 5, width: 6, height: 3 };
 const inEyes = (x: number, y: number) =>
     x >= EYES.x && x < EYES.x + EYES.width && y >= EYES.y && y < EYES.y + EYES.height;
 
-// Mueve los ojos ya reducidos: en el sprite, un píxel los dejaría a medio punto y
-// perderían su forma.
+// Moves the eyes once reduced: in the sprite, a pixel would leave them half a dot off and they
+// would lose their shape.
 function lookAt(dots: boolean[][], down: number): boolean[][] {
     return dots.map((row, y) =>
         row.map((filled, x) =>
@@ -288,8 +286,8 @@ export function frameOf(activity: Activity, elapsed: number) {
 
 type Paint = (text: string) => string;
 
-// Las filas de la pose, cortadas a `columnas`. Una celda solo puede tener un color:
-// si comparten una null y el objeto, es el de quien tenga más puntos.
+// The rows of the pose, cut to `columns`. A cell can only have one color: if null and the
+// object share it, it is that of whoever has more dots.
 export function paintPose(canvas: Canvas, columnCount: number, stroke: Stroke, ofNull: Paint, ofAnObject: Paint): string[] {
     return Array.from({ length: ROWS }, (_, row) =>
         Array.from({ length: columnCount }, (_, col) => {

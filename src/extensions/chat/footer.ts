@@ -6,9 +6,8 @@ import { abbreviateFolder } from "../../shared/folder.ts";
 import { wrapMethod } from "../../shared/wrap.ts";
 import { MODE_STATUS } from "../../shared/mode.ts";
 
-// La línea de debajo del chat: el modo y los estados que ponen otras extensiones
-// con `setStatus()`. Sin ellos queda vacía, pero sigue ahí: es donde se apoyan
-// los pies de null.
+// The line below the chat: the mode and the statuses other extensions set with `setStatus()`.
+// Without them it is empty, but still there: it is what null's feet rest on.
 export function footerLine(statuses: ReadonlyMap<string, string>, width: number) {
     const mode = statuses.get(MODE_STATUS);
     const others = [...statuses]
@@ -16,13 +15,13 @@ export function footerLine(statuses: ReadonlyMap<string, string>, width: number)
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([, text]) => text.replace(/\s+/g, " ").trim())
         .join(" ");
-    // Siempre lo primero, para que no se mueva ni se recorte.
+    // Always first, so it neither moves nor gets trimmed.
     return truncateToWidth([mode, others].filter(Boolean).join("  "), width);
 }
 
-// Sustituye el pie de Pi, o el de otra extensión: la carpeta, la rama, el
-// contexto, el costo y el modelo ya están en la barra superior. Devuelve cómo
-// saber cuántas columnas ocupa el modo, que va al principio.
+// Replaces pi's footer, or another extension's: the folder, branch, context, cost and model are
+// already in the top bar. Returns how to know how many columns the mode takes, as it goes
+// first.
 export function setFooterBar(ctx: ExtensionContext): () => number {
     let readStatuses: () => ReadonlyMap<string, string> = () => new Map();
     ctx.ui.setFooter((_tui, _theme, data) => {
@@ -39,10 +38,9 @@ type WithBorder = EditorComponent & {
     renderTopBorder(width: number, hiddenOnes: number): string;
 };
 
-// Una extensión puede escribir la carpeta en el borde de arriba del chat, como
-// la que trae Omarchy: también la dice la barra superior, así que ese borde se
-// dibuja como el de Pi. Lo demás que ponga ahí se respeta. Devuelve cómo
-// deshacerlo.
+// An extension may write the folder on the chat's top border, like the one Omarchy ships: the
+// top bar says it too, so that border is drawn like pi's. Whatever else it puts there is kept.
+// Returns how to undo it.
 export function removeFolderFromBorder(editor: EditorComponent, cwd: string): () => void {
     if (!("renderTopBorder" in editor)) {
         return () => {};

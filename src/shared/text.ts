@@ -2,8 +2,8 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 
 const segmenter = new Intl.Segmenter();
 
-// Evita que secuencias ANSI o caracteres bidireccionales oculten o falseen
-// en la terminal lo que se muestra al usuario.
+// Keeps ANSI sequences or bidirectional characters from hiding or faking in the terminal what
+// is shown to the user.
 export function escapeText(text: string) {
     return text.replace(/[\p{Cc}\p{Bidi_Control}]/gu, (c) =>
         c === "\n" || c === "\t"
@@ -12,13 +12,13 @@ export function escapeText(text: string) {
     );
 }
 
-// Lo mismo para un texto que debe ocupar una sola línea.
+// The same for a text that must take a single line.
 export function escapeLine(text: string) {
     return escapeText(text).replace(/\n/g, "\\n").replace(/\t/g, "\\t");
 }
 
-// Deja el texto en `ancho` columnas con «…» en el lado recortado. Se recorta
-// antes de pintar, así que el texto no debe llevar secuencias de color.
+// Leaves the text in `width` columns with "…" on the trimmed side. It is trimmed before
+// painting, so the text must not carry color sequences.
 export function trim(text: string, width: number, from: "start" | "end") {
     if (visibleWidth(text) <= width) {
         return text;

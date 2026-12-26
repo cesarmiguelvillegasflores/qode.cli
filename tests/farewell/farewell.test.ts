@@ -8,7 +8,7 @@ function open(mode: string, { stoppedOne = true, entries = [] as object[] } = {}
     let written = "";
     farewell({
         on: (event: string, fn: Function) => handlers.set(event, fn),
-        exec: async () => ({ code: 0, stdout: "rama-de-prueba\n" }),
+        exec: async () => ({ code: 0, stdout: "test-branch\n" }),
     } as unknown as ExtensionAPI);
 
     const tui = {
@@ -24,8 +24,8 @@ function open(mode: string, { stoppedOne = true, entries = [] as object[] } = {}
     };
     const ctx = {
         mode,
-        cwd: "/proyectos/qode",
-        model: { id: "modelo-a", provider: "a", api: "a" },
+        cwd: "/projects/qode",
+        model: { id: "model-a", provider: "a", api: "a" },
         sessionManager,
         ui: {
             theme: { fg: (_color: string, text: string) => text },
@@ -39,19 +39,19 @@ function open(mode: string, { stoppedOne = true, entries = [] as object[] } = {}
     };
 }
 
-const MESSAGE = { type: "message", message: { role: "user", content: "hola null" } };
+const MESSAGE = { type: "message", message: { role: "user", content: "hello null" } };
 
-test("al cerrar escribe el resumen y calla el comando de Pi", async () => {
+test("on closing writes the summary and silences pi's command", async () => {
     const { emitNotice, written, sessionManager } = open("tui", { entries: [MESSAGE] });
     emitNotice("session_start");
     await emitNotice("session_shutdown", { reason: "quit" });
-    for (const datum of [/Thanks for using/, /hola null/, /1 message/, /modelo-a/, /\/proyectos\/qode · rama-de-prueba/]) {
+    for (const datum of [/Thanks for using/, /hello null/, /1 message/, /model-a/, /\/projects\/qode · test-branch/]) {
         assert.match(written(), datum);
     }
     assert.equal(sessionManager.isPersisted(), false);
 });
 
-test("sin mensajes solo se despide", async () => {
+test("without messages only says goodbye", async () => {
     const { emitNotice, written } = open("tui");
     emitNotice("session_start");
     await emitNotice("session_shutdown", { reason: "quit" });
@@ -59,7 +59,7 @@ test("sin mensajes solo se despide", async () => {
     assert.doesNotMatch(written(), /FOLDER/);
 });
 
-test("no escribe al cambiar de sesión, sin TUI ni con la TUI en marcha", async () => {
+test("does not write on switching sessions, without a TUI or with the TUI running", async () => {
     for (const [mode, reason, stoppedOne] of [
         ["tui", "new", true],
         ["tui", "reload", true],

@@ -14,7 +14,7 @@ export const texts = createTexts({
         repoFailed: "git couldn't create the repository. Check that git is installed and that you can write in the folder.",
         noChanges: "There are no uncommitted changes",
         failure: (error: string) => `The changes couldn't be shown: ${error}`,
-        // Fuera de la interfaz.
+        // Outside the interface.
         summary: (files: number, more: number, less: number) =>
             `${files} ${files === 1 ? "file" : "files"} · +${more} -${less}`,
         title: "CHANGES",

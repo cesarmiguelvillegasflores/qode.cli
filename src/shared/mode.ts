@@ -1,29 +1,28 @@
 import type { ThemeColor } from "@earendil-works/pi-coding-agent";
 
-// Cuánta libertad tiene el agente. Es uno para todo el proceso: lo cambia la
-// extensión `modos` y la de permisos lo lee en cada llamada.
-//   plan: investiga y propone, sin cambiar nada.
-//   manual: pregunta antes de cambiar algo o ejecutar un comando.
-//   auto: edita el proyecto sin preguntar; los comandos preguntan.
+// How much freedom the agent has. It is one for the whole process: the `modes` extension
+// changes it and the permissions one reads it on each call.
+//   plan: investigates and proposes, without changing anything.
+//   manual: asks before changing something or running a command.
+//   auto: edits the project without asking; commands ask.
 
 export const MODES = ["manual", "auto", "plan"] as const;
 export type Mode = (typeof MODES)[number];
 
 export const MODE_COLOR: Record<Mode, ThemeColor> = { plan: "mdLink", manual: "muted", auto: "warning" };
 
-// El de cada sesión nueva.
+// That of each new session.
 export const INITIAL_MODE: Mode = "manual";
 
-// Con ella el modelo presenta su plan; solo existe para él en el modo plan.
+// With it the model presents its plan; it only exists for the model in plan mode.
 export const PLAN_TOOL = "present_plan";
 
-// La clave de `setStatus()` con la que se muestra el modo debajo del chat.
+// The `setStatus()` key with which the mode is shown below the chat.
 export const MODE_STATUS = "qode-mode";
 
 let current: Mode = INITIAL_MODE;
 
-// Se emite por `pi.events` al cambiar de modo, para las herramientas que
-// dependen de él.
+// Emitted through `pi.events` on changing mode, for the tools that depend on it.
 export const MODE_EVENT = "qode:mode";
 
 export function currentMode() {

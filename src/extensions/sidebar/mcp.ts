@@ -4,14 +4,14 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import type { Integration } from "./integration.ts";
 
-// Pi tiene su lector de mcp.json, pero no lo exporta.
+// Pi has its own mcp.json reader, but does not export it.
 
 type Data = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Data =>
     typeof value === "object" && value !== null && !Array.isArray(value);
 
-// Pi trata igual «mi-servidor» y «mi_servidor».
+// Pi treats "my-server" and "my_server" alike.
 const settingKey = (name: string) => name.replace(/[^A-Za-z0-9_]/g, "_");
 
 async function readFileData(path: string): Promise<[name: string, entry: Data][]> {
@@ -22,15 +22,14 @@ async function readFileData(path: string): Promise<[name: string, entry: Data][]
             ? Object.entries(servers).filter((pair): pair is [string, Data] => isObject(pair[1]))
             : [];
     } catch {
-        // No existe o no es válido: de eso ya avisa Pi.
+        // It does not exist or is not valid: pi already warns about that.
         return [];
     }
 }
 
 /**
- * Los nombres de los servidores MCP activados, de mcp.json (el del proyecto,
- * solo si es de confianza) y de otras extensiones. De mcp.json no se guarda nada
- * más: puede tener claves.
+ * The names of the enabled MCP servers, from mcp.json (the project's, only if trusted) and from
+ * other extensions. Nothing else is kept from mcp.json: it may hold secrets.
  */
 export async function readServers(
     { piFolder, project, trusted }: { piFolder: string; project: string; trusted: boolean },
@@ -47,7 +46,7 @@ export async function readServers(
     const ofProject = trusted ? await readFileData(join(project, CONFIG_DIR_NAME, "mcp.json")) : [];
     for (const [name, entry] of ofProject) {
         const previous = servers.get(settingKey(name));
-        // Sin decir cómo se conecta, solo cambia ajustes de uno que ya existe.
+        // Without saying how it connects, it only changes settings of one that already exists.
         const full = ["command", "url", "type"].some((field) => field in entry);
         if (full || previous) {
             const inherited = full || previous === undefined ? true : previous.isActive;
@@ -58,9 +57,8 @@ export async function readServers(
 }
 
 /**
- * Pi no dice a las extensiones si un servidor está conectado, así que se deduce:
- * lo está si registró herramientas, y se está conectando si su espacio de
- * nombres sigue pendiente.
+ * Pi does not tell extensions whether a server is connected, so it is deduced: it is if it
+ * registered tools, and it is connecting if its namespace is still pending.
  */
 export function statusOf(
     server: string,

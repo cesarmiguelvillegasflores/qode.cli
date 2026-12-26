@@ -1,7 +1,7 @@
-// Las herramientas con las que el modelo ejecuta comandos de shell. Los permisos tienen
-// que tratarlas igual: la que se quede fuera sería una forma de saltárselos.
+// The tools with which the model runs shell commands. Permissions must treat them alike: one
+// left out would be a way to skip them.
 
-// La de la extensión `procesos`: como bash, pero sin esperar a que el comando acabe.
+// The `processes` extension's: like bash, but without waiting for the command to end.
 export const BACKGROUND_TOOL = "bash_background";
 
 export function runsCommands(tool: string) {

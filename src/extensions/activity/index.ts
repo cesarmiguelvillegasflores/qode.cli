@@ -5,8 +5,8 @@ import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import { Tracking } from "./tracking.ts";
 import { texts } from "./texts.ts";
 
-// Dice qué hace el agente mientras trabaja, en vez del «Working» de Pi, con cinco
-// estados. Los demás se enteran por `pi.events`: null los representa en el chat.
+// Says what the agent is doing while it works, instead of pi's "Working", with five states. The
+// others learn it through `pi.events`: null acts it out in the chat.
 export function activity(pi: ExtensionAPI) {
     let write = (_message: string | undefined) => {};
     let current: Activity | undefined;
@@ -28,7 +28,7 @@ export function activity(pi: ExtensionAPI) {
     pi.on("message_update", ({ assistantMessageEvent: event }) => {
         if (event.type === "toolcall_start" || event.type === "toolcall_delta") {
             const block = event.partial.content[event.contentIndex];
-            // Algún proveedor manda el nombre después de empezar.
+            // Some providers send the name after starting.
             if (block?.type === "toolCall" && block.name) {
                 tracking.writes(block.name);
             }
@@ -40,7 +40,7 @@ export function activity(pi: ExtensionAPI) {
     pi.on("tool_execution_end", (event) => tracking.ends(event.toolCallId));
     pi.on("agent_end", () => tracking.terminate());
     pi.on("session_shutdown", () => {
-        // Primero deja de escribir: el contexto de esta sesión ya no vale.
+        // First stop writing: this session's context is no longer valid.
         write = () => {};
         tracking.terminate();
     });

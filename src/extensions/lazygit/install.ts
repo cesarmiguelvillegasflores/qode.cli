@@ -1,12 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 
-// Los comandos salen de la documentación de lazygit.
+// The commands come from lazygit's documentation.
 export const LINK = "https://github.com/jesseduffield/lazygit#installation";
 
-// El que recomienda. Sirve en cualquier Linux y macOS, y no pide contraseña.
+// The one it recommends. It works on any Linux and macOS, and asks for no password.
 const OFFICIAL = "curl -fsSL https://raw.githubusercontent.com/jesseduffield/lazygit/HEAD/install.sh | sh";
 
-// Las distribuciones que lo tienen al día en sus repositorios.
+// The distributions that keep it up to date in their repositories.
 const DISTROS: Record<string, string> = {
     arch: "sudo pacman -S lazygit",
     fedora: "sudo dnf install lazygit",
@@ -16,12 +16,12 @@ const DISTROS: Record<string, string> = {
 
 export interface System {
     platform: NodeJS.Platform;
-    // El contenido de /etc/os-release.
+    // The content of /etc/os-release.
     osRelease?: string | undefined;
     homebrew?: boolean;
 }
 
-/** El comando para instalar lazygit en ese sistema. */
+/** The command to install lazygit on that system. */
 export function commandFor({ platform, osRelease = "", homebrew = false }: System) {
     switch (platform) {
         case "win32":
@@ -34,7 +34,7 @@ export function commandFor({ platform, osRelease = "", homebrew = false }: Syste
             return "apt install lazygit";
         case "linux": {
             const id = field(osRelease, "ID")[0] ?? "";
-            // Las derivadas de Arch usan sus repositorios; las de Fedora, como RHEL, no lo tienen.
+            // Arch derivatives use its repositories; Fedora's, like RHEL, do not have it.
             const base = field(osRelease, "ID_LIKE").includes("arch") ? "arch" : id;
             return DISTROS[base] ?? OFFICIAL;
         }

@@ -13,15 +13,14 @@ import { findContainer, isEditor, getTui, noQuestions } from "../../shared/tui.t
 import { EDITOR_WIDTH, Panel } from "./panel.ts";
 import { ownEditor } from "./own.ts";
 
-// Edita un archivo en un panel. Lo abre `cambios` con `EVENTO_EDITAR` cuando el
-// archivo no tiene cambios; los que sí, los edita en su vista, salvo que el usuario
-// quiera su editor (`propio.ts`). El editor de Pi no
-// sirve: cambia los tabuladores y los finales de línea de lo que edita.
+// Edits a file in a panel. `changes` opens it with `EDIT_EVENT` when the file has no changes;
+// those that do are edited in its view, unless the user wants their own editor (`own.ts`). Pi's
+// editor will not do: it changes the tabs and line endings of what it edits.
 export function editor(pi: ExtensionAPI) {
     let context: ExtensionContext | undefined;
     let isOpen = false;
     const openInItsOwn = ownEditor(pi);
-    // Los que guardó el usuario desde el último mensaje.
+    // Those the user saved since the last message.
     const savedItems = new Set<string>();
 
     pi.on("session_start", (_e, ctx) => {
@@ -31,14 +30,14 @@ export function editor(pi: ExtensionAPI) {
         context = undefined;
     });
 
-    // También los guardados desde la vista de cambios.
+    // Also those saved from the changes view.
     pi.events.on(SAVED_EVENT, (data) => {
         if (context) {
             savedItems.add(visiblePath((data as SavedNotice).path, context.cwd));
         }
     });
 
-    // El agente cree que los archivos siguen como los dejó.
+    // The agent believes the files are as it left them.
     pi.on("before_agent_start", () => {
         if (savedItems.size === 0) {
             return undefined;
@@ -109,7 +108,7 @@ export function editor(pi: ExtensionAPI) {
                         anchor: "center",
                         width: EDITOR_WIDTH,
                         visible: noQuestions(currentTui),
-                        // Durante una lección de la ayuda, null va a su izquierda.
+                        // During a help lesson, null goes to its left.
                         offsetX: scrollX(EDITOR_WIDTH, currentTui.terminal.columns),
                     },
                 },

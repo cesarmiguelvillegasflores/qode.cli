@@ -2,14 +2,14 @@ import type { Marker } from "../marker.ts";
 
 export interface Status {
     parent: number;
-    // Como lo cuente el sistema. Con el número, distingue a un proceso de cualquier otro.
+    // As the system counts it. With the number, it tells a process apart from any other.
     start: number;
-    // En milisegundos desde 1970.
+    // In milliseconds since 1970.
     from: number;
     isPaused: boolean;
-    // Ya acabó, pero su padre aún no lo ha recogido.
+    // It already ended, but its parent has not collected it yet.
     finished: boolean;
-    // Lo comparten un comando y lo que lanza. Solo donde hace falta para reconocerlos.
+    // Shared by a command and what it launches. Only where needed to recognize them.
     group?: number;
 }
 
@@ -17,19 +17,19 @@ export type Statuses = Map<number, Status>;
 
 export type Signal = "SIGSTOP" | "SIGCONT" | "SIGTERM" | "SIGKILL";
 
-/** Lo que cada sistema operativo hace a su manera. */
+/** What each operating system does its own way. */
 export interface System {
-    /** Todos los procesos, por su número. */
+    /** All the processes, by their number. */
     statuses(): Promise<Statuses>;
-    /** Lo mismo, y la marca de los que la tienen a la vista. */
+    /** The same, and the mark of those that show it. */
     marked(): Promise<{ statuses: Statuses; markers: Map<number, Marker> }>;
-    /** El programa y sus argumentos. Faltan los que acaban de terminar. */
+    /** The program and its arguments. Those that have just ended are missing. */
     orderList(pids: readonly number[]): Promise<Map<number, string[]>>;
-    /** false si no lo permite. Que ya no esté no es un fallo. */
+    /** false if it does not allow it. Being gone already is not a failure. */
     announce(pid: number, signalFlag: Signal): Promise<boolean>;
 }
 
-/** Las señales de Linux y macOS. */
+/** The signals of Linux and macOS. */
 export async function announceWithSignal(pid: number, signalFlag: NodeJS.Signals) {
     try {
         process.kill(pid, signalFlag);

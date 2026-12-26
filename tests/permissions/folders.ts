@@ -3,22 +3,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestContext } from "node:test";
 
-// Un proyecto temporal junto a una carpeta externa de nombre parecido.
+// A temporary project next to an external folder with a similar name.
 export function createFolders(t: TestContext) {
     const root = realpathSync(mkdtempSync(join(tmpdir(), "qode-")));
     t.after(() => rmSync(root, { recursive: true }));
 
     const project = join(root, "qode");
-    const external = join(root, "qode-otro");
+    const external = join(root, "qode-other");
     mkdirSync(join(project, "src"), { recursive: true });
     mkdirSync(external);
     writeFileSync(join(project, "src/a.ts"), "");
     writeFileSync(join(external, "b.ts"), "");
-    symlinkSync(join(external, "b.ts"), join(project, "enlace.ts"));
-    symlinkSync(external, join(project, "enlace"));
-    symlinkSync(join(external, "nuevo.ts"), join(project, "roto.ts"));
-    symlinkSync(join(project, "src"), join(project, "interno"));
-    symlinkSync(project, join(root, "acceso"));
+    symlinkSync(join(external, "b.ts"), join(project, "link.ts"));
+    symlinkSync(external, join(project, "link"));
+    symlinkSync(join(external, "new.ts"), join(project, "broken.ts"));
+    symlinkSync(join(project, "src"), join(project, "internal"));
+    symlinkSync(project, join(root, "entry"));
 
     return { root, project, external };
 }

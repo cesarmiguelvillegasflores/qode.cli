@@ -7,7 +7,7 @@ import { INNER } from "./box.ts";
 import type { Line } from "./box.ts";
 import { texts } from "./texts.ts";
 
-// Va en la esquina del panel.
+// Goes in the panel's corner.
 export function totalCount(tasks: readonly Task[]) {
     return texts().counter(completedCount(tasks), tasks.length);
 }
@@ -19,7 +19,7 @@ function drawTask({ title, status, note }: Task, theme: Theme): Line[] {
         in_progress: [theme.fg("accent", "◐"), theme.fg("accent", text)],
         pending: [theme.fg("muted", "○"), theme.fg("text", text)],
     }[status] as [string, string];
-    // De un paso hecho, la nota ya no hace falta.
+    // Of a done step, the note is no longer needed.
     const withNote =
         note === undefined || status === "completed"
             ? painted
@@ -28,8 +28,8 @@ function drawTask({ title, status, note }: Task, theme: Theme): Line[] {
 }
 
 /**
- * La lista en `alto` filas como mucho. Si no cabe, enseña el paso actual con
- * los que quepan alrededor, y cuántos hay antes y después.
+ * The list in `height` rows at most. If it does not fit, it shows the current step with those
+ * that fit around it, and how many there are before and after.
  */
 export function drawTodos(tasks: readonly Task[], height: number, theme: Theme): Line[] {
     const blocks = tasks.map((task) => drawTask(task, theme));
@@ -44,7 +44,7 @@ export function drawTodos(tasks: readonly Task[], height: number, theme: Theme):
     const current = index < 0 ? tasks.length - 1 : index;
     let from = current;
     let upTo = current + 1;
-    // Primero uno de antes, para ver de dónde viene; después, lo que falta.
+    // First one from before, to see where one comes from; then what is left.
     if (from > 0 && rows(from - 1, upTo) <= height) {
         from--;
     }
@@ -59,6 +59,6 @@ export function drawTodos(tasks: readonly Task[], height: number, theme: Theme):
         ...(from > 0 ? [theme.fg("dim", t.before(from))] : []),
         ...blocks.slice(from, upTo).flat(),
         ...(upTo < blocks.length ? [theme.fg("dim", t.after(blocks.length - upTo))] : []),
-        // Un paso con más líneas que el panel se corta.
+        // A step with more lines than the panel is cut.
     ].slice(0, Math.max(0, height));
 }

@@ -19,13 +19,13 @@ const theme = {
 } as any;
 
 const STATUS: Status = {
-    project: "proyecto",
-    folder: "~/código/proyecto",
+    project: "project",
+    folder: "~/déjavu/project",
     branch: "main",
-    model: "modelo-a",
+    model: "model-a",
     level: "high",
     mode: "plan",
-    session: "Arreglar el login",
+    session: "Fix the login",
     mcp: [{ name: "docs", status: "list" }, { name: "sentry", status: "down" }],
     plugins: [{ name: "omarchy", status: "list" }],
 };
@@ -43,13 +43,13 @@ const FILES: SeenFile[] = Array.from({ length: 5 }, (_, i) => ({
     change: { path: `${i}.ts`, kind: "modified", more: i, less: 0 },
 }));
 
-// Las filas de la columna en la terminal más baja con paneles.
+// The column's rows on the lowest terminal with panels.
 const MIN_HEIGHT = MIN_ROWS - 2;
 
 function draw(change: Partial<Status> = {}, tasks: Task[] = [], height = 50, more: Partial<Content> = {}) {
     const content: Content = { status: { ...STATUS, ...change }, tasks, processes: [], files: FILES, ...more };
     const column = drawColumn(content, height, theme, (t) => t);
-    assert.ok(column.lines.length <= height, `${column.lines.length} filas en ${height}`);
+    assert.ok(column.lines.length <= height, `${column.lines.length} rows in ${height}`);
     const lines = column.lines.map(stripTerminalSequences);
     for (const line of lines) {
         assert.equal(visibleWidth(line), WIDTH, JSON.stringify(line));
@@ -57,37 +57,37 @@ function draw(change: Partial<Status> = {}, tasks: Task[] = [], height = 50, mor
     return { ...column, raw: column.lines.join("\n"), lines, text: lines.join("\n") };
 }
 
-test("STATS enseña el proyecto, la sesión y las integraciones", () => {
+test("STATS shows the project, the session and the integrations", () => {
     const lines = draw().lines;
     const start = lines.findIndex((line) => line.startsWith("╭"));
     const end = lines.findIndex((line) => line.startsWith("╰")) + 1;
     assert.deepEqual(lines.slice(start, end), [
         "╭─ ■ STATS ────────────────────────────────────────╮",
-        "│ Project  proyecto                                │",
-        "│ Path     ~/código/proyecto                       │",
+        "│ Project  project                                 │",
+        "│ Path     ~/déjavu/project                        │",
         "│ Branch   main                              alt+g │",
-        "│ Model    modelo-a · high                         │",
+        "│ Model    model-a · high                          │",
         "│ Mode     plan                                    │",
-        "│ Session  Arreglar el login                 alt+r │",
+        "│ Session  Fix the login                     alt+r │",
         "│ MCP      ● docs  ○ sentry                        │",
         "│ Plugins  ● omarchy                               │",
         "╰──────────────────────────────────────────────────╯",
     ]);
 });
 
-test("los títulos de los paneles se traducen", () => {
+test("the panels' titles are translated", () => {
     setLanguage("es");
     const { text } = draw({}, steps(3, 1));
     assert.match(text, /■ ESTADO ─[^]*■ CAMBIOS ─[^]*■ TAREAS ─+ 1 de 3 ─╮/);
 });
 
-test("empiezan arriba, haya los paneles que haya", () => {
+test("they start at the top, whatever panels there are", () => {
     for (const tasks of [[], steps(3, 1)]) {
         assert.match(draw({}, tasks).lines[0]!, /STATS/);
     }
 });
 
-test("todos los paneles se ven siempre que hay columna", () => {
+test("all the panels are always seen whenever there is a column", () => {
     for (const language of ["en", "es"] as const) {
         setLanguage(language);
         for (let height = MIN_HEIGHT; height < 60; height++) {
@@ -95,7 +95,7 @@ test("todos los paneles se ven siempre que hay columna", () => {
                 for (const files of [undefined, [], FILES]) {
                     const ids = draw({}, tasks, height, { files }).zones.map(({ id }) => id);
                     for (const zone of ["status", "session", "changes"]) {
-                        assert.ok(ids.includes(zone), `${zone} en ${height}`);
+                        assert.ok(ids.includes(zone), `${zone} at ${height}`);
                     }
                     assert.equal(ids.includes("tasks"), tasks.length > 0);
                 }
@@ -104,7 +104,7 @@ test("todos los paneles se ven siempre que hay columna", () => {
     }
 });
 
-test("cada zona empieza en su título", () => {
+test("each zone starts at its title", () => {
     const { lines, zones } = draw({}, steps(2, 0));
     const chunk = (id: string) => {
         const { row, col, width } = zones.find((zone) => zone.id === id)!;
@@ -116,21 +116,21 @@ test("cada zona empieza en su título", () => {
     assert.match(chunk("tasks"), /TASKS/);
 });
 
-test("sin repositorio o sin modelo lo dice o lo omite", () => {
+test("without a repository or without a model it says so or leaves it out", () => {
     const outside = draw({ branch: undefined, model: undefined }).text;
     assert.doesNotMatch(outside, /Branch|high/);
     assert.match(outside, /none · \/login/);
     assert.match(draw({ mcp: [] }).text, /MCP +none/);
 });
 
-test("cuenta las integraciones que no caben", () => {
-    const mcp = Array.from({ length: 30 }, (_, i) => ({ name: `servidor-${i}`, status: "list" as const }));
+test("counts the integrations that do not fit", () => {
+    const mcp = Array.from({ length: 30 }, (_, i) => ({ name: `server-${i}`, status: "list" as const }));
     const { text } = draw({ mcp });
-    const views = text.match(/servidor-/g)!.length;
+    const views = text.match(/server-/g)!.length;
     assert.match(text, new RegExp(`\\+${30 - views} more`));
 });
 
-test("nada se sale aunque los nombres sean larguísimos o anchos, en los dos idiomas", () => {
+test("nothing goes off even if the names are very long or wide, in both languages", () => {
     const long = "日x".repeat(60);
     for (const language of ["en", "es"] as const) {
         setLanguage(language);
@@ -149,7 +149,7 @@ test("nada se sale aunque los nombres sean larguísimos o anchos, en los dos idi
     }
 });
 
-test("los todos tachan lo hecho y llevan la cuenta", () => {
+test("the todos cross out what is done and keep the count", () => {
     const tasks = steps(3, 1);
     tasks[1]!.note = "a medias";
     const { text } = draw({}, tasks);
@@ -157,7 +157,7 @@ test("los todos tachan lo hecho y llevan la cuenta", () => {
     assert.match(text, /✓ ~Paso 1\.~[^]*◐ Paso 2\. · a medias[^]*○ Paso 3\./);
 });
 
-test("los paneles van pegados, con lo que hay en cada uno en su esquina", () => {
+test("the panels are stacked, with what each has in its corner", () => {
     const { lines, text } = draw({}, steps(3, 1));
     assert.ok(lines.every((line) => line.trim() !== ""));
     assert.match(text, /■ CHANGES ─+ 5 files · alt\+a ─╮/);
@@ -167,7 +167,7 @@ test("los paneles van pegados, con lo que hay en cada uno en su esquina", () => 
 const servers = (n: number) =>
     Array.from({ length: n }, (_, i) => ({ pid: i, start: i, command: `npm run dev${i}`, from: Date.now() - 119_000, isPaused: false }));
 
-test("los procesos dicen qué son y cuánto llevan, y sin ellos no está su panel", () => {
+test("the processes say what they are and how long they have run, and without them their panel is not there", () => {
     const { text } = draw({}, steps(2, 0), 50, { processes: servers(2) });
     assert.match(text, /■ CHANGES [^]*■ PROCESSES ─+ 2 running · alt\+s ─╮\n│ ● npm run dev0 +2m │\n│ ● npm run dev1 +2m │[^]*■ TASKS /);
     assert.doesNotMatch(draw().text, /PROCESSES/);
@@ -175,7 +175,7 @@ test("los procesos dicen qué son y cuánto llevan, y sin ellos no está su pane
     draw({}, [], 50, { processes: long });
 });
 
-test("uno en pausa lo dice y no cuenta, y cada uno abre el suyo", () => {
+test("a paused one says so and does not count, and each opens its own", () => {
     const [oneItem, two] = servers(2);
     const { text, buttons } = draw({}, [], 50, { processes: [oneItem!, { ...two!, isPaused: true }] });
     assert.match(text, /1 running[^]*● npm run dev0 +2m │\n│ ○ npm run dev1 +paused │/);
@@ -183,7 +183,7 @@ test("uno en pausa lo dice y no cuenta, y cada uno abre el suyo", () => {
     assert.deepEqual(theirItems, [0, 1]);
 });
 
-test("los cuatro paneles caben en la terminal más baja, y dice cuántos procesos faltan", () => {
+test("the four panels fit on the lowest terminal, and it says how many processes are missing", () => {
     const { text, zones } = draw({}, steps(12, 5), MIN_HEIGHT, { processes: servers(9) });
     for (const zone of ["status", "changes", "processes", "tasks"]) {
         assert.ok(zones.some(({ id }) => id === zone), zone);
@@ -192,19 +192,19 @@ test("los cuatro paneles caben en la terminal más baja, y dice cuántos proceso
     assert.match(draw({}, [], 24, { processes: servers(30) }).text, /dev0 [^]*↓ \d+ more/);
 });
 
-test("los todos van debajo de los demás, y sin pasos no están", () => {
+test("the todos go below the others, and without steps they are not there", () => {
     const ids = (tasks: Task[]) =>
         draw({}, tasks).zones.map(({ id }) => id).filter((id) => ["status", "changes", "tasks"].includes(id));
     assert.deepEqual(ids([]), ["status", "changes"]);
     assert.deepEqual(ids(steps(2, 0)), ["status", "changes", "tasks"]);
 });
 
-test("una sesión sin mensajes es nueva, y una larga deja sitio a su atajo", () => {
+test("a session without messages is new, and a long one leaves room for its shortcut", () => {
     assert.match(draw({ session: "" }).text, /│ Session  New session +alt\+r │/);
     assert.match(draw({ session: "a".repeat(90) }).text, /│ Session  a+…  alt\+r │/);
 });
 
-test("los botones caen en la sesión y en cada cambio, y los títulos no se pulsan", () => {
+test("the buttons fall on the session and on each change, and the titles are not clicked", () => {
     for (const height of [MIN_HEIGHT, 60]) {
         const { buttons, lines } = draw({}, steps(3, 1), height);
         const chunks = buttons.map(({ action, row, height }) => [
@@ -212,21 +212,21 @@ test("los botones caen en la sesión y en cada cambio, y los títulos no se puls
             lines.slice(row, row + height).join("\n"),
         ]);
         const de = new Map(chunks as [string, string][]);
-        assert.match(de.get("sessions")!, /Session[^]*Arreglar el/);
+        assert.match(de.get("sessions")!, /Session[^]*Fix the/);
         assert.match(de.get("/p/0.ts")!, /✦ 0\.ts/);
         assert.match(de.get("all")!, /ctrl\+r/);
         assert.ok(chunks.every(([, chunk]) => !chunk!.includes("■")));
     }
 });
 
-test("el cambio elegido siempre está a la vista y resaltado", () => {
+test("the chosen change is always in view and highlighted", () => {
     for (const { path, visible } of FILES) {
         const { raw } = draw({}, [], MIN_HEIGHT, { focus: { option: path } });
         assert.match(raw, new RegExp(`\\x1b\\[7m. ${visible}`));
     }
 });
 
-test("si no caben todos los pasos, enseña los de alrededor del actual", () => {
+test("if not all the steps fit, shows those around the current one", () => {
     const { text } = draw({}, steps(30, 15), 26);
     assert.match(text, /◐ Paso 16\./);
     const before = Number(/↑ (\d+) more/.exec(text)![1]);
@@ -235,7 +235,7 @@ test("si no caben todos los pasos, enseña los de alrededor del actual", () => {
     assert.match(draw({}, steps(30, 30), 26).text, /Paso 30\./);
 });
 
-test("con poco alto resume el estado antes que los todos, y nunca se pasa", () => {
+test("with little height summarizes the status before the todos, and never goes over", () => {
     assert.doesNotMatch(draw({}, steps(2, 0), MIN_HEIGHT).text, /Plugins/);
     assert.match(draw({}, steps(2, 0), MIN_HEIGHT).text, /Paso 2\./);
     for (let height = 0; height < 60; height++) {
@@ -243,13 +243,13 @@ test("con poco alto resume el estado antes que los todos, y nunca se pasa", () =
     }
 });
 
-test("lo demás se estrecha una sola vez, aunque unas partes midan otras", () => {
+test("the rest narrows only once, even if some parts measure others", () => {
     const width = widthBeside(130, 130);
     assert.ok(width + WIDTH < 130);
     assert.equal(widthBeside(width, 130), width);
 });
 
-test("solo se ve con sitio", () => {
+test("is only seen with room", () => {
     assert.equal(hasRoom(114, 21), true);
     assert.equal(hasRoom(113, 50), false);
     assert.equal(hasRoom(200, 15), false);

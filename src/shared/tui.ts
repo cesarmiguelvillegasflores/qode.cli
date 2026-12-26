@@ -2,8 +2,8 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Container } from "@earendil-works/pi-tui";
 import type { Component, EditorComponent, TUI } from "@earendil-works/pi-tui";
 
-// Pi solo da acceso a su TUI al crear un componente: este overlay termina
-// antes de mostrarse.
+// Pi only gives access to its TUI when creating a component: this overlay ends before being
+// shown.
 export function getTui(ctx: ExtensionContext): TUI {
     let foundOne: TUI | undefined;
     void ctx.ui.custom<void>(
@@ -17,8 +17,8 @@ export function getTui(ctx: ExtensionContext): TUI {
     return foundOne!;
 }
 
-// El editor de Pi o el de otra extensión que lo amplíe. Se reconoce por su
-// forma, como hace Pi: `instanceof` falla con las extensiones del usuario.
+// Pi's editor or that of another extension that extends it. It is recognized by its shape, as
+// pi does: `instanceof` fails with the user's extensions.
 export function isEditor(component: Component | null | undefined): component is EditorComponent {
     return (
         component != null &&
@@ -28,18 +28,18 @@ export function isEditor(component: Component | null | undefined): component is 
     );
 }
 
-// `getFocusedComponent()` existe en las dos TUI de Pi, pero no en el tipo público.
+// `getFocusedComponent()` exists in pi's two TUIs, but not in the public type.
 export function focusedComponent(tui: TUI) {
     return (
         (tui as TUI & { getFocusedComponent?(): Component | null }).getFocusedComponent?.() ?? null
     );
 }
 
-// Pi usa el mismo contenedor toda la vida del proceso.
+// Pi uses the same container for the whole life of the process.
 const found = new WeakMap<TUI, Container>();
 
-// El contenedor donde Pi pone el editor y, en su lugar, cada uno de sus menús.
-// Con /reload no tiene el editor al empezar la sesión: por eso se recuerda.
+// The container where pi puts the editor and, in its place, each of its menus. With /reload it
+// does not have the editor when the session starts: that is why it is remembered.
 export function findContainer(tui: TUI) {
     const container =
         found.get(tui) ??
@@ -52,10 +52,10 @@ export function findContainer(tui: TUI) {
     return container;
 }
 
-// Para la opción `visible` de un overlay que toma el teclado. Si llega una pregunta
-// del agente, como un permiso, Pi la pone en el sitio del editor y le da el foco:
-// con el overlay delante, una tecla la respondería sin verla. Mientras dura, el
-// overlay se esconde, y al terminar vuelve con su foco.
+// For the `visible` option of an overlay that takes the keyboard. If a question from the agent
+// arrives, like a permission, pi puts it in the editor's place and focuses it: with the overlay
+// in front, a key would answer it without it being seen. While it lasts, the overlay hides, and
+// when it ends it comes back with its focus.
 export function noQuestions(tui: TUI) {
     return () => {
         const inPlace = findContainer(tui)?.children ?? [];
@@ -64,14 +64,14 @@ export function noQuestions(tui: TUI) {
     };
 }
 
-// Donde Pi dibuja la cabecera y la conversación, por encima de todo lo demás.
+// Where pi draws the header and the conversation, above everything else.
 export function findDocument(tui: TUI): Container | undefined {
     const [document] = tui.children;
     return document instanceof Container && document !== findContainer(tui) ? document : undefined;
 }
 
-// Las filas que hay debajo del editor: el pie de Pi, que puede tener una línea
-// o más, y lo que otras extensiones pongan ahí.
+// The rows below the editor: pi's footer, which can have one line or more, and whatever other
+// extensions put there.
 export function rowsBelowEditor(tui: TUI, width: number): number | undefined {
     const container = findContainer(tui);
     return container
@@ -81,9 +81,9 @@ export function rowsBelowEditor(tui: TUI, width: number): number | undefined {
         : undefined;
 }
 
-// Las filas que hay antes de un componente, contadas desde el principio de la
-// conversación. Lo que Pi pone encima cambia con sus ajustes. No dibuja el
-// componente ni lo que lo contiene, así que él mismo puede llamarla al dibujarse.
+// The rows before a component, counted from the start of the conversation. What pi puts above
+// changes with its settings. It does not draw the component or what contains it, so it can call
+// this itself while drawing.
 export function rowsBefore(
     root: { children: Component[] },
     component: Component,
@@ -104,8 +104,8 @@ export function rowsBefore(
     return undefined;
 }
 
-// Cuántas filas de la conversación quedaron por encima de la pantalla. Cada
-// TUI de Pi lo dice a su manera, y el tipo común no lo tiene.
+// How many rows of the conversation ended up above the screen. Each pi TUI says it its own way,
+// and the common type does not have it.
 export function scrolledRowCount(tui: TUI): number {
     const { viewportTop, captureRenderState } = tui as TUI & {
         viewportTop?: number;

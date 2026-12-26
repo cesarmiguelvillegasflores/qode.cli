@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { toHalves } from "../../src/extensions/startup/pixels.ts";
 
-test("convierte cada par de filas en una línea de medios bloques", () => {
+test("turns each pair of rows into a line of half blocks", () => {
     assert.deepEqual(toHalves(["#.#.", "##.."]), ["█▄▀ "]);
-    // Una fila suelta al final ocupa la mitad de arriba.
+    // A lone row at the end takes the top half.
     assert.deepEqual(toHalves(["#.", ".#", "##"]), ["▀▄", "▀▀"]);
-    // Las filas cortas se completan con vacío.
+    // Short rows are completed with empty.
     assert.deepEqual(toHalves(["#", "##"]), ["█▄"]);
     assert.deepEqual(toHalves([]), []);
 });

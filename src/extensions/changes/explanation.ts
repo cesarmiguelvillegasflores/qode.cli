@@ -4,18 +4,18 @@ import type { Language } from "../../shared/language.ts";
 import type { DiffLine } from "./diff.ts";
 import type { Span } from "./viewer.ts";
 
-// Lo que null dice en una nube, y de qué filas habla.
+// What null says in a cloud, and which rows it is about.
 export interface Part {
     text: string;
     span?: Span | undefined;
 }
 
-// Con más texto, una nube no se lee de un vistazo.
+// With more text, a cloud cannot be read at a glance.
 const CLOUD_LENGTH = 240;
-// Lo que se manda del archivo como mucho, y de cada línea.
+// The most that is sent of the file, and of each line.
 const FILE_LENGTH = 40_000;
 const LINE_LENGTH = 400;
-// Las líneas que rodean a lo que se explica en un archivo que no cabe entero.
+// The lines around what is being explained in a file that does not fit whole.
 const AROUND = 12;
 
 const NAMES: Record<Language, string> = { en: "English", es: "Spanish" };
@@ -24,14 +24,14 @@ export interface Query {
     file: Pick<File, "path" | "before" | "kind">;
     lines: readonly DiffLine[];
     pointed?: Span | undefined;
-    // Lo que se habló antes de cada edición; vacío si no consta que fuera el agente.
+    // What was said before each edit; empty if it is not known to be the agent's.
     requests: readonly Request[];
-    // Lo que pregunta el usuario, tras una explicación.
+    // What the user asks, after an explanation.
     question?: { text: string; before: string } | undefined;
     language: Language;
 }
 
-/** Lo que se le pide al modelo, en inglés como el resto de Pi. */
+/** What the model is asked, in English like the rest of pi. */
 export function createRequest({ file, lines, pointed, requests, question, language }: Query) {
     const who =
         requests.length > 0
@@ -90,7 +90,7 @@ const STATUSES: Record<File["kind"], string> = {
 
 const SIGNS: Record<DiffLine["kind"], string> = { more: "+", less: "-", equal: " ", chunk: " ", notice: " " };
 
-// Con las filas numeradas desde 1. Si no cabe, solo lo que importa y lo que lo rodea.
+// With rows numbered from 1. If it does not fit, only what matters and what surrounds it.
 function writeFileContent(lines: readonly DiffLine[], pointed: Span | undefined) {
     const rows = lines.map(({ kind, text }, i) => `${i + 1} ${SIGNS[kind]} ${text.slice(0, LINE_LENGTH)}`);
     if (rows.reduce((total, row) => total + row.length + 1, 0) <= FILE_LENGTH) {
@@ -100,7 +100,7 @@ function writeFileContent(lines: readonly DiffLine[], pointed: Span | undefined)
         pointed ? i >= pointed.from && i <= pointed.upTo : lines[i]!.kind === "more" || lines[i]!.kind === "less";
     const near = Array<boolean>(rows.length).fill(false);
     let lastOne = -Infinity;
-    // Dos pasadas, por lo de antes y por lo de después.
+    // Two passes, for what comes before and what comes after.
     for (let i = 0; i < rows.length; i++) {
         lastOne = matters(i) ? i : lastOne;
         near[i] = i - lastOne <= AROUND;
@@ -134,7 +134,9 @@ function writeFileContent(lines: readonly DiffLine[], pointed: Span | undefined)
 
 const MARKER = /^[\s*>-]*\[\s*(?:(\d+)(?:\s*[-–—,]\s*(\d+))?|[-–—])\s*\]:?\s*(.*)$/s;
 
-/** Lee la respuesta según llega: cada línea completa da una nube, o varias si es larga. */
+/**
+ * Reads the reply as it arrives: each complete line makes a cloud, or several if it is long.
+ */
 export class PartsReader {
     private readonly total: number;
     private pending = "";
@@ -150,7 +152,7 @@ export class PartsReader {
         return lines.flatMap((line) => this.read(line));
     }
 
-    /** Lo que quedaba al acabar la respuesta. */
+    /** What was left when the reply ended. */
     terminate(): Part[] {
         const line = this.pending;
         this.pending = "";
@@ -162,7 +164,7 @@ export class PartsReader {
         if (marker) {
             this.span = this.spanOf(marker[1], marker[2]);
         }
-        // Sin marca, sigue hablando de lo mismo.
+        // Without a mark, it is still talking about the same thing.
         const text = (marker ? marker[3]! : line).replace(/\*\*|`{1,3}/g, "").trim();
         if (text === "" || line.trimStart().startsWith("```")) {
             return [];
@@ -173,7 +175,7 @@ export class PartsReader {
     private spanOf(first: string | undefined, lastOne: string | undefined): Span | undefined {
         const from = Number(first) - 1;
         const upTo = Number(lastOne ?? first) - 1;
-        // Unas filas que no existen no se señalan.
+        // Rows that do not exist are not pointed at.
         return from >= 0 && from < this.total && upTo >= from
             ? { from, upTo: Math.min(upTo, this.total - 1) }
             : undefined;
@@ -182,7 +184,7 @@ export class PartsReader {
 
 const phrases = new Intl.Segmenter(undefined, { granularity: "sentence" });
 
-// En nubes que se lean de un vistazo: por frases y, si una no cabe, por palabras.
+// In clouds that can be read at a glance: by sentences and, if one does not fit, by words.
 function share(text: string): string[] {
     const clouds: string[] = [];
     let cloud = "";

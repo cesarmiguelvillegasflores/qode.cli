@@ -4,7 +4,7 @@ import { QUESTION_TOOL } from "../../shared/question.ts";
 import { BACKGROUND_TOOL } from "../../shared/shell.ts";
 import { TASKS_TOOL } from "../../shared/tasks.ts";
 
-// Lo demás (subagentes, servidores MCP, otras extensiones) es «conectando».
+// The rest (subagents, MCP servers, other extensions) is "connecting".
 const BY_TOOL = new Map<string, Activity>([
     ["read", "exploring"],
     ["grep", "exploring"],
@@ -14,7 +14,7 @@ const BY_TOOL = new Map<string, Activity>([
     ["edit", "building"],
     ["bash", "running"],
     [BACKGROUND_TOOL, "running"],
-    // Planear es pensar.
+    // Planning is thinking.
     [PLAN_TOOL, "thinking"],
     [QUESTION_TOOL, "thinking"],
     [TASKS_TOOL, "thinking"],
@@ -24,18 +24,18 @@ export function activityOf(tool: string): Activity {
     return BY_TOOL.get(tool) ?? "connecting";
 }
 
-// Una lectura dura milisegundos: sin un mínimo, su estado no llegaría a leerse.
+// A read takes milliseconds: without a minimum, its state would never be seen.
 export const MINIMUM = 900;
 
-// Qué está haciendo el agente en cada momento. `avisar` recibe cada cambio.
+// What the agent is doing at each moment. `announce` receives every change.
 export class Tracking {
     private readonly announce: (activity: Activity | undefined) => void;
     private visible: Activity | undefined;
     private readonly inProgress = new Map<string, Activity>();
-    // La herramienta cuya llamada escribe el modelo: en un archivo largo, casi
-    // todo el tiempo se va en eso y no en ejecutarla.
+    // The tool whose call the model is writing: with a long file, nearly all the time goes into
+    // that and not into running it.
     private writing: Activity | undefined;
-    // Una herramienta que empezó mientras se mostraba otra cosa.
+    // A tool that started while something else was being shown.
     private notShown: Activity | undefined;
     private waiting: ReturnType<typeof setTimeout> | undefined;
 
@@ -60,7 +60,7 @@ export class Tracking {
         }
     }
 
-    // El modelo piensa o responde.
+    // The model is thinking or replying.
     answers() {
         this.writing = undefined;
         this.update();
@@ -95,7 +95,7 @@ export class Tracking {
     }
 
     private update() {
-        // Sin `visible` el agente no trabaja: es un evento que llegó tarde.
+        // Without `visible` the agent is not working: the event came late.
         if (!this.visible || this.waiting) {
             return;
         }

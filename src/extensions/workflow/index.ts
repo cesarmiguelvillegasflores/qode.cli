@@ -8,8 +8,8 @@ import { texts } from "./texts.ts";
 
 const COMMAND = "qode:workflow";
 
-// La forma de trabajar de qode: unas reglas cortas en el prompt, el detalle en
-// skills y /qode:workflow para apagarla.
+// qode's way of working: some short rules in the prompt, the detail in skills and
+// /qode:workflow to turn it off.
 export function workflow(pi: ExtensionAPI) {
     const path = settingsPath();
     const rules = readRules();
@@ -19,7 +19,7 @@ export function workflow(pi: ExtensionAPI) {
             systemPromptOptions.sections["workflow"] = rules;
         }
     });
-    // Pi lo pregunta al empezar y con /reload.
+    // Pi asks on starting and with /reload.
     pi.on("resources_discover", () => (workflowEnabled(path) ? { skillPaths: [SKILLS_FOLDER] } : undefined));
 
     function change(isActive: boolean, ctx: ExtensionCommandContext) {

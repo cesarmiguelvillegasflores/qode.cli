@@ -10,7 +10,7 @@ class Base {
     optional?: (x: number) => number;
 }
 
-test("la última capa queda por fuera y se quitan en cualquier orden", () => {
+test("the last layer stays outermost and they are removed in any order", () => {
     for (const order of [[0, 1], [1, 0]]) {
         const obj = new Base();
         const remove = [
@@ -27,7 +27,7 @@ test("la última capa queda por fuera y se quitan en cualquier orden", () => {
     }
 });
 
-test("repone el método propio y admite uno que falta", () => {
+test("restores the own method and accepts a missing one", () => {
     const obj = new Base();
     const own = () => "propio";
     obj.draw = own;

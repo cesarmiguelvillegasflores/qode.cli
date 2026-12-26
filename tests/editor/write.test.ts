@@ -10,7 +10,7 @@ import { writeWithoutFlush } from "../../src/extensions/editor/write.ts";
 const OPTIONS = { skip: process.platform === "win32" };
 
 function prepare(t: TestContext, name: string, script: string) {
-    // Si Pi le cambia el nombre, el reemplazo no serviría de nada.
+    // If pi renames it, the replacement would be no use.
     for (const { prototype } of [InteractiveMode, ExtensionEditorComponent]) {
         assert.equal(typeof (prototype as any).handleOpenExternalEditor, "function");
     }
@@ -21,7 +21,7 @@ function prepare(t: TestContext, name: string, script: string) {
     writeFileSync(program, `#!/bin/sh\n${script}\n`);
     chmodSync(program, 0o755);
     const done: unknown[] = [];
-    const status = { text: "hola", said: "" };
+    const status = { text: "hello", said: "" };
     const chat = {
         ui: {
             mode: "fullscreen",
@@ -37,24 +37,24 @@ function prepare(t: TestContext, name: string, script: string) {
     return { done, status, open: () => (InteractiveMode.prototype as any).handleOpenExternalEditor.call(chat) };
 }
 
-test("ctrl+g abre el editor sin dejar nada en la terminal", OPTIONS, async (t) => {
-    const p = prepare(t, "nvim", 'echo " y adiós" >> "$1"');
+test("ctrl+g opens the editor without leaving anything in the terminal", OPTIONS, async (t) => {
+    const p = prepare(t, "nvim", 'echo " and bye" >> "$1"');
     await p.open();
-    assert.equal(p.status.text, "hola y adiós");
+    assert.equal(p.status.text, "hello and bye");
     assert.deepEqual(p.done, [{ preserveScreen: true }, "follow"]);
 });
 
-test("con uno de ventana dice a qué se espera, en otra pantalla", OPTIONS, async (t) => {
+test("with a windowed one says what is being waited for, on another screen", OPTIONS, async (t) => {
     const p = prepare(t, "code", "exit 0");
     await p.open();
-    assert.equal(p.status.text, "hola");
+    assert.equal(p.status.text, "hello");
     assert.match(String(p.done[1]), /^\x1b\[\?1049h.*VS Code/);
     assert.equal(p.done[2], "\x1b[?1049l");
 });
 
-test("si el editor falla, conserva el mensaje y lo dice", OPTIONS, async (t) => {
-    const p = prepare(t, "nvim", 'echo otro > "$1"; exit 3');
+test("if the editor fails, keeps the message and says so", OPTIONS, async (t) => {
+    const p = prepare(t, "nvim", 'echo other > "$1"; exit 3');
     await p.open();
-    assert.equal(p.status.text, "hola");
+    assert.equal(p.status.text, "hello");
     assert.match(p.status.said, /vim.*\(3\)/i);
 });

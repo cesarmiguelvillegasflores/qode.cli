@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 const SHIFT_TAB = "\x1b[Z";
-const STEPS = ["Leer", "Cambiar"];
+const STEPS = ["Read", "Cambiar"];
 
 function prepare({ mode = "tui", activeOnes = ["read", "edit"] } = {}) {
     const handlers = new Map<string, Function>();
@@ -72,7 +72,7 @@ function prepare({ mode = "tui", activeOnes = ["read", "edit"] } = {}) {
     };
 }
 
-test("shift+tab pasa por los tres modos y lo muestra debajo del chat", () => {
+test("shift+tab goes through the three modes and shows it below the chat", () => {
     const m = prepare();
     assert.match(m.indicator()!, /manual.* · shift\+tab/);
     const seenItems = [1, 2, 3].map(() => {
@@ -81,14 +81,14 @@ test("shift+tab pasa por los tres modos y lo muestra debajo del chat", () => {
         return currentMode();
     });
     assert.deepEqual(seenItems, ["auto", "plan", "manual"]);
-    // Tab, shift+↑ y shift+tab al soltarla.
+    // Tab, shift+↑ and shift+tab on releasing it.
     for (const another of ["\t", "\x1b[1;2A", "\x1b[9;2:3u"]) {
         assert.equal(m.press(another), undefined);
     }
     assert.equal(currentMode(), "manual");
 });
 
-test("con un menú delante la tecla es suya, y fuera de la interfaz no la lee", () => {
+test("with a menu in front the key is its own, and outside the interface it is not read", () => {
     const m = prepare();
     m.status.focus = { render: () => [] };
     assert.equal(m.press(SHIFT_TAB), undefined);
@@ -98,7 +98,7 @@ test("con un menú delante la tecla es suya, y fuera de la interfaz no la lee", 
     assert.equal(without.indicator(), undefined);
 });
 
-test("cada sesión empieza en manual y sin la herramienta del plan", () => {
+test("each session starts in manual and without the plan tool", () => {
     const m = prepare({ activeOnes: ["read", PLAN_TOOL] });
     assert.deepEqual(m.status.activeOnes, ["read"]);
     setMode("auto");
@@ -106,7 +106,7 @@ test("cada sesión empieza en manual y sin la herramienta del plan", () => {
     assert.equal(currentMode(), "manual");
 });
 
-test("la herramienta del plan solo está activa en plan", async () => {
+test("the plan tool is only active in plan", async () => {
     const m = prepare();
     await m.mode("plan");
     assert.deepEqual(m.status.activeOnes, ["read", "edit", PLAN_TOOL]);
@@ -118,7 +118,7 @@ test("la herramienta del plan solo está activa en plan", async () => {
     assert.equal(m.tool().defaultActive, false);
 });
 
-test("/mode sin nombre pregunta, y con uno desconocido avisa", async () => {
+test("/mode without a name asks, and with an unknown one warns", async () => {
     const m = prepare();
     await m.mode("");
     assert.equal(currentMode(), "manual");
@@ -126,15 +126,15 @@ test("/mode sin nombre pregunta, y con uno desconocido avisa", async () => {
     await m.mode("");
     assert.equal(currentMode(), "plan");
     assert.equal(m.questions[0]!.length, 3);
-    await m.mode("otro");
+    await m.mode("other");
     assert.equal(currentMode(), "plan");
-    assert.match(m.notices[0]!, /otro/);
+    assert.match(m.notices[0]!, /other/);
     const complete = m.commands.get("mode").getArgumentCompletions;
     assert.deepEqual(complete("a").map((o: any) => o.value), ["auto"]);
     assert.equal(complete("auto"), null);
 });
 
-test("al aprobar un plan cambia de modo y el agente sigue", async () => {
+test("on approving a plan it changes mode and the agent goes on", async () => {
     for (const mode of ["manual", "auto"] as const) {
         const m = prepare();
         await m.mode("plan");
@@ -149,7 +149,7 @@ test("al aprobar un plan cambia de modo y el agente sigue", async () => {
     }
 });
 
-test("sin aprobarlo sigue en plan y el agente se detiene", async () => {
+test("without approving it stays in plan and the agent stops", async () => {
     for (const reply of [undefined, texts().plan.follow]) {
         const m = prepare();
         await m.mode("plan");
@@ -162,14 +162,14 @@ test("sin aprobarlo sigue en plan y el agente se detiene", async () => {
     }
 });
 
-test("fuera del modo plan no pregunta por el plan", async () => {
+test("outside plan mode it does not ask for the plan", async () => {
     const m = prepare();
     const { terminate } = await m.present();
     assert.equal(terminate, undefined);
     assert.equal(m.questions.length, 0);
 });
 
-test("las opciones se distinguen en cada idioma y el comando se traduce", () => {
+test("the options are told apart in each language and the command is translated", () => {
     const m = prepare();
     const descriptions = LANGUAGES.map((language) => {
         setLanguage(language);

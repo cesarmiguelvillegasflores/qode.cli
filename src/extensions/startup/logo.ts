@@ -1,8 +1,7 @@
 import { toHalves } from "./pixels.ts";
 
-// «qode.cli» en minúsculas, con trazo de dos píxeles: cuatro filas para las
-// astas de la d y la l (y el punto de la i), ocho de cuerpo y cuatro para el
-// rabo de la q.
+// "qode.cli" in lowercase, with a two-pixel stroke: four rows for the ascenders of the d and
+// the l (and the dot of the i), eight of body and four for the tail of the q.
 const Q = [
     "........", "........", "........", "........",
     ".#######", "########", "##....##", "##....##",
@@ -54,7 +53,7 @@ const I = [
 ];
 
 const SEPARATION = "..";
-// El punto va más pegado a sus vecinas, como en el texto.
+// The dot sits closer to its neighbors, as in text.
 const DOT_SEPARATION = ".";
 
 export const LETTERS = Q.map((_, i) =>

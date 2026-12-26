@@ -5,7 +5,7 @@ import { TASK_STATUSES, TASKS_TOOL } from "../../shared/tasks.ts";
 import type { TaskStatus, Task } from "../../shared/tasks.ts";
 
 export interface Change {
-    // Desde 1, como los ve el modelo.
+    // From 1, as the model sees them.
     step: number;
     status: TaskStatus;
     note?: string;
@@ -18,8 +18,8 @@ export function createTasks(steps: readonly string[]): Task[] {
         .map((title) => ({ title, status: "pending" }));
 }
 
-// Falla sin cambiar nada si un paso no existe: el modelo lee por qué. Sin nota
-// nueva se conserva la que tenía.
+// Fails without changing anything if a step does not exist: the model reads why. Without a new
+// note the one it had is kept.
 export function apply(
     tasks: readonly Task[],
     changes: readonly Change[],
@@ -40,15 +40,15 @@ export function apply(
     return list;
 }
 
-// Como la lee el modelo.
+// As the model reads it.
 export function describe(tasks: readonly Task[]) {
     return tasks
         .map(({ title, status, note }, i) => `${i + 1}. [${status}] ${title}${note ? ` (${note})` : ""}`)
         .join("\n");
 }
 
-// La lista tal como quedó en esta rama de la sesión: sale de los resultados
-// guardados, así que vale también tras /resume, /fork y /tree.
+// The list as it was left on this branch of the session: it comes from the saved results, so it
+// also holds after /resume, /fork and /tree.
 export function restore(branch: readonly SessionEntry[]): Task[] {
     for (const entry of branch.toReversed()) {
         if (entry.type !== "message" || entry.message.role !== "toolResult") {
@@ -67,7 +67,7 @@ export function restore(branch: readonly SessionEntry[]): Task[] {
     return [];
 }
 
-// El archivo de la sesión puede ser de otra versión de qode o estar editado.
+// The session file may be from another version of qode or be edited.
 function isTask(value: unknown): value is Task {
     if (typeof value !== "object" || value === null) {
         return false;

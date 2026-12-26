@@ -2,39 +2,39 @@ import type { State, Screen } from "./state.ts";
 import type { TopicId } from "./texts.ts";
 import { lessonTexts } from "./lesson-texts.ts";
 
-// Lo que se sabe del usuario y que cambia lo que dice null.
+// What is known about the user and changes what null says.
 export interface Info {
     model?: string;
     provider?: string;
-    // Si el modelo deja elegir cuánto piensa.
+    // Whether the model lets you choose how much it thinks.
     reasons: boolean;
-    // Los comandos de las skills («skill:nombre») y de las plantillas.
+    // The commands of the skills ("skill:name") and of the templates.
     skills: string[];
     templates: string[];
-    // La última herramienta que usó el agente (o que pide permiso).
+    // The last tool the agent used (or asks permission for).
     tool?: string;
-    // Las teclas de Pi, que el usuario puede cambiar.
+    // Pi's keys, which the user can change.
     keys: { model: string };
 }
 
 export interface LessonStep {
     text: (info: Info, status: State) => string;
-    // Lo que señala: una zona (src/comun/zonas.ts). Si termina en «:», la
-    // primera cuyo id empieza así, como «comando:skill:».
+    // What it points at: a zone (src/shared/zones.ts). If it ends in ":", the first whose id
+    // starts like that, like "command:skill:".
     zone?: string;
-    // Cuándo está hecho, según lo que se ve y lo que ya hizo el usuario. Sin
-    // condición, el paso es de explicar y sigue con Enter.
+    // When it is done, according to what is seen and what the user already did. Without a
+    // condition, the step is for explaining and goes on with Enter.
     done?: (status: State) => boolean;
-    // Si tiene sentido al llegar a él: un paso que cuenta lo que pasó tras
-    // algo que el usuario se saltó, no se muestra.
+    // Whether it makes sense on reaching it: a step that tells what happened after something
+    // the user skipped is not shown.
     onlyIf?: (status: State) => boolean;
-    // Las pantallas en las que tiene sentido lo que dice (por defecto, el
-    // chat). En otra, null comenta esa pantalla (reacciones.ts).
+    // The screens on which what it says makes sense (by default, the chat). On another, null
+    // comments on that screen (reactions.ts).
     onScreens?: readonly Screen[];
 }
 
 export interface Lesson {
-    // Necesita al agente, y por tanto un modelo.
+    // Needs the agent, and therefore a model.
     needsModel: boolean;
     steps: LessonStep[];
 }
@@ -42,7 +42,7 @@ export interface Lesson {
 type Texts = ReturnType<typeof lessonTexts>;
 type Value = string | ((info: Info, status: State) => string);
 
-// Un paso que dice `elegir(textos)`, en el idioma de cuando se dibuja.
+// A step that says `choose(texts)`, in the language of when it is drawn.
 function step(choose: (t: Texts) => Value, rest: Omit<LessonStep, "text"> = {}): LessonStep {
     return {
         text: (info, status) => {
@@ -55,13 +55,13 @@ function step(choose: (t: Texts) => Value, rest: Omit<LessonStep, "text"> = {}):
 
 const closing = step((t) => t.closing);
 
-// Mientras se ve una pantalla, el paso que la explica; al cerrarla, está hecho.
+// While a screen is seen, the step that explains it; on closing it, it is done.
 const meanwhile = (screen: Screen) => ({
     done: (e: State) => e.screen !== screen,
     onScreens: [screen],
 });
 
-// El guion de cada tema. Termina siempre en el cierre.
+// The script of each topic. It always ends with the closing.
 export function createLesson(topic: TopicId, info: Info): Lesson {
     const without = (steps: LessonStep[]): Lesson => ({ needsModel: false, steps: [...steps, closing] });
     const forModel = (steps: LessonStep[]): Lesson => ({ needsModel: true, steps: [...steps, closing] });
@@ -70,8 +70,8 @@ export function createLesson(topic: TopicId, info: Info): Lesson {
             return forModel([
                 step((t) => t.agent.what),
                 step((t) => t.agent.chat, { zone: "editor", done: (e) => e.history.sending() }),
-                // Si se lo saltó; si luego escribe, sigue con lo que hace el
-                // agente, que va detrás.
+                // If it was skipped; if something is typed later, it goes on with what the
+                // agent does, which comes after.
                 step((t) => t.agent.withoutTyping, { onlyIf: (e) => !e.history.sending() }),
                 step((t) => t.agent.look, {
                     onlyIf: (e) => e.history.sending(),
@@ -125,10 +125,10 @@ export function createLesson(topic: TopicId, info: Info): Lesson {
                 step((t) => t.tools.what),
                 step((t) => t.tools.folder, { zone: "folder" }),
                 step((t) => t.tools.modes, { zone: "mode" }),
-                // En auto no preguntaría, y en plan no podría crear el archivo.
+                // In auto it would not ask, and in plan it could not create the file.
                 step((t) => t.tools.manual, { zone: "mode", done: (e) => e.mode === "manual" }),
                 step((t) => t.tools.ask, { zone: "editor", done: (e) => e.history.sending() }),
-                // Si el agente responde sin pedir permiso, no hay nada que explicar.
+                // If the agent replies without asking permission, there is nothing to explain.
                 step((t) => t.tools.waiting, {
                     onlyIf: (e) => e.history.sending(),
                     done: (e) => e.history.saw("permission") || e.history.replyAfterSend(),
@@ -177,8 +177,8 @@ export function createLesson(topic: TopicId, info: Info): Lesson {
                     zone: "editor",
                     done: (e) => e.history.saw("commands") || e.chat.startsWith("/skill:"),
                 }),
-                // Con el menú abierto señala la skill elegida; si se cerró sin
-                // elegir, pide abrirlo otra vez.
+                // With the menu open it points at the chosen skill; if closed without choosing,
+                // asks to open it again.
                 step((t) => t.skills.here, {
                     zone: "command:skill:",
                     done: (e) => e.chat.startsWith("/skill:") || e.history.sending("/skill:"),
@@ -199,7 +199,7 @@ export function createLesson(topic: TopicId, info: Info): Lesson {
                     done: (e) => e.history.saw("mcp") || e.history.sending("/mcp"),
                 }),
                 step((t) => t.mcp.menu, meanwhile("mcp")),
-                // Sin servidores, /mcp solo avisa y no abre ninguna lista.
+                // Without servers, /mcp only warns and opens no list.
                 step((t) => (_i, e) => {
                     const before = e.history.saw("mcp") ? "" : e.history.sending("/mcp") ? t.mcp.empty : t.mcp.lookAt;
                     return before === "" ? t.mcp.add : `${before} ${t.mcp.add}`;

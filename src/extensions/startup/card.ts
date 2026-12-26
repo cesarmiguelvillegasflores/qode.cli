@@ -6,27 +6,27 @@ import { PET_WIDTH, PET } from "../../shared/pet.ts";
 import type { Zone } from "../../shared/zones.ts";
 
 export interface Shortcut {
-    // Lo señala en las zonas: la acción que se ve cambia con el idioma.
+    // Points at it in the zones: the action shown changes with the language.
     id: string;
     key: string;
     action: string;
 }
 
-// Una fila de la columna izquierda del resumen: la versión, la carpeta…
+// A row of the summary's left column: the version, the folder…
 export interface Datum {
     label: string;
     value: string;
-    // Por dónde se recorta el valor si no cabe: una ruta, por el principio.
+    // Where the value is trimmed if it does not fit: a path, from the start.
     trimming?: "start" | "end";
-    // Con el color de los datos, no el de los demás valores.
+    // With the data color, not that of the other values.
     highlighted?: boolean;
 }
 
-// Cómo se dibuja la mascota: «sin-mascota» deja su hueco (mientras viaja hasta
-// el chat) y «solo-logo» centra «qode.cli» solo (cuando ya está allí).
+// How the mascot is drawn: "no-mascot" leaves its gap (while it travels to the chat) and
+// "logo-only" centers "qode.cli" alone (when it is already there).
 export type CardStatus = "complete" | "no-mascot" | "logo-only";
 
-// La línea que invita a empezar, con la tecla resaltada.
+// The line that invites to start, with the key highlighted.
 export interface Invitation {
     before: string;
     key: string;
@@ -35,35 +35,34 @@ export interface Invitation {
 
 export interface Data {
     version: string;
-    // La columna izquierda del resumen; los atajos van en la derecha.
+    // The summary's left column; the shortcuts go in the right one.
     info: Datum[];
     shortcuts: Shortcut[];
     mascot?: CardStatus;
-    // Solo en la portada; después su sitio queda vacío, para que la tarjeta
-    // no se mueva.
+    // Only on the cover; afterwards its place stays empty, so the card does not move.
     invitation?: Invitation;
 }
 
 type Color = "accent" | "muted" | Exclude<Role, "cost">;
 export type Paint = (color: Color, text: string) => string;
 
-// La mascota a la izquierda del logo.
+// The mascot to the left of the logo.
 const SEPARATION = 4;
 const ART = gather(PET, LOGO, SEPARATION);
-// La misma disposición con el hueco de la mascota.
+// The same layout with the mascot's gap.
 const ART_WITHOUT_MASCOT = gather(
     PET.map((line) => " ".repeat(visibleWidth(line))),
     LOGO,
     SEPARATION,
 );
 
-// La línea entre el dibujo y el resumen, la que hay antes de la invitación y la
-// suya, y una línea de aire arriba y otra abajo: Pi deja una vacía sobre el
-// editor. Las filas del resumen se suman.
+// The line between the drawing and the summary, the one before the invitation and its own, and
+// a line of space above and another below: pi leaves an empty one over the editor. The
+// summary's rows are added.
 const FIXED_LINES = 5;
 
-// Espacios tras la etiqueta más larga, tras la tecla más larga y entre las
-// dos columnas del resumen.
+// Spaces after the longest label, after the longest key and between the two columns of the
+// summary.
 const AFTER_LABEL = 2;
 const AFTER_KEY = 3;
 const BETWEEN_COLUMNS = 6;
@@ -72,7 +71,7 @@ function widthOf(lines: string[]) {
     return Math.max(0, ...lines.map(visibleWidth));
 }
 
-// Pone un bloque al lado del otro, centrados en vertical entre sí.
+// Puts one block beside the other, centered vertically on each other.
 function gather(left: string[], right: string[], separation: number) {
     const height = Math.max(left.length, right.length);
     const leftWidth = widthOf(left);
@@ -95,11 +94,11 @@ function rowsOf(data: Data) {
     return Math.max(data.info.length, data.shortcuts.length);
 }
 
-// El resumen en dos columnas: a la izquierda cada dato con su etiqueta y a la
-// derecha cada atajo con su tecla. Todas las filas miden lo mismo, para que al
-// centrarlas queden alineadas, y nunca más que `ancho`: los valores se
-// recortan, y si ni así cabe, se quitan los atajos. `zonas` da la fila y la
-// columna de los datos y de cada atajo dentro del bloque.
+// The summary in two columns: on the left each datum with its label and on the right each
+// shortcut with its key. All rows measure the same, so they stay aligned when centered, and
+// never more than `width`: values are trimmed, and if even so it does not fit, the shortcuts
+// are removed. `zones` gives the row and column of the data and of each shortcut inside the
+// block.
 function summary(data: Data, width: number, paint: Paint) {
     const labelWidth = widthOf(data.info.map(({ label }) => label)) + AFTER_LABEL;
     const keyWidth = widthOf(data.shortcuts.map(({ key }) => key)) + AFTER_KEY;
@@ -110,13 +109,12 @@ function summary(data: Data, width: number, paint: Paint) {
 
     const spot = Math.max(0, width - labelWidth - right);
     const values = data.info.map(({ value, trimming }) => trim(value, spot, trimming ?? "end"));
-    // La tarjeta solo se dibuja con sitio para el dibujo, más ancho que las
-    // etiquetas.
+    // The card is only drawn with room for the drawing, wider than the labels.
     const left = labelWidth + widthOf(values);
 
     const lines: string[] = [];
     const paintedOnes: string[] = [];
-    // Los datos de la izquierda, juntos: la bienvenida los explica de una vez.
+    // The data on the left, together: the welcome explains them at once.
     const zones: Zone[] = [
         { id: "data", row: 0, col: 0, width: left, height: data.info.length },
     ];
@@ -173,7 +171,7 @@ function center(text: string, width: number) {
     return " ".repeat(left) + text + " ".repeat(right);
 }
 
-// La invitación centrada; si no cabe, recortada y sin resaltar.
+// The invitation centered; if it does not fit, trimmed and without highlight.
 function invite({ before, key, after }: Invitation, width: number, paint: Paint) {
     const text = before + key + after;
     return visibleWidth(text) > width
@@ -181,12 +179,11 @@ function invite({ before, key, after }: Invitation, width: number, paint: Paint)
         : center(paint("muted", before) + paint("accent", key) + paint("muted", after), width);
 }
 
-// Centrado en horizontal y en vertical. Pi falla si una línea supera el ancho
-// de la terminal. `alto` son las líneas libres entre la barra superior y el
-// editor: el resultado no las supera y deja arriba la mitad de las que sobran.
-// Las zonas (la mascota, el logo, el resumen, sus datos y cada atajo) tienen la fila dentro de esas
-// líneas, y no dependen de si la mascota está o no: si cabe se decide siempre
-// con la tarjeta completa.
+// Centered horizontally and vertically. Pi fails if a line exceeds the terminal's width.
+// `height` are the free lines between the top bar and the editor: the result does not exceed
+// them and leaves half of the spare ones above. The zones (the mascot, the logo, the summary,
+// its data and each shortcut) have the row within those lines, and do not depend on whether the
+// mascot is there: whether it fits is always decided with the complete card.
 function compose(data: Data, width: number, height: number, paint: Paint) {
     if (widthOf(ART) > width || ART.length + FIXED_LINES + rowsOf(data) > height) {
         const content = [
@@ -201,8 +198,8 @@ function compose(data: Data, width: number, height: number, paint: Paint) {
 
     const { lines, paintedOnes, zones: parts } = summary(data, width, paint);
     const status = data.mascot ?? "complete";
-    // Todas las líneas de cada dibujo miden lo mismo: al centrarlas no se
-    // desalinean. Los tres miden lo mismo de alto, así que el pie no se mueve.
+    // All lines of each drawing measure the same: centering them does not misalign them. All
+    // three are equally tall, so the footer does not move.
     const art =
         status === "complete" ? ART : status === "no-mascot" ? ART_WITHOUT_MASCOT : LOGO;
     const content = [
@@ -216,7 +213,7 @@ function compose(data: Data, width: number, height: number, paint: Paint) {
     const summaryLeft = centeredMargin(lines[0] ?? "", width);
     const summaryRow = up + ART.length + 1;
     const zones: Zone[] = [
-        // Donde está la mascota en la tarjeta completa: de donde sale.
+        // Where the mascot is in the complete card: where it comes from.
         {
             id: "mascot",
             row: up + Math.floor((ART.length - PET.length) / 2),
@@ -224,7 +221,7 @@ function compose(data: Data, width: number, height: number, paint: Paint) {
             width: PET_WIDTH,
             height: PET.length,
         },
-        // Donde queda «qode.cli» solo y centrado.
+        // Where "qode.cli" ends up alone and centered.
         {
             id: "logo",
             row: up + Math.floor((ART.length - LOGO.length) / 2),
@@ -232,7 +229,7 @@ function compose(data: Data, width: number, height: number, paint: Paint) {
             width: widthOf(LOGO),
             height: LOGO.length,
         },
-        // El resumen entero: la bienvenida pone la mascota debajo, sin taparlo.
+        // The whole summary: the welcome puts the mascot below, without covering it.
         {
             id: "summary",
             row: summaryRow,

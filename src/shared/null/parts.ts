@@ -1,11 +1,11 @@
 import type { Zone } from "../zones.ts";
 
-// Pi no tiene overlays transparentes: el marco son piezas finas (líneas
-// horizontales y columnas de un carácter), cada una en su overlay.
+// Pi has no transparent overlays: the frame is thin pieces (horizontal lines and one-character
+// columns), each in its own overlay.
 export interface Piece {
     row: number;
     col: number;
-    // Todas del mismo ancho.
+    // All of the same width.
     lines: string[];
 }
 
@@ -17,7 +17,7 @@ function vertical(row: number, col: number, lines: string[]): Piece {
     return { row, col, lines };
 }
 
-// Deja de cada pieza solo lo que cae dentro de la pantalla.
+// Leaves of each piece only what falls inside the screen.
 function trim(piece: Piece, rows: number, columnCount: number): Piece | undefined {
     const width = Array.from(piece.lines[0] ?? "").length;
     const skipRows = Math.max(0, -piece.row);
@@ -35,10 +35,9 @@ function trim(piece: Piece, rows: number, columnCount: number): Piece | undefine
     return { row: piece.row + skipRows, col: piece.col + skipCols, lines };
 }
 
-// El borde redondeado de una zona. «fuera» lo pone alrededor; en la fila 0
-// (la barra) no hay sitio arriba y queda como un bolsillo abierto. «dentro»
-// lo pone sobre su contorno, con solo las esquinas y los lados, para no
-// tapar los bordes propios de la zona.
+// A zone's rounded border. "outside" puts it around; on row 0 (the bar) there is no room above
+// and it stays as an open pocket. "inside" puts it on its outline, with only the corners and
+// the sides, so as not to cover the zone's own borders.
 export function frame(zone: Zone, rows: number, columnCount: number): Piece[] {
     const { row, col, width, height } = zone;
     let pieces: Piece[];

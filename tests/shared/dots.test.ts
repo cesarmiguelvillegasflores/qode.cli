@@ -3,11 +3,11 @@ import { test } from "node:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { braille, octant } from "../../src/shared/dots.ts";
 
-// Los bits de unos puntos, contados de 1 a 8 como en los nombres de Unicode.
+// The bits of some dots, counted from 1 to 8 as in Unicode's names.
 const bits = (dots: string) => [...dots].reduce((sumValue, dot) => sumValue | (1 << (Number(dot) - 1)), 0);
 
-test("cada octante es el de sus puntos en Unicode", () => {
-    // El primero, el último y varios alrededor de los que ya existían.
+test("each octant is that of its dots in Unicode", () => {
+    // The first, the last and several around those that already existed.
     const NAMES: Record<string, number> = {
         "3": 0x1cd00, "23": 0x1cd01, "4": 0x1cd03, "14": 0x1cd04, "1346": 0x1cd24, "56": 0x1cd27,
         "2456": 0x1cd31, "367": 0x1cd55, "234567": 0x1cd6f, "1345678": 0x1cde4, "2345678": 0x1cde5,
@@ -22,7 +22,7 @@ test("cada octante es el de sus puntos en Unicode", () => {
     assert.equal(octant(0), " ");
 });
 
-test("los 256 dibujos son distintos y ocupan una columna, también en braille", () => {
+test("the 256 drawings are different and take one column, in braille too", () => {
     for (const stroke of [octant, braille]) {
         const allItems = Array.from({ length: 256 }, (_, i) => stroke(i));
         assert.equal(new Set(allItems).size, 256);

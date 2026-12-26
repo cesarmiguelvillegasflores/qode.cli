@@ -1,18 +1,18 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { toActivate, RULE, hasSearch } from "./tools.ts";
 
-// Activa grep, find y ls, para que el modelo explore el proyecto sin pedir
-// permiso para cada búsqueda.
+// Activates grep, find and ls, so the model explores the project without asking permission for
+// each search.
 export function search(pi: ExtensionAPI) {
     pi.on("session_start", (event) => {
-        // Pi conserva en /reload las herramientas activas de la sesión.
+        // Pi keeps the session's active tools on /reload.
         if (event.reason === "reload") {
             return;
         }
         const activeOnes = pi.getActiveTools();
         const newOnes = toActivate(activeOnes, pi.getSettings().defaultTools);
         if (newOnes.length > 0) {
-            // Pi ignora las que --tools o --exclude-tools dejan fuera.
+            // Pi ignores those --tools or --exclude-tools leave out.
             pi.setActiveTools([...activeOnes, ...newOnes]);
         }
     });

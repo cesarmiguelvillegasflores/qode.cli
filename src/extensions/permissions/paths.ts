@@ -4,10 +4,10 @@ import { exists, resolveLikePi, realPath } from "../../shared/paths.ts";
 
 export type Location =
     | { kind: "inside" | "outside"; target: string }
-    // No se pudo comprobar: debe tratarse con la misma cautela que "fuera".
+    // Could not be checked: it must be treated with the same caution as "outside".
     | { kind: "uncertain" };
 
-// La carpeta del proyecto, sin enlaces.
+// The project's folder, without links.
 export function realRoot(project: string) {
     return realpathSync(project);
 }

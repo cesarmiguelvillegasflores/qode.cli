@@ -1,5 +1,5 @@
-// Los permisos que se recuerdan entre sesiones. Van en la carpeta del agente,
-// nunca en el proyecto: uno clonado podría traer los suyos.
+// The permissions remembered between sessions. They go in the agent's folder, never in the
+// project: a cloned one could bring its own.
 
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -10,9 +10,9 @@ export const PERMISSIONS_FILE = "qode-permissions.json";
 export const OLD_PERMISSIONS_FILE = "qode-permisos.json";
 
 export interface RuleList {
-    // Reglas de comandos (reglas.ts).
+    // Command rules (rules.ts).
     bash: string[];
-    // Nombres exactos de herramientas.
+    // Exact tool names.
     tools: string[];
 }
 
@@ -62,7 +62,7 @@ function permissions(value: unknown): Permissions {
     return { allow: list(allow), deny: list(deny) };
 }
 
-// Falla si el archivo está dañado: no se autoriza nada con él ni se sobrescribe.
+// Fails if the file is damaged: nothing is authorized with it and it is not overwritten.
 function read(path: string): File {
     let text: string;
     try {
@@ -88,7 +88,7 @@ const combine = (a: RuleList, b: RuleList | undefined): RuleList => ({
     tools: [...a.tools, ...(b?.tools ?? [])],
 });
 
-// Lo que vale en un proyecto: lo global y lo suyo. undefined si está dañado.
+// What applies in a project: the global and its own. undefined if damaged.
 export function readPermissions(path: string, project: string): Permissions | undefined {
     try {
         const file = read(path);
@@ -99,7 +99,7 @@ export function readPermissions(path: string, project: string): Permissions | un
     }
 }
 
-// Solo lo del proyecto, que es lo que /permissions muestra y quita.
+// Only the project's, which is what /permissions shows and removes.
 export function projectPermissions(path: string, project: string): Permissions {
     return read(path).projects[realpathSync(project)] ?? permissions({});
 }
@@ -110,7 +110,7 @@ function change(path: string, project: string, change: (theirs: Permissions) => 
     const theirs = (file.projects[folder] ??= permissions({}));
     change(theirs);
     mkdirSync(dirname(path), { recursive: true });
-    // Escribir aparte y renombrar: quien lea nunca ve un archivo a medias.
+    // Write apart and rename: whoever reads never sees a half-written file.
     const temporary = `${path}.${process.pid}.tmp`;
     writeFileSync(temporary, `${JSON.stringify(file, null, 2)}\n`, { mode: 0o600 });
     renameSync(temporary, path);

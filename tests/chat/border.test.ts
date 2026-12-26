@@ -14,7 +14,7 @@ const LEVELS: Record<string, (t: string) => string> = {
 };
 const topic = {
     getThinkingBorderColor: (level: string) => LEVELS[level],
-    // El mismo que el de un nivel, como puede pasar en un tema.
+    // The same as a level's, as can happen in a theme.
     getBashModeBorderColor: () => LEVELS.high,
 };
 const withTheme = (changes: object = {}) => () => ({ ...topic, ...changes }) as unknown as Theme;
@@ -27,8 +27,8 @@ const editorWith = (text = "") => {
     return editor as typeof editor & EditorComponent;
 };
 
-test("el borde no cambia con el nivel de razonamiento, solo con el modo bash", () => {
-    const editor = editorWith("hola");
+test("the border does not change with the reasoning level, only with bash mode", () => {
+    const editor = editorWith("hello");
     const undo = dressBorder(editor, withTheme());
     for (const level of ["high", "off", "medium", "high"]) {
         editor.borderColor = LEVELS[level]!;
@@ -36,12 +36,12 @@ test("el borde no cambia con el nivel de razonamiento, solo con el modo bash", (
     }
     editor.text = " !ls";
     assert.equal(editor.borderColor("─"), faint(sgr(31)("─")));
-    // Al soltarlo vuelve a tener el que puso Pi.
+    // On releasing it, it has again the one pi set.
     undo();
     assert.equal(editor.borderColor("─"), sgr(31)("─"));
 });
 
-test("no atenúa un color ya suave ni el del tema claro de qode", () => {
+test("does not dim an already soft color nor that of qode's light theme", () => {
     const soft = editorWith();
     dressBorder(soft, withTheme({ getThinkingBorderColor: () => sgr(90) }));
     assert.equal(soft.borderColor("─"), sgr(90)("─"));

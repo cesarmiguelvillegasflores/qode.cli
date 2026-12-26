@@ -27,13 +27,13 @@ import { drawPose, paintPose } from "./poses.ts";
 import { effectOf } from "./key.ts";
 import { MINI_COL, ROWS_BESIDE_CHAT, objectFits, withNull, indentFor } from "./zone.ts";
 
-// La zona de abajo: el chat, con bordes completos, y debajo una línea para el
-// modo y los estados de otras extensiones, con null en miniatura a su izquierda.
-// Al abrir qode sin conversación está escondida (la portada) hasta que el usuario
-// pulsa Enter; entonces null viaja desde la tarjeta del inicio hasta su sitio.
+// The bottom area: the chat, with full borders, and below it a line for the mode and the
+// statuses of other extensions, with null in miniature to its left. When qode opens without a
+// conversation it is hidden (the cover) until the user presses Enter; then null travels from
+// the start card to its place.
 export function chat(pi: ExtensionAPI) {
     let status: ChatStatus = "open";
-    // null no está flotando por la pantalla.
+    // null is not floating around the screen.
     let atHome = true;
     let redraw = () => {};
     let undo = () => {};
@@ -43,7 +43,7 @@ export function chat(pi: ExtensionAPI) {
         () => canAnimate(),
     );
     let open = (_withEnter: boolean) => {};
-    // Su dibujo en la tarjeta del inicio, de donde sale.
+    // Its drawing in the start card, where it comes from.
     let inCard: Zone | undefined;
 
     pi.events.on(ZONES_EVENT, (data) => {
@@ -76,7 +76,7 @@ export function chat(pi: ExtensionAPI) {
         }
         redraw = () => tui.requestRender();
         const answers = noQuestions(tui);
-        // Mientras el agente espera una respuesta, no está trabajando.
+        // While the agent waits for a reply, it is not working.
         canAnimate = () =>
             status === "open" && atHome && objectFits(tui.terminal.columns) && answers();
         const modeLabelWidth = setFooterBar(ctx);
@@ -88,7 +88,7 @@ export function chat(pi: ExtensionAPI) {
         };
 
         const isEmpty = !ctx.sessionManager.getEntries().some(({ type }) => type === "message");
-        // Lo que se escribió mientras Pi arrancaba no se puede esconder.
+        // What was typed while pi was starting cannot be hidden.
         const written = container.children.some((child) => isEditor(child) && child.getText() !== "");
         const withCover = event.reason === "startup" && isEmpty && !written;
         change(withCover ? "cover" : "open");
@@ -105,8 +105,8 @@ export function chat(pi: ExtensionAPI) {
                 row: inCard.row - scrolledRowCount(tui),
             };
             change("opening");
-            // Sin la tarjeta (no cabe o se desplazó) o sin sitio junto al chat,
-            // null no tiene de dónde salir o adónde ir.
+            // Without the card (it does not fit or scrolled away) or without room beside the
+            // chat, null has nowhere to come from or go to.
             if (!from || from.row <= 0 || indentFor(tui.terminal.columns) === 0) {
                 change("open", withEnter);
                 return;
@@ -119,9 +119,9 @@ export function chat(pi: ExtensionAPI) {
                 onArrive: () => change("open", withEnter),
             });
         };
-        // Pi quita estos oyentes con la sesión.
+        // Pi removes these listeners with the session.
         ctx.ui.onTerminalInput((data) => {
-            // Con un diálogo abierto, las teclas son suyas.
+            // With a dialog open, the keys are its own.
             if (status !== "cover" || !isEditor(focusedComponent(tui))) {
                 return undefined;
             }
@@ -133,7 +133,7 @@ export function chat(pi: ExtensionAPI) {
         });
     });
 
-    // Un mensaje que no se escribió aquí: `qode "una pregunta"`.
+    // A message that was not typed here: `qode "a question"`.
     pi.on("input", () => open(false));
     pi.on("agent_start", () => open(false));
 
@@ -146,8 +146,8 @@ export function chat(pi: ExtensionAPI) {
         redraw = () => {};
     });
 
-    // Cambia cómo se dibujan el contenedor del editor y lo que Pi pone debajo.
-    // Va por fuera de lo que haga `paneles` con ese contenedor.
+    // Changes how the editor's container and what pi puts below it are drawn. It goes outside
+    // whatever `panels` does with that container.
     function mount(
         tui: TUI,
         container: Container,
@@ -163,8 +163,8 @@ export function chat(pi: ExtensionAPI) {
             indentFor(width, objectFits(width) ? animation.columnCount : 0);
         const remove: (() => void)[] = [];
 
-        // null con lo que lleva, o quieto. Mientras el sitio del objeto se abre o se
-        // cierra, se ve la parte que cabe.
+        // null with what it carries, or still. While the object's space opens or closes, the
+        // part that fits is seen.
         function nullRows(width: number): readonly string[] {
             if (!isSeen()) {
                 return [];
@@ -192,7 +192,7 @@ export function chat(pi: ExtensionAPI) {
             const zones: Zone[] = [
                 { id: "editor", row: rows - underneath - height, ...common, height, border: "inside" },
                 ...(indentation > 0 ? [nullZone(tui)] : []),
-                // En el pie, que es la última fila.
+                // In the footer, which is the last row.
                 ...(modeWidth > 0
                     ? [{ id: "mode", row: rows - 1, col: indentation, width: modeWidth, height: 1 }]
                     : []),
@@ -206,7 +206,7 @@ export function chat(pi: ExtensionAPI) {
 
         function runIt(
             component: Component,
-            // Qué filas de null le tocan y junto a qué línea empiezan.
+            // Which rows of null are its own and which line they start next to.
             chunk: (lines: readonly string[], width: number) => { rows: [number, number?]; from: number },
             onDraw?: (width: number, height: number) => void,
         ) {
@@ -216,7 +216,7 @@ export function chat(pi: ExtensionAPI) {
                     const lines = draw(width - indentation);
                     onDraw?.(width, lines.length);
                     if (hidden()) {
-                        // Las mismas filas: al aparecer, nada se mueve.
+                        // The same rows: on appearing, nothing moves.
                         return lines.map(() => "");
                     }
                     if (indentation === 0) {
@@ -246,13 +246,13 @@ export function chat(pi: ExtensionAPI) {
         underneath.forEach((component, i) =>
             runIt(component, (_lines, width) => ({
                 rows: [ROWS_BESIDE_CHAT],
-                // Solo la primera línea que haya debajo del chat.
+                // Only the first line below the chat.
                 from: -underneath.slice(0, i).reduce((n, other) => n + other.render(width).length, 0),
             })),
         );
 
-        // Lo que Pi escribe al arrancar (contexto, skills, avisos) va tras la
-        // cabecera y desplazaría la tarjeta del inicio: se ve al abrir el chat.
+        // What pi writes on startup (context, skills, notices) goes after the header and would
+        // push the start card away: it is seen when the chat opens.
         for (const part of findDocument(tui)?.children.slice(1) ?? []) {
             remove.push(
                 wrapMethod(part, "render", (draw) => (width) =>
@@ -261,7 +261,7 @@ export function chat(pi: ExtensionAPI) {
             );
         }
 
-        // El editor de Pi y los que ponga después, como el de otra extensión.
+        // Pi's editor and any put later, like another extension's.
         const dressed = new Map<EditorComponent, () => void>();
         const dress = (component: Component) => {
             if (isEditor(component) && !dressed.has(component)) {
@@ -291,8 +291,8 @@ export function chat(pi: ExtensionAPI) {
     }
 }
 
-// Donde se dibuja la miniatura: null sale de ahí y ahí vuelve. Si el pie tiene
-// más de una línea, sube con el chat.
+// Where the miniature is drawn: null leaves from there and returns there. If the footer has
+// more than one line, it goes up with the chat.
 function nullZone(tui: TUI): Zone {
     const underneath = rowsBelowEditor(tui, tui.terminal.columns) ?? 1;
     return {

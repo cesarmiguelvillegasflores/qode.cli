@@ -11,13 +11,13 @@ export interface TravelOptions {
     tui: TUI;
     topic: () => Theme;
     from: Zone;
-    // Se pide en cada fotograma: la terminal puede cambiar de tamaño.
+    // Asked on each frame: the terminal may change size.
     upTo: () => Zone;
     onArrive: () => void;
 }
 
-// null se desliza, sin hablar, de un dibujo suyo a otro, cambiando de tamaño
-// por el camino. Devuelve cómo interrumpirlo: entonces no llega.
+// null slides, without talking, from one drawing of itself to another, changing size on the
+// way. Returns how to interrupt it: then it does not arrive.
 export function travel({ tui, topic, from, upTo, onArrive }: TravelOptions): () => void {
     makeTransparent(tui);
     const layer = openLayer(tui);

@@ -1,9 +1,9 @@
-// El menú de comandos avisa por `pi.events` del comando que ejecuta, para que
-// la ayuda sepa qué pantalla se abre después: algunas de Pi son selectores
-// genéricos (el primero de /login, por ejemplo) que no dicen de qué son.
+// The command menu announces through `pi.events` the command it runs, so the help knows which
+// screen opens next: some of pi's are generic selectors (the first of /login, for example) that
+// do not say what they are for.
 export const COMMAND_EVENT = "qode:command";
 
 export interface CommandNotice {
-    // Sin la barra inicial, como «login».
+    // Without the leading slash, like "login".
     name: string;
 }

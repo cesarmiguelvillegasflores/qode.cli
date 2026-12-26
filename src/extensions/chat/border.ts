@@ -2,17 +2,16 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { EditorComponent } from "@earendil-works/pi-tui";
 import { dimsBorder } from "../../shared/roles.ts";
 
-// El color del borde, y con él el de los paneles y el logo, es siempre el del
-// nivel que Pi trae de fábrica: el nivel actual solo colorea su nombre en la
-// barra superior.
+// The border color, and with it that of the panels and the logo, is always that of pi's default
+// level: the current level only colors its name in the top bar.
 const LEVEL = "medium";
 
-// Pi cambia el color del borde del editor con el nivel de razonamiento y el modo
-// bash. Aquí se queda fijo, salvo en el modo bash, que sí conviene distinguir.
-// Además, Pi lo dibuja con «─», el trazo más fino de una terminal: para que se
-// vea más fino solo se puede atenuar. Devuelve cómo deshacerlo.
+// Pi changes the editor's border color with the thinking level and bash mode. Here it stays
+// fixed, except in bash mode, which is worth telling apart. Besides, pi draws it with "─", the
+// thinnest stroke of a terminal: to make it look thinner it can only be dimmed. Returns how to
+// undo it.
 export function dressBorder(editor: EditorComponent, topic: () => Theme) {
-    // El que ponga Pi, para devolvérselo.
+    // Whatever pi sets, to give it back.
     let base = editor.borderColor;
     if (!base) {
         return () => {};
@@ -30,8 +29,8 @@ export function dressBorder(editor: EditorComponent, topic: () => Theme) {
     return () => void put({ value: base, writable: true });
 }
 
-// Como lo decide Pi. Comparar colores no basta: en un tema, el del modo bash
-// puede ser el de algún nivel.
+// As pi decides it. Comparing colors is not enough: in a theme, bash mode's can be that of some
+// level.
 function inBashMode(editor: EditorComponent) {
     return editor.getText().trimStart().startsWith("!");
 }
@@ -41,7 +40,7 @@ function borderColorOf(theme: Theme, bash: boolean) {
     if (!dimsBorder(theme.name)) {
         return color;
     }
-    // Si ya es suave, como el de estos niveles, atenuado casi desaparece.
+    // If it is already soft, like that of these levels, dimmed it nearly disappears.
     const soft = (["off", "minimal"] as const).some(
         (level) => theme.getThinkingBorderColor(level)("─") === color("─"),
     );

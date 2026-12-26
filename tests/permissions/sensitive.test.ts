@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isSensitive, namesSensitive, hideSensitive } from "../../src/extensions/permissions/sensitive.ts";
 
-test("reconoce los archivos que suelen guardar claves", () => {
+test("recognizes the files that usually hold secrets", () => {
     for (const path of [
         ".env", ".env.local", ".ENV", "config/prod.env", ".envrc", "a/server.pem", "tls.key",
         "~/.ssh/config", "/home/a/.ssh/id_ed25519", "id_rsa", ".npmrc", "/home/a/.aws/credentials",
@@ -12,14 +12,14 @@ test("reconoce los archivos que suelen guardar claves", () => {
         assert.ok(isSensitive(path), path);
     }
     for (const path of [
-        ".env.example", ".env.local.sample", "src/env.ts", "environment.ts", "id_rsa.pub", "llaves.ts",
+        ".env.example", ".env.local.sample", "src/env.ts", "environment.ts", "id_rsa.pub", "keys.ts",
         "src/auth.ts", "package.json", "docker/config.json", "keyboard.ts", "secrets.ts", "",
     ]) {
         assert.ok(!isSensitive(path), path);
     }
 });
 
-test("reconoce los comandos que los nombran", () => {
+test("recognizes the commands that name them", () => {
     for (const command of [
         "cat .env", "cat './.env'", 'cat ".en"v', "git show HEAD:.env", "cat<.env", "cat .env*",
         "scp ~/.ssh/id_rsa a:b", "docker run --env-file=.env x", "cat .e\\nv",
@@ -31,7 +31,7 @@ test("reconoce los comandos que los nombran", () => {
     }
 });
 
-test("sin líneas de archivos con claves, la salida de grep no cambia", () => {
+test("without lines from files with secrets, grep's output does not change", () => {
     assert.equal(hideSensitive("src/a.ts:1: .env:2: x\nNo matches found"), undefined);
     assert.deepEqual(hideSensitive("a/.env:1: x"), { text: "", files: ["a/.env"] });
 });

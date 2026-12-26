@@ -1,5 +1,4 @@
-// Lo que ya está permitido sin preguntar: en el archivo, en la sesión o con
-// --allow.
+// What is already allowed without asking: in the file, in the session or with --allow.
 
 import { runsCommands } from "../../shared/shell.ts";
 import type { RuleList } from "./saved.ts";
@@ -17,15 +16,15 @@ export function allows(list: RuleList, call: Call) {
 
 export function denies(list: RuleList, call: Call) {
     const command = commandOf(call);
-    // Prohibir la herramienta bash prohíbe ejecutar comandos, con esa o con otra.
+    // Forbidding the bash tool forbids running commands, with that one or another.
     return (
         list.tools.includes(call.toolName) ||
         (command !== undefined && (list.tools.includes("bash") || forbids(command, list.bash)))
     );
 }
 
-// «--allow "edit,npm test"»: edit es editar dentro del proyecto, los nombres
-// que empiezan por mcp__ son herramientas y lo demás, comandos.
+// '--allow "edit,npm test"': edit is editing inside the project, names starting with mcp__ are
+// tools and the rest, commands.
 export function readFlag(value: unknown): { edit: boolean; list: RuleList } {
     const parts = typeof value === "string" ? value.split(",").map((p) => p.trim()) : [];
     const others = parts.filter((p) => p !== "" && p !== "edit");

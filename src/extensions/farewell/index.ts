@@ -15,15 +15,15 @@ import { closeWithoutConversation } from "./exit.ts";
 import { drawFarewell } from "./card.ts";
 import type { Paint, Summary } from "./card.ts";
 
-// Al cerrar con el teclado o /quit, Pi para su TUI antes de avisar; con una
-// señal o sin terminal, después, y entonces no hay dónde escribir. El campo no
-// está en el tipo público.
+// On closing with the keyboard or /quit, pi stops its TUI before emitting; with a signal or
+// without a terminal, after, and then there is nowhere to write. The field is not in the public
+// type.
 function isStopped(tui: TUI) {
     return (tui as unknown as { stopped?: boolean }).stopped === true;
 }
 
-// Al cerrar vuelve el fondo de la terminal, sobre el que el texto de un tema
-// podría no verse: los datos van con el color de texto de ella.
+// On closing, the terminal's background comes back, on which a theme's text might not be
+// visible: the data goes in the terminal's text color.
 function createPaint(tui: TUI, ctx: ExtensionContext): Paint {
     return (color, text) => {
         if (color === "logo") {
@@ -33,9 +33,9 @@ function createPaint(tui: TUI, ctx: ExtensionContext): Paint {
     };
 }
 
-// La despedida al cerrar qode.cli: null y el resumen de la sesión, en vez de la
-// conversación y el comando de Pi. Va la última en cli.ts: después de `temas`,
-// que devuelve a la terminal sus colores.
+// The farewell on closing qode.cli: null and the session's summary, instead of pi's
+// conversation and command. It goes last in cli.ts: after `themes`, which gives the terminal
+// its colors back.
 export function farewell(pi: ExtensionAPI) {
     let tui: TUI | undefined;
     closeWithoutConversation();

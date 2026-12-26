@@ -6,9 +6,9 @@ import { frameLines, frameSide } from "../../shared/frame.ts";
 export const EDITOR_WIDTH = 120;
 
 const MARGIN = 2;
-// Los dos bordes, el pie y su separación.
+// The two borders, the footer and its gap.
 const FIXED_ROWS = 4;
-// Parte de la terminal que ocupa.
+// The share of the terminal it takes.
 const HEIGHT = 0.85;
 
 export interface Options {
@@ -17,10 +17,10 @@ export interface Options {
     border: (text: string) => string;
 }
 
-// El editor en un panel propio, centrado sobre la conversación.
+// The editor in its own panel, centered over the conversation.
 export class Panel implements Component, Focusable {
     private readonly options: Options;
-    // La primera columna del texto en el último dibujo.
+    // The first column of the text in the last drawing.
     private from = 0;
 
     constructor(options: Options) {

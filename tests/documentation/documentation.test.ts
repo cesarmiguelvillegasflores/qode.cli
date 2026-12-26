@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-// Lo que solo está en dev va con su dirección completa: a main no llega.
+// What is only in dev goes with its full address: it does not reach main.
 const IN_DEV = /^https:\/\/github\.com\/cesarmiguelvillegasflores\/qode\.cli\/(?:blob|tree)\/dev\//;
 const IN_MAIN = /^(?:(?:docs\/)?README(?:\.es)?\.md|CHANGELOG(?:\.es)?\.md|LICENSE|(?:assets|rules|skills|docs\/en|docs\/es)\/.+)$/;
 
@@ -22,19 +22,19 @@ const ALL_PAGES = [
     ...pages("docs/es"),
 ];
 
-// Sin los bloques de código, donde un paréntesis no es un enlace.
+// Without the code blocks, where a parenthesis is not a link.
 const prose = (text: string) => text.replace(/^```[^]*?^```/gm, "");
 
 const links = (text: string) =>
     [...prose(text).matchAll(/\]\(([^)\s]+)\)|(?:src|srcset|href)="([^"]+)"/g)].map(([, oneItem, other]) => (oneItem ?? other)!);
 
-// Como los pone GitHub en cada título.
+// As GitHub puts them on each title.
 const anchorIds = (text: string) =>
     [...prose(text).matchAll(/^#+ (.+)$/gm)].map(([, title]) =>
         title!.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replaceAll(" ", "-"),
     );
 
-test("ningún enlace ni imagen de la documentación está roto", () => {
+test("no link or image in the documentation is broken", () => {
     for (const page of ALL_PAGES) {
         for (const link of links(read(page))) {
             const [path, anchorId] = link.replace(IN_DEV, "/").split("#") as [string, string?];
@@ -50,7 +50,7 @@ test("ningún enlace ni imagen de la documentación está roto", () => {
     }
 });
 
-test("las páginas de main solo enlazan entre ellas lo que hay en main", () => {
+test("main's pages only link among themselves to what is in main", () => {
     for (const page of ALL_PAGES.filter((theirOne) => IN_MAIN.test(theirOne))) {
         for (const link of links(read(page))) {
             const target = join(dirname(page), link.split("#")[0]!).replaceAll("\\", "/");
@@ -59,7 +59,7 @@ test("las páginas de main solo enlazan entre ellas lo que hay en main", () => {
     }
 });
 
-test("cada página está en los dos idiomas, con los mismos apartados e imágenes", () => {
+test("every page is in both languages, with the same sections and images", () => {
     const shape = (page: string) => {
         const text = read(page);
         return {
@@ -80,14 +80,14 @@ test("cada página está en los dos idiomas, con los mismos apartados e imágene
     assert.deepEqual(pages("docs/es").filter((page) => !views.has(page)), []);
 });
 
-test("el índice lleva a todas las páginas", () => {
+test("the index leads to every page", () => {
     for (const [index, folder] of [["docs/README.md", "docs/en"], ["docs/README.es.md", "docs/es"]] as const) {
         const theirItems = links(read(index)).map((link) => `docs/${link}`);
         assert.deepEqual(pages(folder).filter((page) => !theirItems.includes(page)), []);
     }
 });
 
-test("la versión de package.json es la última de los dos registros de cambios", () => {
+test("package.json's version is the latest in both changelogs", () => {
     const versionList = (file: string) => [...read(file).matchAll(/^## \[(.+?)\] - (\S+)$/gm)].map(([, version, date]) => [version, date]);
     const { version } = JSON.parse(read("package.json")) as { version: string };
     assert.deepEqual(versionList("CHANGELOG.es.md"), versionList("CHANGELOG.md"));

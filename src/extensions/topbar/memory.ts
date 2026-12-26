@@ -2,27 +2,26 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { Usage, UsageWindow } from "./usage.ts";
 
-// Junto a qode.json, en el directorio de Pi, pero aparte: se escribe a menudo
-// y no debe arriesgar los ajustes.
+// Beside qode.json, in pi's directory, but apart: it is written often and must not risk the
+// settings.
 export const USAGE_FILE = "qode-usage.json";
 
-/** Lo último que se supo del uso de un plan, y cuándo. */
+/** The last thing known of a plan's usage, and when. */
 export interface MemoryEntry {
     usage: Usage;
     when: number;
 }
 
 /**
- * Lo último que se supo del uso de cada plan (por `planOf()`), compartido por
- * todas las sesiones del proceso y, a través del archivo, por todas las
- * ventanas de qode abiertas: así una sesión nueva lo muestra al momento aunque
- * el proveedor no responda (Anthropic da 429 si se le pregunta seguido).
+ * The last thing known of each plan's usage (by `planOf()`), shared by all the process's
+ * sessions and, through the file, by all the open qode windows: so a new session shows it at
+ * once even if the provider does not respond (Anthropic gives 429 if asked too often).
  */
 export interface UsageMemory {
     remember(plan: string): MemoryEntry | undefined;
-    /** Termina cuando se escribe, o enseguida si ya había una escritura. */
+    /** Ends when it is written, or right away if there was already a write. */
     save(plan: string, usage: Usage, when?: number): Promise<void>;
-    /** Trae del archivo lo más nuevo. Nunca falla. */
+    /** Brings the newest from the file. Never fails. */
     update(): Promise<void>;
 }
 
@@ -48,7 +47,7 @@ function isUsage(value: unknown): value is Usage {
     return isNumber(u["spent"]);
 }
 
-/** Los recuerdos válidos de un archivo; lo que no se entiende se ignora. */
+/** The valid entries of a file; what is not understood is ignored. */
 export function readMemories(text: string): Map<string, MemoryEntry> {
     const memories = new Map<string, MemoryEntry>();
     let data: unknown;
@@ -67,7 +66,7 @@ export function readMemories(text: string): Map<string, MemoryEntry> {
     return memories;
 }
 
-/** Pasa a `destino` lo que en `origen` es más nuevo. */
+/** Passes to `target` what is newer in `origin`. */
 function merge(target: Map<string, MemoryEntry>, origin: Map<string, MemoryEntry>) {
     for (const [plan, memoryEntry] of origin) {
         const current = target.get(plan);
@@ -86,9 +85,9 @@ async function readFileData(path: string): Promise<Map<string, MemoryEntry>> {
 }
 
 /**
- * Con `ruta`, la memoria se guarda en ese archivo; sin ella, solo vive en el
- * proceso. Todo es asíncrono para no frenar a Pi, y nunca hay dos escrituras
- * a la vez: lo que se guarda mientras tanto va en la siguiente.
+ * With `path`, the memory is saved in that file; without it, it only lives in the process.
+ * Everything is asynchronous so as not to slow pi down, and there are never two writes at once:
+ * what is saved meanwhile goes in the next one.
  */
 export function createMemory(path?: () => string): UsageMemory {
     const memories = new Map<string, MemoryEntry>();
@@ -104,15 +103,15 @@ export function createMemory(path?: () => string): UsageMemory {
         writing = true;
         try {
             const file = path();
-            // Otra ventana de qode pudo guardar otro plan, o uno más nuevo.
+            // Another qode window may have saved another plan, or a newer one.
             merge(memories, await readFileData(file));
             await mkdir(dirname(file), { recursive: true });
-            // Escribir aparte y renombrar: quien lea nunca ve un archivo a medias.
+            // Write apart and rename: whoever reads never sees a half-written file.
             const temporary = `${file}.${process.pid}.tmp`;
             await writeFile(temporary, `${JSON.stringify(Object.fromEntries(memories))}\n`);
             await rename(temporary, file);
         } catch {
-            // Sin disco, la memoria sigue funcionando en el proceso.
+            // Without a disk, the memory keeps working in the process.
         } finally {
             writing = false;
         }

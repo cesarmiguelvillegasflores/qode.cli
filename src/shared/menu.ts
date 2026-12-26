@@ -16,53 +16,53 @@ import { trim } from "./text.ts";
 
 export const MENU_WIDTH = 66;
 
-// Espacio entre el borde y el texto.
+// Space between the border and the text.
 const MARGIN = 3;
-// Arriba: borde, búsqueda y separación. Abajo: separación, ayuda y borde.
+// Above: border, search and gap. Below: gap, help and border.
 const ROWS_ABOVE = 3;
 const ROWS_BELOW = 3;
-// Con menos filas se quita el aire entre el borde y el contenido.
+// With fewer rows the space between the border and the content is removed.
 const ROWS_WITH_PADDING = 16;
-// Parte de la terminal que ocupa como mucho.
+// The share of the terminal it takes at most.
 const MAX_HEIGHT = 0.65;
 
 const CLOSE = "esc";
 
-// «completar» es Tab; «confirmar», Enter o un clic.
+// "complete" is Tab; "confirm", Enter or a click.
 export type Action = "confirm" | "complete";
 
 export interface Options<T extends Item> {
-    // Qué menú es, para quien necesite reconocerlo (la ayuda).
+    // Which menu it is, for whoever needs to recognize it (the help).
     id?: string;
     items: T[];
-    // Sin nada escrito debe devolver la misma lista, que se muestra por grupos.
+    // With nothing typed it must return the same list, which is shown by groups.
     filter: (items: T[], search: string) => T[];
-    // Las teclas que se muestran a la derecha, como las escribe Pi.
+    // The keys shown on the right, as pi writes them.
     keysOf: (item: T) => readonly string[];
-    // Un texto ya pintado que va a la derecha en vez de las teclas.
+    // An already painted text that goes on the right instead of the keys.
     beside?: (item: T) => string;
     texts: { find: string; noResults: string; help: string };
-    // Las teclas que abren el menú, que también lo cierran.
+    // The keys that open the menu, which also close it.
     shortcuts: readonly KeyId[];
     theme: Theme;
-    // Filas de la terminal, que pueden cambiar con el menú abierto.
+    // Rows of the terminal, which may change with the menu open.
     terminalRows: () => number;
-    // El del editor.
+    // The editor's.
     border: (text: string) => string;
     onChoose: (item: T, action: Action) => void;
     close: () => void;
-    // Tras cada dibujo, la fila de cada elemento visible, contando desde el
-    // borde de arriba (la fila 0): para que la ayuda pueda señalarlos.
+    // After each drawing, the row of each visible item, counting from the top border (row 0):
+    // so the help can point at them.
     onDraw?: (rows: { row: number; item: T; picked: boolean }[]) => void;
 }
 
-// Lista por grupos con búsqueda, en un panel para `ctx.ui.custom()` como
-// overlay. La comparten el menú de comandos y el de atajos.
+// A list by groups with search, in a panel for `ctx.ui.custom()` as an overlay. Shared by the
+// command menu and the shortcuts one.
 export class Menu<T extends Item = Item> implements Component, Focusable {
     readonly id: string | undefined;
     private readonly options: Options<T>;
     private readonly search: Input;
-    // La lista completa y lo que queda de ella con lo buscado.
+    // The complete list and what is left of it with what was searched.
     private allItems: T[];
     private items: T[];
     private rows: Row<T>[];
@@ -84,7 +84,7 @@ export class Menu<T extends Item = Item> implements Component, Focusable {
         this.rows = createRows(this.items, true);
     }
 
-    // El cursor se dibuja en la búsqueda.
+    // The cursor is drawn in the search.
     get focused() {
         return this.search.focused;
     }
@@ -95,7 +95,7 @@ export class Menu<T extends Item = Item> implements Component, Focusable {
 
     invalidate() {}
 
-    // El alto sale de la lista completa: al filtrar, el panel no se mueve.
+    // The height comes from the complete list: when filtering, the panel does not move.
     render(totalWidth: number) {
         const { terminalRows, border } = this.options;
         const width = totalWidth - 2 * frameSide(totalWidth);
@@ -152,7 +152,7 @@ export class Menu<T extends Item = Item> implements Component, Focusable {
         const latest = this.items.length - 1;
         const page = getSelectPageIndex(keys, data, this.picked, this.items.length, this.height);
         if (this.options.shortcuts.some((shortcut) => matchesKey(data, shortcut))) {
-            // Mantener pulsada la tecla que lo abrió no lo cierra.
+            // Holding down the key that opened it does not close it.
             if (!isKeyRepeat(data)) {
                 this.options.close();
             }
@@ -177,14 +177,14 @@ export class Menu<T extends Item = Item> implements Component, Focusable {
         }
     }
 
-    // Cambia los datos de los elementos, que siguen siendo los mismos y en el
-    // mismo orden, sin perder lo buscado ni el elegido.
+    // Changes the items' data, which are still the same ones and in the same order, without
+    // losing what was searched or chosen.
     replaceIt(items: T[]) {
         const index = this.allItems.indexOf(this.items[this.picked]!);
         const { start } = this;
         this.allItems = items;
         this.filter();
-        // Con otro título puede dejar de coincidir con lo buscado.
+        // With another title it may stop matching what was searched.
         this.choose(this.items.indexOf(items[index]!));
         this.start = start;
     }
@@ -254,8 +254,8 @@ export class Menu<T extends Item = Item> implements Component, Focusable {
         const { title, detail = "" } = row.item;
         const chosen = row.index === this.picked;
         const inner = Math.max(0, width - 2 * MARGIN);
-        // Se recorta antes de pintar. Salen las teclas que quepan enteras, y el
-        // texto secundario ocupa lo que queda.
+        // Trimmed before painting. The keys that fit whole come out, and the secondary text
+        // takes what is left.
         const left = trim(title, inner, "end");
         let isFree = inner - visibleWidth(left);
         const side = beside?.(row.item) ?? "";
@@ -280,11 +280,11 @@ export class Menu<T extends Item = Item> implements Component, Focusable {
             right +
             margin.slice(gap.length) +
             " ".repeat(Math.max(0, rest));
-        // La marca y el fondo no tocan el borde.
+        // The mark and the background do not touch the border.
         return gap + (chosen ? theme.bg("selectedBg", line) : line) + gap;
     }
 
-    // Una línea del ancho del panel con un texto a cada lado.
+    // A line as wide as the panel with a text on each side.
     private line(width: number, left = "", right = "", color: "accent" | "muted" | "dim" = "dim") {
         const inner = width - 2 * MARGIN;
         if (inner < 1 || left === "") {
@@ -302,7 +302,7 @@ export class Menu<T extends Item = Item> implements Component, Focusable {
     }
 }
 
-// Las primeras teclas que caben en `ancho`, separadas por comas.
+// The first keys that fit in `width`, separated by commas.
 function asManyAsFit(keys: readonly string[], width: number) {
     let text = "";
     for (const key of keys) {

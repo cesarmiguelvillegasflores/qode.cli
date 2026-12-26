@@ -2,10 +2,9 @@ import type { Component, Container, EditorComponent } from "@earendil-works/pi-t
 import { wrapMethod } from "../../shared/wrap.ts";
 import { isEditor } from "../../shared/tui.ts";
 
-// Avisa con `abrir` de lo que Pi pone en lugar del editor. Si devuelve cómo
-// cerrarlo, se muestra aparte y aquí se sigue viendo el editor; si no, se
-// dibuja donde siempre. El componente sigue montado y con el foco que le da Pi.
-// Devuelve cómo deshacerlo.
+// Tells `open` what pi puts in the editor's place. If it returns how to close it, it is shown
+// apart and the editor stays visible here; otherwise it is drawn where it always is. The
+// component stays mounted and with the focus pi gives it. Returns how to undo it.
 export function redirect(
     container: Container,
     open: (menu: Component, editor: EditorComponent) => (() => void) | undefined,

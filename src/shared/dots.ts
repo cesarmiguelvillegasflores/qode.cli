@@ -1,9 +1,9 @@
-// Caracteres de 2 × 4 puntos cuadrados. `puntos` lleva un bit por punto lleno:
-// de izquierda a derecha y de arriba abajo, el primero es el bit 0.
+// Characters of 2 × 4 square dots. `dots` carries one bit per filled dot: left to right and top
+// to bottom, the first is bit 0.
 export type Stroke = (dots: number) => string;
 
-// Los octantes (Unicode 16) van seguidos desde U+1CD00, en el orden de sus
-// bits, saltando los que ya existían con otro código.
+// Octants (Unicode 16) go consecutively from U+1CD00, in the order of their bits, skipping
+// those that already existed under another code.
 const FIRST_OCTANT = 0x1cd00;
 const ALREADY_EXISTED: Record<number, string> = {
     0b00000000: " ",
@@ -41,7 +41,7 @@ for (let dots = 0, code = FIRST_OCTANT; dots < 256; dots++) {
 
 export const octant: Stroke = (dots) => OCTANTS[dots]!;
 
-// El bit de cada punto en braille, que los cuenta por columnas.
+// The bit of each dot in braille, which counts them by columns.
 const BRAILLE_BITS = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80];
 
 export const braille: Stroke = (dots) =>
@@ -51,8 +51,8 @@ export const braille: Stroke = (dots) =>
               BRAILLE_BITS.reduce((code, bit, i) => code + (dots & (1 << i) ? bit : 0), 0x2800),
           );
 
-// Un mapa de puntos en líneas de texto, corrido dentro de la primera celda:
-// hasta 1 punto a la derecha y hasta 3 abajo.
+// A dot map into lines of text, shifted within the first cell: up to 1 dot to the right and up
+// to 3 down.
 export function drawDots(dots: readonly boolean[][], stroke: Stroke, right = 0, down = 0): string[] {
     const width = dots[0]?.length ?? 0;
     return Array.from({ length: Math.ceil((down + dots.length) / 4) }, (_, row) =>

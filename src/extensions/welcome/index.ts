@@ -15,11 +15,11 @@ import { texts } from "./texts.ts";
 
 const MIN_ROWS = 20;
 const MIN_COLUMNS = 60;
-// El ajuste de qode.json que recuerda que la bienvenida ya se vio. Conserva el
-// nombre que tenía, para no repetírsela a quien ya la vio.
+// The qode.json setting that remembers the welcome was already seen. It keeps the name it had,
+// so as not to repeat it to whoever saw it.
 const SEEN = "tourSeen";
 
-// La bienvenida empieza sola únicamente la primera vez que se usa qode.
+// The welcome starts by itself only the first time qode is used.
 function shouldShow() {
     return readSetting(settingsPath(), SEEN) !== true;
 }
@@ -28,14 +28,13 @@ function rememberSeen() {
     try {
         saveSetting(settingsPath(), SEEN, true);
     } catch {
-        // Sin poder guardarlo, se verá otra vez al abrir qode.
+        // Without being able to save it, it will be seen again on opening qode.
     }
 }
 
-// La bienvenida: null recorre la pantalla flotando, enmarca cada elemento y lo
-// explica en un globo (src/comun/null/escena.ts). Sabe dónde está cada
-// cosa por las zonas que publican la barra, el inicio y el chat
-// (src/comun/zonas.ts).
+// The welcome: null floats across the screen, frames each element and explains it in a balloon
+// (src/shared/null/scene.ts). It knows where each thing is from the zones the bar, the start
+// screen and the chat publish (src/shared/zones.ts).
 export function welcome(pi: ExtensionAPI) {
     const zonesByOrigin = new Map<string, Zone[]>();
     let onZonesChange = () => {};
@@ -49,12 +48,12 @@ export function welcome(pi: ExtensionAPI) {
 
     function traverse(ctx: ExtensionContext) {
         closeCurrent?.();
-        // Con mensajes, null no explica la tarjeta del inicio.
+        // With messages, null does not explain the start card.
         const withConversation = ctx.sessionManager
             .getEntries()
             .some(({ type }) => type === "message");
-        // Las zonas de la cabecera suben con ella cuando lo que hay debajo no
-        // cabe, por ejemplo con los avisos de Pi al arrancar.
+        // The header's zones go up with it when what is below does not fit, for example with
+        // pi's notices on startup.
         let scrolledRows = 0;
         const locateZone = (id: string): Zone | undefined => {
             for (const [origin, zones] of zonesByOrigin) {
@@ -68,21 +67,20 @@ export function welcome(pi: ExtensionAPI) {
             }
             return undefined;
         };
-        // Solo si se ve entera: la primera fila la tapa la barra.
+        // Only if it is seen whole: the bar covers the first row.
         const findZone = (id: string) => {
             const zone = locateZone(id);
             return zone && (zone.row > 0 || zoneInBar(id)) ? zone : undefined;
         };
         const zoneInBar = (id: string) =>
             zonesByOrigin.get("bar")?.some((z) => z.id === id) ?? false;
-        // Cambia sobre la marcha: el uso del plan llega cuando responde el
-        // proveedor.
+        // Changes on the fly: the plan usage arrives when the provider replies.
         const situation = (): Situation => ({
             hasZone: (id) => findZone(id) !== undefined,
             hasModel: realModel(ctx) !== undefined,
         });
 
-        // Termina con false si la terminal es demasiado pequeña para mostrarlo.
+        // Ends with false if the terminal is too small to show it.
         return ctx.ui.custom<boolean>(
             (tui, _theme, _keys, terminate) => {
                 if (tui.terminal.rows < MIN_ROWS || tui.terminal.columns < MIN_COLUMNS) {
@@ -92,12 +90,12 @@ export function welcome(pi: ExtensionAPI) {
                 scrolledRows = scrolledRowCount(tui);
                 let index = otherStep(STEPS, -1, 1, situation()) ?? 0;
 
-                // Lo que dice null en el paso actual.
+                // What null says at the current step.
                 function stage(): Stage {
                     scrolledRows = scrolledRowCount(tui);
                     const now = situation();
-                    // Lo que explicaba ya no está en pantalla, o apareció lo que
-                    // decía que faltaba: sigue con lo más cercano.
+                    // What it was explaining is no longer on screen, or what it said was
+                    // missing appeared: it goes on with the closest.
                     if (!isShown(STEPS[index]!, now)) {
                         index = otherStep(STEPS, index, 1, now) ?? index;
                     }
@@ -112,7 +110,7 @@ export function welcome(pi: ExtensionAPI) {
                         footer: {
                             help: num === visibleOnes.length ? t.finalHelp : t.help,
                             counter: `${num}/${visibleOnes.length}`,
-                            // Igual en todos los pasos, para que el globo no cambie.
+                            // The same in every step, so the balloon does not change.
                             width:
                                 Math.max(visibleWidth(t.help), visibleWidth(t.finalHelp)) +
                                 GAP +
@@ -159,7 +157,7 @@ export function welcome(pi: ExtensionAPI) {
                 closeCurrent = () => scene.close();
                 scene.update();
 
-                // El overlay que recibe las teclas no dibuja nada.
+                // The overlay that receives the keys draws nothing.
                 return {
                     render: () => [],
                     invalidate: () => scene.invalidateCache(),
@@ -188,8 +186,8 @@ export function welcome(pi: ExtensionAPI) {
         );
     }
 
-    // La primera vez, cuando null llega junto al chat. Si el usuario no entró
-    // con Enter, ya está haciendo otra cosa: queda para la próxima.
+    // The first time, when null arrives beside the chat. If the user did not come in with
+    // Enter, they are already doing something else: it waits for the next time.
     let context: ExtensionContext | undefined;
     pi.on("session_start", (_e, ctx) => {
         context = ctx;

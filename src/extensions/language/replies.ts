@@ -2,7 +2,7 @@ import type { Language } from "../../shared/language.ts";
 
 const NAMES: Record<Language, string> = { en: "English", es: "Spanish" };
 
-// Lo que se le dice al modelo. Va en inglés, como el resto del prompt de Pi.
+// What the model is told. It is in English, like the rest of pi's prompt.
 export function languageInstruction(language: Language) {
     return (
         `Reply to the user in ${NAMES[language]}, unless they ask for another language. ` +

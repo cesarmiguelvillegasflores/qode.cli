@@ -1,6 +1,6 @@
-// Los todos: los pasos del trabajo en curso y por dónde va el agente. La lista es
-// de la extensión `tareas`; `modos` le entrega el plan aprobado y `lateral`
-// la dibuja. Se hablan por `pi.events`.
+// The todos: the steps of the work in progress and where the agent is. The list belongs to the
+// `tasks` extension; `modes` hands it the approved plan and `sidebar` draws it. They talk
+// through `pi.events`.
 
 export const TASK_STATUSES = ["pending", "in_progress", "completed"] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
@@ -8,21 +8,21 @@ export type TaskStatus = (typeof TASK_STATUSES)[number];
 export interface Task {
     title: string;
     status: TaskStatus;
-    // Algo que el agente quiso contar del paso.
+    // Something the agent wanted to tell about the step.
     note?: string;
 }
 
-// Con ella el modelo escribe la lista y marca los pasos; en el modo plan no la
-// tiene, porque los pasos van en el plan.
+// With it the model writes the list and checks off the steps; in plan mode it does not have it,
+// because the steps go in the plan.
 export const TASKS_TOOL = "update_todos";
 
-// El usuario acaba de aprobar un plan con estos pasos.
+// The user has just approved a plan with these steps.
 export const PLAN_EVENT = "qode:plan";
 export interface PlanNotice {
     steps: string[];
 }
 
-// La lista cambió o se recuperó al reanudar; vacía si no hay.
+// The list changed or was recovered on resuming; empty if there is none.
 export const TASKS_EVENT = "qode:tasks";
 export interface TasksNotice {
     tasks: readonly Task[];
@@ -32,8 +32,8 @@ export function completedCount(tasks: readonly Task[]) {
     return tasks.filter(({ status }) => status === "completed").length;
 }
 
-// El paso por el que va: el que está en curso o, si no, el primero pendiente.
-// Devuelve -1 si están todos hechos.
+// The step it is on: the one in progress or, failing that, the first pending one. Returns -1 if
+// all are done.
 export function currentIndex(tasks: readonly Task[]) {
     const inProgress = tasks.findIndex(({ status }) => status === "in_progress");
     return inProgress >= 0 ? inProgress : tasks.findIndex(({ status }) => status === "pending");

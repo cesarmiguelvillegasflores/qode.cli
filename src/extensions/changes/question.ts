@@ -13,7 +13,7 @@ export interface Options {
     close: () => void;
 }
 
-// El globo de null con un campo, para preguntarle por lo que acaba de explicar.
+// null's balloon with a field, to ask it about what it has just explained.
 export class Question implements Content {
     readonly width = 52;
     private readonly options: Options;

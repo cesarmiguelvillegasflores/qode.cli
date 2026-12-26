@@ -3,19 +3,18 @@ import { TOPICS } from "./topics.ts";
 
 const NAMES: Record<Language, string> = { en: "English", es: "Spanish" };
 
-// Las lecciones de los temas las da null sin modelo (lecciones.ts); el modelo
-// solo responde las preguntas libres.
+// The topic lessons are given by null without a model (lessons.ts); the model only answers free
+// questions.
 
-// Los modelos pequeños tomaban la ayuda por una tarea sobre el proyecto abierto
-// y se ponían a investigar el código (y a la mascota): por eso se dice primero
-// qué se pide y qué no.
+// Small models took the help for a task about the open project and started investigating the
+// code (and the mascot): that is why what is asked and what is not is said first.
 const NOT_A_TASK =
     "This is a teaching request, not a coding task. Do not explore or change the project in the " +
     "current folder, and do not investigate qode.cli's own code or its mascot, null (null is only " +
     "the character that opened this help). Just teach.";
 
-// Cómo enseña el modelo al responder una pregunta libre. Va en inglés,
-// como el resto del prompt de Pi.
+// How the model teaches when answering a free question. It is in English, like the rest of pi's
+// prompt.
 function howToShow(language: Language) {
     return [
         "How to teach (the user is a beginner; teach by doing):",
@@ -31,8 +30,7 @@ function howToShow(language: Language) {
     ].join("\n");
 }
 
-// Lo que se le pide al modelo para responder una pregunta libre. Va tal cual
-// la escribió el usuario.
+// What the model is asked in order to answer a free question. It goes as the user typed it.
 export function createQuestion(question: string, language: Language) {
     return [
         `The user opened qode.cli's help and asks: ${question}`,

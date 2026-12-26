@@ -4,8 +4,8 @@ import type { ResolvedResource } from "@earendil-works/pi-coding-agent";
 import type { Integration } from "./integration.ts";
 
 /**
- * Los paquetes de Pi y las extensiones que puso el usuario, sin las de qode ni
- * las de Pi. Los que tengan apagadas todas sus extensiones no salen.
+ * Pi's packages and the extensions the user added, without qode's or pi's. Those with all their
+ * extensions turned off do not come out.
  */
 export async function readPlugins({
     piFolder,
@@ -21,14 +21,14 @@ export async function readPlugins({
         agentDir: piFolder,
         settingsManager: SettingsManager.create(project, piFolder, { projectTrusted: trusted }),
     });
-    // Solo mira: lo que falte no se instala.
+    // It only looks: what is missing is not installed.
     const remainingMissing = new Set<string>();
     const { extensions, skills, prompts, themes } = await manager.resolve(async (source) => {
         remainingMissing.add(source);
         return "skip";
     });
     const plugins = new Map<string, Integration>();
-    // Un paquete puede traer solo skills o temas.
+    // A package may bring only skills or themes.
     const resources = [
         ...extensions,
         ...[...skills, ...prompts, ...themes].filter(({ metadata }) => metadata.origin === "package"),
@@ -50,7 +50,7 @@ export function nameOf({ path, metadata }: Pick<ResolvedResource, "path" | "meta
     if (metadata.origin === "package") {
         return sourceName(metadata.source);
     }
-    // extensions/omarchy/extensions/footer.ts es de «omarchy»; footer.ts, de «footer».
+    // extensions/omarchy/extensions/footer.ts belongs to "omarchy"; footer.ts, to "footer".
     const parts = metadata.baseDir ? relative(metadata.baseDir, path).split(sep) : [];
     if (parts[0] === "extensions" && parts[1]) {
         return noExtension(parts[1]);
@@ -61,7 +61,7 @@ export function nameOf({ path, metadata }: Pick<ResolvedResource, "path" | "meta
 
 const noExtension = (path: string) => basename(path, extname(path));
 
-/** «npm:@a/b@1.0» es «@a/b» y «git:github.com/a/b.git@v1», «b». */
+/** "npm:@a/b@1.0" is "@a/b" and "git:github.com/a/b.git@v1", "b". */
 export function sourceName(source: string) {
     if (source.startsWith("npm:")) {
         return source.slice(4).replace(/(?<=.)@[^/@]*$/, "");

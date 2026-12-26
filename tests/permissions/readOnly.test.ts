@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isReadOnly } from "../../src/extensions/permissions/readOnly.ts";
 
-test("reconoce comandos que solo leen", () => {
+test("recognizes commands that only read", () => {
     for (const command of [
         "git status",
         "git --no-pager log --oneline -5",
-        'git log --grep="arreglar algo" | head -3',
+        'git log --grep="fix something" | head -3',
         "git diff HEAD~1 -- src/a.ts",
         "git show --stat",
         "git branch",
@@ -18,7 +18,7 @@ test("reconoce comandos que solo leen", () => {
         "ls -la src && cat package.json",
         "cat a.txt 2>/dev/null; pwd",
         "git log 2>&1 | grep -n arreglo | wc -l",
-        "tail -20 registro.log",
+        "tail -20 record.log",
         "sort -k1,1 a.txt | uniq -c",
         "date +%Y",
         "node --version",
@@ -28,7 +28,7 @@ test("reconoce comandos que solo leen", () => {
     }
 });
 
-test("no acepta nada que pueda escribir, ejecutar otra cosa o que no entienda", () => {
+test("accepts nothing that could write, run something else or that it does not understand", () => {
     for (const command of [
         "",
         "npm test",
@@ -42,7 +42,7 @@ test("no acepta nada que pueda escribir, ejecutar otra cosa o que no entienda", 
         "cat $(touch a)",
         "cat `touch a`",
         'echo "$(touch a)"',
-        "echo $CLAVE",
+        "echo $KEY",
         "ls\ntouch a",
         "ls & touch a",
         "ls |& sh",
@@ -59,17 +59,17 @@ test("no acepta nada que pueda escribir, ejecutar otra cosa o que no entienda", 
         "cat .e?v",
         "cat .{env,x}",
         "l\\s",
-        "ls 'sin cerrar",
+        "ls 'not closed",
         "git diff --output=x",
         "git log --outp x",
         "git diff --ext-diff",
         "git show --textconv",
         "git -c core.pager=sh log",
         "git -C .. status",
-        "git branch nueva",
+        "git branch new",
         "git branch -D modos",
         "git branch --list -D modos",
-        "git branch --sort=x nueva",
+        "git branch --sort=x new",
         "git tag v1",
         "git tag -d v1",
         "git remote add a b",
@@ -90,9 +90,9 @@ test("no acepta nada que pueda escribir, ejecutar otra cosa o que no entienda", 
         "file -C -m a",
         "date -s 2020-01-01",
         "tail -f a",
-        "grep -rn CLAVE .",
-        "grep --recursive CLAVE",
-        "grep -d recurse CLAVE .",
+        "grep -rn KEY .",
+        "grep --recursive KEY",
+        "grep -d recurse KEY .",
         "diff -r a b",
         "find . -delete",
         "sed -n 'w a' b",

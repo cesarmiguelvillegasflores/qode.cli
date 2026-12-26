@@ -7,8 +7,8 @@ export interface Ask {
 }
 
 /**
- * Se lo pide al modelo del usuario, aparte: no entra en la conversación ni interrumpe al
- * agente. Da el texto según llega, y falla si el modelo falla. undefined sin modelo.
+ * Asks the user's model, on the side: it does not enter the conversation or interrupt the
+ * agent. Gives the text as it arrives, and fails if the model fails. undefined without a model.
  */
 export function query(ctx: ExtensionContext, { system, message }: Ask, signal: AbortSignal) {
     const model = realModel(ctx);

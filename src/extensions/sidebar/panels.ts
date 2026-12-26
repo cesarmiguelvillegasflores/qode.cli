@@ -1,4 +1,3 @@
-// Los paneles de la columna, de arriba abajo. Los procesos y los todos
-// solo están si hay alguno.
+// The column's panels, from top to bottom. Processes and todos are only there if there is any.
 export const PANELS = ["status", "changes", "processes", "todos"] as const;
 export type Panel = (typeof PANELS)[number];

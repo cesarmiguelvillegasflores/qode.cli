@@ -9,7 +9,7 @@ const how = (entries: object[]) => entries as unknown as SessionEntry[];
 const CONVERSATION = how([
     { type: "model_change" },
     message({ role: "user", content: [{ type: "image" }] }),
-    message({ role: "user", content: [{ type: "text", text: "Arregla\n  el login" }] }),
+    message({ role: "user", content: [{ type: "text", text: "Fix\n  the login" }] }),
     message({
         role: "assistant",
         content: [{ type: "text", text: "Voy" }, { type: "toolCall" }, { type: "toolCall" }],
@@ -19,20 +19,20 @@ const CONVERSATION = how([
     message({ role: "user", content: "gracias" }),
 ]);
 
-test("cuenta los mensajes, las herramientas y el consumo", () => {
+test("counts the messages, the tools and the consumption", () => {
     assert.deepEqual(readActivity(CONVERSATION, undefined), {
-        title: "Arregla el login",
+        title: "Fix the login",
         messages: 3,
         tools: 2,
         consumption: { cost: 0.5, entry: 100, output: 7 },
     });
 });
 
-test("el nombre de la sesión va antes que el primer mensaje", () => {
+test("the session's name goes before the first message", () => {
     assert.equal(readActivity(CONVERSATION, "Login")?.title, "Login");
 });
 
-test("sin conversación no hay resumen, aunque haya otras entradas", () => {
+test("without a conversation there is no summary, even with other entries", () => {
     assert.equal(readActivity([], undefined), undefined);
     assert.equal(readActivity(how([{ type: "model_change" }]), "Login"), undefined);
 });

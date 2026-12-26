@@ -1,26 +1,25 @@
 import { mark } from "./transparency.ts";
 import type { Cell } from "./transparency.ts";
 
-// Por debajo de este ancho, los lados quitarían demasiado sitio al contenido.
+// Below this width, the sides would take too much room from the content.
 const MIN_WIDTH = 12;
 
-// Columnas que ocupa el marco a cada lado.
+// Columns the frame takes on each side.
 export function frameSide(width: number) {
     return width < MIN_WIDTH ? 0 : 1;
 }
 
-// Las rayas del borde: finas y pegadas al panel, en el lado de cada celda que
-// da al interior. Una raya de dibujo de cajas (│ ─ ╭) va por el medio de su
-// celda, y una celda no puede ser mitad del color de fuera y mitad del panel:
-// sobre la conversación con fondo de color quedaba un anillo oscuro.
+// The border's rules: thin and stuck to the panel, on the side of each cell that faces inwards.
+// A box-drawing rule (│ ─ ╭) runs through the middle of its cell, and a cell cannot be half the
+// outside color and half the panel's: over a conversation with a colored background it left a
+// dark ring.
 export const RULE_UP = "▁";
 export const RULE_DOWN = "▔";
 export const RULE_LEFT = "▕";
 export const RULE_RIGHT = "▏";
 
-// Cómo se componen las líneas de un bloque enmarcado de `alto` filas y
-// `ancho` columnas: las esquinas dejan ver lo de debajo, las rayas van sobre
-// su fondo y el interior es opaco.
+// How the lines of a framed block of `height` rows and `width` columns are composed: the
+// corners let what is below show, the rules go over its background and the inside is opaque.
 export function frameCells(height: number, width: number): Cell[][] {
     return Array.from({ length: height }, (_, row) =>
         Array.from({ length: width }, (_, col): Cell => {
@@ -34,13 +33,13 @@ export function frameCells(height: number, width: number): Cell[][] {
     );
 }
 
-// La colita de un globo: sale del borde de arriba o del de abajo, en esa columna.
+// A balloon's tail: it comes out of the top or bottom border, at that column.
 export interface Tail {
     side: "up" | "down";
     col: number;
 }
 
-// Las rayas de arriba y de abajo de un bloque de `ancho` columnas.
+// The top and bottom rules of a block `width` columns wide.
 export function frameRules(width: number, border: (text: string) => string, tail?: Tail) {
     const rule = (side: Tail["side"], stroke: string, tip: string) => {
         if (tail?.side !== side) {
@@ -52,11 +51,10 @@ export function frameRules(width: number, border: (text: string) => string, tail
     return { up: rule("up", RULE_UP, "▲"), down: rule("down", RULE_DOWN, "▼") };
 }
 
-// Rodea las líneas con un borde fino pegado a ellas. Cada una debe medir
-// `ancho - 2 * ladoDelMarco(ancho)`. Siempre añade una fila arriba y otra
-// abajo, vacías si no hay sitio para el borde. Las marca para que, fuera de
-// las rayas, se vea lo que hay debajo (src/comun/transparencia.ts). Con
-// `colita`, el borde apunta con ella a quien habla.
+// Surrounds the lines with a thin border stuck to them. Each must measure `width - 2 *
+// frameSide(width)`. Always adds a row above and another below, empty if there is no room for
+// the border. Marks them so that, outside the rules, what is below is seen
+// (src/shared/transparency.ts). With `tail`, the border points with it to who is speaking.
 export function frameLines(
     lines: readonly string[],
     width: number,

@@ -12,9 +12,8 @@ import { execute } from "./run.ts";
 import { handleCommand } from "./send.ts";
 import { texts } from "./texts.ts";
 
-// Panel con los atajos de teclado, con Ctrl+K, F1 o /hotkeys; Enter ejecuta el
-// elegido. Sustituye a la lista que Pi escribe en la conversación, que solo
-// está en inglés.
+// A panel with the keyboard shortcuts, with Ctrl+K, F1 or /hotkeys; Enter runs the chosen one.
+// It replaces the list pi writes in the conversation, which is only in English.
 export function shortcuts(pi: ExtensionAPI) {
     let undo = () => {};
 
@@ -33,7 +32,7 @@ export function shortcuts(pi: ExtensionAPI) {
             isOpen = true;
             choose(ctx, tui, editor)
                 .then((shortcut) => {
-                    // Antes de ejecutarlo: puede ser el que abre este panel.
+                    // Before running it: it may be the one that opens this panel.
                     isOpen = false;
                     if (shortcut) {
                         execute(shortcut, tui, editor);
@@ -51,11 +50,11 @@ export function shortcuts(pi: ExtensionAPI) {
         const { watch, undo: release } = handleCommand("/hotkeys", open);
         undo = release;
 
-        // Ctrl+K es de Pi, que avisaría del conflicto con `registerShortcut()`.
+        // Ctrl+K is pi's, which would warn of the conflict with `registerShortcut()`.
         ctx.ui.onTerminalInput((data) => {
             releaseKeys(getKeybindings());
             const editor = focusedComponent(tui);
-            // En los menús de Pi la tecla conserva su función.
+            // In pi's menus the key keeps its function.
             if (!isEditor(editor)) {
                 return undefined;
             }
@@ -77,7 +76,7 @@ export function shortcuts(pi: ExtensionAPI) {
 }
 
 function choose(ctx: ExtensionContext, tui: TUI, editor: EditorComponent) {
-    // Fuera del borde del panel se ve la conversación.
+    // Outside the panel's border the conversation is seen.
     makeTransparent(tui);
     return ctx.ui.custom<Shortcut | undefined>(
         (_tui, theme, _keys, terminate) =>
@@ -91,7 +90,7 @@ function choose(ctx: ExtensionContext, tui: TUI, editor: EditorComponent) {
                 theme,
                 terminalRows: () => tui.terminal.rows,
                 border: (text) => editor.borderColor?.(text) ?? text,
-                // Tab no hace nada: un atajo no admite argumentos.
+                // Tab does nothing: a shortcut takes no arguments.
                 onChoose: (shortcut, action) => {
                     if (action === "confirm") {
                         terminate(shortcut);
@@ -105,7 +104,7 @@ function choose(ctx: ExtensionContext, tui: TUI, editor: EditorComponent) {
                 anchor: "center",
                 width: MENU_WIDTH,
                 visible: noQuestions(tui),
-                // Durante una lección de la ayuda, null va a su izquierda.
+                // During a help lesson, null goes to its left.
                 offsetX: scrollX(MENU_WIDTH, tui.terminal.columns),
             },
         },

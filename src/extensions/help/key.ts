@@ -1,10 +1,10 @@
 import { matchesKey } from "@earendil-works/pi-tui";
 import { HELP_SHORTCUT } from "../../shared/shortcuts.ts";
 
-// Si `datos` es Ctrl+H. En las terminales sin el protocolo de teclado de kitty,
-// Ctrl+H y Retroceso envían el mismo byte (0x08), y en Windows Terminal es
-// Ctrl+Retroceso: ese byte solo cuenta como Ctrl+H con el campo de texto vacío,
-// donde Retroceso no haría nada, y fuera de Windows Terminal.
+// Whether `data` is Ctrl+H. In terminals without kitty's keyboard protocol, Ctrl+H and
+// Backspace send the same byte (0x08), and in Windows Terminal that is Ctrl+Backspace: that
+// byte only counts as Ctrl+H with the text field empty, where Backspace would do nothing, and
+// outside Windows Terminal.
 export function isHelpKey(data: string, emptyField: boolean, environment: NodeJS.ProcessEnv) {
     if (!matchesKey(data, HELP_SHORTCUT)) {
         return false;

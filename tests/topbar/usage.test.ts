@@ -13,7 +13,7 @@ import { planOf } from "../../src/extensions/topbar/plans.ts";
 
 const NOW = Date.UTC(2026, 11, 23, 20, 0, 0);
 
-test("Anthropic informa la sesión de 5 horas y la semana en las cabeceras", () => {
+test("Anthropic reports the 5-hour session and the week in the headers", () => {
     assert.deepEqual(
         headerUsage(
             {
@@ -32,7 +32,7 @@ test("Anthropic informa la sesión de 5 horas y la semana en las cabeceras", () 
     );
 });
 
-test("Codex informa porcentajes, duración y reinicio, sin importar mayúsculas", () => {
+test("Codex reports percentages, duration and reset, regardless of case", () => {
     assert.deepEqual(
         headerUsage(
             {
@@ -53,17 +53,17 @@ test("Codex informa porcentajes, duración y reinicio, sin importar mayúsculas"
     );
 });
 
-test("sin cabeceras de uso no hay dato", () => {
+test("without usage headers there is no datum", () => {
     assert.equal(headerUsage({ "content-type": "text/event-stream" }, NOW), undefined);
     assert.equal(headerUsage({ "x-codex-primary-used-percent": "" }, NOW), undefined);
     assert.equal(headerUsage({ "x-codex-primary-used-percent": "abc" }, NOW), undefined);
 });
 
-test("nombra cada ventana por lo que dura", () => {
+test("names each window by how long it lasts", () => {
     assert.deepEqual([300, 10080, 1440, 90, 45].map(windowName), ["5h", "7d", "1d", "90m", "45m"]);
 });
 
-test("la consulta de Anthropic da porcentajes y fechas ISO", () => {
+test("Anthropic's query gives percentages and ISO dates", () => {
     assert.deepEqual(
         anthropicUsage({
             five_hour: { utilization: 37, resets_at: "2026-12-23T22:00:00Z" },
@@ -80,7 +80,7 @@ test("la consulta de Anthropic da porcentajes y fechas ISO", () => {
     assert.equal(anthropicUsage({ error: "unauthorized" }), undefined);
 });
 
-test("la consulta de Codex da la ventana principal y la semanal", () => {
+test("Codex's query gives the main window and the weekly one", () => {
     assert.deepEqual(
         codexUsage(
             {
@@ -101,7 +101,7 @@ test("la consulta de Codex da la ventana principal y la semanal", () => {
     assert.equal(codexUsage({ rate_limit: null }, NOW), undefined);
 });
 
-// Forma real de GET /api/v1/key de OpenRouter, recortada.
+// Real shape of OpenRouter's GET /api/v1/key, trimmed.
 const settingKey = (changes: Record<string, unknown>) => ({
     data: {
         limit: null,
@@ -115,7 +115,7 @@ const settingKey = (changes: Record<string, unknown>) => ({
 });
 const MIDNIGHT = Date.UTC(2026, 11, 24);
 
-test("OpenRouter usa primero el límite de crédito de la key, con su periodo", () => {
+test("OpenRouter uses the key's credit limit first, with its period", () => {
     assert.deepEqual(openRouterUsage(settingKey({ limit: 10, limit_remaining: 7.5 }), true, NOW), {
         windows: [{ name: undefined, percentage: 25, resetAt: undefined }],
     });
@@ -124,28 +124,28 @@ test("OpenRouter usa primero el límite de crédito de la key, con su periodo", 
     });
 });
 
-test("sin límite y con modelo gratis, cuenta las peticiones gratis del día", () => {
+test("without a limit and with a free model, counts the day's free requests", () => {
     assert.deepEqual(openRouterUsage(settingKey({}), true, NOW), {
         windows: [{ name: "1d", percentage: 10, resetAt: MIDNIGHT }],
     });
 });
 
-test("sin límite y con modelo de pago, muestra lo gastado por la key", () => {
+test("without a limit and with a paid model, shows what the key has spent", () => {
     assert.deepEqual(openRouterUsage(settingKey({}), false, NOW), { spent: 1.5 });
 });
 
-test("una respuesta inesperada no da dato", () => {
+test("an unexpected reply gives no datum", () => {
     assert.equal(openRouterUsage(null, true, NOW), undefined);
     assert.equal(openRouterUsage({ error: "unauthorized" }, true, NOW), undefined);
     assert.equal(openRouterUsage({ data: {} }, true, NOW), undefined);
 });
 
-test("un modelo es gratis si no cobra entrada ni salida", () => {
+test("a model is free if it charges neither input nor output", () => {
     assert.equal(isFree({ cost: { input: 0, output: 0 } }), true);
     assert.equal(isFree({ cost: { input: 0, output: 1 } }), false);
 });
 
-test("una ventana cuyo reinicio ya pasó vuelve a cero", () => {
+test("a window whose reset has passed goes back to zero", () => {
     const usage = {
         windows: [
             { name: "5h", percentage: 80, resetAt: NOW - 1 },
@@ -164,7 +164,7 @@ test("una ventana cuyo reinicio ya pasó vuelve a cero", () => {
     assert.equal(currentUsage(undefined, NOW), undefined);
 });
 
-test("el plan es el del proveedor, y en OpenRouter depende de si el modelo es gratis", () => {
+test("the plan is the provider's, and on OpenRouter depends on whether the model is free", () => {
     const model = (provider: string, cost: number) =>
         ({ provider, cost: { input: cost, output: cost } }) as Parameters<typeof planOf>[0];
     assert.equal(planOf(model("anthropic", 0)), "anthropic");

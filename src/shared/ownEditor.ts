@@ -1,17 +1,17 @@
 import { saveSetting, readSetting, settingsPath } from "./settings.ts";
 
-// El editor del usuario, frente al que trae qode. Se elige con /editor.
+// The user's editor, as opposed to the one qode brings. It is chosen with /editor.
 
 const KEY = "editor";
 
 export interface OwnEditor {
-    // Su id en el catálogo de la extensión `editor`; sin él, el del sistema.
+    // Its id in the `editor` extension's catalog; without it, the system's.
     id?: string;
-    // Editar siempre con él, y no con el de qode.
+    // Always edit with it, and not with qode's.
     always: boolean;
 }
 
-// Un cambio que no se pudo guardar: vale hasta cerrar qode.
+// A change that could not be saved: it holds until qode is closed.
 let unsaved: OwnEditor | undefined;
 
 export function readOwnEditor(path = settingsPath()): OwnEditor {
@@ -23,7 +23,7 @@ export function readOwnEditor(path = settingsPath()): OwnEditor {
     return { ...(typeof id === "string" && { id }), always: always === true };
 }
 
-/** Falla si no se puede guardar, pero entonces vale igual hasta cerrar qode. */
+/** Fails if it cannot be saved, but then it holds all the same until qode is closed. */
 export function saveOwnEditor(picked: OwnEditor, path = settingsPath()) {
     unsaved = picked;
     saveSetting(path, KEY, picked);

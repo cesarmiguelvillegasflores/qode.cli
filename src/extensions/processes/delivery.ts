@@ -1,21 +1,21 @@
-// Que el aviso de un trabajo terminado llegue al agente. No basta con mandarlo: con Esc,
-// Pi vacía lo que tiene en cola, y durante una compactación no puede empezar un turno.
+// Making the notice of a finished job reach the agent. Sending it is not enough: with Esc, pi
+// empties what it has queued, and during a compaction it cannot start a turn.
 
 import type { JobEnd } from "./jobs.ts";
 
 const RETRY = 1000;
 
 export interface Target {
-    // `despertar` empieza un turno si el agente está parado.
+    // `wake` starts a turn if the agent is stopped.
     send: (end: JobEnd, wake: boolean) => void;
-    // Ni trabajando ni compactando.
+    // Neither working nor compacting.
     idle: () => boolean;
 }
 
 export class Delivery {
     private readonly target: Target;
     private working = false;
-    // Mandados a despertar y aún sin ver en la conversación.
+    // Sent to wake it and not yet seen in the conversation.
     private readonly onTheWay = new Map<number, JobEnd>();
     private readonly clocks = new Set<NodeJS.Timeout>();
 
@@ -24,12 +24,12 @@ export class Delivery {
     }
 
     deliver(end: JobEnd) {
-        // Ya sabe el usuario que lo terminó: se cuenta con el siguiente turno.
+        // The user already knows they ended it: it is told with the next turn.
         if (end.status === "stopped") {
             this.target.send(end, false);
             return;
         }
-        // Parado y sin estar libre, está compactando.
+        // Stopped and not free, it is compacting.
         if (!this.working && !this.target.idle()) {
             const clock = setTimeout(() => {
                 this.clocks.delete(clock);
@@ -55,7 +55,7 @@ export class Delivery {
         if (!interrupted) {
             return;
         }
-        // Se perdieron con la cola. Sin despertarlo, que el usuario acaba de pararlo.
+        // They were lost with the queue. Without waking it, as the user has just stopped it.
         for (const end of this.onTheWay.values()) {
             this.target.send(end, false);
         }

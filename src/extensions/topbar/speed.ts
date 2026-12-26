@@ -1,16 +1,15 @@
-// Con menos, el dato no es fiable: la respuesta llegó casi de golpe.
+// With less, the datum is not reliable: the reply arrived almost all at once.
 const MIN_MS = 250;
 
-// Lo que interesa de un mensaje terminado.
+// What matters of a finished message.
 export interface Reply {
     stopReason?: string;
     usage?: { output?: number };
 }
 
-// Los tokens por segundo a los que escribió el modelo su última respuesta. El
-// reloj empieza con lo primero que escribe, así que no cuenta lo que tarda en
-// leer el mensaje. Una respuesta cortada, con error o que llega de golpe deja
-// la medida anterior.
+// The tokens per second at which the model wrote its last reply. The clock starts with the
+// first thing it writes, so it does not count how long it takes to read the message. A reply
+// that is cut off, has an error or arrives all at once leaves the previous measure.
 export function createSpeedometer(now: () => number = () => performance.now()) {
     let from: number | undefined;
     let speed: number | null = null;
@@ -32,7 +31,7 @@ export function createSpeedometer(now: () => number = () => performance.now()) {
                 speed = tokens / (ms / 1000);
             }
         },
-        // Con otro modelo, la medida ya no vale.
+        // With another model, the measure is no longer valid.
         forget() {
             from = undefined;
             speed = null;

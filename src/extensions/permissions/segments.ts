@@ -1,13 +1,13 @@
-// Parte un comando en sus órdenes. Lo usan la lista de solo lectura y las reglas.
+// Splits a command into its segments. Used by the read-only list and the rules.
 
-// Un «>» que solo descarta la salida o junta los errores con ella.
+// A ">" that only discards the output or joins errors with it.
 const DISCARD = /^(?:[12]?>\s?\/dev\/null|2>&1)(?=$|[\s;|&])/;
-// Fuera de comillas pueden escribir, ejecutar otra cosa o nombrar archivos que
-// no se ven en el comando.
+// Outside quotes they can write, run something else or name files that are not seen in the
+// command.
 const SPECIAL = /[$`\\(){}<>#*?[\]!\n\r]/;
 
-// Las órdenes unidas con |, &&, || o ;, cada una con sus argumentos. Devuelve
-// undefined ante cualquier otra sintaxis de la shell.
+// The segments joined with |, &&, || or ;, each with its arguments. Returns undefined for any
+// other shell syntax.
 export function separate(command: string): string[][] | undefined {
     const segmentList: string[][] = [[]];
     let word: string | undefined;
@@ -34,7 +34,7 @@ export function separate(command: string): string[][] | undefined {
         } else if (letter === "'" || letter === '"') {
             const end = command.indexOf(letter, i + 1);
             const inside = command.slice(i + 1, end);
-            // Entre comillas dobles, la shell aún interpreta estos.
+            // Inside double quotes, the shell still interprets these.
             if (end === -1 || (letter === '"' && /[$`\\!]/.test(inside))) {
                 return undefined;
             }

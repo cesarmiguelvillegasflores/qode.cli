@@ -1,12 +1,11 @@
 import { Key, isKeyRelease, matchesKey, parseKey } from "@earendil-works/pi-tui";
 import { actionKeys } from "../../shared/shortcuts.ts";
 
-// Lo que hace una tecla en la portada: «empezar» muestra el chat y se queda
-// la tecla; «abrir» lo muestra y la deja seguir, para que se escriba o haga lo
-// suyo; con «pasar» el chat sigue escondido.
+// What a key does on the cover: "start" shows the chat and keeps the key; "open" shows it and
+// lets the key through, to be typed or do its thing; with "pass" the chat stays hidden.
 export type Effect = "start" | "open" | "pass";
 
-// Las que cierran o suspenden qode no necesitan el chat.
+// Those that close or suspend qode do not need the chat.
 const FOREIGN = ["app.clear", "app.exit", "app.suspend"];
 const PASTE = "\x1b[200~";
 
@@ -20,8 +19,8 @@ export function effectOf(data: string): Effect {
     if (FOREIGN.some((action) => actionKeys(action).some((key) => matchesKey(data, key)))) {
         return "pass";
     }
-    // Lo que no es una tecla ni texto: el ratón, el foco de la ventana o una
-    // respuesta de la terminal.
+    // What is neither a key nor text: the mouse, the window's focus or a reply from the
+    // terminal.
     const unknownOne = data.startsWith("\x1b") && parseKey(data) === undefined;
     return unknownOne && !data.startsWith(PASTE) ? "pass" : "open";
 }

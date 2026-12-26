@@ -15,7 +15,7 @@ const DANGEROUS = [
     "git restore a.ts",
     "git switch -f main",
     "git switch --discard-changes main",
-    "git branch -D rama",
+    "git branch -D topic",
     "git stash clear",
     "docker system prune -af",
     "docker volume rm datos",
@@ -29,9 +29,9 @@ const DANGEROUS = [
     "git reset --hard",
     "git reset HEAD~1 --hard",
     "git reset --har",
-    "git -C otra reset --hard",
-    'git -C "mi carpeta" reset --hard',
-    "git -C mi\\ carpeta clean -fd",
+    "git -C other reset --hard",
+    'git -C "my folder" reset --hard',
+    "git -C my\\ folder clean -fd",
     "git --no-pager -c a=b clean -fd",
     "git clean -fd",
     'bash -c "git clean -fd"',
@@ -41,19 +41,19 @@ const DANGEROUS = [
     "find . -exec rm {} +",
     "find . -execdir sh -c 'rm $1' _ {} \\;",
     "git push --mirror",
-    "git push --delete origin rama",
-    "git push origin --delete rama",
-    "git push -d origin rama",
-    "git push origin :rama",
+    "git push --delete origin topic",
+    "git push origin --delete topic",
+    "git push -d origin topic",
+    "git push origin :topic",
     "git push --prune origin",
 ];
 
 const NORMAL = [
     "ls -la",
-    "rm archivo.txt",
+    "rm file.txt",
     "git status",
     "git push",
-    "git push -u origin rama",
+    "git push -u origin topic",
     "git push origin HEAD:main",
     "git push --dry-run",
     "git reset --soft HEAD~1",
@@ -61,17 +61,17 @@ const NORMAL = [
     'git commit -m "clean up"',
     "git status && npm run clean",
     "find . -name '*.ts'",
-    "find . -exec grep hola {} +",
+    "find . -exec grep hello {} +",
 ];
 
 for (const command of DANGEROUS) {
-    test(`es peligroso: ${JSON.stringify(command)}`, () => {
+    test(`is dangerous: ${JSON.stringify(command)}`, () => {
         assert.equal(isDangerous(command), true);
     });
 }
 
 for (const command of NORMAL) {
-    test(`es normal: ${JSON.stringify(command)}`, () => {
+    test(`is normal: ${JSON.stringify(command)}`, () => {
         assert.equal(isDangerous(command), false);
     });
 }

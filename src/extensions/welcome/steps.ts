@@ -1,27 +1,26 @@
 import type { StepKey } from "./texts.ts";
 
-// El guion de la bienvenida: qué se señala y en qué orden. Lo que dice null
-// está en textos.ts.
+// The welcome's script: what is pointed at and in which order. What null says is in texts.ts.
 export interface Step {
-    // La zona que explica el paso (ver src/comun/zonas.ts).
+    // The zone the step explains (see src/shared/zones.ts).
     zone: string;
-    // Se muestra aunque falte su zona: entonces null habla en el centro.
+    // Shown even if its zone is missing: then null talks in the center.
     always?: boolean;
-    // Solo si esta otra zona no está en pantalla: explica desde `zona` algo que
-    // no se ve. Si puede aparecer mientras tanto (el uso), va justo antes
-    // del paso que sí la señala, para seguir con él.
+    // Only if this other zone is not on screen: explains from `zone` something that is not
+    // seen. If it may appear meanwhile (the usage), it goes right before the step that does
+    // point at it, to go on with it.
     missing?: string;
-    // Solo con un modelo conectado (true) o sin él (false).
+    // Only with a model connected (true) or without it (false).
     withModel?: boolean;
-    // Se señala sin marco (el logo, que ya destaca solo).
+    // Pointed at without a frame (the logo, which already stands out by itself).
     noFrame?: boolean;
-    // null y el globo van debajo de esta otra zona, para no taparla
-    // (el resumen, justo bajo el logo), aunque tengan que tapar lo de abajo.
+    // null and the balloon go below this other zone, so as not to cover it (the summary, right
+    // under the logo), even if they have to cover what is below.
     under?: string;
     text: StepKey;
 }
 
-// Lo que hay en la pantalla en este momento.
+// What is on the screen right now.
 export interface Situation {
     hasZone: (id: string) => boolean;
     hasModel: boolean;
@@ -35,43 +34,43 @@ export const STEPS: Step[] = [
         under: "summary",
         text: "greeting",
     },
-    // La barra superior, de izquierda a derecha.
+    // The top bar, from left to right.
     { zone: "qode", text: "bar" },
     { zone: "folder", text: "folder" },
     { zone: "branch", text: "branch" },
     { zone: "model", withModel: true, text: "model" },
-    // Solo en modelos que saben razonar.
+    // Only on models that can reason.
     { zone: "reasoning", text: "reasoning" },
-    // Sin modelo, la barra no muestra lo consumido.
+    // Without a model, the bar does not show what was consumed.
     { zone: "model", withModel: false, text: "noModel" },
     { zone: "context", text: "context" },
-    // En una terminal estrecha la barra quita la velocidad, el costo y el uso; y el uso
-    // depende de que el proveedor informe de él.
+    // On a narrow terminal the bar removes the speed, the cost and the usage; and the usage
+    // depends on the provider reporting it.
     { zone: "context", missing: "cost", text: "hiddenCost" },
     { zone: "cost", text: "cost" },
     { zone: "context", missing: "speed", text: "hiddenSpeed" },
     { zone: "speed", text: "speed" },
     { zone: "context", missing: "usage", text: "hiddenUsage" },
     { zone: "usage", text: "usage" },
-    // Los paneles de la derecha, si caben.
+    // The panels on the right, if they fit.
     { zone: "status", text: "status" },
     { zone: "session", text: "session" },
     { zone: "integrations", text: "integrations" },
     { zone: "changes", text: "changes" },
-    // Su panel solo está mientras hay pasos.
+    // Its panel is only there while there are steps.
     { zone: "changes", missing: "tasks", text: "hiddenTasks" },
     { zone: "tasks", text: "tasks" },
-    // La tarjeta del inicio.
+    // The start card.
     { zone: "data", text: "data" },
     { zone: "shortcut:commands", text: "commands" },
     { zone: "shortcut:stop", text: "stop" },
     { zone: "shortcut:help", text: "help" },
     { zone: "shortcut:exit", text: "exit" },
-    // Abajo.
+    // Below.
     { zone: "editor", text: "editor" },
     { zone: "mode", text: "mode" },
-    // Sin la tarjeta a la vista (terminal pequeña, o con conversación), los
-    // atajos se cuentan desde el chat, que es donde se pulsan.
+    // Without the card in view (small terminal, or with a conversation), the shortcuts are told
+    // from the chat, which is where they are pressed.
     { zone: "editor", missing: "shortcut:commands", text: "hiddenShortcuts" },
     {
         zone: "logo",
@@ -92,8 +91,8 @@ export function isShown(step: Condition, { hasZone, hasModel }: Situation) {
     );
 }
 
-// El índice del paso siguiente (`direccion` 1) o anterior (-1) que se muestra
-// en esta situación, o undefined si no queda ninguno en esa dirección.
+// The index of the next (`direction` 1) or previous (-1) step shown in this situation, or
+// undefined if none is left in that direction.
 export function otherStep(
     steps: readonly Condition[],
     from: number,

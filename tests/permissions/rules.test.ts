@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { meets, forbids, rulesFor } from "../../src/extensions/permissions/rules.ts";
 
-test("recuerda prefijos solo de las subórdenes que no ejecutan otra cosa", () => {
+test("remembers prefixes only of the subcommands that do not run something else", () => {
     assert.deepEqual(rulesFor("git commit -m x"), ["git commit *"]);
     assert.deepEqual(rulesFor("git add . && git commit -m x"), ["git add *", "git commit *"]);
     assert.deepEqual(rulesFor("npm run build 2>&1 | tail -5"), ["npm run build *"]);
@@ -11,9 +11,9 @@ test("recuerda prefijos solo de las subórdenes que no ejecutan otra cosa", () =
         "npx eslint .",
         "node a.js",
         "git rebase main",
-        "git -C otra commit",
+        "git -C other commit",
         "A=1 npm test",
-        "npm test > salida",
+        "npm test > output",
         "npm test && make",
         "go test -exec sh ./...",
         "cargo build --config x",
@@ -22,7 +22,7 @@ test("recuerda prefijos solo de las subórdenes que no ejecutan otra cosa", () =
     }
 });
 
-test("un prefijo vale con más argumentos, y un comando exacto solo tal cual", () => {
+test("a prefix holds with more arguments, and an exact command only as is", () => {
     assert.ok(meets("npm test -- --grep x", ["npm test *"]));
     assert.ok(!meets("npm testx", ["npm test *"]));
     assert.ok(meets("make test", ["make test"]));
@@ -31,7 +31,7 @@ test("un prefijo vale con más argumentos, y un comando exacto solo tal cual", (
     assert.ok(!meets("make x", ["make *"]));
 });
 
-test("prohibir mira cada orden, aunque no se entienda el comando", () => {
+test("forbidding looks at each command, even if the command line is not understood", () => {
     assert.ok(forbids("ls && git push origin > x", ["git push *"]));
     assert.ok(forbids("echo $(git push)", ["git push *"]));
     assert.ok(forbids("make deploy", ["make deploy"]));

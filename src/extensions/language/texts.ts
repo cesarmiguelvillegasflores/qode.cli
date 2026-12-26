@@ -1,8 +1,8 @@
 import { createTexts } from "../../shared/language.ts";
 import type { Language } from "../../shared/language.ts";
 
-// Cada idioma se nombra en el suyo, para que lo encuentre quien no entiende el
-// que está puesto.
+// Each language is named in itself, so that whoever does not understand the one set can find
+// it.
 export const NAMES: Record<Language, string> = { en: "English", es: "Español" };
 
 export const texts = createTexts({

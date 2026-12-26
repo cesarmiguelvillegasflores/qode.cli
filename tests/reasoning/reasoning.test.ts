@@ -31,14 +31,14 @@ function prepare(model: object | undefined, mode = "tui") {
     return { status, notices, level: () => level, press: (d: string) => key?.(d), listener: () => key !== undefined };
 }
 
-test("shift+↑ sube el nivel y shift+↓ lo baja; las demás teclas siguen su camino", () => {
+test("shift+↑ raises the level and shift+↓ lowers it; the other keys go on their way", () => {
     const t = prepare({ id: "m", reasoning: true });
     assert.deepEqual(t.press(UP), { consume: true });
     assert.equal(t.level(), "high");
     assert.deepEqual(t.press(DOWN), { consume: true });
     assert.deepEqual(t.press(DOWN), { consume: true });
     assert.equal(t.level(), "low");
-    // ↑, ↓, ctrl+shift+↑, shift+tab y shift+↑ al soltarla.
+    // ↑, ↓, ctrl+shift+↑, shift+tab and shift+↑ on releasing it.
     for (const another of ["\x1b[A", "\x1b[B", "\x1b[1;6A", "\x1b[Z", "\x1b[1;2:3A"]) {
         assert.equal(t.press(another), undefined);
     }
@@ -46,7 +46,7 @@ test("shift+↑ sube el nivel y shift+↓ lo baja; las demás teclas siguen su c
     assert.deepEqual(t.notices, []);
 });
 
-test("dice por qué no cambia si el modelo no razona o no hay modelo", () => {
+test("says why it does not change if the model does not reason or there is no model", () => {
     const fixed = prepare({ id: "simple", reasoning: false });
     assert.deepEqual(fixed.press(UP), { consume: true });
     assert.match(fixed.notices[0]!, /^simple doesn't let you choose/);
@@ -56,7 +56,7 @@ test("dice por qué no cambia si el modelo no razona o no hay modelo", () => {
     assert.match(without.notices[0]!, /\/login/);
 });
 
-test("no hace nada con un menú delante ni fuera de la interfaz", () => {
+test("does nothing with a menu in front nor outside the interface", () => {
     const t = prepare({ id: "m", reasoning: true });
     t.status.focus = { render: () => [] };
     assert.equal(t.press(UP), undefined);

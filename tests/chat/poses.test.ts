@@ -9,14 +9,14 @@ import { braille, octant } from "../../src/shared/dots.ts";
 import { OBJECT_WIDTH, drawPose, frameOf, paintPose } from "../../src/extensions/chat/poses.ts";
 
 const plain = (text: string) => text;
-// Un momento de cada fotograma, durante una vuelta larga.
+// A moment of each frame, during a long loop.
 const moments = Array.from({ length: 60 }, (_, i) => i * 50);
 const drawing = (activity: Activity, ms: number) =>
     drawPose(activity, ms).map((row) =>
         row.map((dot) => (dot === "null" ? "#" : dot === "obj" ? "O" : ".")).join(""),
     );
 
-test("todas ocupan las cuatro filas de null y su ancho más el del objeto", () => {
+test("all take null's four rows and its width plus the object's", () => {
     for (const activity of ACTIVITIES) {
         for (const ms of moments) {
             const canvas = drawPose(activity, ms);
@@ -29,11 +29,11 @@ test("todas ocupan las cuatro filas de null y su ancho más el del objeto", () =
                 }
             }
         }
-        assert.ok(new Set(moments.map((ms) => frameOf(activity, ms))).size > 1, `${activity} no se mueve`);
+        assert.ok(new Set(moments.map((ms) => frameOf(activity, ms))).size > 1, `${activity} does not move`);
     }
 });
 
-// Cuánto se corrió null, entero: lo dicen las orejas, que nada tapa ni cambia.
+// How much null moved, whole: the ears tell, which nothing covers or changes.
 const mini = silhouette(MINI_SIZE);
 function shifted(rows: string[]) {
     const dy = rows.findIndex((row) => row.slice(0, 14).includes("#"));
@@ -41,7 +41,7 @@ function shifted(rows: string[]) {
     return { dx, dy };
 }
 
-test("null se mueve en todas, un punto como mucho y sin deformarse", () => {
+test("null moves in all of them, one dot at most and without deforming", () => {
     for (const activity of ACTIVITIES) {
         const spots = new Set<string>();
         for (const ms of moments) {
@@ -49,8 +49,8 @@ test("null se mueve en todas, un punto como mucho y sin deformarse", () => {
             const { dx, dy } = shifted(rows);
             spots.add(`${dx},${dy}`);
             assert.ok(dx >= 0 && dx <= 1 && dy >= 0 && dy <= 1, `${activity} ${dx},${dy}`);
-            // Las orejas, la cabeza y los lados de la cara. Más allá de su última
-            // columna puede empezar el brazo.
+            // The ears, the head and the sides of the face. Past its last column the arm may
+            // start.
             for (let y = 0; y < 11; y++) {
                 for (let x = 0; x < MINI_SIZE; x++) {
                     const face = x >= 6 && x < 12 && y >= 4 && y < 9;
@@ -60,11 +60,11 @@ test("null se mueve en todas, un punto como mucho y sin deformarse", () => {
                 }
             }
         }
-        assert.ok(spots.size > 1, `${activity}: null no se mueve`);
+        assert.ok(spots.size > 1, `${activity}: null does not move`);
     }
 });
 
-test("los ojos conservan su forma miren donde miren", () => {
+test("the eyes keep their shape wherever they look", () => {
     const eyes = (rows: string[], dx = 0, dy = 0) =>
         rows
             .slice(4 + dy, 9 + dy)
@@ -81,16 +81,16 @@ test("los ojos conservan su forma miren donde miren", () => {
     }
 });
 
-test("ninguna pieza se sale del sitio ni null pisa el teclado", () => {
+test("no piece leaves the place and null does not step on the keyboard", () => {
     for (const ms of moments) {
         const rows = drawing("running", ms);
         assert.equal(rows[15]!.slice(8, 25), "O".repeat(17));
-        // El pie pulsa una tecla o está levantado.
+        // The foot presses a key or is raised.
         assert.match(rows[13]!, /^\.+(##\.+)?$/);
     }
 });
 
-test("cada parte va en su color, y una celda compartida en el de quien más la llena", () => {
+test("each part goes in its color, and a shared cell in that of whoever fills it most", () => {
     const row = paintPose(
         [
             ["null", undefined, "obj", undefined, "null", "obj"],

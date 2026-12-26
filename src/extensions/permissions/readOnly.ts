@@ -1,5 +1,5 @@
-// Reconoce los comandos que solo leen, para el modo plan. Al revés que
-// peligrosos.ts, es una lista cerrada: lo que no se entiende del todo no pasa.
+// Recognizes the commands that only read, for plan mode. Unlike dangerous.ts, it is a closed
+// list: what is not fully understood does not pass.
 
 import { separate } from "./segments.ts";
 
@@ -13,8 +13,8 @@ const without =
 const optionsOnly: Check = (args) => args.every((arg) => arg.startsWith("-"));
 const versionOnly: Check = (args) => args.length === 1 && args[0] === "--version";
 
-// Los que listan sin argumentos, pero con un nombre lo crean: solo las opciones
-// de listar, y un nombre solo si alguna de ellas lo pide.
+// Those that list without arguments, but with a name create it: only the listing options, and a
+// name only if one of them asks for it.
 function listing(options: RegExp, withName: RegExp): Check {
     return (args) =>
         args.every((arg) => !arg.startsWith("-") || options.test(arg)) &&
@@ -26,7 +26,7 @@ const startsWithPrefix =
     ([firstOne]) =>
         firstOne !== undefined && subcommands.includes(firstOne);
 
-// Git acepta abreviadas las opciones largas: «--outp» es «--output».
+// Git accepts long options abbreviated: "--outp" is "--output".
 const withoutTyping = without(/^--(ou|ext|textc|filt)/);
 
 const GIT = new Map<string, Check>([
@@ -56,8 +56,8 @@ const GIT = new Map<string, Check>([
 ]);
 
 const git: Check = (args) => {
-    // Las demás opciones globales pueden cambiar la configuración y, con ella,
-    // qué programas ejecuta.
+    // The other global options can change the configuration and, with it, which programs it
+    // runs.
     const rest = args[0] === "--no-pager" ? args.slice(1) : args;
     return GIT.get(rest[0] ?? "")?.(rest.slice(1)) ?? false;
 };
@@ -67,19 +67,19 @@ const ORDERS = new Map<string, Check>([
         "pwd", "whoami", "uname", "ls", "stat", "du", "df", "wc", "nl", "cut", "tr", "head", "cat",
         "which", "echo", "basename", "dirname", "realpath", "readlink", "true", "cmp",
     ].map((name) => [name, anyone] as const),
-    // Entre carpetas leería también los archivos con claves.
+    // Between folders it would also read the files with secrets.
     ["diff", without(/^-[^-]*r/, /^--r/)],
-    // No termina nunca.
+    // Never ends.
     ["tail", without(/^-[^-]*[fF]/, /^--(f|r)/)],
-    // Compila una base de datos.
+    // Builds a database.
     ["file", without(/^-[^-]*C/, /^--c/)],
     ["tree", without(/^-[^-]*[oR]/, /^--o/)],
     ["sort", without(/^-[^-]*[oT]/, /^--(o|co|t)/)],
-    // El segundo archivo es donde escribe.
+    // The second file is where it writes.
     ["uniq", optionsOnly],
     ["date", (args) => args.every((arg) => arg === "-u" || arg.startsWith("+"))],
-    // Para filtrar una salida. En una carpeta leería archivos con claves, y ya
-    // está la herramienta grep.
+    // For filtering an output. On a folder it would read files with secrets, and there is
+    // already the grep tool.
     ["grep", without(/^-[^-]*[rRd]/, /^--(r|de|di)/)],
     ["git", git],
     ["node", versionOnly],
@@ -88,7 +88,7 @@ const ORDERS = new Map<string, Check>([
     ["python3", versionOnly],
 ]);
 
-// Una orden ya separada de las demás: su nombre y sus argumentos.
+// A segment already separated from the rest: its name and its arguments.
 export function readOnlySegment([name, ...args]: readonly string[]) {
     return ORDERS.get(name!)?.(args) ?? false;
 }

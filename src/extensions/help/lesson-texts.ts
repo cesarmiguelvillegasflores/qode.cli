@@ -2,9 +2,9 @@ import { createTexts } from "../../shared/language.ts";
 import type { State } from "./state.ts";
 import type { Info } from "./lessons.ts";
 
-// Lo que dice null en cada paso de cada lección, escrito de antemano. Las
-// funciones reciben lo que se sabe del usuario (modelo, skills, teclas…) y lo
-// que está pasando (qué pantalla tiene abierta, qué ha hecho ya).
+// What null says at each step of each lesson, written beforehand. The functions receive what is
+// known about the user (model, skills, keys…) and what is going on (which screen is open, what
+// they have already done).
 type Text = string | ((info: Info, status: State) => string);
 
 export const lessonTexts = createTexts({
@@ -13,16 +13,16 @@ export const lessonTexts = createTexts({
         finalFooter: "enter done · ← back",
         waitFooter: "your turn · → skip · esc exit",
         agentFooter: "the agent is working · → skip",
-        // Con algo escrito, Enter lo envía: para seguir hay que vaciar el chat.
+        // With something typed, Enter sends it: to go on the chat must be emptied.
         typedChatFooter: "empty the chat to go on · → skip",
-        // Con un menú abierto, las teclas son del menú: Ctrl+H se las da a null.
+        // With a menu open, the keys belong to the menu: Ctrl+H gives them to null.
         menuFooter: "ctrl+h to skip or exit the lesson",
-        // Lo mismo con el puntero: los dos primeros se pulsan en el globo.
+        // The same with the pointer: the first two are pressed in the balloon.
         menuMouseFooter: "skip · exit · ctrl+h use the keys",
-        // null tiene el teclado.
+        // null has the keyboard.
         controlFooter: "→ skip · ← back · esc exit · ctrl+h back to qode.cli",
         closing: "Done! Press Ctrl+H whenever you want to learn something else or ask me anything.",
-        // Lo que dice null si el usuario abre algo que la lección no esperaba.
+        // What null says if the user opens something the lesson did not expect.
         reactions: {
             login: "This is the list of providers you can connect. When you close it (Esc), we'll carry on.",
             models: "This is the list of models. Pick one or press Esc; then we'll carry on.",
@@ -128,7 +128,7 @@ export const lessonTexts = createTexts({
                 "you before changing anything or running a command.",
             manual: "You're in another mode now. Press Shift+Tab until it says «manual» here.",
             ask: (_i: Info, e: State): string =>
-                "Let's see it: type «create a file prueba.txt with a greeting» and press Enter." +
+                "Let's see it: type «create a file test.txt with a greeting» and press Enter." +
                 (e.mode === "manual" ? " You'll be able to say no." : ""),
             waiting: (_i: Info, e: State): string =>
                 "Watch: to create the file it has to write to your disk" +

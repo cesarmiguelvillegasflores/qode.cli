@@ -18,24 +18,24 @@ import type { KnownCommand, GroupId } from "./texts.ts";
 
 export type Origin = "extension" | "prompt" | "skill";
 
-// El detalle es el comando escrito o su descripción.
+// The detail is the typed command or its description.
 export interface Command extends Item {
-    // Sin la barra inicial, tal como se ejecuta.
+    // Without the leading slash, as it is run.
     name: string;
-    // La acción de Pi que hace lo mismo con una tecla.
+    // Pi's action that does the same with a key.
     action?: string;
-    // Las teclas fijas de qode que hacen lo mismo.
+    // qode's fixed keys that do the same.
     keys?: readonly string[];
 }
 
 interface Known {
-    // Su título está en textos.ts.
+    // Its title is in texts.ts.
     name: KnownCommand;
     action?: string;
     keys?: readonly string[];
 }
 
-// Los comandos de Pi y de qode, en el orden en que se muestran.
+// Pi's and qode's commands, in the order they are shown.
 const KNOWN: [group: GroupId, commands: Known[]][] = [
     [
         "suggested",
@@ -97,8 +97,7 @@ const KNOWN: [group: GroupId, commands: Known[]][] = [
     ],
 ];
 
-// En «otros» va un comando de Pi que qode aún no conoce: una versión nueva
-// puede añadirlo.
+// "others" holds a pi command qode does not know yet: a new version may add it.
 const ORDER: GroupId[] = [
     ...KNOWN.map(([group]) => group),
     "others",
@@ -113,9 +112,9 @@ const ENTRY_CARDS = new Map<string, Known & { group: GroupId; order: number }>(
     ),
 );
 
-// `pi.getCommands()` no incluye los comandos propios de Pi (/model, /new…), así
-// que se pide al autocompletado del editor lo mismo que muestra al escribir «/».
-// `origenes` sí sale de ahí, y dice en qué grupo va cada uno de los demás.
+// `pi.getCommands()` does not include pi's own commands (/model, /new…), so the editor's
+// autocomplete is asked for the same it shows when typing "/". `origins` does come from there,
+// and says which group each of the others goes in.
 export async function readCommands(
     provider: AutocompleteProvider,
     origins: Map<string, Origin>,
@@ -152,7 +151,7 @@ export async function readCommands(
         .map(({ command }) => command);
 }
 
-// Busca por el título y por el comando, con o sin barra.
+// Searches by title and by command, with or without the slash.
 export function filterCommands(commands: Command[], search: string) {
     const text = search.trim().replace(/^\//, "");
     return text === ""

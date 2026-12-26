@@ -2,18 +2,18 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { titledBorder } from "../../shared/box.ts";
 
-// Columnas del panel, con sus bordes; las libres entre cada borde y el texto, y las
-// que quedan dentro.
+// Columns of the panel, with its borders; the free ones between each border and the text, and
+// those left inside.
 export const WIDTH = 52;
 const PADDING = 1;
 export const INNER = WIDTH - 2 - 2 * PADDING;
 
-// Una línea ya pintada de `INTERIOR` columnas como mucho.
+// An already painted line of `INNER` columns at most.
 export type Line = string;
 
 /**
- * Un panel con el título en el borde de arriba, como el del chat, y en su esquina
- * derecha un dato o su atajo, si tiene. Los dos van pintados y tienen que caber.
+ * A panel with the title on the top border, like the chat's, and in its right corner a datum or
+ * its shortcut, if it has one. Both are painted and have to fit.
  */
 export function framing(
     theme: Theme,

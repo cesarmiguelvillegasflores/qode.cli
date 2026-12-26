@@ -1,6 +1,6 @@
 import { createTexts } from "../../shared/language.ts";
 
-// Los del editor del usuario. Los del de qode están en `src/comun/editor/textos.ts`.
+// Those of the user's editor. qode's own are in `src/shared/editor/texts.ts`.
 export const texts = createTexts({
     en: {
         description: "Choose the editor that opens with ctrl+e in the changes and ctrl+g in the chat",

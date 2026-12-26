@@ -5,8 +5,8 @@ import { thisMachine, installed } from "./catalog.ts";
 const fromPi = SettingsManager.prototype.getExternalEditorCommand;
 
 /**
- * Pi escribe el mensaje en otro editor con Ctrl+G: aquí, en el elegido con /editor. Sin
- * elegir ninguno, o si ya no está, en el que use Pi. No escribe en settings.json.
+ * Pi writes the message in another editor with Ctrl+G: here, in the one chosen with /editor.
+ * With none chosen, or if it is gone, in the one pi uses. It does not write to settings.json.
  */
 export function writeInChosen(machine = thisMachine, picked = readOwnEditor) {
     SettingsManager.prototype.getExternalEditorCommand = function (this: SettingsManager) {

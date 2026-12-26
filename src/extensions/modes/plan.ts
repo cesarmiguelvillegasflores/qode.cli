@@ -8,18 +8,18 @@ import { TASKS_TOOL } from "../../shared/tasks.ts";
 import { escapeText } from "../../shared/text.ts";
 import { texts } from "./texts.ts";
 
-// El modo con el que se aprobó, o undefined si el usuario quiere seguir planeando.
+// The mode it was approved with, or undefined if the user wants to go on planning.
 interface Details {
     approved?: Exclude<Mode, "plan">;
-    // Los pasos del plan aprobado, con los que se recuperan los todos al
-    // reanudar la sesión.
+    // The steps of the approved plan, with which the todos are recovered on resuming the
+    // session.
     steps?: string[];
 }
 
 const ALL =
     ` The steps are now the todo list the user sees: keep it up to date with ${TASKS_TOOL} as you go.`;
 
-// Lo que lee el modelo va en inglés y no se traduce.
+// What the model reads is in English and is not translated.
 const APPROVED: Record<Exclude<Mode, "plan">, string> = {
     manual:
         "The user approved the plan. Plan mode is off and manual mode is on: the user is asked before " +
@@ -30,9 +30,9 @@ const APPROVED: Record<Exclude<Mode, "plan">, string> = {
 };
 
 /**
- * La herramienta con la que el modelo entrega su plan y el usuario lo aprueba.
- * Solo está activa en el modo plan, y con ella entran y salen del prompt las
- * reglas del modo, también a mitad de un turno.
+ * The tool with which the model delivers its plan and the user approves it. It is only active
+ * in plan mode, and with it the mode's rules enter and leave the prompt, also in the middle of
+ * a turn.
  */
 export function planTool(onApprove: (mode: Exclude<Mode, "plan">, steps: string[]) => void) {
     return defineTool<ReturnType<typeof createParameters>, Details>({
@@ -54,7 +54,7 @@ export function planTool(onApprove: (mode: Exclude<Mode, "plan">, steps: string[
         ],
         parameters: createParameters(),
         defaultActive: false,
-        // No a la vez que otras: cambia el modo.
+        // Not at the same time as others: it changes the mode.
         executionMode: "sequential",
         async execute(_id, { steps }, signal, _progress, ctx) {
             if (currentMode() !== "plan") {
@@ -71,7 +71,7 @@ export function planTool(onApprove: (mode: Exclude<Mode, "plan">, steps: string[
             const approved =
                 reply === t.manual ? "manual" : reply === t.auto ? "auto" : undefined;
             if (!approved) {
-                // Incluye Esc. El agente se detiene y el usuario escribe qué cambiar.
+                // Includes Esc. The agent stops and the user writes what to change.
                 return {
                     content: [
                         {
@@ -92,7 +92,7 @@ export function planTool(onApprove: (mode: Exclude<Mode, "plan">, steps: string[
         renderCall({ plan }, theme) {
             const box = new Container();
             box.addChild(new Text(theme.fg("toolTitle", theme.bold(texts().plan.title)), 0, 0));
-            // Aún no está mientras el modelo empieza a escribirlo.
+            // Not there yet while the model starts writing it.
             if (plan) {
                 box.addChild(new Markdown(`\n${escapeText(plan)}`, 0, 0, getMarkdownTheme()));
             }

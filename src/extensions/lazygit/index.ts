@@ -12,8 +12,9 @@ import { texts } from "./texts.ts";
 
 const PROGRAM = "lazygit";
 
-// Abre lazygit en la terminal de qode: /lazygit, Alt+G, la rama del panel de estado o
-// el botón de la vista de cambios. No viene con qode: si falta, dice cómo instalarlo.
+// Opens lazygit in qode's terminal: /lazygit, Alt+G, the branch in the status panel or the
+// button in the changes view. It does not come with qode: if it is missing, says how to install
+// it.
 export function lazygit(pi: ExtensionAPI) {
     let context: ExtensionContext | undefined;
     let isOpen = false;
@@ -53,7 +54,7 @@ export function lazygit(pi: ExtensionAPI) {
             args: [],
             folder: ctx.cwd,
         });
-        // Otra rama, otro commit…
+        // Another branch, another commit…
         pi.events.emit(REPOSITORY_EVENT, ctx.cwd);
         if (failure !== undefined) {
             ctx.ui.notify(t.failure(escapeLine(failure)), "error");
@@ -75,7 +76,7 @@ export function lazygit(pi: ExtensionAPI) {
     }
 
     pi.events.on(LAZYGIT_EVENT, () => {
-        // Con un clic se puede pedir también durante una pregunta.
+        // A click can also ask for it during a question.
         if (context && noQuestions(getTui(context))()) {
             void open(context);
         }
@@ -91,7 +92,7 @@ export function lazygit(pi: ExtensionAPI) {
         context = ctx;
         const tui = getTui(ctx);
         ctx.ui.onTerminalInput((data) => {
-            // En los menús las teclas son suyas.
+            // In the menus the keys are theirs.
             if (!matchesKey(data, LAZYGIT_KEY) || isKeyRelease(data) || !isEditor(focusedComponent(tui))) {
                 return undefined;
             }

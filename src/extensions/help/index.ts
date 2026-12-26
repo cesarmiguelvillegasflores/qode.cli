@@ -29,36 +29,35 @@ import { TOPICS, findTopic, options } from "./topics.ts";
 import { texts } from "./texts.ts";
 import type { TopicId } from "./texts.ts";
 
-// El tipo de los mensajes que la ayuda envía al modelo.
+// The type of the messages the help sends to the model.
 export const MESSAGE_TYPE = "qode-help";
 
-// Lo que se guarda con el mensaje para dibujarlo sin el prompt. Las sesiones
-// antiguas pueden tener lecciones («tema») enviadas al modelo.
+// What is kept with the message to draw it without the prompt. Old sessions may have lessons
+// ("topic") sent to the model.
 export interface Details {
     kind: "topic" | "question";
-    // La pregunta (o el título del tema), en el idioma de cuando se envió.
+    // The question (or the topic's title), in the language of when it was sent.
     text: string;
 }
 
-// Sin sesión iniciada Pi pone un modelo de relleno con proveedor «unknown».
+// Without a session signed in, pi sets a filler model with provider "unknown".
 export function hasModel(ctx: Pick<ExtensionContext, "model">) {
     return ctx.model !== undefined && ctx.model.provider !== "unknown";
 }
 
-// Donde sale el globo si null no está en pantalla: bajo la barra superior.
+// Where the balloon comes out if null is not on screen: below the top bar.
 const NO_NULL: Zone = { id: "null", row: 0, col: 0, width: 1, height: 1 };
 
-// Ayuda con null: con Ctrl+H o /help sale de null, esté donde esté, un globo
-// con los temas (charla.ts). Al elegir uno, null va desde ahí a dar la lección
-// en persona sobre la pantalla (clase.ts); una pregunta libre la responde el
-// modelo del usuario.
+// Help with null: with Ctrl+H or /help a balloon with the topics (talk.ts) comes out of null,
+// wherever it is. On choosing one, null goes from there to give the lesson in person over the
+// screen (classroom.ts); a free question is answered by the user's model.
 export function help(pi: ExtensionAPI) {
     const zonesByOrigin = new Map<string, Zone[]>();
     let classroom: Classroom | undefined;
     let info: Info | undefined;
     let opened = false;
     let chat: ChatStatus = "open";
-    // Lo que espera a que null llegue junto al chat.
+    // What waits for null to arrive next to the chat.
     let onOpen: (() => void)[] = [];
 
     pi.events.on(CHAT_EVENT, (data) => {
@@ -99,8 +98,8 @@ export function help(pi: ExtensionAPI) {
     const announce = (place: NullPlace) =>
         pi.events.emit(NULL_EVENT, { place } satisfies NullNotice);
 
-    // Una zona por su id, o la primera que empieza por él si termina en «:».
-    // Las del inicio no sirven: se desplazan con la conversación.
+    // A zone by its id, or the first one starting with it if it ends in ":". Those of the start
+    // screen are no good: they scroll with the conversation.
     function findZone(id: string): Zone | undefined {
         const matches = (zone: Zone) => (id.endsWith(":") ? zone.id.startsWith(id) : zone.id === id);
         for (const [origin, zones] of zonesByOrigin) {
@@ -115,11 +114,11 @@ export function help(pi: ExtensionAPI) {
         return undefined;
     }
 
-    // Su sitio junto al chat o, si no cabe, el título de la barra.
+    // Its place next to the chat or, if it does not fit, the bar's title.
     const home = () => findZone("null") ?? findZone("qode");
 
-    // null en miniatura y, si el chat es más alto que él, también esas filas:
-    // un globo que salga de ahí no tapa lo que se escribe.
+    // null in miniature and, if the chat is taller than it, those rows too: a balloon coming
+    // out of there does not cover what is being typed.
     function besideChat(): Zone | undefined {
         const mini = findZone("null");
         if (!mini) {
@@ -130,12 +129,12 @@ export function help(pi: ExtensionAPI) {
     }
 
     function startLesson(ctx: ExtensionContext, topic: TopicId) {
-        // Si null está fuera por la anterior, sigue desde donde está.
+        // If null is out because of the previous one, it goes on from where it is.
         const from: Pose | undefined = classroom?.returning ? undefined : classroom?.pose;
         classroom?.close();
         const tui = getTui(ctx);
         info = readInfo(ctx);
-        // Los menús se corren a la derecha para que null quepa a su lado.
+        // Menus shift right so null fits beside them.
         reserveLeft(RESERVED_BESIDE);
         const created: Classroom = new Classroom({
             tui,
@@ -167,14 +166,14 @@ export function help(pi: ExtensionAPI) {
                 display: true,
                 details: { kind: "question", text },
             },
-            // Con el agente trabajando, llega cuando termine.
+            // With the agent working, it arrives when it finishes.
             { triggerTurn: true, deliverAs: ctx.isIdle() ? "steer" : "followUp" },
         );
     }
 
-    // Lo elegido en la charla, o nada si se cerró. Con una lección en marcha,
-    // null está fuera: empieza la nueva desde ahí, sigue la que estaba o, si ya
-    // había terminado o la pregunta es para el modelo, vuelve a su sitio.
+    // What was chosen in the talk, or nothing if it was closed. With a lesson under way, null
+    // is out: it starts the new one from there, continues the one it was on or, if that had
+    // ended or the question is for the model, goes back to its place.
     function handleEvent(selectionMade: Selection | undefined, ctx: ExtensionContext) {
         if (selectionMade?.kind === "topic") {
             startLesson(ctx, selectionMade.id);
@@ -188,7 +187,7 @@ export function help(pi: ExtensionAPI) {
         }
     }
 
-    // De dónde sale el globo: de null, junto al chat o flotando en una lección.
+    // Where the balloon comes out of: null, next to the chat or floating in a lesson.
     function nullValue() {
         const pose = classroom?.pose;
         return pose ? poseZone(pose) : (besideChat() ?? home() ?? NO_NULL);
@@ -200,7 +199,7 @@ export function help(pi: ExtensionAPI) {
         }
         opened = true;
         try {
-            // Desde la portada, null aún viaja hasta el chat.
+            // From the cover, null is still travelling to the chat.
             if (chat !== "open") {
                 await new Promise<void>((follow) => onOpen.push(follow));
             }
@@ -243,9 +242,9 @@ export function help(pi: ExtensionAPI) {
             description: texts().description,
             getArgumentCompletions: (prefix) => {
                 const written = prefix.trim().toLowerCase();
-                // Ya completo no se sugiere: Enter aceptaría la sugerencia en
-                // vez de ejecutar el comando.
-                // Nor when it is also the start of another: `context` and `context-files`.
+                // Once complete it is not suggested: Enter would accept the suggestion instead
+                // of running the command. Nor when it is also the start of another: `context`
+                // and `context-files`.
                 const matches = TOPICS.some(({ id }) => id === written) ? [] : TOPICS.filter(({ id }) => id.startsWith(written));
                 const topics = matches.map(({ id }) => ({ value: id, label: id, description: texts().topics[id].title }));
                 return topics.length > 0 ? topics : null;
@@ -278,8 +277,8 @@ export function help(pi: ExtensionAPI) {
     register();
     pi.events.on(LANGUAGE_EVENT, register);
 
-    // En el chat, una tarjeta en vez del prompt entero; con Ctrl+O se ve lo
-    // que recibió el modelo.
+    // In the chat, a card instead of the whole prompt; with Ctrl+O what the model received is
+    // seen.
     const drawCard: MessageRenderer<Details> = (message, { expanded }, theme) => {
         const t = texts();
         const details = fromOldSession(message.details);
@@ -302,7 +301,7 @@ export function help(pi: ExtensionAPI) {
     // What sessions saved before the code moved to English call it.
     pi.registerMessageRenderer("qode-ayuda", drawCard);
 
-    // Lo que hace el usuario fuera del chat también mueve la lección.
+    // What the user does outside the chat also moves the lesson.
     const pointAt = (done: Done) => classroom?.pointAt(done);
     pi.on("model_select", (event) => {
         if (info) {
@@ -326,7 +325,7 @@ export function help(pi: ExtensionAPI) {
     });
     pi.on("agent_end", () => pointAt({ kind: "reply" }));
     pi.events.on(COMMAND_EVENT, (data) => classroom?.command((data as CommandNotice).name));
-    // /new, /resume, /fork y /reload quitan los overlays: la lección termina.
+    // /new, /resume, /fork and /reload remove the overlays: the lesson ends.
     pi.on("session_shutdown", () => classroom?.close());
 
     pi.on("session_start", (_e, ctx) => {
@@ -334,20 +333,20 @@ export function help(pi: ExtensionAPI) {
             return;
         }
         ctx.ui.onTerminalInput((data) => {
-            // Con la charla abierta, las teclas son suyas.
+            // With the talk open, the keys are its own.
             if (!opened && classroom?.opened && !isKeyRelease(data) && matchesKey(data, HELP_SHORTCUT)) {
                 const focusTarget = focusedComponent(getTui(ctx));
-                // Un 0x08 de una terminal antigua es Retroceso salvo con el
-                // teclado en null o el chat vacío: en un menú no se sabe.
+                // A 0x08 from an old terminal is Backspace unless the keyboard is on null or
+                // the chat is empty: in a menu it is not known.
                 const isFree = classroom.controlling || (isEditor(focusTarget) && focusTarget.getText() === "");
                 if (isHelpKey(data, isFree, process.env)) {
                     if (!isKeyRepeat(data)) {
                         if (classroom.inClosing) {
-                            // «Pulsa Ctrl+H para aprender otra cosa».
+                            // "Press Ctrl+H to learn something else".
                             void open(ctx);
                         } else {
-                            // Durante la lección, pasa el teclado de qode.cli
-                            // a null o se lo devuelve, también con un menú abierto.
+                            // During the lesson, passes the keyboard from qode.cli to null or
+                            // gives it back, also with a menu open.
                             classroom.toggleControl();
                         }
                     }
@@ -361,9 +360,9 @@ export function help(pi: ExtensionAPI) {
             if (isKeyRelease(data) || !matchesKey(data, HELP_SHORTCUT)) {
                 return undefined;
             }
-            // En los selectores de Pi la tecla conserva su función.
+            // In pi's selectors the key keeps its function.
             const editor = focusedComponent(getTui(ctx));
-            // Con el editor escrito, un 0x08 de una terminal antigua es Retroceso.
+            // With the editor written in, a 0x08 from an old terminal is Backspace.
             if (!isEditor(editor) || !isHelpKey(data, editor.getText() === "", process.env)) {
                 return undefined;
             }

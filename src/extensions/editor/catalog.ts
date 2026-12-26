@@ -2,16 +2,16 @@ import { accessSync, constants, existsSync, readFileSync, statSync } from "node:
 import { homedir } from "node:os";
 import { basename, delimiter, join } from "node:path";
 
-// Los editores que conoce qode, y cómo abre cada uno un archivo en una línea.
+// The editors qode knows, and how each opens a file at a line.
 
 export interface Known {
     id: string;
     name: string;
-    // El primero que esté instalado.
+    // The first one that is installed.
     programs: readonly string[];
-    // Tiene ventana propia: no necesita la terminal.
+    // It has its own window: it does not need the terminal.
     windowInfo?: boolean;
-    // Lo que necesita para no devolver el control hasta que se cierra el archivo.
+    // What it needs so as not to return control until the file is closed.
     waiting?: string;
     args: (path: string, line: number) => string[];
 }
@@ -33,13 +33,13 @@ const KNOWN: readonly Known[] = [
     { id: "codium", name: "VSCodium", programs: ["codium"], windowInfo: true, waiting: "--wait", args: likeCode },
     { id: "cursor", name: "Cursor", programs: ["cursor"], windowInfo: true, waiting: "--wait", args: likeCode },
     { id: "windsurf", name: "Windsurf", programs: ["windsurf"], windowInfo: true, waiting: "--wait", args: likeCode },
-    // En Arch, `zeditor`.
+    // On Arch, `zeditor`.
     { id: "zed", name: "Zed", programs: ["zed", "zeditor"], windowInfo: true, waiting: "--wait", args: withColon },
     { id: "sublime", name: "Sublime Text", programs: ["subl"], windowInfo: true, waiting: "--wait", args: withColon },
     { id: "notepad", name: "Notepad", programs: ["notepad"], windowInfo: true, args: (path) => [path] },
 ];
 
-/** Lo que hay en este equipo, para poder probarlo con otro. */
+/** What is on this machine, so it can be tested with another one. */
 export interface Machine {
     environment: NodeJS.ProcessEnv;
     home: string;
@@ -53,17 +53,18 @@ export const thisMachine = (): Machine => ({
 });
 
 export interface Editor {
-    // Sin él, no es del catálogo: es el que el usuario configuró en su sistema.
+    // Without it, it is not from the catalog: it is the one the user configured in their
+    // system.
     id?: string;
     name: string;
     program: string;
     windowInfo: boolean;
     args: (path: string, line: number) => string[];
-    // El comando que, con un archivo detrás, espera a que se cierre.
+    // The command that, with a file after it, waits for it to be closed.
     forWaiting?: string;
 }
 
-/** Los del catálogo que están instalados. */
+/** Those from the catalog that are installed. */
 export function installedOnes(machine: Machine): Editor[] {
     return KNOWN.flatMap((known) => {
         const program = known.programs.find((name) => isInstalled(name, machine));
@@ -71,14 +72,14 @@ export function installedOnes(machine: Machine): Editor[] {
     });
 }
 
-/** El del catálogo con ese id, si está instalado. */
+/** The one in the catalog with that id, if it is installed. */
 export function installed(id: string | undefined, machine: Machine) {
     return id === undefined ? undefined : installedOnes(machine).find((candidate) => candidate.id === id);
 }
 
 /**
- * El que el usuario ya usa: el ajuste `externalEditor` de Pi, $VISUAL o $EDITOR. Si no
- * dice ninguno, el primero instalado.
+ * The one the user already uses: pi's `externalEditor` setting, $VISUAL or $EDITOR. If none
+ * says, the first one installed.
  */
 export function fromSystem(machine: Machine, fromPi?: string): Editor | undefined {
     const { VISUAL, EDITOR } = machine.environment;
@@ -89,7 +90,7 @@ export function fromSystem(machine: Machine, fromPi?: string): Editor | undefine
     const [program, ...args] = fromOmarchy(order, machine);
     const name = basename(program!).replace(/\.(exe|cmd)$/i, "");
     const known = KNOWN.find(({ programs }) => programs.includes(name));
-    // De uno desconocido no se sabe cómo se le dice la línea.
+    // For an unknown one, how to tell it the line is not known.
     return known
         ? create(known, program!, machine)
         : { name, program: program!, windowInfo: false, args: (path) => [...args, path] };
@@ -111,7 +112,7 @@ function hasLazyVim({ environment, home }: Machine) {
     return existsSync(join(config, environment["NVIM_APPNAME"] || "nvim", "lazyvim.json"));
 }
 
-// En Omarchy, $EDITOR es un lanzador que no admite la línea: se usa el que él abriría.
+// On Omarchy, $EDITOR is a launcher that does not take the line: the one it would open is used.
 function fromOmarchy(order: string[], machine: Machine) {
     if (basename(order[0]!) !== "omarchy-launch-editor") {
         return order;

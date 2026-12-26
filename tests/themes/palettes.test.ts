@@ -19,7 +19,7 @@ const themes = files.map((file) => ({
     theme: JSON.parse(readFileSync(join(PALETTES_FOLDER, file), "utf8")) as ThemeJson,
 }));
 
-// El esquema de Pi no se exporta desde el paquete: se carga por su ruta.
+// Pi's schema is not exported from the package: it is loaded by its path.
 const scheme = pathToFileURL(
     join(
         import.meta.dirname,
@@ -28,7 +28,7 @@ const scheme = pathToFileURL(
 ).href;
 const { validateThemeJson } = await import(scheme);
 
-test("cada tema cumple el esquema de Pi y se llama como su archivo", () => {
+test("each theme meets pi's schema and is named like its file", () => {
     assert.ok(themes.length > 0);
     for (const { file, theme } of themes) {
         validateThemeJson(file, theme);
@@ -36,7 +36,7 @@ test("cada tema cumple el esquema de Pi y se llama como su archivo", () => {
     }
 });
 
-test("todos comparten las mismas variables, colores y export", () => {
+test("all share the same variables, colors and export", () => {
     const [firstOne] = themes;
     assert.ok(firstOne);
     for (const { file, theme } of themes) {
@@ -46,7 +46,7 @@ test("todos comparten las mismas variables, colores y export", () => {
     }
 });
 
-test("los colores y el export solo usan variables, y las variables son hex", () => {
+test("the colors and the export use only variables, and the variables are hex", () => {
     for (const { file, theme } of themes) {
         for (const value of [...Object.values(theme.colors), ...Object.values(theme.export)]) {
             assert.ok(value in theme.vars, `${file}: ${value}`);
@@ -70,17 +70,17 @@ function contrast(a: string, b: string): number {
     return (light! + 0.05) / (dark! + 0.05);
 }
 
-test("el texto se lee sobre el fondo y sobre cada panel", () => {
+test("the text is readable on the background and on each panel", () => {
     const backgrounds = ["background", "messageBackground", "selectedBackground", "searchBackground", "pendingBackground", "successBackground", "errorBackground", "customBackground"];
     for (const { file, theme } of themes) {
         for (const background of backgrounds) {
             const value = contrast(theme.vars.text!, theme.vars[background]!);
-            assert.ok(value >= 4.5, `${file}: texto sobre ${background} = ${value.toFixed(2)}`);
+            assert.ok(value >= 4.5, `${file}: text on ${background} = ${value.toFixed(2)}`);
         }
     }
 });
 
-test("la apariencia corresponde al fondo", () => {
+test("the appearance matches the background", () => {
     for (const { file, theme } of themes) {
         const light = luminance(theme.vars.background!) > 0.5;
         assert.equal(theme.appearance, light ? "light" : "dark", file);

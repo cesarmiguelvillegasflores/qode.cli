@@ -1,6 +1,6 @@
 import type { ExtensionAPI, ExtensionContext, ThemeColor } from "@earendil-works/pi-coding-agent";
 
-// Sin sesión iniciada, Pi usa un modelo de relleno en vez de dejarlo vacío.
+// Without a session signed in, pi uses a filler model instead of leaving it empty.
 export function realModel({ model }: ExtensionContext) {
     const isFiller =
         model?.provider === "unknown" &&
@@ -11,8 +11,8 @@ export function realModel({ model }: ExtensionContext) {
 
 export type Level = ReturnType<ExtensionAPI["getThinkingLevel"]>;
 
-// Con el que se escribe el nombre del nivel, el único sitio donde se ve. Los dos
-// primeros no usan el suyo, pensado para un borde: como texto apenas se leería.
+// The one the level's name is written with, the only place it is seen. The first two do not use
+// their own, meant for a border: as text it could hardly be read.
 export const LEVEL_COLOR = {
     off: "dim",
     minimal: "muted",

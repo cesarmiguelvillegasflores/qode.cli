@@ -3,16 +3,16 @@ import { sessionConsumption } from "../../shared/consumption.ts";
 import type { SessionConsumption } from "../../shared/consumption.ts";
 import { firstMessageOf, sessionTitle } from "../../shared/session.ts";
 
-// Lo que se hizo en la sesión, también antes de retomarla.
+// What was done in the session, also before resuming it.
 export interface Activity {
-    // Su nombre o, si no tiene, el primer mensaje del usuario.
+    // Its name or, without one, the user's first message.
     title?: string | undefined;
     messages: number;
     tools: number;
     consumption: SessionConsumption;
 }
 
-// undefined si no hubo conversación: no hay nada que resumir.
+// undefined if there was no conversation: there is nothing to sum up.
 export function readActivity(
     entries: readonly SessionEntry[],
     name: string | undefined,

@@ -13,23 +13,23 @@ import { drawCard, cardZones } from "./card.ts";
 import type { Shortcut, Datum, Data, CardStatus } from "./card.ts";
 import { texts } from "./texts.ts";
 
-// Filas que ocupan la barra superior y, abajo, el editor (3) y el pie (1) de
-// Pi: la pantalla de inicio se centra en las demás.
+// Rows taken by the top bar and, below, pi's editor (3) and footer (1): the start screen is
+// centered in the rest.
 const TAKEN_ROWS = 5;
 
-// La cabecera empieza con una fila vacía, que tapa la barra superior.
+// The header starts with an empty row, which the top bar covers.
 const ROWS_BEFORE = 1;
 
-// null está en la tarjeta en la portada; al aparecer el chat sale de ella y,
-// cuando llega a su lado, «qode.cli» queda solo y centrado.
+// null is in the card on the cover; when the chat appears it comes out of it and, when it
+// arrives beside it, "qode.cli" is left alone and centered.
 const CARDS: Record<ChatStatus, CardStatus> = {
     cover: "complete",
     opening: "no-mascot",
     open: "logo-only",
 };
 
-// Salvo las del menú de comandos y la ayuda, que son de qode, las teclas
-// salen de la configuración de Pi, que el usuario puede cambiar.
+// Except those of the command menu and the help, which are qode's, the keys come from pi's
+// configuration, which the user can change.
 function readShortcuts(): Shortcut[] {
     const { commands, stop, help, exit } = texts();
     return [
@@ -40,7 +40,7 @@ function readShortcuts(): Shortcut[] {
     ].filter(({ key }) => key !== "");
 }
 
-// La columna izquierda del resumen.
+// The summary's left column.
 function readInfo(version: string, folder: string, branch: string | undefined, tools: number): Datum[] {
     const t = texts();
     return [
@@ -67,16 +67,16 @@ export function start(version: string) {
             }
             let announcedZones = "";
             const folder = abbreviateFolder(ctx.cwd);
-            // Basta leerla una vez: la tarjeta se va con el primer mensaje.
+            // Reading it once is enough: the card goes away with the first message.
             let branch: string | undefined;
             void readBranch(pi.exec.bind(pi), ctx.cwd).then((found) => {
                 branch = found;
                 redraw();
             });
 
-            // Dice dónde están la mascota, el logo y cada atajo, solo cuando
-            // cambia. Cuentan desde el principio de la conversación: quien las
-            // usa les resta lo desplazado.
+            // Says where the mascot, the logo and each shortcut are, only when it changes. They
+            // count from the start of the conversation: whoever uses them subtracts what has
+            // scrolled.
             function announceZones(tui: TUI, header: Component, data: Data, width: number) {
                 const rows = tui.terminal.rows;
                 const before = (rowsBefore(tui, header, width) ?? 0) + ROWS_BEFORE;
@@ -94,7 +94,7 @@ export function start(version: string) {
             ctx.ui.setHeader((tui, theme) => {
                 redraw = () => tui.requestRender();
                 const header: Component = {
-                    // La primera fila queda bajo la barra superior.
+                    // The first row is under the top bar.
                     render: (width: number) => {
                         const data: Data = {
                             version,

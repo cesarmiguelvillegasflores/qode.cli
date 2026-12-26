@@ -5,8 +5,9 @@ import type { Run } from "../../shared/git.ts";
 import { exists, realPath } from "../../shared/paths.ts";
 
 /**
- * Si tiene sentido ofrecer un repositorio nuevo en esa carpeta. No, si ya hay uno que git
- * no pudo leer, ni en la carpeta personal o por encima, que juntaría todo lo del usuario.
+ * Whether it makes sense to offer a new repository in that folder. Not if there is already one
+ * that git could not read, nor in the home folder or above it, which would gather everything
+ * the user has.
  */
 export function canBeCreated(folder: string, personal = homedir()) {
     const real = realPath(folder);
@@ -24,7 +25,7 @@ export function canBeCreated(folder: string, personal = homedir()) {
     }
 }
 
-/** false si git falla o no está instalado. No confirma nada: solo crea `.git`. */
+/** false if git fails or is not installed. It commits nothing: it only creates `.git`. */
 export async function createRepository(execute: Run, folder: string) {
     return (await git(execute, folder, ["init", "--quiet"])) !== undefined;
 }

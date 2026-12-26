@@ -8,14 +8,14 @@ import type { Line } from "./box.ts";
 import { onBothSides } from "./list.ts";
 import { texts } from "./texts.ts";
 
-/** Cada proceso y cuánto lleva en marcha, en `alto` filas como mucho. */
+/** Each process and how long it has been running, in `height` rows at most. */
 export function drawProcesses(processes: readonly ProcessInfo[], height: number, theme: Theme): Line[] {
     const lines = processes.map(({ command, from, isPaused }) => {
         const time = isPaused ? texts().paused : formatTime(Date.now() - from);
         const visible = trim(escapeLine(command), INNER - 2 - visibleWidth(time) - 2, "end");
         return onBothSides(`${isPaused ? theme.fg("warning", "○") : theme.fg("success", "●")} ${theme.fg("text", visible)}`, theme.fg("muted", time));
     });
-    // Con una sola fila, cuántos hay lo dice la esquina del panel.
+    // With a single row, the panel's corner says how many there are.
     if (lines.length <= height || height < 2) {
         return lines.slice(0, Math.max(0, height));
     }

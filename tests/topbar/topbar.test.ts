@@ -29,8 +29,8 @@ function open(mode: string, git: Git, memory: UsageMemory = createMemory()) {
 
     const ctx = {
         mode,
-        cwd: join(homedir(), "proyecto"),
-        model: { id: "modelo-a", provider: "a", api: "a", reasoning: true },
+        cwd: join(homedir(), "project"),
+        model: { id: "model-a", provider: "a", api: "a", reasoning: true },
         getContextUsage: () => ({ tokens: 12_000, contextWindow: 200_000, percent: 6 }),
         sessionManager: { getEntries: () => [] },
         ui: {
@@ -60,14 +60,14 @@ function open(mode: string, git: Git, memory: UsageMemory = createMemory()) {
     };
 }
 
-// El consumo que sale a la derecha con el contexto simulado.
+// The consumption shown on the right with the simulated context.
 const CONSUMPTION = String.raw` +ctx ■■■■■■■■ 6% ◇ \$0\.000 ◇ – tok/s $`;
 
-// Un repositorio en la rama main sin cambios.
+// A repository on the main branch without changes.
 const inMain: Git = async (args) =>
     args[0] === "branch" ? { code: 0, stdout: "main\n" } : { code: 128, stdout: "" };
 
-test("se ancla arriba a la izquierda sin quitar el foco", () => {
+test("anchors top left without taking the focus", () => {
     const { emitNotice, options } = open("tui", inMain);
     emitNotice("session_start");
     assert.deepEqual(options(), {
@@ -76,17 +76,17 @@ test("se ancla arriba a la izquierda sin quitar el foco", () => {
     });
 });
 
-test("muestra la carpeta, el modelo y, cuando git responde, la rama", async () => {
+test("shows the folder, the model and, when git responds, the branch", async () => {
     const { emitNotice, text, redrawn } = open("tui", inMain);
     emitNotice("session_start");
-    assert.match(text() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]proyecto · modelo-a · medium` + CONSUMPTION));
+    assert.match(text() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]project · model-a · medium` + CONSUMPTION));
 
     await setTimeout(0);
-    assert.match(text() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]proyecto · main · modelo-a · medium` + CONSUMPTION));
+    assert.match(text() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]project · main · model-a · medium` + CONSUMPTION));
     assert.ok(redrawn() > 0);
 });
 
-test("avisa a la bienvenida dónde queda cada segmento, solo cuando cambia", () => {
+test("tells the welcome where each segment is, only when it changes", () => {
     const { emitNotice, text, notices } = open("tui", inMain);
     emitNotice("session_start");
     text();
@@ -96,9 +96,9 @@ test("avisa a la bienvenida dónde queda cada segmento, solo cuando cambia", () 
         origin: "bar",
         zones: [
             { id: "qode", row: 0, col: 1, width: 8, height: 1 },
-            { id: "folder", row: 0, col: 12, width: 10, height: 1 },
-            { id: "model", row: 0, col: 25, width: 8, height: 1 },
-            { id: "reasoning", row: 0, col: 36, width: 6, height: 1 },
+            { id: "folder", row: 0, col: 12, width: 9, height: 1 },
+            { id: "model", row: 0, col: 24, width: 7, height: 1 },
+            { id: "reasoning", row: 0, col: 34, width: 6, height: 1 },
             { id: "context", row: 0, col: 65, width: 15, height: 1 },
             { id: "cost", row: 0, col: 83, width: 6, height: 1 },
             { id: "speed", row: 0, col: 92, width: 7, height: 1 },
@@ -106,25 +106,25 @@ test("avisa a la bienvenida dónde queda cada segmento, solo cuando cambia", () 
     });
 });
 
-test("refleja el cambio de modelo y nivel", () => {
+test("reflects the change of model and level", () => {
     const { ctx, emitNotice, changeLevel, text } = open("tui", inMain);
     emitNotice("session_start");
 
     changeLevel("high");
     emitNotice("thinking_level_select");
-    assert.match(text() ?? "", new RegExp(String.raw`modelo-a · high` + CONSUMPTION));
+    assert.match(text() ?? "", new RegExp(String.raw`model-a · high` + CONSUMPTION));
 
-    ctx.model = { id: "modelo-b", provider: "b", api: "b", reasoning: false };
+    ctx.model = { id: "model-b", provider: "b", api: "b", reasoning: false };
     emitNotice("model_select");
-    assert.match(text() ?? "", new RegExp(String.raw`modelo-b` + CONSUMPTION));
+    assert.match(text() ?? "", new RegExp(String.raw`model-b` + CONSUMPTION));
 
-    // El modelo de relleno de Pi sin sesión iniciada.
+    // Pi's filler model without a session signed in.
     ctx.model = { id: "unknown", provider: "unknown", api: "unknown", reasoning: false };
     emitNotice("model_select");
     assert.match(text() ?? "", /no model$/);
 });
 
-test("vuelve a leer git tras usar herramientas, sin lecturas simultáneas", async () => {
+test("reads git again after using tools, without simultaneous reads", async () => {
     let branch = "main";
     let inProgress = 0;
     let maximum = 0;
@@ -150,11 +150,11 @@ test("vuelve a leer git tras usar herramientas, sin lecturas simultáneas", asyn
     await setTimeout(50);
     assert.match(text() ?? "", / other · /);
     assert.equal(maximum, 1);
-    // La lectura inicial y una sola repetición por los tres avisos.
+    // The initial read and a single repeat for the three notices.
     assert.equal(readings, 2);
 });
 
-test("deja de leer git al cerrar la sesión", async () => {
+test("stops reading git on closing the session", async () => {
     let readings = 0;
     const { emitNotice } = open("tui", async () => {
         readings++;
@@ -169,16 +169,16 @@ test("deja de leer git al cerrar la sesión", async () => {
     assert.equal(readings, before);
 });
 
-test("sin git solo falta la rama", async () => {
+test("without git only the branch is missing", async () => {
     const { emitNotice, text } = open("tui", async () => {
-        throw new Error("git no existe");
+        throw new Error("git does not exist");
     });
     emitNotice("session_start");
     await setTimeout(0);
-    assert.match(text() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]proyecto · modelo-a · medium` + CONSUMPTION));
+    assert.match(text() ?? "", new RegExp(String.raw`^ qode\.cli · ~[\\/]project · model-a · medium` + CONSUMPTION));
 });
 
-test("no hace nada fuera de la interfaz", () => {
+test("does nothing outside the interface", () => {
     for (const mode of ["rpc", "json", "print"]) {
         const { emitNotice, text } = open(mode, inMain);
         emitNotice("session_start");
@@ -187,7 +187,7 @@ test("no hace nada fuera de la interfaz", () => {
     }
 });
 
-test("muestra el uso de la suscripción que llega en las cabeceras", () => {
+test("shows the subscription usage that arrives in the headers", () => {
     const { ctx, emitNotice, text } = open("tui", inMain);
     emitNotice("session_start");
     emitNotice("after_provider_response", {
@@ -199,18 +199,18 @@ test("muestra el uso de la suscripción que llega en las cabeceras", () => {
     });
     assert.match(text() ?? "", /ctx 6% ◇ \$0\.000 ◇ – tok\/s ◇ 5h 10% ◇ 7d 40% $/);
 
-    // Al cambiar de proveedor, el uso del anterior ya no vale…
-    ctx.model = { id: "modelo-b", provider: "b", api: "b", reasoning: false };
+    // On changing provider, the previous one's usage no longer applies…
+    ctx.model = { id: "model-b", provider: "b", api: "b", reasoning: false };
     emitNotice("model_select");
     assert.match(text() ?? "", /◇ \$0\.000 ◇ – tok\/s $/);
 
-    // …pero al volver a él se muestra lo último que se supo.
-    ctx.model = { id: "modelo-a2", provider: "a", api: "a", reasoning: false };
+    // …but on returning to it the last thing known is shown.
+    ctx.model = { id: "model-a2", provider: "a", api: "a", reasoning: false };
     emitNotice("model_select");
     assert.match(text() ?? "", /◇ 5h ■* ?10% ◇ 7d ■* ?40% $/);
 });
 
-test("al cambiar de sesión muestra el uso ya conocido sin esperar un mensaje", () => {
+test("on switching sessions shows the already known usage without waiting for a message", () => {
     const memory = createMemory();
     const previous = open("tui", inMain, memory);
     previous.emitNotice("session_start");
@@ -220,14 +220,14 @@ test("al cambiar de sesión muestra el uso ya conocido sin esperar un mensaje", 
     });
     previous.emitNotice("session_shutdown");
 
-    // Pi vuelve a ejecutar la extensión con /resume, /new, /fork y /reload.
+    // Pi runs the extension again with /resume, /new, /fork and /reload.
     const newOne = open("tui", inMain, memory);
     newOne.emitNotice("session_start");
     assert.match(newOne.text() ?? "", /ctx ■+ 6% ◇ \$0\.000 ◇ – tok\/s ◇ 5h ■+ 25% $/);
 });
 
-test("al abrir muestra el uso que guardó otra ventana de qode", async () => {
-    const folder = await mkdtemp(join(tmpdir(), "qode-barra-"));
+test("on opening shows the usage another qode window saved", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "qode-bar-"));
     try {
         const file = join(folder, "qode-usage.json");
         await createMemory(() => file).save("a", { windows: [{ name: "5h", percentage: 60 }] });
@@ -243,7 +243,7 @@ test("al abrir muestra el uso que guardó otra ventana de qode", async () => {
     }
 });
 
-test("muestra la velocidad de la última respuesta hasta que cambia el modelo", async () => {
+test("shows the last reply's speed until the model changes", async () => {
     const { emitNotice, text } = open("tui", inMain);
     emitNotice("session_start");
     const message = { role: "assistant", stopReason: "stop", usage: { output: 30, cost: { total: 0 } } };

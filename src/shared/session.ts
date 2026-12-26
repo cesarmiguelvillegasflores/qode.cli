@@ -1,17 +1,17 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 
-// Abrir el panel de sesiones (extensión `sesiones`), por el bus de eventos de Pi.
+// Open the sessions panel (`sessions` extension), through pi's event bus.
 export const SHOW_SESSIONS_EVENT = "qode:show-sessions";
 
-// Más no cabe en ningún sitio, y un primer mensaje puede ser enorme.
+// More does not fit anywhere, and a first message can be huge.
 const LENGTH = 200;
 
-/** Cómo se llama una sesión: el nombre que le puso el usuario o, si no, su primer mensaje. */
+/** What a session is called: the name the user gave it or, failing that, its first message. */
 export function sessionTitle(name: string | undefined, firstMessageText: string) {
     return (name || firstMessageText.trim().slice(0, LENGTH)).replace(/\s+/g, " ").trim();
 }
 
-/** El primer mensaje con texto del usuario, igual que lo busca Pi en sus listas. */
+/** The user's first message with text, just as pi looks for it in its lists. */
 export function firstMessageOf(entries: readonly SessionEntry[]): string | undefined {
     for (const entry of entries) {
         if (entry.type !== "message" || entry.message.role !== "user") {

@@ -1,7 +1,6 @@
-// Convierte un mapa de píxeles («#» lleno, cualquier otro carácter vacío) en
-// líneas de texto con medios bloques: un píxel por columna y dos filas por
-// línea. Una celda mide el doble de alto que de ancho, así que cada píxel
-// queda cuadrado.
+// Turns a pixel map ("#" filled, any other character empty) into lines of text with half
+// blocks: one pixel per column and two rows per line. A cell is twice as tall as it is wide, so
+// each pixel stays square.
 
 const filled = (map: string[], x: number, y: number) => map[y]?.[x] === "#";
 

@@ -33,52 +33,52 @@ function folder(t: TestContext) {
     return path;
 }
 
-test("los del agente: solo edit y write que acabaron bien, sin repetir y el último primero", (t) => {
+test("the agent's: only edit and write that ended well, without repeating and the last first", (t) => {
     const dir = folder(t);
     const entries = [
         ...call("write", "a.ts"),
         ...call("edit", join(dir, "b.ts")),
         ...call("edit", "./a.ts"),
-        ...call("edit", "fallo.ts", true),
+        ...call("edit", "failure.ts", true),
         ...call("edit", "a-medias.ts", null),
-        ...call("read", "leido.ts"),
+        ...call("read", "seen.ts"),
         ...call("write", 7),
         ...call("write", "file://%zz"),
     ];
     assert.deepEqual(editedByAi(entries, dir), [join(dir, "a.ts"), join(dir, "b.ts")]);
 });
 
-test("solo lo que hay sin confirmar, con los del agente marcados, también a través de un enlace", (t) => {
+test("only what is uncommitted, with the agent's marked, also through a link", (t) => {
     const dir = folder(t);
     mkdirSync(join(dir, "real"));
-    symlinkSync(join(dir, "real"), join(dir, "enlace"));
-    ["a.ts", "ya.ts", "otro.ts"].forEach((name, i) => {
+    symlinkSync(join(dir, "real"), join(dir, "link"));
+    ["a.ts", "now.ts", "other.ts"].forEach((name, i) => {
         writeFileSync(join(dir, "real", name), "");
         utimesSync(join(dir, "real", name), i + 1, i + 1);
     });
-    const project = join(dir, "enlace");
-    const theirItems = editedByAi(["a.ts", "ya.ts", "creado-y-borrado.ts"].flatMap((r) => call("write", r)), project);
+    const project = join(dir, "link");
+    const theirItems = editedByAi(["a.ts", "now.ts", "created-and-deleted.ts"].flatMap((r) => call("write", r)), project);
     const change = (path: string) => ({ path, kind: "modified", more: 1, less: 0 }) as const;
-    const changes = { root: join(dir, "real"), base: "x", files: [change("a.ts"), change("borrado.ts"), change("otro.ts")] };
+    const changes = { root: join(dir, "real"), base: "x", files: [change("a.ts"), change("deleted.ts"), change("other.ts")] };
     assert.deepEqual(
         collect(theirItems, changes, project).map(({ visible, byAi, change }) => [visible, byAi, !!change]),
-        [["otro.ts", false, true], ["a.ts", true, true], ["borrado.ts", false, true]],
+        [["other.ts", false, true], ["a.ts", true, true], ["deleted.ts", false, true]],
     );
-    // Sin git quedan los del agente.
-    assert.deepEqual(collect(theirItems, undefined, project).map(({ visible }) => visible), ["ya.ts", "a.ts"]);
-    // Con todo confirmado no queda ninguno.
+    // Without git the agent's remain.
+    assert.deepEqual(collect(theirItems, undefined, project).map(({ visible }) => visible), ["now.ts", "a.ts"]);
+    // With everything committed none is left.
     assert.deepEqual(collect(theirItems, { ...changes, files: [] }, project), []);
-    // Los de fuera del proyecto llevan la ruta entera.
-    const outside = join(dir, "fuera.ts");
+    // Those outside the project carry the whole path.
+    const outside = join(dir, "outside.ts");
     writeFileSync(outside, "");
     assert.equal(collect([outside], undefined, project)[0]!.visible, outside);
 });
 
-test("ninguna fila se sale, y las rutas no pueden pintar en la pantalla", () => {
+test("no row goes off, and paths cannot paint on the screen", () => {
     const seen = (path: string, more: number) => ({
         path, visible: path, byAi: true, change: { path, kind: "deleted", more, less: 12345 } as const,
     });
-    const list = changeList([seen("src/" + "carpeta/".repeat(9) + "a.ts", 99999), seen("\x1b[2J日.ts", 0)], theme);
+    const list = changeList([seen("src/" + "folder/".repeat(9) + "a.ts", 99999), seen("\x1b[2J日.ts", 0)], theme);
     for (const { line } of list.half) {
         assert.equal(visibleWidth(line), INNER);
         assert.ok(!line.includes("\x1b[2J"));
@@ -87,7 +87,7 @@ test("ninguna fila se sale, y las rutas no pueden pintar en la pantalla", () => 
     assert.match(list.down[0]!.line, /ctrl\+r/i);
 });
 
-test("solo enseña los 5 primeros, con el total de todos", () => {
+test("shows only the first 5, with the total of all", () => {
     const files = Array.from({ length: 12 }, (_, i) => ({
         path: `/p/${i}.ts`, visible: `${i}.ts`, byAi: false,
         change: { path: `${i}.ts`, kind: "modified", more: 1, less: 0 } as const,
@@ -97,7 +97,7 @@ test("solo enseña los 5 primeros, con el total de todos", () => {
     assert.match(list.down[0]!.line, /\+12$/);
 });
 
-test("sin archivos lo dice, y no hay nada que elegir", () => {
+test("without files it says so, and there is nothing to choose", () => {
     assert.deepEqual(drawList(changeList([], theme), 5, undefined, theme), {
         lines: ["No changes yet"], ids: [],
     });

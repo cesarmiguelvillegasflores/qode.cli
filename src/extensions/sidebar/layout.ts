@@ -2,16 +2,16 @@ import type { Panel } from "./panels.ts";
 
 export interface Request {
     panel: Panel;
-    // Las filas que puede ocupar, con sus bordes, de menos a más.
+    // The rows it can take, with its borders, from fewest to most.
     elevations: readonly number[];
-    // Las que conviene darle antes de que otro crezca más.
+    // Those worth giving it before another grows more.
     comfortable: number;
 }
 
 /**
- * Cuántas filas tiene cada panel. Los que no caben ni en su altura mínima, contando
- * de arriba abajo, faltan en el resultado: solo pasa con menos filas que las que
- * exige `hayHueco()`.
+ * How many rows each panel has. Those that do not fit even at their minimum height, counting
+ * from top to bottom, are missing from the result: that only happens with fewer rows than
+ * `hasRoom()` requires.
  */
 export function share(requests: readonly Request[], height: number): Map<Panel, number> {
     let isFree = height;
@@ -32,7 +32,7 @@ export function share(requests: readonly Request[], height: number): Map<Panel, 
             heights.set(panel, larger);
         }
     };
-    // Primero, todos cómodos; después, lo que sobra, de arriba abajo.
+    // First, all comfortable; then, what is left over, from top to bottom.
     fitting.forEach((request) => grow(request, request.comfortable));
     fitting.forEach((request) => grow(request, Infinity));
     return heights;

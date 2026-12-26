@@ -3,21 +3,21 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 const segmenter = new Intl.Segmenter();
 const TAB_CHAR = 4;
 
-// Un carácter de los que ve el usuario, con lo que ocupa en la terminal.
+// One character of those the user sees, with what it takes in the terminal.
 export interface Cell {
-    // Posiciones en el texto de la línea.
+    // Positions in the line's text.
     from: number;
     upTo: number;
-    // Columna en la que empieza y cuántas ocupa.
+    // The column where it starts and how many it takes.
     x: number;
     width: number;
     text: string;
 }
 
 /**
- * Cambia los caracteres de control por su dibujo (␛) y los que falsean el orden del
- * texto por �, para que no hagan nada en la terminal. No cambia la longitud, así
- * que las posiciones siguen valiendo. Deja los tabuladores.
+ * Changes control characters into their picture (␛) and those that fake the order of the text
+ * into �, so they do nothing in the terminal. It does not change the length, so positions stay
+ * valid. Keeps tabs.
  */
 export function showable(text: string) {
     return text.replace(/[\p{Cc}\p{Bidi_Control}]/gu, (c) => {
@@ -44,7 +44,7 @@ export function cellsOf(text: string): Cell[] {
     });
 }
 
-/** La columna de la terminal en la que cae una posición del texto. */
+/** The terminal column a position of the text falls in. */
 export function columnOf(text: string, position: number) {
     const cells = cellsOf(text);
     const cell = cells.find(({ upTo }) => upTo > position);
@@ -52,7 +52,7 @@ export function columnOf(text: string, position: number) {
     return cell ? cell.x : lastOne ? lastOne.x + lastOne.width : 0;
 }
 
-/** La posición del texto que hay en una columna, o el final si se pasa. */
+/** The position of the text at a column, or the end if it goes past. */
 export function positionAt(text: string, x: number) {
     return cellsOf(text).find((cell) => cell.x + cell.width > x)?.from ?? text.length;
 }

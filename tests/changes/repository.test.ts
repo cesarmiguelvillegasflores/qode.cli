@@ -17,7 +17,7 @@ function folder(t: TestContext) {
     return dir;
 }
 
-// Pide los cambios en una carpeta y responde a la oferta.
+// Asks for the changes in a folder and answers the offer.
 async function ask(cwd: string, reply: string | undefined, { mode = "tui", fails = false } = {}) {
     let handler: any;
     const notices: string[] = [];
@@ -33,7 +33,7 @@ async function ask(cwd: string, reply: string | undefined, { mode = "tui", fails
                     resolveIt({ code: 1, stdout: "" });
                     return;
                 }
-                // Sin entrada, como el de pi: `hash-object --stdin` la espera.
+                // Without input, like pi's: `hash-object --stdin` waits for it.
                 execFile(command, args, { cwd }, (error, stdout) =>
                     resolveIt({ code: error ? 1 : 0, stdout }),
                 ).stdin?.end();
@@ -50,7 +50,7 @@ async function ask(cwd: string, reply: string | undefined, { mode = "tui", fails
     return { notices, questions, emitted };
 }
 
-test("crea el repositorio solo si se elige", async (t) => {
+test("creates the repository only if chosen", async (t) => {
     const dir = folder(t);
     for (const reply of [undefined, texts().doNotCreateRepo]) {
         const { questions } = await ask(dir, reply);
@@ -61,11 +61,11 @@ test("crea el repositorio solo si se elige", async (t) => {
     assert.deepEqual(emitted, [[REPOSITORY_EVENT, dir]]);
     assert.equal(existsSync(join(dir, ".git")), true);
     assert.deepEqual(notices, [texts().repoCreated, texts().noChanges]);
-    // Ya no se ofrece.
+    // No longer offered.
     assert.deepEqual((await ask(dir, undefined)).questions, []);
 });
 
-test("si git falla lo dice, y fuera de la interfaz no pregunta", async (t) => {
+test("if git fails it says so, and outside the interface it does not ask", async (t) => {
     const dir = folder(t);
     const { notices } = await ask(dir, texts().createRepo, { fails: true });
     assert.deepEqual(notices, [texts().failure(texts().repoFailed)]);
@@ -73,7 +73,7 @@ test("si git falla lo dice, y fuera de la interfaz no pregunta", async (t) => {
     assert.deepEqual([printed.questions, printed.notices], [[], [texts().noGit]]);
 });
 
-test("no lo ofrece en la carpeta personal o por encima, ni donde ya hay uno", (t) => {
+test("does not offer it in the home folder or above, nor where there is one already", (t) => {
     const dir = folder(t);
     const personal = join(dir, "home", "ana");
     const project = join(personal, "web", "src");
@@ -82,7 +82,7 @@ test("no lo ofrece en la carpeta personal o por encima, ni donde ya hay uno", (t
     for (const not of [personal, join(dir, "home"), parse(dir).root]) {
         assert.equal(canBeCreated(not, personal), false);
     }
-    // Uno que git no pudo leer, también en una carpeta de más arriba.
-    writeFileSync(join(personal, "web", ".git"), "gitdir: /no/existe");
+    // One git could not read, also in a folder further up.
+    writeFileSync(join(personal, "web", ".git"), "gitdir: /does/not-exist");
     assert.equal(canBeCreated(project, personal), false);
 });

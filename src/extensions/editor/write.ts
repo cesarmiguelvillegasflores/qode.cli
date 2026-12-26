@@ -9,7 +9,7 @@ import { escapeLine } from "../../shared/text.ts";
 import { fromSystem, thisMachine } from "./catalog.ts";
 import { texts } from "./texts.ts";
 
-// Lo que se usa de cada componente de Pi, que no está en sus tipos.
+// What is used of each pi component, which is not in its types.
 interface Chat {
     ui: TUI;
     editor: EditorComponent;
@@ -24,8 +24,8 @@ interface Field {
 }
 
 /**
- * Con Ctrl+G, en pantalla completa, Pi vuelca antes la conversación en la terminal, y al
- * cerrar qode seguía ahí, encima de la despedida. Aquí se abre el editor sin volcarla.
+ * With Ctrl+G, in full screen, pi first dumps the conversation to the terminal, and on closing
+ * qode it was still there, above the farewell. Here the editor is opened without dumping it.
  */
 export function writeWithoutFlush() {
     replaceIt(InteractiveMode.prototype, async function (this: Chat) {
@@ -59,7 +59,7 @@ async function write(tui: TUI, editor: EditorComponent, command: string, say: (f
             known?.windowInfo ? t.isWaiting(name) : undefined,
         );
         if (failure === undefined) {
-            // Los editores acaban el archivo con un salto de línea.
+            // Editors end the file with a newline.
             editor.setText((await readFile(path, "utf8")).replace(/^\uFEFF/, "").replace(/\r?\n$/, ""));
         }
         say(failure === undefined ? "" : t.failure(name, escapeLine(failure)));

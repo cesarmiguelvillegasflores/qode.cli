@@ -6,32 +6,32 @@ import { adapt, windowInfo } from "./content.ts";
 import type { Row } from "./content.ts";
 import { texts } from "./texts.ts";
 
-// Espacio entre el borde y el menú a cada lado.
+// Space between the border and the menu on each side.
 const MARGIN = 2;
-// Con menos filas se quita el aire dentro y fuera del panel.
+// With fewer rows the padding inside and outside the panel is removed.
 const ROWS_WITH_PADDING = 16;
 const CLOSE = "esc";
 
 export interface Options {
     menu: Component;
-    // Para los menús de Pi que no muestran ninguno.
+    // For pi's menus that show none.
     title?: string | undefined;
-    // Si Esc lo cierra.
+    // Whether Esc closes it.
     getsClosed: boolean;
-    // El activo en cada fotograma: puede cambiar con el menú abierto.
+    // The active one on each frame: it can change with the menu open.
     topic: () => Theme;
     terminalRows: () => number;
     border: (text: string) => string;
 }
 
-// Dibuja un menú de Pi dentro del panel. No recibe el foco: las teclas van
-// directamente al menú, como cuando ocupa el sitio del editor.
+// Draws a pi menu inside the panel. It does not receive focus: the keys go straight to the
+// menu, as when it takes the editor's place.
 export class Panel implements Component {
     private readonly options: Options;
-    // Un contenedor sabe pasarle el ratón al menú; Pi no exporta cómo hacerlo.
+    // A container knows how to pass the mouse to the menu; pi does not export how to do it.
     private readonly box = new Container();
     private rows: Row[] = [];
-    // Filas del panel encima de la primera del menú.
+    // Rows of the panel above the menu's first one.
     private above = 0;
     private height = 0;
     private width = 0;
@@ -42,7 +42,7 @@ export class Panel implements Component {
         this.box.addChild(options.menu);
     }
 
-    // Pi invalida el menú donde está montado.
+    // Pi invalidates the menu where it is mounted.
     invalidate() {}
 
     render(width: number) {
@@ -65,7 +65,7 @@ export class Panel implements Component {
 
         const padding = terminalRows() < ROWS_WITH_PADDING ? 0 : 1;
         this.above = 1 + padding;
-        // Al filtrar, el menú de Pi encoge: el panel no, para que no salte.
+        // When filtering, pi's menu shrinks: the panel does not, so it does not jump.
         const maximum = Math.max(1, terminalRows() - 2 - 4 * padding);
         this.height = Math.min(
             maximum,
@@ -108,7 +108,7 @@ export class Panel implements Component {
         if (!result) {
             return { handled: true };
         }
-        // Pi daría el foco al panel: el menú ya lo tiene.
+        // Pi would give the panel focus: the menu already has it.
         const { focus: _focus, ...rest } = result;
         return rest;
     }
@@ -130,14 +130,14 @@ function paint({ text, chosen }: Row, width: number, margin: number, theme: Them
     if (!chosen) {
         return side + trimmed + filler + side;
     }
-    // La marca y el fondo no tocan el borde.
+    // The mark and the background do not touch the border.
     const marker = margin > 0 ? theme.fg("accent", "▌") : "";
     const gap = " ".repeat(Math.max(0, margin - 1));
     const row = marker + trimmed + filler + side.slice(gap.length);
     return gap + withBackground(row, theme.getBgAnsi("selectedBg")) + gap;
 }
 
-// Los menús de Pi quitan el fondo al terminar un color: se vuelve a poner.
+// Pi's menus remove the background when a color ends: it is put back.
 function withBackground(line: string, background: string) {
     return `${background}${line.replace(/\x1b\[(?:0|49|0;[\d;]*)?m/g, (remove) => remove + background)}\x1b[49m`;
 }

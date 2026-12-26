@@ -1,44 +1,44 @@
 import { delimiter } from "node:path";
 
-// Lo que lanza un comando hereda sus variables de entorno, aunque se separe de él
-// con «&», nohup o setsid: así se reconoce después.
+// What a command launches inherits its environment variables, even if it detaches with "&",
+// nohup or setsid: that is how it is recognized later.
 
-// Qué qode lo lanzó y en qué proyecto. La hereda todo lo que ejecuta qode.
+// Which qode launched it and in which project. Everything qode runs inherits it.
 const VARIABLE_NAME = "QODE_PROCESS";
-// Distinguen un comando de lo que Pi ejecuta por su cuenta, como lo que copia al
-// portapapeles. La primera la pone Pi en los del agente; la otra, qode en los de «!».
+// They tell a command apart from what pi runs on its own, like what copies to the clipboard. Pi
+// sets the first on the agent's; qode sets the other on the "!" ones.
 const OF_AGENT = "PI_SESSION_ID";
 const OF_USER = "QODE_COMMAND";
-// El número del trabajo de bash_background. Los hijos de qode son comandos que no han
-// acabado, menos estos, que ya no espera nadie.
+// The number of the bash_background job. qode's children are commands that have not ended,
+// except these, which nobody waits for.
 const FOR_WORK = "QODE_JOB";
 
 export interface Marker {
-    // El qode que lo lanzó.
+    // The qode that launched it.
     qode: number;
     project: string;
-    // El de bash_background que lo lanzó.
+    // The bash_background one that launched it.
     job?: number;
 }
 
-/** Marca lo que se ejecute desde ahora. */
+/** Marks what is run from now on. */
 export function mark(environment: NodeJS.ProcessEnv, { qode, project }: Marker) {
-    // Sin espacios ni letras raras: macOS enseña las variables en una sola línea.
+    // No spaces or odd letters: macOS shows the variables on a single line.
     environment[VARIABLE_NAME] = `${qode}:${encodeURIComponent(project)}`;
-    // Heredado de otro qode: lo de este no es de aquel trabajo.
+    // Inherited from another qode: this one's is not from that job.
     delete environment[FOR_WORK];
 }
 
 /**
- * Las variables de un comando de «!». Tienen que llegarle al propio shell: puestas dentro
- * con `export`, un bucle en segundo plano, que es ese shell, quedaba sin reconocer.
- * `programas` es la carpeta de los que descarga Pi, que él también añade.
+ * The variables of a "!" command. They have to reach the shell itself: set inside with
+ * `export`, a background loop, which is that shell, was left unrecognized. `programs` is the
+ * folder of those pi downloads, which it adds too.
  */
 export function userEnvironment(environment: NodeJS.ProcessEnv, programs: string): NodeJS.ProcessEnv {
     return { ...withPrograms(environment, programs), [OF_USER]: "1" };
 }
 
-/** Las de un trabajo de bash_background, como las que Pi pone en su bash. */
+/** Those of a bash_background job, like the ones pi sets in its bash. */
 export function jobEnvironment(
     environment: NodeJS.ProcessEnv,
     programs: string,
@@ -48,14 +48,14 @@ export function jobEnvironment(
 }
 
 function withPrograms(environment: NodeJS.ProcessEnv, programs: string): NodeJS.ProcessEnv {
-    // En Windows se llama «Path».
+    // On Windows it is called "Path".
     const PATH = Object.keys(environment).find((name) => name.toUpperCase() === "PATH") ?? "PATH";
     const folders = (environment[PATH] ?? "").split(delimiter).filter(Boolean);
     const all = folders.includes(programs) ? folders : [programs, ...folders];
     return { ...environment, [PATH]: all.join(delimiter) };
 }
 
-/** La marca de un comando, según sus variables, separadas por el carácter 0. */
+/** A command's mark, from its variables, separated by the 0 character. */
 export function readMarker(environment: string): Marker | undefined {
     const variableNames = new Map(
         environment.split("\0").map((variableName) => {
@@ -76,7 +76,7 @@ function decode(project: string) {
     try {
         return decodeURIComponent(project);
     } catch {
-        // No la puso así este qode.
+        // This qode did not set it that way.
         return project;
     }
 }

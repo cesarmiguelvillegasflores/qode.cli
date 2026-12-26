@@ -3,7 +3,7 @@ import type { TUI } from "@earendil-works/pi-tui";
 
 const WINDOWS = process.platform === "win32";
 
-// Lo que se escribe en la otra no queda al volver.
+// What is written on the other one is not left on returning.
 const OTHER_SCREEN = "\x1b[?1049h";
 const NORMAL_SCREEN = "\x1b[?1049l";
 
@@ -14,13 +14,13 @@ export interface Program {
 }
 
 /**
- * Le deja la terminal a un programa hasta que se cierra. Devuelve por qué falló, o
- * undefined si acabó bien. El agente sigue: por eso no vale `spawnSync`.
+ * Hands the terminal to a program until it closes. Returns why it failed, or undefined if it
+ * ended well. The agent goes on: that is why `spawnSync` will not do.
  *
- * `mensaje` es lo que se lee mientras, si el programa no dibuja en ella.
+ * `message` is what is read meanwhile, if the program does not draw on it.
  */
 export async function lendTerminal(tui: TUI, program: Program, message?: string): Promise<string | undefined> {
-    // Sin volcar la conversación, que volverá a estar en su sitio.
+    // Without dumping the conversation, which will be back in its place.
     tui.stop({ preserveScreen: true });
     if (message !== undefined) {
         tui.terminal.write(`${OTHER_SCREEN}\x1b[2J\x1b[H${message}`);
@@ -36,14 +36,16 @@ export async function lendTerminal(tui: TUI, program: Program, message?: string)
     }
 }
 
-/** Abre un programa con ventana propia, que sigue aunque se cierre qode. Devuelve lo mismo. */
+/**
+ * Opens a program with its own window, which goes on even if qode is closed. Returns the same.
+ */
 export function openWindow(program: Program) {
     return launch(program, "ignore");
 }
 
 function launch({ program, args, folder }: Program, stdio: "inherit" | "ignore"): Promise<string | undefined> {
     return new Promise((resolveIt) => {
-        // En Windows muchos son un .cmd, que solo abre su consola.
+        // On Windows many are a .cmd, which only opens its console.
         const proc = WINDOWS
             ? spawn([program, ...args].map((part) => `"${part}"`).join(" "), { cwd: folder, stdio, shell: true })
             : spawn(program, args, { cwd: folder, stdio, detached: stdio === "ignore" });

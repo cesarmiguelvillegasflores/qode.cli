@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import { texts } from "./texts.ts";
 
-// Carpeta con un JSON de Pi por tema; Pi la carga desde `resources_discover`.
+// Folder with one pi JSON per theme; pi loads it from `resources_discover`.
 export const PALETTES_FOLDER = join(import.meta.dirname, "palettes");
 
-// Tema integrado de Pi que toma los colores de la terminal.
+// Pi's built-in theme that takes the terminal's colors.
 export const SYSTEM = "system";
 
 export interface ThemeEntry {
@@ -12,7 +12,7 @@ export interface ThemeEntry {
     title: string;
 }
 
-// En el orden en que aparecen en /theme, después de system.
+// In the order they appear in /theme, after system.
 export const THEMES: readonly ThemeEntry[] = [
     { name: "qode-theme-dark", title: "Qode Theme Dark" },
     { name: "qode-theme-light", title: "Qode Theme Light" },
@@ -39,8 +39,8 @@ export function titleOf(name: string): string {
     return TITLES.get(name) ?? name;
 }
 
-// system primero, luego los de qode en su orden y al final el resto (los de
-// Pi y los del usuario) por nombre. Solo los que Pi tiene cargados.
+// system first, then qode's in their order and at the end the rest (pi's and the user's) by
+// name. Only those pi has loaded.
 export function sortThemes(availableOnes: readonly string[]): string[] {
     const thereIs = new Set(availableOnes);
     const ownItems = [SYSTEM, ...THEMES.map(({ name }) => name)];

@@ -3,11 +3,11 @@ import { test } from "node:test";
 import { fromOldSession } from "../../src/shared/legacy.ts";
 
 test("reads the field names of old sessions", () => {
-    assert.deepEqual(fromOldSession({ tareas: [{ titulo: "tema", estado: "pending", nota: "bien" }] }), {
-        tasks: [{ title: "tema", status: "pending", note: "bien" }],
+    assert.deepEqual(fromOldSession({ tareas: [{ titulo: "topic", estado: "pending", nota: "good" }] }), {
+        tasks: [{ title: "topic", status: "pending", note: "good" }],
     });
     assert.deepEqual(fromOldSession({ comando: "ls", estado: "bien", codigo: 0 }), { command: "ls", status: "ok", code: 0 });
-    assert.deepEqual(fromOldSession({ tipo: "pregunta", texto: "tema" }), { kind: "question", text: "tema" });
+    assert.deepEqual(fromOldSession({ tipo: "pregunta", texto: "topic" }), { kind: "question", text: "topic" });
 });
 
 test("leaves current data and anything else as it is", () => {

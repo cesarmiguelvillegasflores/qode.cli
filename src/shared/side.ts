@@ -1,22 +1,21 @@
-// Mientras null enseña una lección, los paneles centrados (el menú de
-// comandos, el de atajos y los de Pi) se corren a la derecha para dejarle
-// sitio a su izquierda. Lo fija la ayuda y lo leen los demás al abrir su
-// panel, como el idioma.
+// While null is teaching a lesson, the centered panels (the command menu, the shortcuts one and
+// pi's) move to the right to leave room for it on their left. The help sets it and the others
+// read it when opening their panel, like the language.
 
 let reservation = 0;
 
-// Columnas que necesita null a la izquierda de los paneles; 0 para ninguna.
+// Columns null needs to the left of the panels; 0 for none.
 export function reserveLeft(columnCount: number) {
     reservation = Math.max(0, columnCount);
 }
 
-// Para una vista a pantalla completa, que no se puede correr.
+// For a full-screen view, which cannot be moved.
 export function reservedColumns() {
     return reservation;
 }
 
-// El `offsetX` de un panel centrado de `ancho` columnas: lo mínimo para dejar
-// la reserva a su izquierda, sin salirse por la derecha.
+// The `offsetX` of a centered panel `width` columns wide: the least needed to leave the reserve
+// on its left, without going off the right.
 export function scrollX(width: number, columnCount: number) {
     const left = Math.floor((columnCount - width) / 2);
     if (reservation === 0 || left >= reservation) {

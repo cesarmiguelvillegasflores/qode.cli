@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
-// Los ajustes de qode van en su propio archivo: settings.json es de Pi.
+// qode's settings go in their own file: settings.json is pi's.
 export function settingsPath() {
     return join(getAgentDir(), "qode.json");
 }
@@ -24,7 +24,7 @@ function read(path: string): Record<string, unknown> {
     return data as Record<string, unknown>;
 }
 
-// Un ajuste, o undefined si no está o el archivo no es válido.
+// A setting, or undefined if it is missing or the file is not valid.
 export function readSetting(path: string, settingKey: string): unknown {
     try {
         return read(path)[settingKey];
@@ -33,8 +33,8 @@ export function readSetting(path: string, settingKey: string): unknown {
     }
 }
 
-// Conserva las demás claves. Falla antes que sobrescribir un archivo dañado,
-// que el usuario puede querer arreglar.
+// Keeps the other keys. Fails rather than overwrite a damaged file, which the user may want to
+// fix.
 export function saveSetting(path: string, settingKey: string, value: unknown) {
     const data = { ...read(path), [settingKey]: value };
     mkdirSync(dirname(path), { recursive: true });

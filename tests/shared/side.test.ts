@@ -4,17 +4,17 @@ import { scrollX, reserveLeft } from "../../src/shared/side.ts";
 
 afterEach(() => reserveLeft(0));
 
-test("sin reserva los paneles quedan centrados", () => {
+test("without a reserve the panels stay centered", () => {
     assert.equal(scrollX(66, 110), 0);
 });
 
-test("con reserva se corren lo justo, sin salirse por la derecha", () => {
+test("with a reserve they move just enough, without going off the right", () => {
     reserveLeft(40);
-    // A la izquierda caben 67: no se mueve.
+    // 67 fit on the left: it does not move.
     assert.equal(scrollX(66, 200), 0);
-    // Caben 22 y faltan 18.
+    // 22 fit and 18 are missing.
     assert.equal(scrollX(66, 110), 18);
-    // Solo puede correrse hasta el borde.
+    // It can only move up to the edge.
     assert.equal(scrollX(102, 110), 4);
     assert.equal(scrollX(110, 110), 0);
 });

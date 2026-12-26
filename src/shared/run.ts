@@ -4,9 +4,9 @@ function readDraft(editor: EditorComponent) {
     return editor.getExpandedText?.() ?? editor.getText();
 }
 
-// Pi no ofrece cómo ejecutar sus propios comandos: se envían por el mismo
-// camino que al pulsar Enter en el editor. Muchos lo vacían, así que el
-// borrador se repone al final, salvo que el comando haya puesto otro texto.
+// Pi offers no way to run its own commands: they are sent the same way as pressing Enter in the
+// editor. Many empty it, so the draft is restored at the end, unless the command has put
+// another text.
 export async function execute(editor: EditorComponent, name: string) {
     const draft = readDraft(editor);
     editor.setText("");
@@ -19,7 +19,7 @@ export async function execute(editor: EditorComponent, name: string) {
     }
 }
 
-// Deja el comando escrito para añadirle argumentos; el borrador queda detrás.
+// Leaves the command written to add arguments to it; the draft stays behind.
 export function write(editor: EditorComponent, name: string) {
     editor.setText(`/${name} ${readDraft(editor)}`);
 }

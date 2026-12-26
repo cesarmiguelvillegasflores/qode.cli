@@ -26,7 +26,7 @@ const theme = {
 
 const info = (id: string, firstMessage: string, messageCount = 2, name?: string) =>
     ({ id, firstMessage, messageCount, name, modified: new Date(0), path: `/${id}` }) as any;
-const CURRENT = { id: "yo", path: "/yo", firstMessageText: "la mía" };
+const CURRENT = { id: "me", path: "/me", firstMessageText: "mine" };
 
 function prepare(sessions: Session[], saves = true) {
     const chosenOnes: Selection[] = [];
@@ -61,19 +61,19 @@ function prepare(sessions: Session[], saves = true) {
     };
 }
 
-test("dice hace cuánto fue", () => {
+test("says how long ago it was", () => {
     const does = (minutes: number) => age(0, minutes * 60_000);
     assert.deepEqual(
         [0, 5, 59, 60, 1439, 1440, 13 * 1440, 14 * 1440].map(does),
         ["now", "5m", "59m", "1h", "23h", "1d", "13d", "2w"],
     );
-    // Un reloj que se atrasó no da tiempos negativos.
+    // A clock that fell behind does not give negative times.
     assert.equal(does(-5), "now");
 });
 
-test("el título es el nombre o, si no, el primer mensaje con texto", () => {
-    assert.equal(sessionTitle("Con nombre", "hola"), "Con nombre");
-    assert.equal(sessionTitle(undefined, "\n hola\n\nmundo"), "hola mundo");
+test("the title is the name or, failing that, the first message with text", () => {
+    assert.equal(sessionTitle("Named", "hello"), "Named");
+    assert.equal(sessionTitle(undefined, "\n hello\n\nmundo"), "hello mundo");
     assert.equal(sessionTitle(undefined, "x".repeat(9999)).length, 200);
     const message = (role: string, content: unknown) => ({ type: "message", message: { role, content } }) as any;
     const image = [{ type: "image" }];
@@ -85,20 +85,20 @@ test("el título es el nombre o, si no, el primer mensaje con texto", () => {
     assert.equal(firstMessageOf([]), undefined);
 });
 
-test("la actual va primero, aunque no esté guardada, y las vacías no salen", () => {
-    const savedOnes = [info("a", "hola"), info("b", "x", 2, "Con nombre"), info("c", "", 0)];
+test("the current one goes first, even if not saved, and the empty ones do not come out", () => {
+    const savedOnes = [info("a", "hello"), info("b", "x", 2, "Named"), info("c", "", 0)];
     assert.deepEqual(
         summarize(savedOnes, CURRENT, 7).map(({ id, current, modified }) => [id, current, modified]),
-        [["yo", true, 7], ["a", false, 0], ["b", false, 0]],
+        [["me", true, 7], ["a", false, 0], ["b", false, 0]],
     );
-    const withItsOwn = summarize([...savedOnes, info("yo", "la mía")], CURRENT, 7);
-    assert.deepEqual(withItsOwn.map(({ id }) => id), ["yo", "a", "b"]);
+    const withItsOwn = summarize([...savedOnes, info("me", "mine")], CURRENT, 7);
+    assert.deepEqual(withItsOwn.map(({ id }) => id), ["me", "a", "b"]);
     assert.equal(withItsOwn[0]!.modified, 0);
 });
 
-test("lista las sesiones y abre la elegida, una nueva o todas", () => {
-    const v = prepare(summarize([info("a", "hola"), info("b", "\x1b[2Jx")], CURRENT, 0));
-    assert.match(v.see(), /Current[^]*la mía +now[^]*Earlier in this project[^]*hola[^]*More[^]*New session[^]*See all +\/resume/);
+test("lists the sessions and opens the chosen one, a new one or all", () => {
+    const v = prepare(summarize([info("a", "hello"), info("b", "\x1b[2Jx")], CURRENT, 0));
+    assert.match(v.see(), /Current[^]*mine +now[^]*Earlier in this project[^]*hello[^]*More[^]*New session[^]*See all +\/resume/);
     assert.ok(!v.see().includes("\x1b[2J"));
     v.press(DOWN, ENTER, DOWN, DOWN, ENTER, DOWN, ENTER);
     assert.deepEqual(
@@ -109,42 +109,42 @@ test("lista las sesiones y abre la elegida, una nueva o todas", () => {
     assert.equal(v.closed(), true);
 });
 
-test("Tab cambia el nombre de la elegida y vuelve a ella", () => {
-    const v = prepare(summarize([info("a", "hola"), info("b", "adiós", 2, "Vieja")], CURRENT, 0));
+test("Tab renames the chosen one and returns to it", () => {
+    const v = prepare(summarize([info("a", "hello"), info("b", "goodbye", 2, "Old")], CURRENT, 0));
     v.press(DOWN, TAB);
     assert.match(v.see(), /Rename session/);
-    v.press(..."Mi título", ENTER);
-    assert.deepEqual(v.names, [["a", "Mi título"]]);
-    assert.match(v.see(), /Mi título[^]*2\/5/);
-    // Otra vez: empieza con el nombre nuevo, y sin cambios no guarda nada.
+    v.press(..."My title", ENTER);
+    assert.deepEqual(v.names, [["a", "My title"]]);
+    assert.match(v.see(), /My title[^]*2\/5/);
+    // Again: it starts with the new name, and without changes saves nothing.
     v.press(TAB, ENTER);
     assert.equal(v.names.length, 1);
-    // Vacío lo quita, y Esc no guarda.
+    // Empty removes it, and Esc does not save.
     v.press(DOWN, TAB, "z", ESC);
-    assert.match(v.see(), /Vieja/);
+    assert.match(v.see(), /Old/);
     v.press(TAB, ERASE_ALL, ENTER);
     assert.deepEqual(v.names.at(-1), ["b", ""]);
-    assert.match(v.see(), /adiós/);
+    assert.match(v.see(), /goodbye/);
     assert.equal(v.closed(), false);
 });
 
-test("renombrar conserva lo buscado, y lo que no es una sesión no se renombra", () => {
-    const v = prepare(summarize([info("a", "hola"), info("b", "adiós")], CURRENT, 0));
-    v.press(..."adi", TAB, ..."adivina", ENTER);
-    assert.deepEqual(v.names, [["b", "adivina"]]);
-    assert.match(v.see(), /adivina[^]*1\/1/);
+test("renaming keeps what was searched, and what is not a session is not renamed", () => {
+    const v = prepare(summarize([info("a", "hello"), info("b", "goodbye")], CURRENT, 0));
+    v.press(..."goo", TAB, ..."gooseberry", ENTER);
+    assert.deepEqual(v.names, [["b", "gooseberry"]]);
+    assert.match(v.see(), /gooseberry[^]*1\/1/);
     const another = prepare(summarize([], CURRENT, 0));
     another.press(DOWN, TAB);
     assert.match(another.see(), /New session/);
 });
 
-test("si no se pudo guardar, el nombre escrito sigue ahí", () => {
+test("if it could not be saved, the typed name is still there", () => {
     const v = prepare(summarize([], CURRENT, 0), false);
-    v.press(TAB, ..."Nombre", ENTER);
-    assert.match(v.see(), /Rename session[^]*Nombre/);
+    v.press(TAB, ..."Newname", ENTER);
+    assert.match(v.see(), /Rename session[^]*Newname/);
 });
 
-test("nada se sale, en los dos idiomas y a cualquier ancho", () => {
+test("nothing leaves the panel, in both languages and at any width", () => {
     for (const language of ["en", "es"] as const) {
         setLanguage(language);
         const v = prepare(summarize([info("a", "日x".repeat(60))], { ...CURRENT, firstMessageText: "日".repeat(99) }, 0));
@@ -154,7 +154,7 @@ test("nada se sale, en los dos idiomas y a cualquier ancho", () => {
     }
 });
 
-test("antes de cambiar de sesión pregunta solo si el agente trabaja, y al negarse sigue", async () => {
+test("before switching sessions it asks only if the agent is working, and on refusing it goes on", async () => {
     let before: any;
     sessions({
         on: (event: string, f: unknown) => event === "session_before_switch" && (before = f),

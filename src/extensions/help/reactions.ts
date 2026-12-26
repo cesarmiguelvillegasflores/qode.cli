@@ -2,8 +2,8 @@ import type { State } from "./state.ts";
 import type { Info, LessonStep } from "./lessons.ts";
 import { lessonTexts } from "./lesson-texts.ts";
 
-// Lo que dice null cuando el usuario abre una pantalla que el paso actual no
-// esperaba: la comenta y, al cerrarla, la lección sigue donde estaba.
+// What null says when the user opens a screen the current step did not expect: it comments on
+// it and, on closing it, the lesson goes on where it was.
 export function reaction(step: LessonStep, info: Info, status: State): string | undefined {
     const { screen } = status;
     if (screen === "chat" || (step.onScreens ?? ["chat"]).includes(screen)) {

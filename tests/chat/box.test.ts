@@ -5,14 +5,14 @@ import { setKeybindings, visibleWidth } from "@earendil-works/pi-tui";
 import type { EditorComponent, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
 import { fit, setBox } from "../../src/extensions/chat/box.ts";
 
-// Pi no lo exporta.
+// Pi does not export it.
 const { KeybindingsManager: PiKeys } = await import(
     new URL("core/keybindings.js", import.meta.resolve("@earendil-works/pi-coding-agent")).href
 );
 
 const plain = (text: string) => text;
 
-// El editor de Pi de verdad: la caja depende de cómo dibuja sus rayas.
+// Pi's real editor: the box depends on how it draws its rules.
 function createEditor() {
     const keys = new PiKeys();
     setKeybindings(keys);
@@ -23,10 +23,10 @@ function createEditor() {
 
 const clean = (line: string) => line.replace(/\x1b(?:\[[\d;]*m|_[^\x07]*\x07)/g, "");
 
-test("cierra el editor de Pi por los cuatro lados, sin pasarse del ancho", () => {
+test("closes pi's editor on all four sides, without exceeding the width", () => {
     const editor = createEditor();
     setBox(editor);
-    for (const text of ["", "hola", "───", "ñ字".repeat(80), "a\n".repeat(20)]) {
+    for (const text of ["", "hello", "───", "ñ字".repeat(80), "a\n".repeat(20)]) {
         editor.setText(text);
         for (let width = 20; width <= 90; width++) {
             const lines = editor.render(width);
@@ -38,12 +38,12 @@ test("cierra el editor de Pi por los cuatro lados, sin pasarse del ancho", () =>
             assert.ok(rest.length > 0 && rest.every((line) => /^│ .* │$/.test(line)));
         }
     }
-    // Con texto de más, Pi avisa en el borde.
+    // With too much text, pi says so on the border.
     editor.setText("a\n".repeat(20));
     assert.match(clean(editor.render(60)[0]!), /↑ \d+ more/);
 });
 
-test("el borde es del color del editor en cada momento", () => {
+test("the border has the editor's color at every moment", () => {
     const editor = createEditor();
     setBox(editor);
     assert.ok(editor.render(40)[0]!.startsWith("\x1b[34m╭─"));
@@ -51,7 +51,7 @@ test("el borde es del color del editor en cada momento", () => {
     assert.ok(editor.render(40)[1]!.startsWith("\x1b[31m│"));
 });
 
-test("las sugerencias salen debajo de la caja", () => {
+test("the suggestions come out below the box", () => {
     assert.deepEqual(fit(["────", "/s  ", "────", "→ a ", "  b "], plain), [
         "╭──────╮",
         "│ /s   │",
@@ -61,16 +61,16 @@ test("las sugerencias salen debajo de la caja", () => {
     ]);
 });
 
-test("un clic pone el cursor en la letra pulsada", () => {
+test("a click puts the cursor on the clicked letter", () => {
     const editor = createEditor();
     setBox(editor);
-    editor.setText("palabra");
+    editor.setText("crumbs");
     const line = clean(editor.render(40)[1]!);
     editor.handleMouse!({ type: "click", button: "left", x: line.indexOf("b"), y: 1, width: 40, height: 3 } as TuiMouseEvent);
     assert.deepEqual(editor.getCursor(), { line: 0, col: 4 });
 });
 
-test("sin ancho o con otro dibujo lo deja como estaba, y se puede quitar", () => {
+test("without width or with another drawing leaves it as it was, and it can be removed", () => {
     const editor = createEditor();
     const before = editor.render(40);
     const remove = setBox(editor);

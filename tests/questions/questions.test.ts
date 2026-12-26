@@ -4,7 +4,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { questionTool, askQuestion } from "../../src/extensions/questions/tool.ts";
 import { questions } from "../../src/extensions/questions/index.ts";
 
-const OPTIONS = [{ label: "npm", description: "el de siempre" }, { label: "pnpm" }];
+const OPTIONS = [{ label: "npm", description: "the usual" }, { label: "pnpm" }];
 
 function fakeUi(choose: (options: string[]) => string | undefined, written?: string) {
     const views: string[][] = [];
@@ -20,24 +20,24 @@ function fakeUi(choose: (options: string[]) => string | undefined, written?: str
     };
 }
 
-test("devuelve la opción elegida, sin su descripción", async () => {
+test("returns the chosen option, without its description", async () => {
     const { ui, views } = fakeUi((options) => options[0]);
-    assert.equal(await askQuestion(ui, "¿Cuál?", OPTIONS), "npm");
-    assert.deepEqual(views[0], ["1. npm · el de siempre", "2. pnpm", "Other answer…"]);
+    assert.equal(await askQuestion(ui, "Which one?", OPTIONS), "npm");
+    assert.deepEqual(views[0], ["1. npm · the usual", "2. pnpm", "Other answer…"]);
 });
 
-test("deja escribir otra respuesta, y vacía o Esc no es respuesta", async () => {
+test("lets another answer be written, and empty or Esc is not an answer", async () => {
     const another = (options: string[]) => options.at(-1);
-    assert.equal(await askQuestion(fakeUi(another, " bun ").ui, "¿Cuál?", OPTIONS), "bun");
-    assert.equal(await askQuestion(fakeUi(another, "  ").ui, "¿Cuál?", OPTIONS), undefined);
-    assert.equal(await askQuestion(fakeUi(() => undefined).ui, "¿Cuál?", OPTIONS), undefined);
+    assert.equal(await askQuestion(fakeUi(another, " bun ").ui, "Which one?", OPTIONS), "bun");
+    assert.equal(await askQuestion(fakeUi(another, "  ").ui, "Which one?", OPTIONS), undefined);
+    assert.equal(await askQuestion(fakeUi(() => undefined).ui, "Which one?", OPTIONS), undefined);
 });
 
-test("sin respuesta, el agente se detiene", async () => {
+test("without an answer, the agent stops", async () => {
     const { ui } = fakeUi(() => undefined);
     const result = await questionTool.execute(
         "1",
-        { question: "¿Cuál?", options: OPTIONS },
+        { question: "Which one?", options: OPTIONS },
         undefined,
         undefined,
         { ui } as never,
@@ -45,7 +45,7 @@ test("sin respuesta, el agente se detiene", async () => {
     assert.equal(result.terminate, true);
 });
 
-test("sin interfaz no está entre las herramientas", () => {
+test("without an interface it is not among the tools", () => {
     for (const hasUI of [true, false]) {
         let activeOnes = ["read", "ask_user"];
         let onStart: Function = () => {};

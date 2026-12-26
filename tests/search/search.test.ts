@@ -6,23 +6,23 @@ import { search } from "../../src/extensions/search/index.ts";
 
 const FROM_PI = ["read", "bash", "edit", "write"];
 
-test("activa las tres con la selección de Pi", () => {
+test("activates the three with pi's selection", () => {
     assert.deepEqual(toActivate(FROM_PI, undefined), SEARCH);
     assert.deepEqual(toActivate([...FROM_PI, "grep"], undefined), ["find", "ls"]);
     assert.deepEqual(toActivate([...FROM_PI, ...SEARCH], undefined), []);
 });
 
-test("un ajuste que solo añade o quita otras no las afecta", () => {
+test("a setting that only adds or removes others does not affect them", () => {
     assert.deepEqual(toActivate([...FROM_PI, "codemode"], ["+codemode"]), SEARCH);
 });
 
-test("respeta las que quita el ajuste, y cuenta la última entrada", () => {
+test("respects those the setting removes, and counts the last entry", () => {
     assert.deepEqual(toActivate(FROM_PI, ["-grep"]), ["find", "ls"]);
     assert.deepEqual(toActivate(FROM_PI, ["-grep", "+grep"]), SEARCH);
     assert.deepEqual(toActivate(FROM_PI, ["+grep", "-grep"]), ["find", "ls"]);
 });
 
-test("respeta una lista completa y la falta de herramientas de Pi", () => {
+test("respects a complete list and the lack of pi's tools", () => {
     assert.deepEqual(toActivate(FROM_PI, FROM_PI), []);
     assert.deepEqual(toActivate(FROM_PI, [...FROM_PI, "+ls"]), []);
     assert.deepEqual(toActivate([], undefined), []);
@@ -41,7 +41,7 @@ function open(activeOnes: string[], defaultTools?: string[]) {
     return { subscribers, placedOnes };
 }
 
-test("las activa al empezar una sesión, conservando las demás, y no en /reload", () => {
+test("activates them on starting a session, keeping the others, and not on /reload", () => {
     const { subscribers, placedOnes } = open([...FROM_PI, "mia"]);
     subscribers.get("session_start")!({ reason: "reload" });
     assert.deepEqual(placedOnes, []);
@@ -49,13 +49,13 @@ test("las activa al empezar una sesión, conservando las demás, y no en /reload
     assert.deepEqual(placedOnes, [[...FROM_PI, "mia", ...SEARCH]]);
 });
 
-test("no toca las herramientas si no hay nada que activar", () => {
+test("does not touch the tools if there is nothing to activate", () => {
     const { subscribers, placedOnes } = open(FROM_PI, FROM_PI);
     subscribers.get("session_start")!({ reason: "startup" });
     assert.deepEqual(placedOnes, []);
 });
 
-test("la regla solo va al prompt si están las tres y bash", () => {
+test("the rule only goes to the prompt if the three and bash are there", () => {
     const { subscribers } = open([]);
     const rules = (selectedTools: string[]) => {
         const promptGuidelines: string[] = [];

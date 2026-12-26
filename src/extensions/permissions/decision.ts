@@ -1,26 +1,26 @@
 import type { Mode } from "../../shared/mode.ts";
 
-// Qué quiere hacer el agente, para decidir si puede.
+// What the agent wants to do, to decide whether it can.
 export type Classroom =
     | "read"
-    // Leer un archivo con claves o contraseñas (.env, id_rsa…).
+    // Reading a file with secrets or passwords (.env, id_rsa…).
     | "secrets"
     | "edit"
-    // Dentro del proyecto, pero con claves o capaz de ejecutar código (.git, .pi).
+    // Inside the project, but with secrets or able to run code (.git, .pi).
     | "editSensitive"
-    // Fuera del proyecto, o donde no se pudo comprobar.
+    // Outside the project, or where it could not be checked.
     | "editOutside"
     | "readCommand"
     | "command"
-    // Nombra un archivo con claves y no es de solo lectura.
+    // Names a file with secrets and is not read only.
     | "secretsCommand"
     | "dangerousCommand"
-    // De un servidor MCP o de otra extensión: no se sabe qué hace.
+    // From an MCP server or another extension: it is not known what it does.
     | "other";
 
 export type Decision =
     | "allow"
-    // Vale el permiso para toda la sesión, y se ofrece.
+    // Permission for the whole session is valid, and is offered.
     | "ask"
     | "always-ask"
     | "block";

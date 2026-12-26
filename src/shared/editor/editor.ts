@@ -9,9 +9,9 @@ import type { Position } from "./document.ts";
 import { paintLine } from "./paint.ts";
 import { texts } from "./texts.ts";
 
-// El título y una separación.
+// The title and a gap.
 const TEXT_ROW = 2;
-// Se colorea cuando el usuario deja de escribir: el archivo entero cada vez.
+// It is colored when the user stops typing: the whole file each time.
 const COLOR_WAIT = 150;
 const COLORABLE = 300_000;
 const WHEEL = 3;
@@ -24,18 +24,18 @@ interface Question {
     text: string;
     options: readonly Option[];
     chosen: number;
-    // Cerrar el editor cuando se guarde.
+    // Close the editor when it is saved.
     onClose: boolean;
 }
 
 export interface Options {
-    // Como se enseña, sin escapar.
+    // As it is shown, unescaped.
     path: string;
     content: string;
     line?: number | undefined;
-    // Con `forzar`, aunque el archivo haya cambiado por fuera.
+    // With `force`, even if the file changed outside.
     save: (content: string, force: boolean) => Promise<Result>;
-    // Lo que hay ahora en el disco, si se puede abrir.
+    // What is on disk now, if it can be opened.
     reload: () => Promise<string | undefined>;
     colorize: (text: string) => string[];
     copy: (text: string) => void;
@@ -44,16 +44,16 @@ export interface Options {
     close: () => void;
 }
 
-// Lo último que se copió, para pegarlo también en otro archivo.
+// The last thing copied, to paste it in another file too.
 let clipboard = "";
 
-// Edita un archivo en el sitio que le den: un panel propio (extensión `editor`) o una
-// columna de otra vista (`cambios`), que ponen el marco y dicen dónde va el pie.
+// Edits a file in the space it is given: its own panel (the `editor` extension) or a column of
+// another view (`changes`), which draw the frame and say where the footer goes.
 export class Editor {
     focused = false;
     private readonly options: Options;
     private document: EditorDocument;
-    // Las líneas ya coloreadas; la que cambió espera sin color.
+    // The lines already colored; the changed one waits without color.
     private colors: (string | undefined)[] = [];
     private clock: NodeJS.Timeout | undefined;
     private question: Question | undefined;
@@ -61,12 +61,12 @@ export class Editor {
     private saving = false;
     private up = 0;
     private left = 0;
-    // Del último dibujo.
+    // From the last drawing.
     private height = 1;
     private width = 1;
     private textCol = 0;
     private buttons: { from: number; upTo: number; index: number }[] = [];
-    // El cursor manda sobre el desplazamiento, salvo tras la rueda.
+    // The cursor rules over scrolling, except after the wheel.
     private followCursor = true;
 
     constructor(options: Options) {
@@ -74,7 +74,7 @@ export class Editor {
         this.document = this.open(options.content);
         if (options.line !== undefined) {
             this.document.goTo({ line: options.line - 1, col: 0 }, false);
-            // Con contexto por encima.
+            // With context above.
             this.up = Math.max(0, options.line - 6);
         }
     }
@@ -94,7 +94,7 @@ export class Editor {
         return document;
     }
 
-    /** El archivo cambió por fuera. Sin cambios propios, se enseña lo nuevo. */
+    /** The file changed outside. Without changes of our own, the new content is shown. */
     externalChange(content: string | undefined) {
         const t = texts();
         if (content === undefined || this.modified) {
@@ -222,7 +222,7 @@ export class Editor {
         return true;
     }
 
-    /** Cierra, o antes pregunta si hay cambios sin guardar. */
+    /** Closes, or first asks if there are unsaved changes. */
     exit() {
         if (!this.modified) {
             this.options.close();
@@ -297,7 +297,7 @@ export class Editor {
         this.options.redraw();
     }
 
-    /** Con la posición contada desde la esquina de lo que dibuja `dibujar()`. */
+    /** With the position counted from the corner of what `draw()` draws. */
     handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
         if (event.type === "wheel" && event.wheelDelta) {
             this.up += Math.sign(event.wheelDelta) * WHEEL;
@@ -320,7 +320,7 @@ export class Editor {
         return { handled: true };
     }
 
-    /** Un clic en esa columna del pie. */
+    /** A click on that column of the footer. */
     pressFooter(x: number) {
         const button = this.buttons.find(({ from, upTo }) => x >= from && x < upTo);
         if (this.question && button && !this.saving) {
@@ -334,7 +334,7 @@ export class Editor {
         return { line, col: positionAt(document.line(line), Math.max(0, x - this.textCol) + this.left) };
     }
 
-    /** El título y el texto: `alto` filas de `interior` columnas. */
+    /** The title and the text: `height` rows of `inner` columns. */
     draw(inner: number, height: number): string[] {
         const { theme } = this.options;
         const { document } = this;
@@ -363,7 +363,7 @@ export class Editor {
         });
 
         const marker = this.modified ? " ●" : "";
-        // En un panel muy estrecho, solo la ruta.
+        // In a very narrow panel, only the path.
         const place = texts().position(cursor.line + 1, x + 1);
         const position = visibleWidth(place) * 2 <= inner ? place : "";
         const spot = inner - visibleWidth(position) - 1 - visibleWidth(marker);
@@ -379,7 +379,7 @@ export class Editor {
         return [line(title), line(), ...body];
     }
 
-    /** La ayuda, un aviso o lo que pregunta, en `ancho` columnas como mucho. */
+    /** The help, a notice or what it asks, in `width` columns at most. */
     drawFooter(width: number) {
         const { theme } = this.options;
         const t = texts();
@@ -389,10 +389,10 @@ export class Editor {
             const busy = buttons.reduce((total, button) => total + visibleWidth(button) + 1, 0);
             this.buttons = [];
             if (busy >= width) {
-                // Solo la opción elegida; las flechas enseñan las demás.
+                // Only the chosen option; the arrows show the others.
                 return theme.fg("accent", trim(`‹${buttons[chosen]!}›`, width, "end"));
             }
-            // Los botones importan más que la frase.
+            // The buttons matter more than the phrase.
             const phrase = trim(text, Math.max(0, width - busy - 1), "end");
             let x = visibleWidth(phrase) + 1;
             const paintedItems = buttons.map((button, index) => {

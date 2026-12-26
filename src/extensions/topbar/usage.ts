@@ -1,13 +1,13 @@
-// Una ventana del plan: la sesión de unas horas, la semana, el día…
+// A window of the plan: the session of a few hours, the week, the day…
 export interface UsageWindow {
-    // Duración, como «5h» o «7d»; sin ella se llama «uso».
+    // Duration, like "5h" or "7d"; without it it is called "usage".
     name?: string | undefined;
     percentage: number;
-    // Cuándo se reinicia, en milisegundos desde 1970.
+    // When it resets, in milliseconds since 1970.
     resetAt?: number | undefined;
 }
 
-/** Uso del plan: sus ventanas o, si no tiene límite, lo gastado. */
+/** Plan usage: its windows or, if it has no limit, what was spent. */
 export type Usage = { windows: UsageWindow[] } | { spent: number };
 
 const HOUR = 60;
@@ -34,8 +34,8 @@ function withWindows(windows: (UsageWindow | undefined)[]): Usage | undefined {
 }
 
 /**
- * El uso tal como está ahora: una ventana cuyo reinicio ya pasó vuelve a
- * empezar de cero, aunque el dato que se tiene sea de antes.
+ * The usage as it is now: a window whose reset has passed starts from zero again, even if the
+ * datum at hand is from before.
  */
 export function currentUsage(usage: Usage | undefined, now: number): Usage | undefined {
     if (!usage || !("windows" in usage)) return usage;
@@ -46,7 +46,7 @@ export function currentUsage(usage: Usage | undefined, now: number): Usage | und
     };
 }
 
-/** «5h», «7d» o «90m», según los minutos que dura la ventana. */
+/** "5h", "7d" or "90m", according to the minutes the window lasts. */
 export function windowName(minutes: number): string {
     if (minutes >= DAY && minutes % DAY === 0) return `${minutes / DAY}d`;
     if (minutes >= HOUR && minutes % HOUR === 0) return `${minutes / HOUR}h`;
@@ -54,9 +54,9 @@ export function windowName(minutes: number): string {
 }
 
 /**
- * Las suscripciones informan del uso en las cabeceras de cada respuesta.
- * Anthropic (Claude Pro/Max) da fracciones de 0 a 1 y el reinicio en segundos
- * Unix; ChatGPT (Codex), porcentajes, la duración y los segundos que faltan.
+ * Subscriptions report usage in the headers of each reply. Anthropic (Claude Pro/Max) gives
+ * fractions from 0 to 1 and the reset in Unix seconds; ChatGPT (Codex), percentages, the
+ * duration and the seconds left.
  */
 export function headerUsage(headers: Record<string, string>, now: number): Usage | undefined {
     const h = new Map(Object.entries(headers).map(([settingKey, value]) => [settingKey.toLowerCase(), value]));
@@ -84,7 +84,7 @@ export function headerUsage(headers: Record<string, string>, now: number): Usage
     return withWindows([anthropic("5h"), anthropic("7d"), codex("primary"), codex("secondary")]);
 }
 
-/** GET /api/oauth/usage de Anthropic: porcentajes de 0 a 100 y fechas ISO. */
+/** Anthropic's GET /api/oauth/usage: percentages from 0 to 100 and ISO dates. */
 export function anthropicUsage(reply: unknown): Usage | undefined {
     const data = obj(reply);
     const windowInfo = (settingKey: string, name: string): UsageWindow | undefined => {
@@ -95,7 +95,7 @@ export function anthropicUsage(reply: unknown): Usage | undefined {
     return withWindows([windowInfo("five_hour", "5h"), windowInfo("seven_day", "7d")]);
 }
 
-/** GET /wham/usage de ChatGPT (Codex): la ventana principal y la semanal. */
+/** ChatGPT's (Codex) GET /wham/usage: the main window and the weekly one. */
 export function codexUsage(reply: unknown, now: number): Usage | undefined {
     const limits = obj(obj(reply)?.["rate_limit"]);
     const windowInfo = (settingKey: string): UsageWindow | undefined => {
@@ -114,7 +114,7 @@ export function codexUsage(reply: unknown, now: number): Usage | undefined {
     return withWindows([windowInfo("primary_window"), windowInfo("secondary_window")]);
 }
 
-// Los límites diarios de OpenRouter se reinician a medianoche UTC.
+// OpenRouter's daily limits reset at midnight UTC.
 function nextMidnight(now: number): number {
     const d = new Date(now);
     return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
@@ -127,9 +127,8 @@ export function isFree(model: { cost: { input: number; output: number } }): bool
 }
 
 /**
- * GET /api/v1/key de OpenRouter: el límite de crédito de la key si tiene uno;
- * si no, con un modelo gratis, las peticiones gratis del día; y si tampoco,
- * lo que lleva gastado la key.
+ * OpenRouter's GET /api/v1/key: the key's credit limit if it has one; otherwise, with a free
+ * model, the day's free requests; and failing that too, what the key has spent.
  */
 export function openRouterUsage(reply: unknown, freeModel: boolean, now: number): Usage | undefined {
     const data = obj(obj(reply)?.["data"]);

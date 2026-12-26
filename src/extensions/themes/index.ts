@@ -22,15 +22,14 @@ import { texts } from "./texts.ts";
 
 export { argumentsWithThemes } from "./arguments.ts";
 
-// Temas de qode: Pi los carga desde `paletas/` con los argumentos que añade
-// `argumentosConTemas()`, y aparecen en /settings; /theme los muestra con
-// vista previa. Con uno de ellos activo, la terminal toma su texto y su fondo
-// (colores.ts).
+// qode's themes: pi loads them from `palettes/` with the arguments `argumentsWithThemes()`
+// adds, and they appear in /settings; /theme shows them with a preview. With one of them
+// active, the terminal takes its text and background (colors.ts).
 export function themes(pi: ExtensionAPI) {
     const colors = readColors();
     let placedItems: AppliedColors;
     let write: ((data: string) => void) | undefined;
-    // Mientras /theme está abierto: su vista previa no sigue a la terminal.
+    // While /theme is open: its preview does not follow the terminal.
     let choosing = false;
     let review = () => {};
     let availableOnes = [SYSTEM, ...THEMES.map(({ name }) => name)];
@@ -41,9 +40,9 @@ export function themes(pi: ExtensionAPI) {
         }
         availableOnes = sortThemes(ctx.ui.getAllThemes().map(({ name }) => name));
 
-        // Pi no avisa de los cambios de tema (/settings, vistas previas): un
-        // overlay sin foco y sin líneas lo comprueba al dibujar, cuando cambia
-        // el tema o Pi invalida la pantalla (también al guardar un ajuste).
+        // Pi does not announce theme changes (/settings, previews): an overlay without focus or
+        // lines checks it when drawing, when the theme changes or pi invalidates the screen
+        // (also on saving a setting).
         void ctx.ui.custom<void>(
             (tui) => {
                 let seen: Theme | undefined;
@@ -84,8 +83,8 @@ export function themes(pi: ExtensionAPI) {
     });
 
     pi.on("session_shutdown", (event) => {
-        // En /new, /resume, /fork y /reload los colores se quedan: la sesión
-        // siguiente los vuelve a comprobar.
+        // On /new, /resume, /fork and /reload the colors stay: the next session checks them
+        // again.
         if (event.reason === "quit" && placedItems && write) {
             write(RESTORE_COLORS);
             placedItems = undefined;
@@ -117,7 +116,7 @@ export function themes(pi: ExtensionAPI) {
                         ctx.ui.notify(texts().notApplied(name, result.error ?? texts().unknown), "error");
                     }
                 } finally {
-                    // El tema ya está guardado o repuesto: los colores siguen al ajuste.
+                    // The theme is already saved or restored: the colors follow the setting.
                     choosing = false;
                     review();
                 }
@@ -127,7 +126,7 @@ export function themes(pi: ExtensionAPI) {
     register();
     pi.events.on(LANGUAGE_EVENT, register);
 
-    // Abre la lista con vista previa. Al cancelar, vuelve al tema de antes.
+    // Opens the list with a preview. On cancelling, goes back to the previous theme.
     async function choose(ctx: ExtensionCommandContext): Promise<string | undefined> {
         const setting = pi.getSettings().theme ?? SYSTEM;
         const original = ctx.ui.theme;
@@ -147,7 +146,7 @@ export function themes(pi: ExtensionAPI) {
             ),
         );
         if (!picked) {
-            // Un par claro/oscuro no es un nombre de tema: se repone la instancia.
+            // A light/dark pair is not a theme name: the instance is restored.
             ctx.ui.setTheme(setting.includes("/") ? original : setting);
         }
         return picked;

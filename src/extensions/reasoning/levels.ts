@@ -2,17 +2,16 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 type Level = ReturnType<ExtensionAPI["getThinkingLevel"]>;
 
-// De menos a más. Cada modelo admite solo algunos.
+// From less to more. Each model supports only some.
 const LEVELS: readonly Level[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 export type Direction = 1 | -1;
 
 /**
- * Pasa al nivel siguiente (1) o anterior (-1) que admita el modelo y dice si
- * cambió: en los extremos no da la vuelta. Pi no dice a las extensiones qué
- * niveles admite, pero cambia uno que no vale por el más cercano hacia arriba
- * o, si no hay, hacia abajo: se prueba hasta que el nivel cambia. Mientras es
- * el mismo, Pi no avisa ni lo guarda.
+ * Moves to the next (1) or previous (-1) level the model supports and says whether it changed:
+ * at the ends it does not wrap around. Pi does not tell extensions which levels are supported,
+ * but it changes an invalid one to the nearest upwards or, if there is none, downwards: it
+ * tries until the level changes. While it is the same, pi does not emit or save it.
  */
 export function moveLevel(
     pi: Pick<ExtensionAPI, "getThinkingLevel" | "setThinkingLevel">,

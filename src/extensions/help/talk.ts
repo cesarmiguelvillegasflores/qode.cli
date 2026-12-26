@@ -18,16 +18,16 @@ import type { Option } from "./topics.ts";
 import { texts } from "./texts.ts";
 import type { TopicId } from "./texts.ts";
 
-// Columnas del contenido cuando null dice algo o se escribe la pregunta. Con
-// solo las opciones, las que ellas necesitan.
+// Columns of the content when null says something or the question is typed. With only the
+// options, those they need.
 const TEXT_WIDTH = 56;
-// Columnas entre el borde y el contenido.
+// Columns between the border and the content.
 const MARGIN = 3;
-// Filas de la lista que se conservan antes de recortar lo que dice null.
+// Rows of the list kept before trimming what null says.
 const MIN_LIST = 6;
-// Y las del texto que se conservan siempre: ahí avisa de que falta un modelo.
+// And those of the text that are always kept: there it warns that a model is missing.
 const MIN_TEXT = 2;
-// Con menos filas se quita el aire entre las partes y junto a los bordes.
+// With fewer rows, the padding between parts and next to the borders is removed.
 const ROWS_WITH_PADDING = 14;
 
 export type Selection = { kind: "topic"; id: TopicId } | { kind: "question"; text: string };
@@ -35,8 +35,8 @@ export type Selection = { kind: "topic"; id: TopicId } | { kind: "question"; tex
 export interface TalkOptions {
     options: Option[];
     theme: Theme;
-    // Sin modelo, null avisa en vez de empezar lo que necesita al agente: la
-    // pregunta libre y las lecciones en las que el agente trabaja.
+    // Without a model, null warns instead of starting what needs the agent: the free question
+    // and the lessons in which the agent works.
     hasModel: () => boolean;
     needsModel: (topic: TopicId) => boolean;
     environment: NodeJS.ProcessEnv;
@@ -46,10 +46,9 @@ export interface TalkOptions {
 
 type Color = "accent" | "text" | "muted" | "dim";
 
-// La charla con null, dentro del globo que sale de él (Bocadillo): solo las
-// opciones, por grupos, y un campo que las busca. Lo que explica lo dice al
-// elegir una.
-// «Preguntar otra cosa…» deja solo el campo, para escribir la pregunta.
+// The talk with null, inside the balloon that comes out of it (SpeechBubble): only the options,
+// by groups, and a field that searches them. What it explains, it says on choosing one. "Ask
+// something else…" leaves only the field, to type the question.
 export class Talk implements Content {
     private readonly o: TalkOptions;
     private readonly search: Input;
@@ -61,7 +60,7 @@ export class Talk implements Content {
     private start = 0;
     private height = 1;
     private notice: string | undefined;
-    // En qué línea de lo dibujado empieza la lista, para los clics.
+    // The line of the drawing where the list starts, for clicks.
     private listRow = 0;
     private _focused = false;
 
@@ -90,13 +89,13 @@ export class Talk implements Content {
         this.question.focused = value && this.mode === "question";
     }
 
-    // Lo que dice null ahora. Mientras se elige, nada: habla al elegir.
+    // What null is saying now. While choosing, nothing: it speaks on choosing.
     balloonText() {
         return this.notice ?? (this.mode === "question" ? texts().freeQuestion : "");
     }
 
-    // Con solo las opciones, el globo se ciñe a la línea más larga, para que
-    // quede el mismo margen a los dos lados. Al buscar no cambia.
+    // With only the options, the balloon hugs the longest line, so the same margin is left on
+    // both sides. It does not change while searching.
     get width() {
         if (this.balloonText() !== "") {
             return TEXT_WIDTH;
@@ -109,7 +108,7 @@ export class Talk implements Content {
         const t = texts();
         const blank = " ".repeat(width);
         const padding = height < ROWS_WITH_PADDING ? [] : [blank];
-        // Cada parte con aire detrás, y el de arriba.
+        // Each part with padding after it, and the top one.
         const parts = (...list: string[][]) => [
             ...padding,
             ...list.filter((part) => part.length > 0).flatMap((part) => [...part, ...padding]),
@@ -122,10 +121,10 @@ export class Talk implements Content {
             );
         }
 
-        // Quitando el campo, el pie y el aire.
+        // Leaving out the field, the footer and the padding.
         const isFree = height - 2 - 4 * padding.length;
         const total = Math.min(createRows(this.o.options, true).length, isFree);
-        // El aviso ocupa el sitio de parte de la lista: el globo no crece.
+        // The warning takes the place of part of the list: the balloon does not grow.
         const said = this.drawText(
             width,
             Math.max(isFree - MIN_LIST, Math.min(MIN_TEXT, isFree - 1)) - padding.length,
@@ -138,7 +137,7 @@ export class Talk implements Content {
         while (list.length < this.height) {
             list.push(blank);
         }
-        // Solo si no se ven todas.
+        // Only if not all are seen.
         const counter = this.rows.length > this.height ? `${this.picked + 1}/${this.items.length}` : "";
         this.listRow = padding.length + (said.length > 0 ? said.length + padding.length : 0);
         return parts(said, list, [this.drawField(width, counter)], [this.line(width, t.help, "dim")]);
@@ -179,7 +178,7 @@ export class Talk implements Content {
         const latest = this.items.length - 1;
         const page = getSelectPageIndex(keys, data, this.picked, this.items.length, this.height);
         if (isHelpKey(data, this.search.getValue() === "", this.o.environment)) {
-            // Mantener pulsada la tecla que lo abrió no lo cierra.
+            // Holding down the key that opened it does not close it.
             if (!isKeyRepeat(data)) {
                 this.o.close();
             }
@@ -227,7 +226,7 @@ export class Talk implements Content {
             return;
         }
         if (option.id === "other") {
-            // Lo buscado sin resultados suele ser ya la pregunta.
+            // A search with no results is usually the question already.
             const query = this.search.getValue().trim();
             if (this.items.length === 1 && query !== "") {
                 this.question.setValue(query);
@@ -263,7 +262,7 @@ export class Talk implements Content {
         return this.o.theme.fg(color, text);
     }
 
-    // Lo que dice null, en `alto` filas como mucho: si no cabe, se corta.
+    // What null says, in `height` rows at most: if it does not fit, it is cut.
     private drawText(width: number, height: number) {
         const inner = width - 2 * MARGIN;
         const text = this.balloonText();
@@ -278,7 +277,7 @@ export class Talk implements Content {
         return lines.map((line) => this.line(width, line, this.notice === undefined ? "text" : "accent"));
     }
 
-    // La búsqueda, con la cuenta a la derecha, o el campo de la pregunta.
+    // The search, with the count on the right, or the question field.
     private drawField(width: number, counter: string) {
         const inner = width - 2 * MARGIN;
         if (inner < 1) {
@@ -286,7 +285,7 @@ export class Talk implements Content {
         }
         const margin = " ".repeat(MARGIN);
         const entry = this.mode === "question" ? this.question : this.search;
-        // Con sitio para escribir; si no, sin cuenta.
+        // With room to type; otherwise, without the count.
         const side = counter !== "" && inner >= counter.length + 12 ? ` ${counter}` : "";
         return margin + entry.render(inner - side.length)[0] + this.paint("dim", side) + margin;
     }
@@ -314,11 +313,11 @@ export class Talk implements Content {
             filler +
             margin.slice(gap.length) +
             rest;
-        // La marca y el fondo no tocan el borde.
+        // The mark and the background do not touch the border.
         return gap + theme.bg("selectedBg", line) + gap;
     }
 
-    // Una línea del ancho del globo con un texto a la izquierda.
+    // A line as wide as the balloon with a text on the left.
     private line(width: number, content: string, color: Color) {
         const inner = width - 2 * MARGIN;
         if (inner < 1) {

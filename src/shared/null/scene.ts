@@ -28,93 +28,91 @@ import { frame } from "./parts.ts";
 import type { Piece } from "./parts.ts";
 import { FULL_SIZE, strokeOf } from "./size.ts";
 
-// Columnas que necesita null con su globo para ponerse al lado de un panel:
-// como mínimo (con un globo estrecho) y lo que conviene reservarle.
+// Columns null needs with its balloon to stand beside a panel: at least (with a narrow balloon)
+// and what is worth reserving for it.
 export const MIN_BESIDE = PET_WIDTH + 1 + 21;
 export const RESERVED_BESIDE = PET_WIDTH + 1 + 33;
 
-// Lo que null explica en un momento dado.
+// What null explains at a given moment.
 export interface Stage {
     text: string;
     footer: Footer;
-    // Lo que se explica: null va junto a ella y la enmarca.
+    // What is explained: null goes beside it and frames it.
     zone?: Zone;
-    // Se señala sin marco (el logo, que ya destaca solo).
+    // Pointed at without a frame (the logo, which already stands out by itself).
     noFrame?: boolean;
-    // null y el globo van debajo de esta otra zona, para no taparla, aunque
-    // tengan que tapar lo de abajo; en horizontal, centrados con `zona`.
+    // null and the balloon go below this other zone, so as not to cover it, even if they have
+    // to cover what is below; horizontally, centered with `zone`.
     under?: Zone;
-    // null se pone junto a esta zona en vez de junto a `zona`, que sigue
-    // enmarcada: por ejemplo, debajo de un menú abierto.
+    // null stands beside this zone instead of beside `zone`, which stays framed: for example,
+    // below an open menu.
     next?: Zone;
-    // null se pone al lado de esta zona (un panel abierto), a su izquierda o
-    // a su derecha, con el globo estrecho si hace falta. Si no cabe, va
-    // debajo o encima, como con `junto`.
+    // null stands next to this zone (an open panel), on its left or its right, with a narrow
+    // balloon if needed. If it does not fit, it goes below or above, as with `beside`.
     beside?: Zone;
-    // null habla desde su casa, en miniatura, sin moverse: el globo sale hacia
-    // arriba (o abajo) de esta zona, que es él con lo que el globo no debe
-    // tapar, como el chat escrito a su lado.
+    // null talks from its home, in miniature, without moving: the balloon comes out upwards (or
+    // downwards) from this zone, which is null with what the balloon must not cover, like the
+    // chat written beside it.
     atHome?: Zone;
-    // Sin zona, dónde se pone: en el centro (por defecto), arriba a la
-    // derecha o abajo en el centro.
+    // Without a zone, where it stands: in the center (by default), top right or bottom center.
     place?: "middle" | "up" | "down";
-    // El globo resalta: null tiene el teclado.
+    // The balloon stands out: null has the keyboard.
     highlighted?: boolean;
-    // null se queda flotando donde está, sin globo ni marco: habla en otro
-    // globo que sale de él (bocadillo.ts).
+    // null stays floating where it is, without balloon or frame: it talks in another balloon
+    // that comes out of it (bubble.ts).
     quiet?: boolean;
 }
 
 export interface SceneOptions {
     tui: TUI;
     topic: () => Theme;
-    // Lo que se muestra ahora. Se pide en cada fotograma; sin escenario
-    // (por ejemplo, mientras se esperan las zonas) no se dibuja nada.
+    // What is shown now. Asked on each frame; without a stage (for example, while waiting for
+    // the zones) nothing is drawn.
     stage: () => Stage | undefined;
-    // Su sitio (junto al chat), si está en pantalla: null sale de él al empezar
-    // y vuelve a él al terminar.
+    // Its place (next to the chat), if on screen: null comes out of it on starting and returns
+    // to it on finishing.
     home?: () => Zone | undefined;
-    // null ya está fuera, donde lo dejó otra escena: sale de ahí y no de su
-    // casa, a la que vuelve igual al terminar.
+    // null is already out, where another scene left it: it leaves from there and not from its
+    // home, to which it returns all the same on finishing.
     from?: Pose;
-    // null se forma en espiral donde va a hablar, en vez de salir de su casa. Si al
-    // terminar no tiene adónde volver, se deshace igual.
+    // null forms in a spiral where it is going to talk, instead of coming out of its home. If
+    // on finishing it has nowhere to return to, it comes apart the same way.
     appearance?: boolean;
-    // Si se ve; por defecto, siempre.
+    // Whether it is seen; by default, always.
     visible?: () => boolean;
-    // Dónde está null en cada momento, para que no se vea también en su sitio.
+    // Where null is at each moment, so it is not also seen in its place.
     announce?: (place: NullPlace) => void;
-    // Al terminar, se cierre o vuelva a casa.
+    // On finishing, whether it closes or returns home.
     onClose?: () => void;
-    // Un clic en un botón del pie del globo (Pie.acciones). Pi solo manda el
-    // puntero en pantalla completa, y lo manda al overlay que está encima
-    // aunque no tenga el foco: el menú abierto sigue con el teclado.
+    // A click on a button of the balloon's footer (Footer.actions). Pi only sends the pointer
+    // in full screen, and sends it to the overlay on top even if it has no focus: the open menu
+    // keeps the keyboard.
     onPress?: (action: string) => void;
 }
 
 const equals = (a: Pose, b: Pose) => a.row === b.row && a.col === b.col && a.size === b.size;
 
-// Si tiene casa, null sale de ella al empezar («saliendo»), explica y vuelve a
-// ella al terminar («volviendo»). Si su casa es la miniatura, crece al salir y
-// encoge al volver. Entre medias puede hablar desde ella (Escenario.enCasa).
+// If it has a home, null comes out of it on starting ("leaving"), explains and returns to it on
+// finishing ("returning"). If its home is the miniature, it grows on leaving and shrinks on
+// returning. In between it can talk from it (Stage.atHome).
 type Phase = "appearing" | "leaving" | "explaining" | "returning" | "vanishing";
 
-// null en escena: flota sobre la pantalla, viaja junto a lo que explica, lo
-// enmarca y habla en un globo. Son overlays sin foco, así que no toma las
-// teclas: quien la usa decide cuándo cambia el escenario.
+// null on stage: it floats over the screen, travels next to what it explains, frames it and
+// talks in a balloon. They are overlays without focus, so it takes no keys: whoever uses it
+// decides when the stage changes.
 export class Scene {
     private readonly o: SceneOptions;
     private readonly stroke = strokeOf(process.env);
-    // Desde cuándo flota.
+    // Since when it has been floating.
     private beginning = Date.now();
     private clock: ReturnType<typeof setInterval> | undefined;
     private rhythm = 0;
     private phase: Phase = "explaining";
     private home: Zone | undefined;
     private prepared = false;
-    // Habla desde su casa, o va hacia ella para hacerlo.
+    // It talks from its home, or goes there to do so.
     private atHome = false;
-    // Ya está en ella: la miniatura la dibuja quien la tiene, no la escena.
+    // It is already in it: the miniature is drawn by whoever has it, not by the scene.
     private stillOne = false;
     private place: NullPlace = "at-home";
     private from: Pose | undefined;
@@ -127,18 +125,17 @@ export class Scene {
     private mascot: Layer;
     private balloon: Layer;
     private closed = false;
-    // Los botones del globo tal como se dibujó por última vez, y si se ve.
+    // The balloon's buttons as it was last drawn, and whether it is seen.
     private buttons: BalloonButton[] = [];
     private balloonVisible = false;
 
     constructor(options: SceneOptions) {
         this.o = options;
-        // Fuera de la silueta de null y de los bordes se ve lo de debajo.
+        // Outside null's silhouette and the borders, what is below is seen.
         makeTransparent(options.tui);
         this.mascot = openLayer(options.tui, true, undefined, this.o.visible);
         this.balloon = openLayer(options.tui, true, (event) => this.mouseInBalloon(event), this.o.visible);
-        // El primer fotograma lo pide quien la crea, cuando ya puede dar su
-        // escenario.
+        // The first frame is requested by whoever creates it, once it can give its stage.
         this.setRhythm(FRAME_IMAGE);
     }
 
@@ -154,19 +151,18 @@ export class Scene {
         return this.phase === "returning" || this.phase === "vanishing";
     }
 
-    // Dónde flota null, o adónde está llegando; nada si está en su casa.
+    // Where null floats, or where it is arriving; nothing if it is at home.
     get pose(): Pose | undefined {
         return this.atHome ? undefined : this.upTo;
     }
 
-    // Para el siguiente fotograma: la pantalla se volvió a dibujar entera.
+    // For the next frame: the screen was redrawn whole.
     invalidateCache() {
         this.drawn = "";
         this.partsKey = "";
     }
 
-    // Vuelve a abrir sus overlays para quedar delante de los que se abrieron
-    // después, como un menú.
+    // Opens its overlays again to be in front of those opened later, like a menu.
     inFront() {
         if (this.closed) {
             return;
@@ -194,8 +190,7 @@ export class Scene {
             return;
         }
         const screen = { rows: tui.terminal.rows, columnCount: tui.terminal.columns };
-        // La primera vez que se dibuja: si null está en su sitio, sale
-        // de él.
+        // The first time it is drawn: if null is in its place, it comes out of it.
         if (!this.prepared) {
             this.prepared = true;
             this.home = this.o.home?.();
@@ -209,7 +204,7 @@ export class Scene {
                 this.from = this.upTo = this.homePose(screen);
             }
         }
-        // Callado sigue donde estaba.
+        // Silent, it stays where it was.
         if (!stage.quiet) {
             this.atHome = stage.atHome !== undefined && this.home !== undefined;
         }
@@ -239,8 +234,7 @@ export class Scene {
             blockMeasure({ width: Math.max(0, ...lines.map(visibleWidth)), height: lines.length });
         let balloonLines = draw();
         let block = measureIt(balloonLines);
-        // Si no cabe debajo de su ancla, el globo se ensancha para ocupar
-        // menos filas.
+        // If it does not fit below its anchor, the balloon widens to take fewer rows.
         const anchorId = stage.under;
         if (anchorId && block.height > screen.rows - anchorId.row - anchorId.height) {
             balloonLines = draw(screen.columnCount);
@@ -259,7 +253,7 @@ export class Scene {
         if (!this.upTo || !this.from || this.phase === "appearing") {
             this.from = this.upTo = target;
         } else if (this.stillOne && this.atHome) {
-            // Su sitio se movió con el chat: ya está en él, no viaja.
+            // Its place moved with the chat: it is already in it, it does not travel.
             this.from = this.upTo = target;
         } else if (!equals(target, this.upTo)) {
             this.from = onTheWay(this.from, this.upTo, now - this.travelStart);
@@ -284,7 +278,7 @@ export class Scene {
         this.setRhythm(travelling ? TRAVEL_FRAME : FRAME_IMAGE);
 
         if (!travelling && this.phase === "returning") {
-            // Ya está en su sitio, donde se vuelve a dibujar.
+            // It is already in its place, where it is drawn again.
             this.close();
             return;
         }
@@ -303,7 +297,7 @@ export class Scene {
                     : "outside",
         );
 
-        // Solo flota cuando ya está fuera: sale y vuelve a su sitio en reposo.
+        // It only floats once it is out: it leaves and returns to its place at rest.
         const lift = this.phase === "explaining" && !this.atHome ? floating(now - this.beginning) : 0;
         const { dot, lines } = drawPose(pose, lift, this.stroke);
         move(
@@ -315,7 +309,7 @@ export class Scene {
         mark(this.mascot.lines);
         mark(balloonLines);
         this.buttons = buttons;
-        // El globo y el marco, solo mientras null explica algo.
+        // The balloon and the frame, only while null is explaining something.
         const explaining = this.phase === "explaining" && !travelling && !stage.quiet;
         this.setPieces(
             stage.zone && this.phase === "explaining" && !stage.noFrame && !stage.quiet
@@ -340,7 +334,7 @@ export class Scene {
         }
     }
 
-    // null a medio formar, aún sin globo ni marco.
+    // null half formed, still without balloon or frame.
     private drawSpiral(pose: Pose, ms: number, screen: Screen) {
         const topic = this.o.topic();
         const light = sharpness(ms);
@@ -363,13 +357,13 @@ export class Scene {
         this.o.tui.requestRender();
     }
 
-    // Termina: si null salió de su sitio, antes vuelve a él.
+    // Finishes: if null came out of its place, it returns to it first.
     goBack() {
         if (this.closed || this.returning) {
             return;
         }
-        // Si su sitio ya no se ve (la terminal encogió), no hay adónde volver.
-        // Y si ya está en él, tampoco.
+        // If its place is no longer seen (the terminal shrank), there is nowhere to return to.
+        // And if it is already in it, neither.
         if (this.stillOne || !this.home || (this.o.home && !this.o.home())) {
             if (this.o.appearance && this.upTo && !this.stillOne) {
                 this.phase = "vanishing";
@@ -384,7 +378,7 @@ export class Scene {
         this.update();
     }
 
-    // Quita todo en el acto.
+    // Removes everything at once.
     close() {
         if (this.closed) {
             return;
@@ -398,7 +392,7 @@ export class Scene {
         this.o.onClose?.();
     }
 
-    // Avisa de dónde está null, si cambió.
+    // Announces where null is, if it changed.
     private say(place: NullPlace) {
         if (place !== this.place) {
             this.place = place;
@@ -406,8 +400,8 @@ export class Scene {
         }
     }
 
-    // Un clic en un botón del pie. Se atiende al soltar (Pi lo manda como
-    // «click»); al pulsar solo se dice que es nuestro, para recibir el clic.
+    // A click on a footer button. It is handled on release (pi sends it as "click"); on press
+    // it is only said to be ours, to receive the click.
     private mouseInBalloon(event: TuiMouseEvent): TuiMouseEventResult | undefined {
         if (!this.balloonVisible || event.button !== "left") {
             return undefined;
@@ -438,14 +432,14 @@ export class Scene {
         this.pieces = newOnes.map((piece) => {
             const layer = openLayer(this.o.tui, false, undefined, this.o.visible);
             const lines = piece.lines.map((l) => topic.fg("borderAccent", l));
-            // Las líneas del marco van sobre el fondo de lo que enmarcan.
+            // The frame's lines go over the background of what they frame.
             mark(lines);
             move(layer, piece, lines);
             return layer.handle;
         });
     }
 
-    // Cada cuánto se dibuja: más a menudo mientras viaja.
+    // How often it is drawn: more often while it travels.
     private setRhythm(ms: number) {
         if (ms === this.rhythm) {
             return;
@@ -465,8 +459,8 @@ function limitTo(value: number, maximum: number) {
     return Math.max(0, Math.min(value, maximum));
 }
 
-// El globo que sale de null en su casa. Dónde va la colita depende de lo que
-// mida. Si no cabe, se ensancha para ocupar menos filas.
+// The balloon that comes out of null at its home. Where the tail goes depends on what it
+// measures. If it does not fit, it widens to take fewer rows.
 function balloonAtHome(
     zone: Zone,
     screen: Screen,
@@ -485,7 +479,7 @@ function balloonAtHome(
     return { lines, dot: { row: Math.max(0, row), col: spot.col } };
 }
 
-// La misma pose, o lo más cerca que quepa si la terminal encogió.
+// The same pose, or as close as fits if the terminal shrank.
 function insideOf(pose: Pose, screen: Screen): Pose {
     return {
         row: limitTo(pose.row, screen.rows - MASCOT_HEIGHT),
@@ -494,7 +488,7 @@ function insideOf(pose: Pose, screen: Screen): Pose {
     };
 }
 
-// Dónde va el bloque de null y el globo.
+// Where null's block and the balloon go.
 export function locateStage(stage: Stage, block: Measure, screen: Screen): Point {
     const { zone, under, next, beside, place = "middle" } = stage;
     if (beside) {
@@ -502,7 +496,7 @@ export function locateStage(stage: Stage, block: Measure, screen: Screen): Point
         if (!side) {
             return locate(beside, false, block, screen);
         }
-        // A la altura de la parte de arriba del panel, donde se busca.
+        // At the height of the panel's top, where one looks.
         const row = limitTo(beside.row, screen.rows - block.height);
         const col =
             side.side === "left"
@@ -518,12 +512,12 @@ export function locateStage(stage: Stage, block: Measure, screen: Screen): Point
         if (!under) {
             return next;
         }
-        // Debajo del ancla, pero centrado con su propia zona.
+        // Below the anchor, but centered with its own zone.
         const underneath = locate(under, false, block, screen, true);
         return { row: underneath.row, col: next.col };
     }
     if (place === "up") {
-        // Bajo la barra superior, a la derecha.
+        // Below the top bar, on the right.
         return {
             row: limitTo(1, screen.rows - block.height),
             col: limitTo(screen.columnCount - block.width - 1, screen.columnCount - block.width),
@@ -538,8 +532,8 @@ export function locateStage(stage: Stage, block: Measure, screen: Screen): Point
     return locate(undefined, false, block, screen);
 }
 
-// El lado de una zona donde cabe null con su globo, y cuántas columnas tiene:
-// la izquierda si cabe, si no la derecha.
+// The side of a zone where null fits with its balloon, and how many columns it has: the left if
+// it fits, otherwise the right.
 export function freeSide(
     zone: Zone,
     screen: Screen,

@@ -28,7 +28,7 @@ function create({ model = true } = {}) {
         options: options(),
         theme,
         hasModel: () => model,
-        // Como «agente»: las demás lecciones no lo necesitan.
+        // Like "agent": the other lessons do not need it.
         needsModel: (topic) => topic === "agent",
         environment: {},
         onChoose: (e) => void chosenOnes.push(e),
@@ -41,10 +41,10 @@ function create({ model = true } = {}) {
 
 const plain = (text: string) => text.replace(/\s+/g, " ");
 
-// Dentro de los bordes del globo.
+// Inside the balloon's borders.
 const WIDTH = 56;
 
-test("cada línea mide el ancho y no pasa del alto que le dan", () => {
+test("each line measures the width and does not exceed the height given", () => {
     for (const language of ["en", "es"] as const) {
         setLanguage(language);
         for (const mode of ["topics", "question"]) {
@@ -65,7 +65,7 @@ test("cada línea mide el ancho y no pasa del alto que le dan", () => {
     }
 });
 
-test("la lista no salta al moverse ni al buscar, y la pregunta encoge el globo", () => {
+test("the list does not jump when moving or searching, and the question shrinks the balloon", () => {
     const { talk, press } = create();
     const height = talk.draw(WIDTH, 30).length;
     const row = () => talk.draw(WIDTH, 30).findIndex((l) => l.includes("Basics"));
@@ -80,20 +80,20 @@ test("la lista no salta al moverse ni al buscar, y la pregunta encoge el globo",
     assert.ok(talk.draw(WIDTH, 30).length < height);
 });
 
-test("con pocas filas, el aviso de que falta un modelo se sigue viendo", () => {
+test("with few rows, the notice that a model is missing is still seen", () => {
     const { talk, press } = create({ model: false });
     press(ENTER);
     assert.match(talk.draw(WIDTH, 7).join(" "), /For this I need the agent/);
 });
 
-test("solo enseña las opciones, con el mismo margen por todos los lados", () => {
+test("shows only the options, with the same margin on all sides", () => {
     for (const language of ["en", "es"] as const) {
         setLanguage(language);
         const { talk, balloon, press } = create();
         press(DOWN);
         assert.equal(balloon(), "");
         const lines = talk.draw(talk.width, 35);
-        // Se ven todas, y nada más que ellas, el campo y el pie.
+        // All are seen, and nothing but them, the field and the footer.
         for (const { title } of options()) {
             assert.ok(lines.some((l) => l.includes(title)), title);
         }
@@ -102,30 +102,30 @@ test("solo enseña las opciones, con el mismo margen por todos los lados", () =>
         assert.ok(lines[1]!.includes(options()[0]!.group));
         assert.notEqual(lines.at(-2)!.trim(), "");
         assert.equal(lines.at(-1)!.trim(), "");
-        // La línea más larga deja a la derecha lo mismo que a la izquierda.
+        // The longest line leaves on the right the same as on the left.
         assert.equal(Math.min(...lines.map((l) => l.length - l.trimEnd().length)), 3);
     }
 });
 
-test("si no caben todas, dice por cuál va", () => {
+test("if not all fit, it says which one it is at", () => {
     const { talk } = create();
     assert.ok(talk.draw(talk.width, 17).some((l) => l.includes(`1/${options().length}`)));
 });
 
-test("moverse con las flechas y elegir", () => {
+test("moving with the arrows and choosing", () => {
     const t = create();
     t.press(DOWN, ENTER);
     assert.deepEqual(t.chosenOnes, [{ kind: "topic", id: "model" }]);
 });
 
-test("en español, buscar y elegir un tema", () => {
+test("in Spanish, searching and choosing a topic", () => {
     setLanguage("es");
     const t = create();
     t.press(..."mcp", ENTER);
     assert.deepEqual(t.chosenOnes, [{ kind: "topic", id: "mcp" }]);
 });
 
-test("preguntar otra cosa abre el campo, esc vuelve y enter envía", () => {
+test("asking something else opens the field, esc goes back and enter sends", () => {
     const t = create();
     t.press(UP, ENTER);
     assert.ok(t.balloon().includes(plain(texts().freeQuestion)));
@@ -135,28 +135,28 @@ test("preguntar otra cosa abre el campo, esc vuelve y enter envía", () => {
     t.press(ENTER);
     t.press(ENTER);
     assert.deepEqual(t.chosenOnes, []);
-    t.press(..."hola");
+    t.press(..."hello");
     t.press(ENTER);
-    assert.deepEqual(t.chosenOnes, [{ kind: "question", text: "hola" }]);
+    assert.deepEqual(t.chosenOnes, [{ kind: "question", text: "hello" }]);
 });
 
-test("lo buscado sin temas pasa a ser la pregunta", () => {
+test("what was searched without topics becomes the question", () => {
     const t = create();
     t.press(..."zzzz", ENTER, ENTER);
     assert.deepEqual(t.chosenOnes, [{ kind: "question", text: "zzzz" }]);
 });
 
-test("sin modelo, null avisa y no envía", () => {
+test("without a model, null warns and does not send", () => {
     const t = create({ model: false });
     t.press(ENTER);
     assert.deepEqual(t.chosenOnes, []);
     assert.ok(t.balloon().includes(plain(texts().noModel)));
-    t.press(UP, ENTER, ..."hola", ENTER);
+    t.press(UP, ENTER, ..."hello", ENTER);
     assert.deepEqual(t.chosenOnes, []);
     assert.ok(t.balloon().includes(plain(texts().noModel)));
 });
 
-test("el 0x08 borra lo buscado y, con la búsqueda vacía, cierra", () => {
+test("0x08 deletes what was searched and, with the search empty, closes", () => {
     const t = create();
     t.press("m", "\x08");
     assert.equal(t.closed(), false);
@@ -164,7 +164,7 @@ test("el 0x08 borra lo buscado y, con la búsqueda vacía, cierra", () => {
     assert.equal(t.closed(), true);
 });
 
-test("un clic en un tema lo elige", () => {
+test("a click on a topic chooses it", () => {
     const t = create();
     const lines = t.talk.draw(WIDTH, 40);
     const y = lines.findIndex((l) => l.includes("What is a provider?"));

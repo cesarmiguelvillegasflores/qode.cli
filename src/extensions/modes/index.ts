@@ -21,8 +21,8 @@ import { focusedComponent, isEditor, getTui } from "../../shared/tui.ts";
 import { planTool } from "./plan.ts";
 import { texts } from "./texts.ts";
 
-// Los modos plan, manual y auto: Shift+Tab o /mode para cambiar, y el actual
-// debajo del chat. Qué permite cada uno lo decide la extensión de permisos.
+// The plan, manual and auto modes: Shift+Tab or /mode to change, and the current one below the
+// chat. What each allows is decided by the permissions extension.
 export function modes(pi: ExtensionAPI) {
     let context: ExtensionContext | undefined;
 
@@ -41,7 +41,7 @@ export function modes(pi: ExtensionAPI) {
         setMode(mode);
         const activeOnes = pi.getActiveTools();
         const withPlan = mode === "plan";
-        // Al reanudar una sesión, Pi activa las herramientas que tenía.
+        // On resuming a session, pi activates the tools it had.
         if (activeOnes.includes(PLAN_TOOL) !== withPlan) {
             pi.setActiveTools(
                 withPlan
@@ -62,18 +62,18 @@ export function modes(pi: ExtensionAPI) {
 
     pi.on("session_start", (_e, ctx) => {
         context = ctx;
-        // Como los permisos de sesión: auto nunca queda puesto sin querer.
+        // Like session permissions: auto is never left on by accident.
         change(INITIAL_MODE);
         if (ctx.mode !== "tui") {
             return;
         }
         const tui = getTui(ctx);
-        // Como en `razonamiento`: Pi reserva esta tecla para una acción suya.
+        // As in `reasoning`: pi reserves this key for one of its actions.
         ctx.ui.onTerminalInput((data) => {
             if (
                 !matchesKey(data, MODE_KEY) ||
                 isKeyRelease(data) ||
-                // En los menús las teclas son suyas.
+                // In the menus the keys are theirs.
                 !isEditor(focusedComponent(tui))
             ) {
                 return undefined;
@@ -91,8 +91,8 @@ export function modes(pi: ExtensionAPI) {
             description: texts().description,
             getArgumentCompletions: (prefix) => {
                 const written = prefix.trim();
-                // Ya completo no se sugiere: Enter aceptaría la sugerencia en
-                // vez de ejecutar el comando.
+                // Once complete it is not suggested: Enter would accept the suggestion instead
+                // of running the command.
                 const options = MODES.filter(
                     (mode) => mode.startsWith(written) && mode !== written,
                 ).map((mode) => ({

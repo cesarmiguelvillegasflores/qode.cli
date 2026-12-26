@@ -39,7 +39,7 @@ function prepare({ sees = true, messages = [] as string[] } = {}) {
     } as unknown as ExtensionAPI);
     const ctx = {
         mode: "tui",
-        model: { name: "Modelo", input: sees ? ["text", "image"] : ["text"] },
+        model: { name: "Model", input: sees ? ["text", "image"] : ["text"] },
         sessionManager: {
             getEntries: () => messages.map((content) => ({ type: "message", message: { role: "user", content } })),
         },
@@ -54,24 +54,24 @@ function prepare({ sees = true, messages = [] as string[] } = {}) {
     };
 }
 
-test("una imagen pegada sale como una marca y va con el mensaje", async (t) => {
+test("a pasted image comes out as a marker and goes with the message", async (t) => {
     const p = prepare();
     const [first, another] = [pasted(t), pasted(t)];
     p.editor.insertTextAtCursor(first);
     p.editor.insertTextAtCursor(another);
-    p.editor.insertTextAtCursor("¿qué cambia?");
-    assert.equal(p.editor.getText(), "[Image 1] [Image 2] ¿qué cambia?");
+    p.editor.insertTextAtCursor("what changes?");
+    assert.equal(p.editor.getText(), "[Image 1] [Image 2] what changes?");
     const { action, text, images } = await p.send();
-    assert.deepEqual([action, text], ["transform", "[Image 1] [Image 2] ¿qué cambia?"]);
+    assert.deepEqual([action, text], ["transform", "[Image 1] [Image 2] what changes?"]);
     assert.deepEqual(images, Array(2).fill({ type: "image", data: PNG, mimeType: "image/png" }));
-    // El modelo sabe también dónde están, una sola vez.
+    // The model also knows where they are, only once.
     const { message } = p.start();
     assert.equal(message.display, false);
     assert.ok([first, another].every((path) => message.content.includes(JSON.stringify(path))));
     assert.equal(p.start(), undefined);
 });
 
-test("retroceso borra la marca entera, y entonces la imagen no se envía", async (t) => {
+test("backspace deletes the whole marker, and then the image is not sent", async (t) => {
     const p = prepare();
     p.editor.insertTextAtCursor("mira ");
     p.editor.insertTextAtCursor(pasted(t));
@@ -84,34 +84,34 @@ test("retroceso borra la marca entera, y entonces la imagen no se envía", async
     assert.equal(await p.send(), undefined);
 });
 
-test("lo demás se escribe y se envía como siempre", async (t) => {
+test("everything else is typed and sent as always", async (t) => {
     const p = prepare();
-    p.editor.insertTextAtCursor("/tmp/otra.png [Image 7]");
-    assert.equal(p.editor.getText(), "/tmp/otra.png [Image 7]");
+    p.editor.insertTextAtCursor("/tmp/other.png [Image 7]");
+    assert.equal(p.editor.getText(), "/tmp/other.png [Image 7]");
     assert.equal(await p.send(), undefined);
-    // En un comando, la ruta.
+    // In a command, the path.
     const path = pasted(t);
     p.editor.setText("!file ");
     p.editor.insertTextAtCursor(path);
     assert.equal(p.editor.getText(), `!file ${path}`);
-    // Al acabar la sesión deja el editor como estaba.
+    // On ending the session it leaves the editor as it was.
     p.close();
     p.editor.setText("");
     p.editor.insertTextAtCursor(path);
     assert.equal(p.editor.getText(), path);
 });
 
-test("a un modelo que no ve imágenes le llega la ruta, y se avisa", async (t) => {
+test("a model that does not see images gets the path, and it warns", async (t) => {
     setLanguage("es");
     const p = prepare({ sees: false });
     const path = pasted(t);
     p.editor.insertTextAtCursor(path);
     assert.equal(p.editor.getText(), "[Imagen 1] ");
     assert.deepEqual(await p.send(), { action: "transform", text: `${path} ` });
-    assert.match(p.notices[0]!, /Modelo no puede ver imágenes/);
+    assert.match(p.notices[0]!, /Model no puede ver imágenes/);
 });
 
-test("si el archivo ya no está lo dice, y con el agente trabajando avisa de la ruta en la cola", async (t) => {
+test("if the file is gone it says so, and with the agent working warns of the path in the queue", async (t) => {
     const p = prepare();
     const [first, another] = [pasted(t), pasted(t)];
     p.editor.insertTextAtCursor(first);
@@ -124,16 +124,16 @@ test("si el archivo ya no está lo dice, y con el agente trabajando avisa de la 
     assert.equal(p.start(), undefined);
 });
 
-test("al retomar una conversación sigue la cuenta", (t) => {
-    const p = prepare({ messages: ["[Imagen 3] y [Image 2]", "nada"] });
+test("on resuming a conversation the count goes on", (t) => {
+    const p = prepare({ messages: ["[Imagen 3] y [Image 2]", "nothing"] });
     p.editor.insertTextAtCursor(pasted(t));
     assert.equal(p.editor.getText(), "[Image 4] ");
 });
 
-test("reconoce las marcas y las rutas de pi", () => {
+test("recognizes pi's markers and paths", () => {
     assert.deepEqual(markersOf("[Image 2] [Imagen 1] [Image 2] [Image x]"), [2, 1]);
     assert.equal(markerAtEnd("a [Imagen 12]")?.long, 11);
     assert.equal(markerAtEnd("[Image 1] "), undefined);
     assert.equal(isPastedImage("/tmp/a.png", "/tmp"), false);
-    assert.equal(isPastedImage(`/otra/pi-clipboard-${crypto.randomUUID()}.png`, "/tmp"), false);
+    assert.equal(isPastedImage(`/other/pi-clipboard-${crypto.randomUUID()}.png`, "/tmp"), false);
 });

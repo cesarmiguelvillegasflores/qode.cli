@@ -12,10 +12,9 @@ import type { Component } from "@earendil-works/pi-tui";
 import { Menu } from "../../shared/menu.ts";
 import type { Screen } from "./state.ts";
 
-// Qué pantalla es un componente de Pi o de qode. Pi pone sus menús en el sitio
-// del editor y no dice cuál es: se reconocen por su clase, que es interna de
-// Pi, así que hay que revisar esto al actualizarlo. El de /mcp no se exporta y
-// se reconoce por su nombre.
+// Which screen a pi or qode component is. Pi puts its menus in the editor's place and does not
+// say which one it is: they are recognized by their class, which is internal to pi, so this
+// must be checked when updating it. That of /mcp is not exported and is recognized by its name.
 export function screenOf(component: Component): Screen {
     if (component instanceof Menu) {
         return component.id === "commands" || component.id === "shortcuts" ? component.id : "other";
@@ -44,8 +43,8 @@ export function screenOf(component: Component): Screen {
     return "other";
 }
 
-// La pantalla que abre un comando, para reconocer las que Pi muestra con un
-// selector genérico, como la primera de /login.
+// The screen a command opens, to recognize those pi shows with a generic selector, like the
+// first of /login.
 const BY_COMMAND: Record<string, Screen> = {
     login: "login",
     logout: "login",
@@ -59,7 +58,7 @@ const BY_COMMAND: Record<string, Screen> = {
     mcp: "mcp",
 };
 
-// `texto` es lo enviado («/login» o «/login anthropic») o el nombre del comando.
+// `text` is what was sent ("/login" or "/login anthropic") or the command's name.
 export function commandScreen(text: string): Screen | undefined {
     const name = text.trim().replace(/^\//, "").split(/\s/)[0] ?? "";
     return BY_COMMAND[name];

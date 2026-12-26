@@ -23,11 +23,11 @@ const theme = {
     bold: (text: string) => text,
 } as unknown as Theme;
 const A: File = { path: "a.ts", kind: "modified", more: 1, less: 1 };
-const DIFF = ["@@ -1,3 +1,3 @@", " uno", "-dos", "+DOS", " tres"];
+const DIFF = ["@@ -1,3 +1,3 @@", " one", "-two", "+TWO", " three"];
 
 const ticking = () => new Promise((follow) => setImmediate(follow));
 
-// Un modelo que responde lo que se le va dando.
+// A model that replies what it is given.
 function model() {
     const asks: (Ask & { signal: AbortSignal })[] = [];
     let queue: (string | Error | undefined)[] = [];
@@ -105,7 +105,7 @@ async function prepare({ greet = false, noModel = false, rows = 30, columnCount 
     const see = () => view.render(columnCount).map(stripTerminalSequences).join("\n");
     see();
     guide.appear();
-    // El reloj de la escena, sin esperar de verdad.
+    // The scene's clock, without really waiting.
     let now = Date.now();
     const pass = async (ms: number) => {
         now += ms;
@@ -137,7 +137,7 @@ async function prepare({ greet = false, noModel = false, rows = 30, columnCount 
     };
 }
 
-test("aparece en espiral, saluda una vez y vuelve a su sitio con cualquier tecla, que también vale", async () => {
+test("appears in a spiral, greets once and returns to its place with any key, which also works", async () => {
     const v = await prepare({ greet: true });
     assert.equal((v.guide() as any).scene.appearing, true);
     assert.equal(v.status.greetings, 0);
@@ -146,7 +146,7 @@ test("aparece en espiral, saluda una vez y vuelve a su sitio con cualquier tecla
     (v.guide() as any).status.from -= 5000;
     await v.press(ENTER);
     assert.equal(v.status.greetings, 1);
-    // Enter ya pasó al archivo.
+    // Enter already went to the file.
     assert.match(v.see(), /e edit/);
     await v.pass(5000);
     await v.pass(5000);
@@ -155,35 +155,35 @@ test("aparece en espiral, saluda una vez y vuelve a su sitio con cualquier tecla
     v.close();
 });
 
-test("explica en nubes que van llegando, resalta sus filas y avanza a tu ritmo", async () => {
+test("explains in clouds that keep arriving, highlights their rows and advances at your pace", async () => {
     const v = await prepare();
     await v.press(CTRL_N);
     assert.match(await v.balloon(), /Let me take a look/);
-    assert.match(v.asks[0]!.message, /2 - dos\n3 \+ DOS/);
-    await v.say("[-] Resumen.\n");
-    assert.match(await v.balloon(), /Resumen\.[^]*thinking[^]*1\/…/);
-    // Aún no hay más.
+    assert.match(v.asks[0]!.message, /2 - two\n3 \+ TWO/);
+    await v.say("[-] Summary.\n");
+    assert.match(await v.balloon(), /Summary\.[^]*thinking[^]*1\/…/);
+    // There are no more yet.
     await v.press(ENTER);
-    await v.say("[2-3] Pasa a mayúsculas.", undefined);
-    assert.match(await v.balloon(), /Resumen\.[^]*enter next[^]*1\/2/);
+    await v.say("[2-3] Goes uppercase.", undefined);
+    assert.match(await v.balloon(), /Summary\.[^]*enter next[^]*1\/2/);
     await v.press(ENTER);
-    assert.match(await v.balloon(), /Pasa a mayúsculas\.[^]*p ask me[^]*2\/2/);
-    assert.match(v.see(), /2▌- dos[^]*2▌\+ DOS/);
-    assert.doesNotMatch(v.see(), /▌ {2}uno/);
+    assert.match(await v.balloon(), /Goes uppercase\.[^]*p ask me[^]*2\/2/);
+    assert.match(v.see(), /2▌- two[^]*2▌\+ TWO/);
+    assert.doesNotMatch(v.see(), /▌ {2}one/);
     await v.press(LEFT);
-    assert.match(await v.balloon(), /Resumen/);
+    assert.match(await v.balloon(), /Summary/);
     await v.press(ESC);
     assert.doesNotMatch(v.see(), /2▌/);
     assert.equal(v.status.closed, false);
-    // Otra vez, sin volver a pedirlo.
+    // Again, without asking for it again.
     await v.press(CTRL_N);
-    assert.match(await v.balloon(), /Resumen/);
+    assert.match(await v.balloon(), /Summary/);
     assert.equal(v.asks.length, 1);
     v.close();
     assert.equal(v.openOnes().length, 0);
 });
 
-test("explica lo señalado", async () => {
+test("explains the selection", async () => {
     const v = await prepare();
     await v.press(ENTER, "\x1b[1;2B");
     assert.match(v.see(), /ctrl\+n explain selection/);
@@ -192,10 +192,10 @@ test("explica lo señalado", async () => {
     v.close();
 });
 
-test("al final se le pregunta, y la respuesta llega igual", async () => {
+test("at the end one can ask it, and the answer arrives the same way", async () => {
     const v = await prepare();
     await v.press(CTRL_N);
-    await v.say("[2] Cambia.", undefined);
+    await v.say("[2] Changes.", undefined);
     await v.press("p");
     const balloon = v.openOnes().at(-1)!;
     for (const key of ["w", "h", "y", ENTER]) {
@@ -203,17 +203,17 @@ test("al final se le pregunta, y la respuesta llega igual", async () => {
     }
     await ticking();
     assert.equal(balloon.open, false);
-    assert.match(v.asks[1]!.message, /Cambia\.[^]*question about it: why$/);
-    await v.say("[-] Porque sí.", undefined);
-    assert.match(await v.balloon(), /Porque sí\./);
+    assert.match(v.asks[1]!.message, /Changes\.[^]*question about it: why$/);
+    await v.say("[-] Just because.", undefined);
+    assert.match(await v.balloon(), /Just because\./);
     v.close();
 });
 
-test("Esc cancela lo que estaba pidiendo, y cerrar la vista también", async () => {
+test("Esc cancels what it was asking for, and so does closing the view", async () => {
     const v = await prepare();
     await v.press(CTRL_N, ESC);
     assert.equal(v.asks[0]!.signal.aborted, true);
-    await v.say("[-] Tarde.", undefined);
+    await v.say("[-] Late.", undefined);
     assert.equal(v.guide().talking, false);
     await v.press(CTRL_N);
     v.close();
@@ -221,11 +221,11 @@ test("Esc cancela lo que estaba pidiendo, y cerrar la vista también", async () 
     assert.equal(v.openOnes().length, 0);
 });
 
-test("si falla lo dice y se reintenta; sin modelo dice cómo ponerlo", async () => {
+test("if it fails it says so and retries; without a model it says how to set one", async () => {
     const v = await prepare();
     await v.press(CTRL_N);
-    await v.say(new Error("sin red"));
-    assert.match(await v.balloon(), /sin red/);
+    await v.say(new Error("no network"));
+    assert.match(await v.balloon(), /no network/);
     await v.press(ENTER);
     assert.equal(v.asks.length, 2);
     await v.say(undefined);
@@ -239,7 +239,7 @@ test("si falla lo dice y se reintenta; sin modelo dice cómo ponerlo", async () 
     without.close();
 });
 
-test("un clic en la vista termina la explicación, y lo que no se ve no se explica", async () => {
+test("a click on the view ends the explanation, and what is not seen is not explained", async () => {
     const v = await prepare();
     await v.press(CTRL_N);
     v.view.handleMouse({ type: "press", button: "left", x: 60, y: 4, height: 30 } as TuiMouseEvent);
@@ -251,7 +251,7 @@ test("un clic en la vista termina la explicación, y lo que no se ve no se expli
     opaque.close();
 });
 
-test("en terminales pequeñas nada se sale, y sin sitio propio se deshace al terminar", async () => {
+test("on small terminals nothing leaves the screen, and without its own place it dissolves on ending", async () => {
     for (const language of ["en", "es"] as const) {
         setLanguage(language);
         for (const [columnCount, rows] of [[200, 50], [81, 18], [60, 16], [30, 10]] as const) {
@@ -273,12 +273,12 @@ test("en terminales pequeñas nada se sale, y sin sitio propio se deshace al ter
     }
 });
 
-test("después de la primera vez ya está en su sitio, sin espiral", async () => {
+test("after the first time it is already in its place, without a spiral", async () => {
     const v = await prepare();
     assert.equal(v.openOnes().length, 0);
     assert.match(v.see(), /Ask null/);
     v.close();
-    // Donde no tiene sitio, viene y se va sin ella.
+    // Where it has no room, it comes and goes without it.
     const narrowOne = await prepare({ columnCount: 60, rows: 16 });
     await narrowOne.press(CTRL_N);
     assert.equal((narrowOne.guide() as any).scene.appearing, false);
@@ -287,8 +287,8 @@ test("después de la primera vez ya está en su sitio, sin espiral", async () =>
     narrowOne.close();
 });
 
-test("lo señalado sin contenido no se explica, y la letra n ya no hace nada", async () => {
-    const v = await prepare({ diff: ["@@ -1 +1,4 @@", "+", "+   ", "+algo", " tres"] });
+test("a selection without content is not explained, and the n key no longer does anything", async () => {
+    const v = await prepare({ diff: ["@@ -1 +1,4 @@", "+", "+   ", "+something", " three"] });
     await v.press(ENTER, "n");
     assert.equal(v.asks.length, 0);
     assert.match(v.see(), /ctrl\+n explain file/);
@@ -297,31 +297,31 @@ test("lo señalado sin contenido no se explica, y la letra n ya no hace nada", a
     await v.press(CTRL_N);
     assert.match(v.see(), /no code in the selection/);
     assert.equal(v.asks.length, 0);
-    // Con una línea más ya hay algo que explicar.
+    // With one more line there is something to explain.
     await v.press("\x1b[1;2B", CTRL_N);
     assert.match(v.asks[0]!.message, /rows 1-3\./);
     v.close();
 });
 
-test("al volver a abrir los cambios repite lo ya explicado sin gastar, salvo que cambiara", async () => {
+test("on reopening the changes it repeats what was already explained without spending, unless it changed", async () => {
     const memoryEntry = new MemoryEntry();
     const first = await prepare({ memoryEntry });
     await first.press(CTRL_N);
-    await first.say("[-] Lo de siempre.\n", undefined);
+    await first.say("[-] The usual.\n", undefined);
     await first.press(ESC);
     first.close();
 
     const second = await prepare({ memoryEntry, file: { ...A } });
     await second.press(CTRL_N);
-    assert.match(await second.balloon(), /Lo de siempre/);
+    assert.match(await second.balloon(), /The usual/);
     assert.equal(second.asks.length, 0);
     second.close();
 
-    const changed = await prepare({ memoryEntry, diff: ["@@ -1,3 +1,3 @@", " uno", "-dos", "+OTRO", " tres"] });
+    const changed = await prepare({ memoryEntry, diff: ["@@ -1,3 +1,3 @@", " one", "-two", "+OTHER", " three"] });
     await changed.press(CTRL_N);
     assert.equal(changed.asks.length, 1);
-    // A medias no se recuerda.
-    await changed.say("[-] Empieza.\n");
+    // Half done is not remembered.
+    await changed.say("[-] Starts.\n");
     await changed.press(ESC, CTRL_N);
     assert.equal(changed.asks.length, 2);
     changed.close();

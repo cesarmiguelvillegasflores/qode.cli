@@ -5,28 +5,28 @@ import { cellsOf, showable } from "./cells.ts";
 export interface PaintedLine {
     theme: Theme;
     text: string;
-    // La misma ya coloreada, si lo está.
+    // The same already colored, if it is.
     colored: string | undefined;
-    // De lo que no tiene color propio.
+    // For what has no color of its own.
     color?: ThemeColor;
-    // De lo que no está seleccionado.
+    // For what is not selected.
     background?: Parameters<Theme["bg"]>[0] | undefined;
-    // Lo seleccionado, en posiciones del texto; `hasta` no entra.
+    // What is selected, in positions of the text; `to` is not included.
     picked: { from: number; upTo: number };
     cursor: number | undefined;
-    // La primera columna que se ve, y cuántas.
+    // The first column in view, and how many.
     left: number;
     width: number;
 }
 
-/** Lo que se ve de una línea, con sus colores, la selección y el cursor. */
+/** What is seen of a line, with its colors, the selection and the cursor. */
 export function paintLine(line: PaintedLine) {
     const { theme, text, colored, color = "text", background, picked, cursor, left, width } = line;
     const styleAt = readStyles(colored, showable(text));
 
     const cells = cellsOf(text);
     const lastOne = cells.at(-1);
-    // Una más para el cursor al final y para ver seleccionado el salto de línea.
+    // One more for the cursor at the end and to see the line break selected.
     const x = lastOne ? lastOne.x + lastOne.width : 0;
     cells.push({ from: text.length, upTo: text.length + 1, x, width: 1, text: " " });
 
@@ -49,7 +49,7 @@ export function paintLine(line: PaintedLine) {
         if (from >= width) {
             break;
         }
-        // Un carácter ancho cortado por un lado no se puede dibujar a medias.
+        // A wide character cut on one side cannot be drawn halfway.
         const visibleOnes = Math.min(width, from + cell.width) - Math.max(0, from);
         const letter = visibleOnes === cell.width ? cell.text : " ".repeat(visibleOnes);
         const style = styleAt(cell.from);
@@ -69,8 +69,8 @@ export function paintLine(line: PaintedLine) {
     return output;
 }
 
-// El estilo que tiene cada posición de una línea coloreada. Sin color si no es ese
-// texto, por si el que colorea lo cambió.
+// The style each position of a colored line has. Without color if it is not that text, in case
+// the one coloring changed it.
 function readStyles(colored: string | undefined, text: string): (position: number) => string {
     if (colored === undefined) {
         return () => "";

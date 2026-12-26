@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { SettingsManager } from "@earendil-works/pi-coding-agent";
 import { closeWithoutConversation } from "../../src/extensions/farewell/exit.ts";
 
-test("por defecto Pi no vuelca la conversación, salvo que se elija", () => {
+test("by default pi does not dump the conversation, unless chosen", () => {
     assert.equal(SettingsManager.inMemory().getFullscreenExitOutput(), "transcript");
     closeWithoutConversation();
     assert.equal(SettingsManager.inMemory().getFullscreenExitOutput(), "resume-hint");

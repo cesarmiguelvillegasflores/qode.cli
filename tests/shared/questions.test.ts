@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { Container } from "@earendil-works/pi-tui";
 import { noQuestions } from "../../src/shared/tui.ts";
 
-test("un overlay se esconde solo mientras una pregunta ocupa el sitio del chat", () => {
+test("an overlay hides only while a question takes the chat's place", () => {
     const chat = { actionHandlers: {}, onSubmit() {}, render: () => [], invalidate() {} };
     const question = { render: () => [], invalidate() {} };
     const panel = { render: () => [], invalidate() {} };
@@ -15,12 +15,12 @@ test("un overlay se esconde solo mientras una pregunta ocupa el sitio del chat",
 
     container.clear();
     container.addChild(question);
-    // Pi aún no le dio el foco: tiene que saber que era del panel para devolvérselo.
+    // Pi did not give it the focus yet: it has to know it was the panel's to give it back.
     assert.equal(visible(), true);
     focusTarget = question;
     assert.equal(visible(), false);
 
-    // Pi repone el editor antes de cambiar el foco.
+    // Pi restores the editor before changing the focus.
     container.clear();
     container.addChild(chat);
     assert.equal(visible(), true);

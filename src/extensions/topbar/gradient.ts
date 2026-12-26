@@ -1,8 +1,8 @@
 import { mixColors } from "@earendil-works/pi-tui";
 import type { Color } from "@earendil-works/pi-tui";
 
-// Puntos del degradado de las barras, del vacío (0) al lleno (1): azul,
-// amarillo hacia el 60 % y rojo al final, tomados del tema activo.
+// Stops of the bars' gradient, from empty (0) to full (1): blue, yellow around 60% and red at
+// the end, taken from the active theme.
 export const STOPS = [
     [0, "mdLink"],
     [0.6, "warning"],
@@ -11,7 +11,7 @@ export const STOPS = [
 
 export type StopToken = (typeof STOPS)[number][1];
 
-/** El color en el punto `t` (de 0 a 1), mezclado en OKLCH entre dos paradas. */
+/** The color at point `t` (0 to 1), mixed in OKLCH between two stops. */
 export function gradientColor(colors: Record<StopToken, Color>, t: number): Color {
     const dot = Math.min(1, Math.max(0, t));
     for (let i = 1; i < STOPS.length; i++) {

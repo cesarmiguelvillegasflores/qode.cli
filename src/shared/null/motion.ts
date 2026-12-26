@@ -8,7 +8,7 @@ export interface Point {
     col: number;
 }
 
-// Dónde está el bloque de null y qué tamaño tiene la mascota (tamano.ts).
+// Where null's block is and what size the mascot has (size.ts).
 export interface Pose extends Point {
     size: number;
 }
@@ -23,20 +23,20 @@ export interface Screen {
     columnCount: number;
 }
 
-// La mascota flota una fila arriba y abajo: su overlay tiene una fila más que
-// el dibujo, vacía arriba o abajo según el momento.
+// The mascot floats a row up and down: its overlay has one row more than the drawing, empty
+// above or below depending on the moment.
 export const MASCOT_HEIGHT = PET.length + 1;
 
-// Columnas entre la mascota y el globo (cuya primera columna es la colita).
+// Columns between the mascot and the balloon (whose first column is the tail).
 const SEPARATION = 1;
 
 export const TRAVEL_DURATION = 450;
-// Si además cambia de tamaño, tarda más, para que se vea cómo encoge o crece.
+// If it also changes size, it takes longer, so one sees how it shrinks or grows.
 export const CHANGE_DURATION = 750;
 export const FLOAT_PERIOD = 1600;
 
-// El bloque es la mascota a la izquierda y el globo a la derecha, una fila
-// más abajo para que la colita quede a la altura de los ojos.
+// The block is the mascot on the left and the balloon on the right, one row lower so the tail
+// is at the height of the eyes.
 export function blockMeasure(balloon: Measure): Measure {
     return {
         width: PET_WIDTH + SEPARATION + balloon.width,
@@ -52,11 +52,10 @@ function limitTo(value: number, minimum: number, maximum: number) {
     return Math.max(minimum, Math.min(value, Math.max(minimum, maximum)));
 }
 
-// Dónde va el bloque. Si se posa, la mascota queda justo sobre la zona (el
-// dibujo del inicio). Si no hay zona, en el centro. Si no, debajo de la zona y
-// su marco si cabe (o siempre, con `soloDebajo`), si no encima, y si tampoco,
-// donde haya más sitio; en horizontal, centrado con la zona. Siempre dentro de
-// la pantalla.
+// Where the block goes. If it perches, the mascot ends up right over the zone (the start
+// screen's drawing). If there is no zone, in the center. Otherwise, below the zone and its
+// frame if it fits (or always, with `onlyBelow`), otherwise above, and failing that, where
+// there is more room; horizontally, centered with the zone. Always inside the screen.
 export function locate(
     zone: Zone | undefined,
     poseIt: boolean,
@@ -75,12 +74,12 @@ export function locate(
         });
     }
     if (poseIt) {
-        // La primera fila del overlay es la que queda libre al flotar.
+        // The overlay's first row is the one left free when floating.
         return inside({ row: zone.row - 1, col: zone.col });
     }
 
-    // Lo que ocupa el marco fuera de la zona. Con `soloDebajo` la zona es
-    // solo un ancla, sin marco.
+    // What the frame takes outside the zone. With `onlyBelow` the zone is only an anchor,
+    // without a frame.
     const margin = zone.border === "inside" || onlyBelow ? 0 : 1;
     const col = Math.round(zone.col + zone.width / 2 - block.width / 2);
     const down = zone.row + zone.height + margin;
@@ -96,9 +95,9 @@ export function locate(
     return inside({ row: spotBelow >= spotAbove ? down : up, col });
 }
 
-// null justo sobre un dibujo suyo y con su tamaño, o lo más cerca que quepa.
+// null right over a drawing of itself and at its size, or as close as fits.
 export function poseAt(zone: Zone, screen: Screen): Pose {
-    // La zona de la miniatura junto al chat, que siempre cabe.
+    // The zone of the miniature next to the chat, which always fits.
     if (zone.id === "null") {
         return { row: zone.row - 1, col: zone.col, size: MINI_SIZE };
     }
@@ -106,7 +105,7 @@ export function poseAt(zone: Zone, screen: Screen): Pose {
     return { ...dot, size: FULL_SIZE };
 }
 
-// Lo que ocupa null entero en una pose, con la fila que deja libre al flotar.
+// What the whole of null takes in a pose, with the row it leaves free when floating.
 export function poseZone({ row, col }: Point): Zone {
     return { id: "null", row, col, width: PET_WIDTH, height: MASCOT_HEIGHT };
 }
@@ -115,8 +114,8 @@ export function durationOf(from: Pose, upTo: Pose) {
     return from.size === upTo.size ? TRAVEL_DURATION : CHANGE_DURATION;
 }
 
-// La pose a los `ms` milisegundos de salir. Al cambiar de tamaño arranca y
-// frena despacio, y avanza por fracciones de celda.
+// The pose `ms` milliseconds after leaving. When changing size it starts and stops slowly, and
+// advances by fractions of a cell.
 export function onTheWay(from: Pose, upTo: Pose, ms: number): Pose {
     const p = Math.max(0, Math.min(1, ms / durationOf(from, upTo)));
     if (from.size === upTo.size) {
@@ -131,14 +130,14 @@ export function onTheWay(from: Pose, upTo: Pose, ms: number): Pose {
     };
 }
 
-// null en una pose: las líneas de su overlay y dónde va. Entero es el dibujo de
-// siempre; en los demás tamaños se coloca al punto más cercano, no a la celda.
+// null in a pose: the lines of its overlay and where it goes. Whole it is the usual drawing; in
+// the other sizes it is placed to the nearest dot, not cell.
 export function drawPose(pose: Pose, lift: 0 | 1, stroke: Stroke): { dot: Point; lines: string[] } {
     if (pose.size === FULL_SIZE && Number.isInteger(pose.row) && Number.isInteger(pose.col)) {
         return { dot: { row: pose.row, col: pose.col }, lines: mascotLines(lift) };
     }
     const x = Math.max(0, Math.round(pose.col * 2));
-    // La primera fila es la que queda libre al flotar.
+    // The first row is the one left free when floating.
     const y = Math.max(0, Math.round((pose.row + 1 - lift) * 4));
     return {
         dot: { row: Math.floor(y / 4), col: Math.floor(x / 2) },
@@ -146,7 +145,7 @@ export function drawPose(pose: Pose, lift: 0 | 1, stroke: Stroke): { dot: Point;
     };
 }
 
-// Viaje de un punto a otro que frena al llegar. `progreso` va de 0 a 1.
+// A trip from one point to another that slows on arrival. `progress` goes from 0 to 1.
 export function interpolate(from: Point, upTo: Point, progressState: number): Point {
     const p = Math.max(0, Math.min(1, progressState));
     const soft = 1 - (1 - p) ** 3;
@@ -156,15 +155,15 @@ export function interpolate(from: Point, upTo: Point, progressState: number): Po
     };
 }
 
-// Cuánto sube la mascota al flotar (0 o 1 fila) a los `ms` milisegundos.
+// How much the mascot rises when floating (0 or 1 row) at `ms` milliseconds.
 export function floating(ms: number): 0 | 1 {
     return ms % FLOAT_PERIOD < FLOAT_PERIOD / 2 ? 0 : 1;
 }
 
-// Las líneas del overlay de la mascota: el dibujo, intacto, con la fila libre
-// abajo cuando sube y arriba cuando baja, y la separación con el globo a la
-// derecha, para que el bloque mida siempre lo mismo. Al componerse con
-// transparencia (transparencia.ts), esos huecos dejan ver lo de debajo.
+// The lines of the mascot's overlay: the drawing, intact, with the free row below when it rises
+// and above when it falls, and the gap to the balloon on the right, so the block always
+// measures the same. Being composed with transparency (transparency.ts), those gaps let what is
+// below show.
 export function mascotLines(lift: 0 | 1): string[] {
     const filler = " ".repeat(SEPARATION);
     const blank = " ".repeat(PET_WIDTH);

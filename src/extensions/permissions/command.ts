@@ -1,4 +1,4 @@
-// /permissions: las reglas guardadas de este proyecto, para quitar la que se elija.
+// /permissions: this project's saved rules, to remove the chosen one.
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { escapeLine } from "../../shared/text.ts";
@@ -19,7 +19,7 @@ export async function manage(ctx: ExtensionCommandContext) {
             ctx.ui.notify(t.noneOf, "info");
             return;
         }
-        // Numeradas, para distinguir dos que se vean igual.
+        // Numbered, to tell apart two that look the same.
         const options = rules.map(
             ({ decision, rule }, i) => `${i + 1}. ${t[decision]} · ${escapeLine(rule)}`,
         );

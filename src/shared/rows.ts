@@ -1,19 +1,19 @@
-// Lo que se puede elegir en un menú.
+// What can be chosen in a menu.
 export interface Item {
     group: string;
     title: string;
-    // Texto secundario, detrás del título.
+    // Secondary text, after the title.
     detail?: string;
 }
 
 export type Row<T extends Item> =
     | { kind: "empty" }
     | { kind: "group"; text: string }
-    // `indice` es la posición del elemento en la lista.
+    // `index` is the item's position in the list.
     | { kind: "item"; item: T; index: number };
 
-// Una fila por elemento, con el título de cada grupo encima y una línea vacía
-// entre grupos. Al buscar no hay grupos: manda el orden de los resultados.
+// One row per item, with each group's title above and an empty line between groups. When
+// searching there are no groups: the order of the results rules.
 export function createRows<T extends Item>(items: T[], withGroups: boolean): Row<T>[] {
     return items.flatMap((item, index): Row<T>[] => {
         const row: Row<T> = { kind: "item", item, index };
@@ -25,8 +25,8 @@ export function createRows<T extends Item>(items: T[], withGroups: boolean): Row
     });
 }
 
-// La primera fila visible: se desplaza lo mínimo desde `desde` para mostrar el
-// elemento elegido y, si es el primero de su grupo, también el título.
+// The first visible row: it scrolls the least from `from` to show the chosen item and, if it is
+// the first of its group, the title too.
 export function scroll(
     rows: readonly { kind: string; index?: number }[],
     picked: number,

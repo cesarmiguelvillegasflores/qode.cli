@@ -8,9 +8,9 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { workflow } from "../../src/extensions/workflow/index.ts";
 import { SKILLS_FOLDER, readRules } from "../../src/extensions/workflow/methodology.ts";
 
-// Carga la extensión con un Pi mínimo y los ajustes en una carpeta aparte.
+// Loads the extension with a minimal pi and the settings in a separate folder.
 function open(t: TestContext) {
-    const folder = mkdtempSync(join(tmpdir(), "qode-flujo-"));
+    const folder = mkdtempSync(join(tmpdir(), "qode-workflow-"));
     const previous = process.env["PI_CODING_AGENT_DIR"];
     process.env["PI_CODING_AGENT_DIR"] = folder;
     t.after(() => {
@@ -44,7 +44,7 @@ function open(t: TestContext) {
     return { folder, execute, rules, skills, notes };
 }
 
-test("las reglas van en el prompt y las skills se ofrecen, salvo que se apague", async (t) => {
+test("the rules go in the prompt and the skills are offered, unless turned off", async (t) => {
     const { folder, execute, rules, skills } = open(t);
 
     assert.equal(rules(), readRules());
@@ -59,27 +59,27 @@ test("las reglas van en el prompt y las skills se ofrecen, salvo que se apague",
     assert.equal(rules(), readRules());
 });
 
-test("cerrar el menú o escribir otra cosa no cambia nada", async (t) => {
+test("closing the menu or typing something else changes nothing", async (t) => {
     const { execute, rules, notes } = open(t);
     await execute("", () => undefined);
-    await execute("quizá");
+    await execute("maybe");
     assert.equal(rules(), readRules());
     assert.equal(notes.length, 1);
 });
 
-test("un ajuste dañado no se sobrescribe", async (t) => {
+test("a damaged setting is not overwritten", async (t) => {
     const { folder, execute, notes } = open(t);
-    writeFileSync(join(folder, "qode.json"), "{roto");
+    writeFileSync(join(folder, "qode.json"), "{broken");
     await execute("off");
-    assert.equal(readFileSync(join(folder, "qode.json"), "utf8"), "{roto");
+    assert.equal(readFileSync(join(folder, "qode.json"), "utf8"), "{broken");
     assert.match(notes[0]!, /could not be saved/);
 });
 
-test("las reglas son cortas: van en cada petición", () => {
+test("the rules are short: they go in every request", () => {
     assert.ok(readRules().split(/\s+/).length <= 600);
 });
 
-test("cada skill tiene el nombre de su carpeta y una descripción", () => {
+test("each skill has its folder's name and a description", () => {
     const folders = readdirSync(SKILLS_FOLDER);
     assert.ok(folders.length > 0);
     for (const folder of folders) {
@@ -89,7 +89,7 @@ test("cada skill tiene el nombre de su carpeta y una descripción", () => {
     }
 });
 
-test("las reglas nombran las skills que existen", () => {
+test("the rules name the skills that exist", () => {
     const skills = readdirSync(SKILLS_FOLDER);
     for (const [, name] of readRules().matchAll(/\b(qode-[a-z-]+) skill/g)) {
         assert.ok(skills.includes(name!), name);

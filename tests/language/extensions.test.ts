@@ -14,18 +14,18 @@ import { start } from "../../src/extensions/startup/index.ts";
 import { permissions } from "../../src/extensions/permissions/index.ts";
 import { texts as permissionTexts } from "../../src/extensions/permissions/texts.ts";
 
-// Lo que podría romperse en las demás extensiones al salir del inglés.
+// What could break in the other extensions on leaving English.
 beforeEach(() => setLanguage("es"));
 afterEach(() => setLanguage("en"));
 
 const plain = (_color: unknown, text: string) => text;
 
-test("los permisos en español: una vez, sesión, bloquear y Esc", async () => {
+test("the permissions in Spanish: once, session, block and Esc", async () => {
     const { once, session, block, alwaysHere } = permissionTexts();
     let handlerFn: Function = () => {};
     let reply: string | undefined;
     let questions = 0;
-    // Que no lea los permisos de quien ejecuta las pruebas.
+    // So it does not read the permissions of whoever runs the tests.
     process.env["PI_CODING_AGENT_DIR"] = join(tmpdir(), "qode-sin-permisos");
     permissions({
         on: (e: string, f: Function) => e === "tool_call" && (handlerFn = f),
@@ -53,12 +53,12 @@ test("los permisos en español: una vez, sesión, bloquear y Esc", async () => {
     assert.equal(await callIt(once), true);
     assert.equal(await callIt(undefined), false);
     assert.equal(await callIt(session), true);
-    // Con permiso de sesión ya no pregunta.
+    // With session permission it no longer asks.
     assert.equal(await callIt(undefined), true);
     assert.equal(questions, 5);
 });
 
-test("las opciones de un permiso son distintas entre sí en cada idioma", () => {
+test("a permission's options differ from each other in each language", () => {
     for (const language of LANGUAGES) {
         setLanguage(language);
         const { once, session, block } = permissionTexts();
@@ -66,14 +66,14 @@ test("las opciones de un permiso son distintas entre sí en cada idioma", () => 
     }
 });
 
-test("la bienvenida encuentra los atajos del inicio aunque cambie su texto", () => {
+test("the welcome finds the start screen's shortcuts even if their text changes", () => {
     const notices: any[] = [];
     let header: any;
     start("1.0.0")({
         on: (_e: string, f: Function) =>
             f({}, {
                 mode: "tui",
-                cwd: "/proyecto",
+                cwd: "/project",
                 ui: {
                     setHeader: (create: Function) =>
                         (header = create({ terminal: { rows: 50 }, children: [], requestRender() {} }, { fg: plain })),
@@ -92,7 +92,7 @@ test("la bienvenida encuentra los atajos del inicio aunque cambie su texto", () 
     }
 });
 
-test("el globo muestra las teclas en cada idioma y nunca se sale", () => {
+test("the balloon shows the keys in each language and never goes off", () => {
     for (const language of LANGUAGES) {
         setLanguage(language);
         const { steps, help, finalHelp } = welcomeTexts();
@@ -109,6 +109,6 @@ test("el globo muestra las teclas en cada idioma y nunca se sale", () => {
     }
 });
 
-test("la barra dice en español que no hay modelo", () => {
+test("the bar says in Spanish that there is no model", () => {
     assert.ok(drawLine({ folder: "~" }, 80, plain).includes(barTexts().noModel));
 });

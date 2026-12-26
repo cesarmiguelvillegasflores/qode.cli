@@ -23,15 +23,15 @@ export interface PermissionRequest {
 
 type Call = Pick<ToolCallEvent, "toolName" | "input">;
 
-// Además de leer, estas no cambian nada: present_plan y ask_user solo le preguntan al usuario
-// y update_todos solo cambia la lista que él ve.
+// Besides reading, these change nothing: present_plan and ask_user only ask the user and
+// update_todos only changes the list they see.
 const FREE = new Set(["find", "ls", PLAN_TOOL, QUESTION_TOOL, TASKS_TOOL]);
 
-// Carpetas del proyecto desde las que se ejecuta código sin pasar por bash: los
-// hooks de Git y las extensiones de Pi.
+// Project folders from which code runs without going through bash: Git's hooks and pi's
+// extensions.
 const WITH_CODE = new Set([".git", ".pi"]);
 
-// La ruta escrita y, si es otra (un enlace), a la que lleva.
+// The written path and, if it is another one (a link), where it leads.
 function describeDetail(path: string, location: Location) {
     const detail = escapeText(path);
     return location.kind === "uncertain" || location.target === path
@@ -52,14 +52,14 @@ function requestRead(tool: "read" | "grep", path: string, project: string): Perm
     };
 }
 
-// Pi ya dibuja el contenido de write y el diff de edit encima del diálogo.
+// Pi already draws write's content and edit's diff above the dialog.
 function requestFile(
     tool: "write" | "edit",
     path: string,
     project: string,
 ): PermissionRequest {
-    // Si el archivo no existe, edit prueba otras grafías del nombre y podría
-    // acabar en uno distinto del que se comprueba aquí.
+    // If the file does not exist, edit tries other spellings of the name and could end up on
+    // one different from the one checked here.
     const location = locate(path, project, {
         mustExist: tool === "edit",
     });
@@ -112,7 +112,7 @@ export function createRequestInfo(e: Call, project: string): PermissionRequest {
     if (isToolCallEventType("edit", event)) {
         return requestFile("edit", event.input.path, project);
     }
-    // bash_background es el mismo comando sin esperar: se pide como el de bash.
+    // bash_background is the same command without waiting: it is asked like bash's.
     if (runsCommands(e.toolName)) {
         return requestCommand(e.toolName, String((e.input as { command?: unknown }).command ?? ""));
     }

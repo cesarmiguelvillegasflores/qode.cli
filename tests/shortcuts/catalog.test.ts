@@ -10,19 +10,19 @@ import { filterShortcuts, readShortcuts } from "../../src/extensions/shortcuts/c
 
 afterEach(() => setLanguage("en"));
 
-// Las teclas de Pi, que solo exporta su tipo.
+// Pi's keys, which only export their type.
 const { KeybindingsManager: PiKeys } = await import(
     new URL("core/keybindings.js", import.meta.resolve("@earendil-works/pi-coding-agent")).href
 );
 const fromPi: KeybindingsManager = new PiKeys();
 const keysOf = (action: string) => {
-    // Una acción que Pi ya no tenga desaparecería del panel sin avisar.
+    // An action pi no longer had would disappear from the panel without warning.
     assert.ok(fromPi.getDefinition(action as never), action);
     return fromPi.getKeys(action as never);
 };
 const titles = (list: { title: string }[]) => list.map(({ title }) => title);
 
-test("los atajos salen en el idioma actual", () => {
+test("the shortcuts come out in the current language", () => {
     assert.equal(readShortcuts(keysOf, true)[0]!.title, "Command menu");
     setLanguage("es");
     const [firstOne] = readShortcuts(keysOf, true);
@@ -33,7 +33,7 @@ test("los atajos salen en el idioma actual", () => {
     assert.equal(keyName("alt+left"), "alt+←");
 });
 
-test("usa las teclas del usuario y omite las acciones sin tecla", () => {
+test("uses the user's keys and leaves out actions without a key", () => {
     const keys: Record<string, string[]> = { "app.session.new": ["alt+n"] };
     const list = readShortcuts((action) => keys[action] ?? [], true);
     assert.deepEqual(titles(list), [
@@ -54,7 +54,7 @@ test("usa las teclas del usuario y omite las acciones sin tecla", () => {
     ]);
 });
 
-test("shift+↑ y shift+↓ tienen sus filas; las demás teclas del nivel, si el usuario puso alguna", () => {
+test("shift+↑ and shift+↓ have their rows; the other level keys, if the user set any", () => {
     const withValue = (keys: string[]) =>
         readShortcuts((action) => (action === "app.thinking.cycle" ? keys : []), true)
             .filter(({ group }) => group === "Model")
@@ -64,12 +64,12 @@ test("shift+↑ y shift+↓ tienen sus filas; las demás teclas del nivel, si el
     assert.deepEqual(withValue(["alt+t", "shift+up", "shift+down"]), [...ownOnes, ["Next thinking level", "alt+t"]]);
 });
 
-test("los de desplazarse solo salen a pantalla completa", () => {
+test("the scrolling ones only come out in full screen", () => {
     assert.ok(titles(readShortcuts(keysOf, true)).includes("Scroll up one page"));
     assert.ok(!titles(readShortcuts(keysOf, false)).includes("Scroll up one page"));
 });
 
-test("busca por lo que hace y por la tecla", () => {
+test("searches by what it does and by the key", () => {
     setLanguage("es");
     const list = readShortcuts(keysOf, true);
     assert.equal(filterShortcuts(list, " "), list);
@@ -78,7 +78,7 @@ test("busca por lo que hace y por la tecla", () => {
     assert.ok(titles(filterShortcuts(list, "repág")).includes("Subir una página"));
 });
 
-test("en cada idioma caben el título y al menos una tecla de cada atajo", () => {
+test("in each language the title and at least one key of each shortcut fit", () => {
     const theme = { fg: (_c: string, t: string) => t, bg: (_c: string, t: string) => t, bold: (t: string) => t };
     for (const language of LANGUAGES) {
         setLanguage(language);

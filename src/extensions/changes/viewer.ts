@@ -13,18 +13,18 @@ import { adjust, onBothSides, paintCounter, paintType } from "./line.ts";
 import type { Selectable } from "./list.ts";
 import { texts } from "./texts.ts";
 
-// Las que se preparan de un archivo: nadie repasa más aquí.
+// How many of a file are prepared: nobody reviews more here.
 const MAX_LINES = 20_000;
-// La ruta y una separación.
+// The path and a gap.
 const ROWS_ABOVE = 2;
-// Las que se ven por encima del primer cambio al abrirlo.
+// How many are seen above the first change when opening it.
 const CONTEXT = 3;
 const WHEEL = 3;
-// Más texto tardaría en colorearse.
+// More text would take too long to color.
 const COLORABLE = 200_000;
 
 export interface Options {
-    // El archivo entero con sus cambios; undefined si su contenido no se puede mostrar.
+    // The whole file with its changes; undefined if its content cannot be shown.
     readDiff: (picked: Selectable) => Promise<string[] | undefined>;
     colorize: (path: string, text: string) => string[];
     copy: (text: string) => void;
@@ -33,38 +33,37 @@ export interface Options {
 }
 
 interface ReadResult {
-    // Una por fila, también las borradas.
+    // One per row, deleted ones too.
     lines: DiffLine[];
-    // El texto de esas filas, solo para leer: lleva el cursor y la selección.
+    // The text of those rows, read only: it holds the cursor and the selection.
     document: EditorDocument;
     colors: (string | undefined)[] | undefined;
-    // Por qué no hay ninguna.
+    // Why there are none.
     message: string;
 }
 
-// Un tramo de filas; las dos entran.
+// A span of rows; both ends included.
 export interface Span {
     from: number;
     upTo: number;
 }
 
-// Un archivo entero con lo agregado y lo eliminado, por el que moverse y donde señalar:
-// la columna derecha.
+// A whole file with what was added and removed, to move through and point at: the right column.
 export class Viewer {
     private readonly options: Options;
     private picked: Selectable | undefined;
-    // Al volver a leer los cambios, los archivos son otros y su contenido también.
+    // On reading the changes again, the files are others and so is their content.
     private readonly readItems = new WeakMap<File, ReadResult>();
     private isReading = false;
-    // Dónde estaba el cursor, si se vuelve a leer el mismo archivo.
+    // Where the cursor was, if the same file is read again.
     private previous: Position | undefined;
-    // La primera fila y columna que se ven. Sin fila, la del cursor con contexto.
+    // The first row and column in view. Without a row, the cursor's with context.
     private up: number | undefined;
     private left = 0;
-    // El cursor manda sobre el desplazamiento, salvo tras la rueda.
+    // The cursor rules over scrolling, except after the wheel.
     private followCursor = true;
     private highlightedOne: Span | undefined;
-    // Del último dibujo.
+    // From the last drawing.
     private height = 1;
     private width = 1;
     private textCol = 0;
@@ -77,7 +76,7 @@ export class Viewer {
         return this.picked && this.readItems.get(this.picked.file);
     }
 
-    /** Las filas de una página, con una de la anterior. */
+    /** The rows of a page, with one from the previous one. */
     get page() {
         return Math.max(1, this.height - 1);
     }
@@ -86,13 +85,13 @@ export class Viewer {
         return this.picked !== undefined && !this.wasRead;
     }
 
-    /** Sus filas, si ya se leyó y se puede ver. */
+    /** Its rows, if it has been read and can be shown. */
     get lines(): readonly DiffLine[] | undefined {
         const lines = this.wasRead?.lines;
         return lines && lines.length > 0 ? lines : undefined;
     }
 
-    /** La línea del archivo de ahora que hay en el cursor, o la siguiente si se borró. */
+    /** The line of the current file under the cursor, or the next one if it was deleted. */
     get currentLine() {
         const { wasRead } = this;
         if (!wasRead) {
@@ -103,20 +102,20 @@ export class Viewer {
         return (wasRead.lines.slice(line).find(stillLeft) ?? wasRead.lines.findLast(stillLeft))?.num;
     }
 
-    /** Hay algo señalado, pero solo espacios o líneas vacías. */
+    /** Something is selected, but only spaces or empty lines. */
     get pointedEmpty() {
         const document = this.wasRead?.document;
         return document?.selection() !== undefined && document.selected().trim() === "";
     }
 
-    /** Las filas señaladas. */
+    /** The selected rows. */
     get pointed(): Span | undefined {
         const range = this.wasRead?.document.selection();
         if (!range) {
             return undefined;
         }
         const [{ line: from }, end] = range;
-        // Bajar con shift deja el cursor al principio de la siguiente.
+        // Moving down with shift leaves the cursor at the start of the next one.
         return { from, upTo: end.col === 0 && end.line > from ? end.line - 1 : end.line };
     }
 
@@ -142,8 +141,8 @@ export class Viewer {
         }
     }
 
-    // De uno en uno: al recorrer la lista deprisa se saltan los de en medio, en vez
-    // de abrir un git por cada uno.
+    // One at a time: going through the list quickly skips the ones in between, instead of
+    // running a git for each.
     private read() {
         const { picked } = this;
         if (this.isReading || !picked || this.readItems.has(picked.file)) {
@@ -172,7 +171,7 @@ export class Viewer {
             });
     }
 
-    /** Trae esas filas a la vista y atenúa las demás; sin ninguna, deja de hacerlo. */
+    /** Brings those rows into view and dims the rest; with none, stops doing it. */
     highlight(span: Span | undefined) {
         this.highlightedOne = span;
         const total = this.lines?.length ?? 0;
@@ -183,7 +182,7 @@ export class Viewer {
         }
     }
 
-    /** Dónde se ven esas filas, contando desde la primera que dibuja `dibujar()`. */
+    /** Where those rows are seen, counting from the first one `draw()` draws. */
     spotOf({ from, upTo }: Span) {
         const up = this.up ?? 0;
         const row = Math.max(0, Math.min(from - up, this.height - 1));
@@ -191,7 +190,7 @@ export class Viewer {
         return { row: ROWS_ABOVE + row, height: end - row + 1 };
     }
 
-    /** El primer grupo de líneas que cambiaron. */
+    /** The first group of lines that changed. */
     get firstChange(): Span | undefined {
         const lines = this.lines ?? [];
         const doesChange = ({ kind }: DiffLine) => kind === "more" || kind === "less";
@@ -200,13 +199,13 @@ export class Viewer {
         return from < 0 ? undefined : { from, upTo: (continues < 0 ? lines.length : continues) - 1 };
     }
 
-    /** Mueve lo que se ve, sin el cursor. */
+    /** Moves what is in view, without the cursor. */
     scroll(rows: number) {
         this.up = Math.max(0, (this.up ?? 0) + rows);
         this.followCursor = false;
     }
 
-    /** Quita lo señalado; false si no había nada. */
+    /** Removes the selection; false if there was none. */
     release() {
         const document = this.wasRead?.document;
         if (!document?.selection()) {
@@ -216,7 +215,7 @@ export class Viewer {
         return true;
     }
 
-    /** Una tecla para moverse, señalar o copiar; false si no es ninguna. */
+    /** A key to move, select or copy; false if it is none of them. */
     key(data: string) {
         const document = this.wasRead?.document;
         const key = parseKey(data)?.toLowerCase();
@@ -263,7 +262,7 @@ export class Viewer {
         return false;
     }
 
-    // Al principio del cambio siguiente o del anterior: un grupo de líneas seguidas.
+    // To the start of the next or previous change: a group of consecutive lines.
     private skip(step: 1 | -1) {
         const { lines, document } = this.wasRead!;
         const doesChange = (i: number) => lines[i]?.kind === "more" || lines[i]?.kind === "less";
@@ -275,7 +274,7 @@ export class Viewer {
         }
     }
 
-    /** Con la posición contada desde la esquina de lo que dibuja `dibujar()`. */
+    /** With the position counted from the corner of what `draw()` draws. */
     handleMouse(event: TuiMouseEvent): TuiMouseEventResult {
         if (event.type === "wheel" && event.wheelDelta) {
             this.scroll(Math.sign(event.wheelDelta) * WHEEL);
@@ -303,7 +302,7 @@ export class Viewer {
         return { handled: true };
     }
 
-    /** `alto` filas de `ancho` columnas. `activo` si tiene el teclado. */
+    /** `height` rows of `width` columns. `isActive` if it has the keyboard. */
     draw(width: number, height: number, isActive: boolean): string[] {
         const file = this.picked?.file;
         this.height = Math.max(1, height - ROWS_ABOVE);
@@ -346,7 +345,7 @@ export class Viewer {
         wasRead.colors ??= this.colorize(wasRead);
         const { colors } = wasRead;
         const figures = String(lines.reduce((larger, { num = 0 }) => Math.max(larger, num), 0)).length;
-        // El número, y el signo entre dos espacios.
+        // The number, and the sign between two spaces.
         this.textCol = figures + 3;
         this.width = Math.max(1, width - this.textCol);
         this.place(document);
@@ -375,7 +374,7 @@ export class Viewer {
                 theme.fg(atCursor ? "accent" : "dim", String(num ?? "").padStart(figures)) +
                 (explainedOne ? theme.fg("accent", "▌") : " ") +
                 theme.fg(COLORS[kind], `${sign} `);
-            // En un sitio mínimo no cabe ni el número.
+            // In a tiny space not even the number fits.
             return width > this.textCol
                 ? (background ? theme.bg(background, numbered) : numbered) + content + (background ? theme.bg(background, filler) : filler)
                 : trim(sign + showable(text).replace(/\t/g, " "), width, "end");
@@ -393,7 +392,7 @@ export class Viewer {
         this.up = Math.max(0, Math.min(this.up, document.total - this.height));
     }
 
-    // Cada lado aparte: juntas, las líneas de antes y las de ahora no son un programa.
+    // Each side apart: together, the old lines and the new ones are not a program.
     private colorize({ lines }: ReadResult): (string | undefined)[] {
         const path = this.picked!.file.path;
         const colors = Array<string | undefined>(lines.length).fill(undefined);
@@ -414,7 +413,7 @@ export class Viewer {
 
 function prepareLines(diff: string[]): DiffLine[] {
     const lines = readLines(diff.slice(0, MAX_LINES))
-        // Entre trozos, unos puntos; el primero no los necesita.
+        // Dots between chunks; the first one does not need them.
         .filter(({ kind, text }, i) => i > 0 || kind !== "chunk" || text !== "")
         .map((line) => (line.kind === "chunk" ? { ...line, text: `⋯ ${line.text}`.trimEnd() } : line));
     const areLeftOver = diff.length - MAX_LINES;

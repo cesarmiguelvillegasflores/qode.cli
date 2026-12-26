@@ -6,8 +6,8 @@ import { texts } from "./texts.ts";
 
 const VISIBLE_ROWS = 12;
 
-// Lista de temas para `ctx.ui.custom()`: avisa al moverse para la vista
-// previa, y termina con el tema elegido o undefined si se cancela.
+// A list of themes for `ctx.ui.custom()`: announces when moving, for the preview, and ends with
+// the chosen theme or undefined if cancelled.
 export function createSelector(
     themes: SelectItem[],
     current: string,
@@ -27,8 +27,8 @@ export function createSelector(
     list.onCancel = () => terminate(undefined);
 
     return {
-        // La vista previa cambia el tema mientras la lista está abierta: se
-        // usa el activo en cada fotograma, no el de cuando se abrió.
+        // The preview changes the theme while the list is open: the active one is used on each
+        // frame, not the one from when it was opened.
         render: (width) => {
             const theme = activeTheme();
             return [

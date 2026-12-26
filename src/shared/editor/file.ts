@@ -4,12 +4,12 @@ import { save, read } from "./disk.ts";
 import type { ReadResult } from "./disk.ts";
 import { Editor } from "./editor.ts";
 
-// Cada cuánto se mira si el archivo cambió por fuera.
+// How often the file is checked for outside changes.
 const EVERY = 1500;
 
 export interface Options {
     path: string;
-    // Como se enseña, sin escapar.
+    // As it is shown, unescaped.
     visible: string;
     line?: number | undefined;
     theme: Theme;
@@ -20,11 +20,11 @@ export interface Options {
 
 export interface OpenEditor {
     editor: Editor;
-    // Hay que llamarla siempre al dejar de usarlo.
+    // Must always be called when done with it.
     release: () => void;
 }
 
-/** Un editor para lo que `leer()` leyó de ese archivo, que guarda en él y lo vigila. */
+/** An editor for what `read()` read from that file, which saves into it and watches it. */
 export function editFile(wasRead: ReadResult, options: Options): OpenEditor {
     const { path, visible, line, theme, redraw, close, onSave } = options;
     let { bytes } = wasRead;
@@ -41,7 +41,7 @@ export function editFile(wasRead: ReadResult, options: Options): OpenEditor {
             }
             return result;
         },
-        // Lo nuevo del disco pasa a ser lo que se está editando.
+        // What is new on disk becomes what is being edited.
         reload: async () => {
             const added = await read(path);
             if ("reason" in added) {
@@ -57,7 +57,7 @@ export function editFile(wasRead: ReadResult, options: Options): OpenEditor {
         close,
     });
 
-    // Con cambios propios se avisa una vez, y al guardar se pregunta.
+    // With changes of our own it warns once, and asks on saving.
     let warned: Buffer | undefined;
     let looking = false;
     const watch = setInterval(async () => {
@@ -68,7 +68,7 @@ export function editFile(wasRead: ReadResult, options: Options): OpenEditor {
         const knownItems = bytes;
         const added = await read(path);
         looking = false;
-        // Mientras se leía pudo guardarse o recargarse.
+        // While it was being read it may have been saved or reloaded.
         if ("reason" in added || bytes !== knownItems || added.bytes.equals(bytes) || warned?.equals(added.bytes)) {
             return;
         }

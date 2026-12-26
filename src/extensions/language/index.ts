@@ -8,19 +8,19 @@ import { languageInstruction } from "./replies.ts";
 import { systemLanguage } from "./system.ts";
 import { NAMES, texts } from "./texts.ts";
 
-// Un cambio que no se pudo guardar: vale hasta cerrar qode, también tras /new
-// o /reload, que vuelven a ejecutar la extensión.
+// A change that could not be saved: it holds until qode is closed, also after /new or /reload,
+// which run the extension again.
 let unsaved: Language | undefined;
 
-// El idioma de qode, con /language. Debe ser la primera extensión: las demás
-// registran sus comandos ya en el idioma que se fija aquí.
+// qode's language, with /language. It must be the first extension: the others register their
+// commands already in the language set here.
 export function language(pi: ExtensionAPI) {
     const path = settingsPath();
     let picked = unsaved ?? readLanguage(path);
     setLanguage(picked ?? systemLanguage(process.env));
 
-    // Solo si el usuario lo eligió: el del sistema no dice en qué idioma
-    // quiere hablar con el modelo.
+    // Only if the user chose it: the system's does not say in which language they want to talk
+    // to the model.
     pi.on("before_agent_start", (event) => {
         if (picked) {
             event.systemPromptOptions.sections["reply_language"] = languageInstruction(picked);
@@ -32,8 +32,8 @@ export function language(pi: ExtensionAPI) {
             description: texts().description,
             getArgumentCompletions: (prefix) => {
                 const written = prefix.trim();
-                // Ya completo no se sugiere: Enter aceptaría la sugerencia en
-                // vez de ejecutar el comando.
+                // Once complete it is not suggested: Enter would accept the suggestion instead
+                // of running the command.
                 const options = LANGUAGES.filter(
                     (id) => id.startsWith(written) && id !== written,
                 ).map((id) => ({ value: id, label: id, description: NAMES[id] }));
@@ -64,8 +64,8 @@ export function language(pi: ExtensionAPI) {
     function change(added: Language, ctx: ExtensionCommandContext) {
         picked = added;
         setLanguage(added);
-        // Pi copia la descripción al registrar un comando: cada extensión
-        // registra otra vez los suyos y después Pi rehace la lista.
+        // Pi copies the description when registering a command: each extension registers its
+        // own again and then pi rebuilds the list.
         pi.events.emit(LANGUAGE_EVENT, added);
         ctx.ui.addAutocompleteProvider((current) => current);
         try {

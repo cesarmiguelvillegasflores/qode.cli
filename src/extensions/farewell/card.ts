@@ -6,12 +6,12 @@ import type { Activity } from "./data.ts";
 import { texts } from "./texts.ts";
 
 export interface Summary extends Activity {
-    // Lo que estuvo abierto qode.cli, en milisegundos.
+    // How long qode.cli was open, in milliseconds.
     duration: number;
     model?: string | undefined;
     folder: string;
     branch?: string | undefined;
-    // Sin él, la sesión no se guardó.
+    // Without it, the session was not saved.
     command?: string | undefined;
 }
 
@@ -20,20 +20,20 @@ export type Paint = (color: "logo" | "label" | "value", text: string) => string;
 const SEPARATION = 4;
 const AFTER_LABEL = 2;
 const DOT = " · ";
-// Con menos sitio a la derecha de null, los datos van debajo.
+// With less room to the right of null, the data goes below.
 const MIN_BESIDE = 42;
-// Con menos sitio para la carpeta, se recorta la fila entera.
+// With less room for the folder, the whole row is trimmed.
 const MIN_FOLDER = 8;
 
 interface Row {
     label: string;
-    // El valor, sin pintar, en las columnas que hay.
+    // The value, unpainted, in the columns there are.
     value: (spot: number) => string;
 }
 
 const atEnd = (text: string) => (spot: number) => trim(text, spot, "end");
 
-// De una ruta importa el final, y la rama se conserva entera mientras quepa.
+// Of a path the end matters, and the branch is kept whole while it fits.
 function folderAndBranch(folder: string, branch: string | undefined) {
     const path = escapeLine(folder);
     const rest = branch === undefined ? "" : DOT + escapeLine(branch);
@@ -87,11 +87,10 @@ function nullText(summary: Summary | undefined, width: number, paint: Paint) {
 }
 
 /**
- * null con la despedida y los datos de la sesión a su derecha, centrados entre
- * sí, o debajo si la terminal es estrecha. Sin resumen, solo la despedida. El
- * comando para retomarla va aparte, solo en su línea y sin recortar, para
- * copiarlo con un triple clic. Si supera `ancho`, la terminal lo parte: Pi ya
- * no dibuja.
+ * null with the goodbye and the session's data to its right, centered on each other, or below
+ * if the terminal is narrow. Without a summary, only the goodbye. The command to resume it goes
+ * apart, alone on its line and untrimmed, to copy it with a triple click. If it exceeds
+ * `width`, the terminal wraps it: pi no longer draws.
  */
 export function drawFarewell(summary: Summary | undefined, width: number, paint: Paint) {
     const mascot = PET.map((line) => paint("logo", line));

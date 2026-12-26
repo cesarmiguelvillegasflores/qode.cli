@@ -11,8 +11,8 @@ interface Details {
     tasks: Task[];
 }
 
-// La herramienta con la que el modelo marca los pasos del plan aprobado. Lo que
-// lee el modelo va en inglés y no se traduce.
+// The tool with which the model checks off the steps of the approved plan. What the model reads
+// is in English and is not translated.
 export function tasksTool(read: () => readonly Task[], save: (tasks: Task[]) => void) {
     return defineTool<ReturnType<typeof createParameters>, Details>({
         name: TASKS_TOOL,
@@ -30,19 +30,19 @@ export function tasksTool(read: () => readonly Task[], save: (tasks: Task[]) => 
         ],
         parameters: createParameters(),
         defaultActive: false,
-        // Cada llamada parte de la lista que dejó la anterior.
+        // Each call starts from the list left by the previous one.
         executionMode: "sequential",
         async execute(_id, { updates = [], add = [], replace = false }) {
             const tasks = apply(replace ? [] : read(), updates, add);
             save(tasks);
             return { content: [{ type: "text", text: describe(tasks) }], details: { tasks } };
         },
-        // Todo cabe en la línea del resultado.
+        // It all fits in the result line.
         renderCall: () => new Container(),
         renderResult(result, _options, theme) {
             const tasks = result.details?.tasks;
             if (!tasks) {
-                // Falló: lo que lee el modelo.
+                // It failed: what the model reads.
                 const text = result.content.map((part) => (part.type === "text" ? part.text : "")).join("\n");
                 return new Text(theme.fg("error", escapeText(text)), 0, 0);
             }

@@ -65,7 +65,7 @@ function prepare(mode = "tui") {
     };
 }
 
-test("ctrl+k y f1 abren y cierran el panel, en el idioma actual", async () => {
+test("ctrl+k and f1 open and close the panel, in the current language", async () => {
     const t = prepare();
     for (const [language, text, open, close] of [
         ["en", /earch shortcuts[^]*Command menu +ctrl\+p[^]*Keyboard shortcuts +ctrl\+k, f1/, CTRL_K, F1],
@@ -84,16 +84,16 @@ test("ctrl+k y f1 abren y cierran el panel, en el idioma actual", async () => {
     assert.deepEqual(t.pressedOnes, []);
 });
 
-test("/hotkeys abre el panel en lugar de la lista de Pi", () => {
+test("/hotkeys opens the panel instead of pi's list", () => {
     const t = prepare();
     assert.equal(t.press("\r"), undefined);
-    t.editor.onSubmit("hola");
+    t.editor.onSubmit("hello");
     t.editor.onSubmit("/hotkeys");
     assert.ok(t.menu());
-    assert.deepEqual(t.fromPi, ["hola"]);
+    assert.deepEqual(t.fromPi, ["hello"]);
 });
 
-test("enter o un clic cierran el panel y ejecutan el atajo; tab no", async () => {
+test("enter or a click close the panel and run the shortcut; tab does not", async () => {
     const t = prepare();
     t.press(CTRL_K);
     t.menu()!.handleInput("\t");
@@ -112,7 +112,7 @@ test("enter o un clic cierran el panel y ejecutan el atajo; tab no", async () =>
     assert.deepEqual(t.pressedOnes, ["\x1b[13;1u"]);
 });
 
-test("al cerrar la sesión, /hotkeys vuelve a ser de Pi", () => {
+test("on closing the session, /hotkeys is pi's again", () => {
     const t = prepare();
     t.press("a");
     t.terminate();
@@ -120,7 +120,7 @@ test("al cerrar la sesión, /hotkeys vuelve a ser de Pi", () => {
     assert.deepEqual(t.fromPi, ["/hotkeys"]);
 });
 
-test("no hace nada con otro menú delante ni fuera de la interfaz", () => {
+test("does nothing with another menu in front nor outside the interface", () => {
     const t = prepare();
     t.status.focus = { render: () => [] };
     assert.equal(t.press(CTRL_K), undefined);

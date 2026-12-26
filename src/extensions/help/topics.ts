@@ -6,13 +6,13 @@ import type { GroupId, TopicId } from "./texts.ts";
 export interface Topic {
     id: TopicId;
     group: GroupId;
-    // Lo que el modelo debe saber de Pi y de qode para dar la lección sin
-    // inventar. Sale de la documentación de Pi (node_modules/@earendil-works/
-    // pi-coding-agent/docs/) y de CLAUDE.md: revísalo al actualizar Pi.
+    // What the model must know about pi and qode to give the lesson without making things up.
+    // It comes from pi's documentation (node_modules/@earendil-works/pi-coding-agent/docs/) and
+    // from CLAUDE.md: review it when updating pi.
     data: string;
 }
 
-// Los temas, en el orden en que se muestran.
+// The topics, in the order they are shown.
 export const TOPICS: readonly Topic[] = [
     {
         id: "agent",
@@ -236,7 +236,7 @@ export function findTopic(id: string) {
     return TOPICS.find((topic) => topic.id === id);
 }
 
-// Lo que se elige en la charla: un tema o escribir una pregunta.
+// What is chosen in the talk: a topic or typing a question.
 export interface Option extends Item {
     id: TopicId | "other";
 }
@@ -249,8 +249,8 @@ export function options(): Option[] {
     ];
 }
 
-// Busca por el título y por el id. «Preguntar otra cosa» sale siempre, al
-// final: lo buscado puede no ser un tema.
+// Searches by title and by id. "Ask something else" always comes out, at the end: what is
+// searched may not be a topic.
 export function filterOptions(list: Option[], search: string) {
     const text = search.trim();
     if (text === "") {

@@ -18,7 +18,7 @@ async function open(path: string) {
     return wasRead;
 }
 
-test("dice por qué no se puede abrir", async (t) => {
+test("says why it cannot be opened", async (t) => {
     const dir = folder(t);
     const reason = async (name: string, content?: string | Buffer) => {
         const path = join(dir, name);
@@ -28,50 +28,50 @@ test("dice por qué no se puede abrir", async (t) => {
         const wasRead = await read(path);
         return "reason" in wasRead ? wasRead.reason : undefined;
     };
-    assert.equal(await reason("nada"), "doesNotExist");
+    assert.equal(await reason("nothing"), "doesNotExist");
     assert.equal(await reason("."), "notAFile");
     assert.equal(await reason("bin", Buffer.from([1, 0, 2])), "binary");
     assert.equal(await reason("latin1", Buffer.from("ñ", "latin1")), "encodingName");
     assert.equal(await reason("large", "a\n".repeat(600_000)), "large");
     assert.equal(await reason("min.js", "a".repeat(20_000)), "longLine");
-    assert.equal(await reason("vacio", ""), undefined);
+    assert.equal(await reason("empty", ""), undefined);
 });
 
-test("guarda en el mismo archivo: conserva los permisos y el enlace", async (t) => {
+test("saves into the same file: keeps the permissions and the link", async (t) => {
     const dir = folder(t);
     const real = join(dir, "real");
-    const link = join(dir, "enlace");
-    writeFileSync(real, "\ufeffuno\r\n");
+    const link = join(dir, "link");
+    writeFileSync(real, "\ufeffone\r\n");
     chmodSync(real, 0o755);
     symlinkSync(real, link);
     const { content, bytes } = await open(link);
-    assert.equal((await save(link, `${content}dos`, bytes)).kind, "saved");
-    assert.equal(readFileSync(real, "utf8"), "\ufeffuno\r\ndos");
-    // Windows no tiene permiso de ejecución.
+    assert.equal((await save(link, `${content}two`, bytes)).kind, "saved");
+    assert.equal(readFileSync(real, "utf8"), "\ufeffone\r\ntwo");
+    // Windows has no execute permission.
     if (process.platform !== "win32") {
         assert.equal(statSync(real).mode & 0o777, 0o755);
     }
     assert.ok(lstatSync(link).isSymbolicLink());
 });
 
-test("no pisa lo que otro cambió o borró, salvo que se lo pidan", async (t) => {
+test("does not overwrite what another changed or deleted, unless asked", async (t) => {
     const path = join(folder(t), "a");
-    writeFileSync(path, "uno");
+    writeFileSync(path, "one");
     const { bytes } = await open(path);
-    writeFileSync(path, "otro");
-    assert.equal((await save(path, "mio", bytes)).kind, "changed");
-    assert.equal(readFileSync(path, "utf8"), "otro");
-    assert.equal((await save(path, "mio", bytes, true)).kind, "saved");
-    assert.equal(readFileSync(path, "utf8"), "mio");
+    writeFileSync(path, "other");
+    assert.equal((await save(path, "mine", bytes)).kind, "changed");
+    assert.equal(readFileSync(path, "utf8"), "other");
+    assert.equal((await save(path, "mine", bytes, true)).kind, "saved");
+    assert.equal(readFileSync(path, "utf8"), "mine");
     unlinkSync(path);
-    assert.equal((await save(path, "mio", bytes)).kind, "changed");
+    assert.equal((await save(path, "mine", bytes)).kind, "changed");
 });
 
-test("sin permiso de escritura lo dice y no pierde nada", { skip: process.getuid?.() === 0 }, async (t) => {
+test("without write permission says so and loses nothing", { skip: process.getuid?.() === 0 }, async (t) => {
     const path = join(folder(t), "a");
-    writeFileSync(path, "uno");
+    writeFileSync(path, "one");
     chmodSync(path, 0o444);
     const { bytes } = await open(path);
-    assert.equal((await save(path, "dos", bytes)).kind, "error");
-    assert.equal(readFileSync(path, "utf8"), "uno");
+    assert.equal((await save(path, "two", bytes)).kind, "error");
+    assert.equal(readFileSync(path, "utf8"), "one");
 });

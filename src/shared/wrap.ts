@@ -1,13 +1,12 @@
-// Varias extensiones cambian a la vez los mismos métodos de un componente de Pi
-// (el contenedor del editor, por ejemplo). Cada una pone su capa, que recibe lo
-// que había debajo; la última en ponerse queda por fuera. Como las capas se
-// recuerdan aparte, se pueden quitar en cualquier orden.
+// Several extensions change the same methods of a pi component at once (the editor's container,
+// for example). Each puts its layer, which receives what was below; the last one to be put
+// stays outermost. Since the layers are remembered apart, they can be removed in any order.
 
 type Fn = (...args: any[]) => unknown;
 type Layer = (next: Fn) => Fn;
 
 interface Stack {
-    // El método propio del objeto, si no lo heredaba.
+    // The object's own method, if it did not inherit it.
     own: PropertyDescriptor | undefined;
     base: Fn;
     layers: Layer[];
@@ -15,8 +14,8 @@ interface Stack {
 
 const stacks = new WeakMap<object, Map<PropertyKey, Stack>>();
 
-// Devuelve cómo quitar la capa. Si el objeto no tiene el método, debajo hay
-// una función que no hace nada.
+// Returns how to remove the layer. If the object does not have the method, below there is a
+// function that does nothing.
 export function wrapMethod<T extends object, K extends keyof T>(
     obj: T,
     method: K,

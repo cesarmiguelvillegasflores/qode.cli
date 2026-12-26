@@ -6,7 +6,7 @@ import { texts } from "../../src/extensions/help/texts.ts";
 
 afterEach(() => setLanguage("en"));
 
-test("cada tema es único, tiene datos y un texto en cada idioma", () => {
+test("each topic is unique, has data and a text in each language", () => {
     assert.equal(new Set(TOPICS.map(({ id }) => id)).size, TOPICS.length);
     for (const language of ["en", "es"] as const) {
         setLanguage(language);
@@ -17,10 +17,10 @@ test("cada tema es único, tiene datos y un texto en cada idioma", () => {
         }
     }
     assert.equal(findTopic("mcp")?.id, "mcp");
-    assert.equal(findTopic("nada"), undefined);
+    assert.equal(findTopic("nothing"), undefined);
 });
 
-test("las opciones van por grupos y preguntar otra cosa es la última", () => {
+test("the options go by groups and asking something else is the last", () => {
     setLanguage("es");
     const list = options();
     assert.equal(list.length, TOPICS.length + 1);
@@ -28,7 +28,7 @@ test("las opciones van por grupos y preguntar otra cosa es la última", () => {
     assert.equal(list.at(-1)?.id, "other");
 });
 
-test("buscar encuentra por título o id y siempre deja preguntar otra cosa", () => {
+test("searching finds by title or id and always leaves asking something else", () => {
     const list = options();
     assert.equal(filterOptions(list, ""), list);
     const mcp = filterOptions(list, "mcp");

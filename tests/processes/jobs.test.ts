@@ -23,7 +23,7 @@ function create(t: TestContext) {
     return { jobs, ends, launch, next };
 }
 
-// Un comando que acaba cuando lo dice la prueba.
+// A command that ends when the test says so.
 function fake(output = "") {
     let finish!: (exitCode: number) => void;
     let fail!: (error: Error) => void;
@@ -39,9 +39,9 @@ function fake(output = "") {
     return { execute, finish: (code = 0) => finish(code), fail: (m: string) => fail(new Error(m)), signalFlag: () => signalFlag };
 }
 
-test("cuenta cómo acabó, con el final de la salida y toda en un archivo", async (t) => {
+test("tells how it ended, with the end of the output and all of it in a file", async (t) => {
     const { launch, ends, next } = create(t);
-    const output = `\x1b[31m${Array.from({ length: 100 }, (_, i) => `línea ${i}`).join("\r\n")}\x1b[0m\n`;
+    const output = `\x1b[31m${Array.from({ length: 100 }, (_, i) => `line ${i}`).join("\r\n")}\x1b[0m\n`;
     const command = fake(output);
     const { id, log } = launch(command.execute);
     command.finish(1);
@@ -50,15 +50,15 @@ test("cuenta cómo acabó, con el final de la salida y toda en un archivo", asyn
     const [end] = ends;
     assert.deepEqual([end!.id, end!.status, end!.code, end!.log], [id, "error", 1, log]);
     assert.equal(end!.output.split("\n").length, 30);
-    assert.ok(end!.output.endsWith("línea 99"));
+    assert.ok(end!.output.endsWith("line 99"));
     assert.equal(readFileSync(log, "utf8"), output);
-    // La salida puede tener claves.
+    // The output may hold secrets.
     if (process.platform !== "win32") {
         assert.equal(statSync(log).mode & 0o077, 0);
     }
 });
 
-test("distingue el plazo vencido, lo que no se pudo ejecutar y lo que terminó el usuario", async (t) => {
+test("tells apart the expired deadline, what could not run and what the user ended", async (t) => {
     const { jobs, launch, ends, next } = create(t);
 
     const slow = fake();
@@ -82,7 +82,7 @@ test("distingue el plazo vencido, lo que no se pudo ejecutar y lo que terminó e
     );
 });
 
-test("si se cambia de conversación siguen en marcha, pero ya no avisan", async (t) => {
+test("if the conversation changes they keep running, but no longer notify", async (t) => {
     const { jobs, launch, ends, next } = create(t);
     const old = fake();
     launch(old.execute);
@@ -97,7 +97,7 @@ test("si se cambia de conversación siguen en marcha, pero ya no avisan", async 
     assert.deepEqual(ends.map(({ id }) => id), [2]);
 });
 
-test("lo que acaba sin nadie escuchando, como en /reload, llega después", async (t) => {
+test("what ends with nobody listening, as during /reload, arrives later", async (t) => {
     const { jobs, launch } = create(t);
     jobs.listen(undefined);
     const command = fake();
@@ -109,7 +109,7 @@ test("lo que acaba sin nadie escuchando, como en /reload, llega después", async
     assert.deepEqual(ends.map(({ status }) => status), ["ok"]);
 });
 
-test("al cerrar termina los que quedan y borra sus salidas", async (t) => {
+test("on closing ends those left and deletes their outputs", async (t) => {
     const { jobs, launch, ends } = create(t);
     const command = fake();
     const { log } = launch(command.execute);
@@ -121,10 +121,10 @@ test("al cerrar termina los que quedan y borra sus salidas", async (t) => {
     assert.equal(existsSync(log), false);
 });
 
-test("con un shell de verdad devuelve enseguida y avisa al terminar", async (t) => {
+test("with a real shell returns right away and notifies when done", async (t) => {
     const { launch, ends, next } = create(t);
-    launch(createLocalBashOperations().exec, "echo hola; exit 3");
+    launch(createLocalBashOperations().exec, "echo hello; exit 3");
     assert.equal(ends.length, 0);
     await next();
-    assert.deepEqual([ends[0]!.status, ends[0]!.code, ends[0]!.output], ["error", 3, "hola"]);
+    assert.deepEqual([ends[0]!.status, ends[0]!.code, ends[0]!.output], ["error", 3, "hello"]);
 });

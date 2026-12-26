@@ -14,32 +14,32 @@ import { onBothSides } from "./list.ts";
 import { texts } from "./texts.ts";
 
 export interface Status {
-    // El nombre de su carpeta, y la ruta entera.
+    // The name of its folder, and the whole path.
     project: string;
     folder: string;
     branch?: string | undefined;
     model?: string | undefined;
-    // Solo en modelos con razonamiento.
+    // Only on models with reasoning.
     level?: Level | undefined;
     mode: Mode;
-    // El título de la sesión, vacío mientras no tenga.
+    // The session's title, empty while it has none.
     session: string;
     mcp: readonly Integration[];
     plugins: readonly Integration[];
 }
 
-// Cuánto se resume cuando falta alto, de menos a más.
+// How much is summarized when height is short, from least to most.
 export const DETAILS = ["full", "projectOnly"] as const;
 export type Detail = (typeof DETAILS)[number];
 
-// `fila` cuenta desde la primera línea y `col`, desde el principio de ella.
+// `row` counts from the first line and `col`, from its start.
 export type StatusZone = Zone;
 
 const SEPARATOR = " · ";
-// Filas que puede ocupar cada lista de integraciones.
+// Rows each list of integrations can take.
 const LIST_ROWS = 3;
 
-// El signo distingue los estados también sin color.
+// The sign tells the statuses apart without color too.
 const MARKERS: Record<Integration["status"], [sign: string, color: ThemeColor]> = {
     list: ["●", "success"],
     connecting: ["◐", "warning"],
@@ -47,8 +47,8 @@ const MARKERS: Record<Integration["status"], [sign: string, color: ThemeColor]> 
 };
 
 /**
- * Las líneas del panel STATS, con cada etiqueta y su dato en la misma fila, y dónde
- * queda lo que null señala.
+ * The lines of the STATS panel, with each label and its datum on the same row, and where what
+ * null points at ends up.
  */
 export function drawStatus(status: Status, detail: Detail, theme: Theme) {
     const t = texts();
@@ -58,10 +58,10 @@ export function drawStatus(status: Status, detail: Detail, theme: Theme) {
     const labels = [t.project, t.path, t.branch, t.model, t.mode, t.session, "MCP", "Plugins"];
     const indentation = Math.max(...labels.map(visibleWidth)) + 2;
     const isFree = INNER - indentation;
-    // Un dato puede seguir en más filas, sin repetir la etiqueta.
+    // A datum can go on for more rows, without repeating the label.
     const put = (label: string, ...data: Line[]) =>
         lines.push(...data.map((datum, i) => theme.fg("muted", (i === 0 ? label : "").padEnd(indentation)) + datum));
-    // Con flechas: un marco taparía las filas de al lado.
+    // With arrows: a frame would cover the rows beside it.
     const pointTo = (id: string, draw: () => void) => {
         const row = lines.length;
         draw();
@@ -70,7 +70,7 @@ export function drawStatus(status: Status, detail: Detail, theme: Theme) {
 
     put(t.project, theme.fg("text", theme.bold(trim(escapeLine(status.project), isFree, "end"))));
     put(t.path, theme.fg("text", trim(escapeLine(status.folder), isFree, "start")));
-    // Con el atajo de lo que abre, a la derecha.
+    // With the shortcut of what it opens, on the right.
     const withShortcut = (label: string, datum: string, color: ThemeColor, key: string) => {
         const shortcut = keyName(key);
         const spot = isFree - visibleWidth(shortcut) - 2;
@@ -81,7 +81,7 @@ export function drawStatus(status: Status, detail: Detail, theme: Theme) {
     if (branch !== undefined) {
         pointTo("branch", () => withShortcut(t.branch, escapeLine(branch), "text", LAZYGIT_KEY));
     }
-    // Si no cabe, se recorta el modelo: el nivel es lo que se cambia a menudo.
+    // If it does not fit, the model is trimmed: the level is what changes often.
     const level = status.model === undefined ? undefined : status.level;
     const spot = isFree - (level ? SEPARATOR.length + level.length : 0);
     const model = trim(status.model === undefined ? t.noModel : escapeLine(status.model), spot, "end");
@@ -103,8 +103,8 @@ export function drawStatus(status: Status, detail: Detail, theme: Theme) {
     return { lines, zones };
 }
 
-// «● docs  ◐ sentry», en las filas que haga falta. Si no caben todas en
-// `FILAS_LISTA`, la última dice cuántas quedan.
+// "● docs ◐ sentry", in as many rows as needed. If not all fit in `LIST_ROWS`, the last one
+// says how many are left.
 function drawList(list: readonly Integration[], width: number, theme: Theme): Line[] {
     const t = texts();
     if (list.length === 0) {
@@ -140,7 +140,7 @@ function share(list: readonly Integration[], width: number): ListRow[] {
             rows.push({ items: [item], hiddenOnes: 0 });
             busy = measures(item);
         } else {
-            // El aviso necesita sitio: quita los que haga falta de la última fila.
+            // The notice needs room: removes as many as needed from the last row.
             row!.hiddenOnes = list.length - i;
             while (busy + 2 + visibleWidth(texts().others(row!.hiddenOnes)) > width && row!.items.length > 0) {
                 busy -= measures(row!.items.pop()!) + 2;

@@ -1,31 +1,32 @@
-// Detección orientativa: ante la duda es preferible preguntar de más. No puede
-// reconocer un comando oculto en un script, una variable o texto codificado.
+// A guiding detection: when in doubt it is better to ask too much. It cannot recognize a
+// command hidden in a script, a variable or encoded text.
 
-// git con sus opciones globales, para no confundir "git -C ruta clean" con
-// "git commit -m clean" ni con "git status && npm run clean".
+// git with its global options, so as not to confuse "git -C path clean" with "git commit -m
+// clean" or with "git status && npm run clean".
 const GIT = String.raw`\bgit(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+`;
 
 const PATTERNS = [
     /\b(sudo|doas)\b/,
-    // rm recursivo, con o sin -f: sin terminal, rm tampoco pide confirmación.
+    // Recursive rm, with or without -f: without a terminal, rm does not ask for confirmation
+    // either.
     /\brm\b[^]*?(?<![\w-])(-[a-z]*r|--r)/i,
-    // git push forzado: --force, --force-with-lease, -f o +rama.
+    // Forced git push: --force, --force-with-lease, -f or +branch.
     /\bgit\b[^]*?\bpush\b[^]*?(?<![\w-])(--for|-[a-z]*f|\+\S)/i,
-    // git push que borra ramas remotas: --mirror, --delete, --prune, -d o :rama.
-    // Git acepta las opciones largas abreviadas.
+    // git push that deletes remote branches: --mirror, --delete, --prune, -d or :branch. Git
+    // accepts long options abbreviated.
     new RegExp(GIT + String.raw`push\b[^]*?\s(--mi|--de|--pru|-[a-z]*d|:\S)`),
     new RegExp(GIT + String.raw`reset\b[^]*?\s--h(a(rd?)?)?(?![\w-])`),
     new RegExp(GIT + String.raw`clean\b`),
     /\bfind\b[^]*?\s-(delete\b|exec(dir)?\b[^]*?\brm\b)/,
-    // Descargar y ejecutar lo descargado.
+    // Downloading and running what was downloaded.
     /\b(curl|wget)\b[^]*?\|\s*(\S*\/)?(env\s+)?((ba|z|da|fi)?sh|python3?|node|perl|ruby)(?![\w.-])/,
     /\b(ba|z|da)?sh\b[^]*?(<\(|\$\()\s*(curl|wget)\b/,
-    // Sobrescribir discos o archivos sin vuelta atrás.
+    // Overwriting disks or files beyond recovery.
     /\bdd\b[^]*?\sof=/,
     /\bmkfs\b/,
     /\bshred\b/,
     /\b(chmod|chown|chgrp)\b[^;&|\n]*?(?<![\w-])(-[a-zA-Z]*R|--recursive)/,
-    // Descartar cambios sin confirmar, ramas o lo guardado en el stash.
+    // Discarding uncommitted changes, branches or what is in the stash.
     new RegExp(GIT + String.raw`checkout\b[^;&|\n]*?\s(--(?=\s|$)|\.(?=\s|$|[;&|])|-f(?![\w-])|--force(?![\w-]))`),
     new RegExp(GIT + String.raw`restore\b`),
     new RegExp(GIT + String.raw`switch\b[^;&|\n]*?\s(-f(?![\w-])|--force(?![\w-])|--di)`),
@@ -37,13 +38,13 @@ const PATTERNS = [
 
 export function isDangerous(command: string) {
     const joined = command.replace(/\\\n/g, "");
-    // Una ruta con espacios entre comillas es un solo argumento, pero
-    // bash -c "git clean" es un comando: se prueban las dos lecturas.
+    // A path with spaces in quotes is a single argument, but bash -c "git clean" is a command:
+    // both readings are tried.
     const grouped = joined.replace(/"[^"]*"|'[^']*'|\\\s/g, (text) =>
         text.replace(/\s/g, "_"),
     );
     return [joined, grouped].some((reading) => {
-        // Quita comillas y barras: "rm", \rm o r''m son rm.
+        // Removes quotes and backslashes: "rm", \rm or r''m are rm.
         const normalized = reading.replace(/["'\\]/g, "");
         return PATTERNS.some((pattern) => pattern.test(normalized));
     });

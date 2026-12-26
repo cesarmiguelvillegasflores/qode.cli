@@ -24,7 +24,7 @@ function prepare(mode = "tui") {
     return { callIt, messages, notices, emitNotice: (name: string) => subscribers.get(name)!() };
 }
 
-test("escribe el estado en el idioma de qode y lo cambia con él", (t) => {
+test("writes the status in qode's language and changes it with it", (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     t.after(() => setLanguage("en"));
     setLanguage("en");
@@ -37,7 +37,7 @@ test("escribe el estado en el idioma de qode y lo cambia con él", (t) => {
     assert.deepEqual(p.notices, ["thinking", undefined]);
 });
 
-test("reconoce la herramienta que el modelo está escribiendo", (t) => {
+test("recognizes the tool the model is writing", (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     const p = prepare();
     p.callIt("agent_start");
@@ -51,6 +51,6 @@ test("reconoce la herramienta que el modelo está escribiendo", (t) => {
     write("toolcall_delta", "edit");
     assert.deepEqual(p.notices, ["thinking", "building"]);
     p.callIt("session_shutdown");
-    // El contexto de la sesión cerrada ya no se usa.
+    // The closed session's context is no longer used.
     assert.deepEqual(p.messages, ["Thinking", "Building"]);
 });

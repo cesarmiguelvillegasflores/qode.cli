@@ -26,16 +26,16 @@ import { createRepository, canBeCreated } from "./repository.ts";
 import { texts } from "./texts.ts";
 import { View } from "./view.ts";
 
-// Fuera de la extensión, que pi vuelve a crear con cada sesión: dura lo que qode abierto.
+// Outside the extension, which pi creates again with each session: it lasts as long as qode is
+// open.
 const memoryEntry = new MemoryEntry();
 
-// Lo que hay sin confirmar en git, con el diff de cada archivo: /qode:changes o
-// Ctrl+R.
+// What git has uncommitted, with each file's diff: /qode:changes or Ctrl+R.
 export function changes(pi: ExtensionAPI) {
     let isOpen = false;
     let context: ExtensionContext | undefined;
     let view: View | undefined;
-    // null en la vista abierta, y si ya saludó desde que se abrió qode.
+    // null in the open view, and whether it has greeted since qode was opened.
     let guide: Guide | undefined;
     let greeted = false;
 
@@ -57,7 +57,7 @@ export function changes(pi: ExtensionAPI) {
         }
     }
 
-    // Sin git no hay con qué comparar. Se crea solo si el usuario lo elige.
+    // Without git there is nothing to compare with. It is created only if the user chooses it.
     async function offerRepository(ctx: ExtensionContext) {
         if (ctx.mode !== "tui" || !canBeCreated(ctx.cwd)) {
             return false;
@@ -76,7 +76,7 @@ export function changes(pi: ExtensionAPI) {
         return true;
     }
 
-    // Con `ruta` (absoluta), directamente los cambios de ese archivo.
+    // With `path` (absolute), straight to that file's changes.
     async function show(ctx: ExtensionContext, path?: string) {
         const execute = pi.exec.bind(pi);
         let trees = await readTrees(execute, ctx.cwd);
@@ -89,7 +89,7 @@ export function changes(pi: ExtensionAPI) {
             changes.files.some((file) => join(changes.root, file.path) === path),
         );
         if (path !== undefined && !hasChanges) {
-            // Se confirmó mientras tanto: ya no hay cambios que enseñar.
+            // It was committed meanwhile: there are no changes left to show.
             pi.events.emit(EDIT_EVENT, { path } satisfies EditNotice);
             return;
         }
@@ -145,7 +145,7 @@ export function changes(pi: ExtensionAPI) {
                         host,
                     ));
                 view = new View({
-                    // En una lección de la ayuda, null ya está en pantalla.
+                    // In a help lesson, null is already on screen.
                     ...(reservation === 0 && { createGuide }),
                     trees,
                     initial: path,
@@ -176,11 +176,10 @@ export function changes(pi: ExtensionAPI) {
             },
             {
                 overlay: true,
-                // Con la vista ya puesta, null queda delante.
+                // With the view already up, null stays in front.
                 onHandle: () => guide?.appear(),
                 overlayOptions: {
-                    // A pantalla completa. Durante una lección de la ayuda, null va
-                    // a su izquierda.
+                    // Full screen. During a help lesson, null goes to its left.
                     anchor: "top-right",
                     width: reservation === 0 ? "100%" : Math.max(1, currentTui.terminal.columns - reservation),
                     visible: noQuestions(currentTui),
@@ -190,12 +189,12 @@ export function changes(pi: ExtensionAPI) {
     }
 
     pi.events.on(SHOW_CHANGES_EVENT, (data) => {
-        // Con un clic se puede pedir también durante una pregunta.
+        // A click can also ask for it during a question.
         if (context && noQuestions(getTui(context))()) {
             void open(context, (data as ShowChangesNotice).path);
         }
     });
-    // Al volver de lazygit o del editor del usuario, por ejemplo.
+    // When coming back from lazygit or the user's editor, for example.
     pi.events.on(REPOSITORY_EVENT, () => void view?.reread());
     pi.on("session_shutdown", () => {
         context = undefined;
@@ -209,7 +208,7 @@ export function changes(pi: ExtensionAPI) {
         context = ctx;
         const tui = getTui(ctx);
         ctx.ui.onTerminalInput((data) => {
-            // En los menús las teclas son suyas: en /resume renombra.
+            // In the menus the keys are theirs: in /resume it renames.
             if (
                 !matchesKey(data, CHANGES_KEY) ||
                 isKeyRelease(data) ||

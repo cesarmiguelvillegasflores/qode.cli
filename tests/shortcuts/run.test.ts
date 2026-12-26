@@ -9,7 +9,7 @@ const { KeybindingsManager: PiKeys } = await import(
     new URL("core/keybindings.js", import.meta.resolve("@earendil-works/pi-coding-agent")).href
 );
 
-test("Pi reconoce la secuencia de cada tecla de sus atajos", () => {
+test("pi recognizes the sequence of every key of its shortcuts", () => {
     const fromPi: KeybindingsManager = new PiKeys();
     const keys = readShortcuts((action) => fromPi.getKeys(action as never), true)
         .filter(({ writing }) => writing === undefined)
@@ -21,7 +21,7 @@ test("Pi reconoce la secuencia de cada tecla de sus atajos", () => {
     assert.equal(sequenceOf("clear"), undefined);
 });
 
-test("las dos TUI de Pi tienen el método por el que entran las teclas", () => {
+test("pi's two TUIs have the method keys come in through", () => {
     for (const { prototype } of [TuiAltScreen, TuiMainScreen]) {
         assert.equal(typeof (prototype as any).handleTerminalInput, "function");
     }
@@ -43,14 +43,14 @@ function prepare(text: string) {
     };
 }
 
-test("pulsa la primera tecla del atajo", () => {
-    const t = prepare("hola");
+test("presses the shortcut's first key", () => {
+    const t = prepare("hello");
     t.execute({ keys: ["ctrl+l", "f2"] });
     assert.deepEqual(t.pressedOnes, ["\x1b[108;5u"]);
-    assert.equal(t.text(), "hola");
+    assert.equal(t.text(), "hello");
 });
 
-test("los que empiezan el mensaje se teclean, o van delante del borrador", () => {
+test("those that start the message are typed, or go before the draft", () => {
     const empty = prepare("");
     empty.execute({ keys: ["!!"], writing: "!!" });
     assert.deepEqual(empty.pressedOnes, ["!", "!"]);

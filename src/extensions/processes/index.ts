@@ -24,37 +24,37 @@ import type { Order } from "./view.ts";
 
 const EVERY = 2000;
 
-// Fuera de la función a propósito: con /new, /resume o /reload los trabajos siguen en
-// marcha.
+// Outside the function on purpose: with /new, /resume or /reload the jobs keep running.
 const jobs = new Jobs();
 
 const DO = { pause, resume, terminate };
-// Van al modelo, así que no se traducen.
+// They go to the model, so they are not translated.
 const DONE: Record<Order, string> = { pause: "paused", resume: "resumed", terminate: "ended" };
 
-// Van al modelo, así que no se traducen. Sin ellas espera a un servidor que no acaba.
+// They go to the model, so they are not translated. Without them it waits for a server that
+// never ends.
 export const RULE =
     "bash waits for the command to end, so run servers, watchers and anything else that keeps running in the " +
     "background, with its output in a file outside the project (npm run dev > /tmp/dev.log 2>&1 &), and read " +
     "that file to check that it started. The user sees what is running in a panel";
-// La que va cuando está bash_background.
+// The one that goes when there is bash_background.
 export const JOBS_RULE =
     `bash waits for the command to end. Use ${BACKGROUND_TOOL} instead for anything that takes long ` +
     "(a test suite, a build, waiting for CI) or keeps running (a server, a watcher): it returns at once and you " +
     "get a notice when it ends, so never sleep or poll to wait for it. Read its output file to check that a " +
     "server started. The user sees what is running in a panel";
 
-// Lo que sigue en marcha después de que acabe su comando, como un servidor local, y los
-// comandos que el agente lanza sin esperarlos. Los dibuja la extensión `lateral`, y aquí
-// se administran: /qode:processes, Alt+S o un clic en su panel.
+// What keeps running after its command ends, like a local server, and the commands the agent
+// launches without waiting for them. The `sidebar` extension draws them, and here they are
+// managed: /qode:processes, Alt+S or a click on their panel.
 export function processes(pi: ExtensionAPI) {
     let stop = () => {};
-    // Devuelve si se pudo.
+    // Returns whether it could.
     let checkNow = async () => false;
     let list: readonly ProcessInfo[] = [];
     let view: View | undefined;
     let context: ExtensionContext | undefined;
-    // Lo que el usuario hizo con ellos desde el último mensaje.
+    // What the user did with them since the last message.
     const doneItems = new Map<string, Order>();
     let delivery: Delivery | undefined;
 
@@ -72,9 +72,9 @@ export function processes(pi: ExtensionAPI) {
     });
 
     pi.on("session_start", (_e, ctx) => {
-        // Sin interfaz qode sale al responder, así que no habría a quién avisar. Y sin
-        // el bash de Pi no se ofrece: no se ejecutan comandos, o los ejecuta otra
-        // extensión a su manera, como en otra máquina o encerrados.
+        // Without an interface qode exits on replying, so there would be nobody to tell. And
+        // without pi's bash it is not offered: no commands are run, or another extension runs
+        // them its own way, as on another machine or locked in.
         const activeOnes = pi.getActiveTools();
         const bash = pi.getAllTools().find(({ name }) => name === "bash");
         if (!ctx.hasUI || !activeOnes.includes("bash") || bash?.sourceInfo.source !== "builtin") {
@@ -103,7 +103,7 @@ export function processes(pi: ExtensionAPI) {
         }
         const tui = getTui(ctx);
         ctx.ui.onTerminalInput((data) => {
-            // En los menús las teclas son suyas.
+            // In the menus the keys are theirs.
             if (!matchesKey(data, PROCESSES_KEY) || isKeyRelease(data) || !isEditor(focusedComponent(tui))) {
                 return undefined;
             }
@@ -128,7 +128,7 @@ export function processes(pi: ExtensionAPI) {
     });
 
     pi.on("user_bash", () => {
-        // Con otro shell elegido en los ajustes, lo ejecuta Pi, que sabe abrirlo.
+        // With another shell chosen in the settings, pi runs it, as it knows how to open it.
         if (!system || pi.getSettings().shellPath) {
             return undefined;
         }
@@ -152,7 +152,7 @@ export function processes(pi: ExtensionAPI) {
         if (doneItems.size === 0) {
             return undefined;
         }
-        // Si no, contaría con un servidor que ya no responde.
+        // Otherwise, it would count on a server that no longer responds.
         const whichOnes = [...doneItems].map(([command, shellCommand]) => `- ${JSON.stringify(command)}: ${DONE[shellCommand]}`).join("\n");
         doneItems.clear();
         return {
@@ -166,19 +166,19 @@ export function processes(pi: ExtensionAPI) {
 
     async function make(shellCommand: Order, proc: ProcessInfo) {
         const t = texts();
-        // Antes de terminarlo, que su final puede llegar enseguida.
+        // Before ending it, as its end may arrive right away.
         const job = shellCommand === "terminate" ? proc.job : undefined;
         if (job !== undefined) {
             jobs.stop(job);
         }
         const ok = system !== undefined && (await DO[shellCommand](proc, system).catch(() => false));
         if (job !== undefined) {
-            // Su aviso ya dice que lo terminó el usuario.
+            // Its notice already says the user ended it.
             if (!ok) {
                 jobs.stop(job, false);
             }
         } else if (ok && shellCommand === "resume" && doneItems.get(proc.command) === "pause") {
-            // Está como lo dejó el agente.
+            // It is as the agent left it.
             doneItems.delete(proc.command);
         } else if (ok) {
             doneItems.set(proc.command, shellCommand);
@@ -202,9 +202,9 @@ export function processes(pi: ExtensionAPI) {
             }
         }
         const currentTui = getTui(ctx);
-        // Fuera del borde del panel se ve la conversación.
+        // Outside the panel's border the conversation is seen.
         makeTransparent(currentTui);
-        // El tiempo que llevan.
+        // How long they have been running.
         const clock = setInterval(() => currentTui.requestRender(), 1000).unref();
         try {
             await ctx.ui.custom<void>(
@@ -228,7 +228,7 @@ export function processes(pi: ExtensionAPI) {
                         anchor: "center",
                         width: VIEW_WIDTH,
                         visible: noQuestions(currentTui),
-                        // Durante una lección de la ayuda, null va a su izquierda.
+                        // During a help lesson, null goes to its left.
                         offsetX: scrollX(VIEW_WIDTH, currentTui.terminal.columns),
                     },
                 },
@@ -240,7 +240,7 @@ export function processes(pi: ExtensionAPI) {
     }
 
     pi.events.on(SHOW_PROCESSES_EVENT, (data) => {
-        // Con un clic se puede pedir también durante una pregunta.
+        // A click can also ask for it during a question.
         if (context && noQuestions(getTui(context))()) {
             void open(context, (data as ShowProcessesNotice).pid);
         }
@@ -256,7 +256,7 @@ export function processes(pi: ExtensionAPI) {
     pi.events.on(LANGUAGE_EVENT, register);
 }
 
-// Avisa solo cuando la lista cambia.
+// Announces only when the list changes.
 function watch(project: string, system: System, announce: (list: ProcessInfo[]) => void) {
     let isActive = true;
     let previous = "";
@@ -271,14 +271,14 @@ function watch(project: string, system: System, announce: (list: ProcessInfo[]) 
             }
             return true;
         } catch {
-            // Se queda lo que se sabía.
+            // What was known stays.
             return false;
         }
     };
     const lookAt = async () => {
         await read();
         if (isActive) {
-            // Que no impida a qode terminar.
+            // It must not keep qode from exiting.
             clock = setTimeout(lookAt, EVERY).unref();
         }
     };

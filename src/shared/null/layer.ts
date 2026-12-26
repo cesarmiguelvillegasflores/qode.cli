@@ -9,13 +9,13 @@ import type {
 } from "@earendil-works/pi-tui";
 import type { Point } from "./motion.ts";
 
-// Unos 20 fotogramas por segundo, solo mientras null está en escena.
+// About 20 frames per second, only while null is on stage.
 export const FRAME_IMAGE = 50;
-// Y unos 60 mientras viaja, lo más que Pi dibuja.
+// And about 60 while it travels, the most pi draws.
 export const TRAVEL_FRAME = 16;
 
-// Un overlay sin foco cuyas líneas y posición cambian en cada fotograma: Pi
-// guarda las opciones por referencia, así que basta con cambiarlas.
+// An overlay without focus whose lines and position change on each frame: pi keeps the options
+// by reference, so changing them is enough.
 export interface Layer {
     options: OverlayOptions;
     handle: OverlayHandle;

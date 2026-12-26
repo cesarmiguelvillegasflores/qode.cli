@@ -5,7 +5,7 @@ import { texts } from "./texts.ts";
 export interface Session {
     id: string;
     path: string;
-    // El que le puso el usuario. Sin él, el título es su primer mensaje.
+    // The one the user gave it. Without it, the title is its first message.
     name?: string;
     firstMessageText: string;
     modified: number;
@@ -16,7 +16,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** «ahora», «5m», «2h», «3d» o «6w»: hace cuánto fue. */
+/** "now", "5m", "2h", "3d" or "6w": how long ago it was. */
 export function age(date: number, now: number) {
     const does = now - date;
     if (does < MINUTE) return texts().now;
@@ -27,9 +27,8 @@ export function age(date: number, now: number) {
 }
 
 /**
- * Solo lo que se enseña: Pi da también todo el texto de cada conversación. La
- * actual va primero, y está aunque Pi aún no la haya guardado (lo hace con la
- * primera respuesta).
+ * Only what is shown: pi also gives all the text of each conversation. The current one goes
+ * first, and is there even if pi has not saved it yet (it does with the first reply).
  */
 export function summarize(savedOnes: readonly SessionInfo[], current: Omit<Session, "current" | "modified">, now: number): Session[] {
     const theirOne = savedOnes.find(({ id }) => id === current.id);

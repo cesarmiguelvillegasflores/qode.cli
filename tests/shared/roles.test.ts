@@ -20,7 +20,7 @@ function tuiWith(child: object) {
 const theme = (name: string) =>
     ({ name, fg: (color: string, text: string) => `${color}:${text}` }) as unknown as Theme;
 
-test("los temas propios de qode existen y separan el logo, las etiquetas y los datos", () => {
+test("qode's own themes exist and tell apart the logo, the labels and the data", () => {
     for (const name of OWN) {
         assert.ok(THEMES.some((t) => t.name === name), name);
         const { logo, label, datum, value } = rolesOf(name);
@@ -28,27 +28,27 @@ test("los temas propios de qode existen y separan el logo, las etiquetas y los d
     }
 });
 
-test("los demás temas comparten el reparto común", () => {
+test("the other themes share the common assignment", () => {
     const commons = { logo: "accent", label: "accent", datum: "muted", value: "muted", cost: "text" };
     const others = THEMES.map(({ name }) => name).filter((name) => !OWN.includes(name));
-    for (const name of [...others, "system", "mio", undefined]) {
+    for (const name of [...others, "system", "mine", undefined]) {
         assert.deepEqual(rolesOf(name), commons, name);
     }
 });
 
-test("pinta con el papel del tema o con el token tal cual", () => {
-    const tui = tuiWith(withBorder("medio"));
+test("paints with the theme's role or with the token as is", () => {
+    const tui = tuiWith(withBorder("medium"));
     assert.equal(paintWith(tui, theme("nord"), "logo", "x"), "accent:x");
     assert.equal(paintWith(tui, theme("qode-theme-dark"), "label", "x"), "muted:x");
     assert.equal(paintWith(tui, theme("qode-theme-dark"), "accent", "x"), "accent:x");
 });
 
-test("con los temas de qode, el logo sigue al borde del chat aunque cambie", () => {
-    const editor = withBorder("medio");
+test("with qode's themes, the logo follows the chat's border even if it changes", () => {
+    const editor = withBorder("medium");
     const tui = tuiWith(editor);
-    assert.equal(paintWith(tui, theme("qode-theme-light"), "logo", "x"), "medio:x");
+    assert.equal(paintWith(tui, theme("qode-theme-light"), "logo", "x"), "medium:x");
     editor.borderColor = (text) => `alto:${text}`;
     assert.equal(paintWith(tui, theme("qode-theme-light"), "logo", "x"), "alto:x");
-    // Sin editor, el borde del tema.
+    // Without an editor, the theme's border.
     assert.equal(paintWith(tuiWith({}), theme("qode-theme-light"), "logo", "x"), "border:x");
 });

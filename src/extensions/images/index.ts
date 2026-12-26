@@ -10,21 +10,21 @@ import { findContainer, isEditor, getTui } from "../../shared/tui.ts";
 import { changeMarkers, isPastedImage, markerAtEnd, markersOf, lastMarker } from "./markers.ts";
 import { texts } from "./texts.ts";
 
-// Pi guarda la imagen que se pega en un archivo temporal y escribe su ruta en el chat,
-// para que el modelo decida abrirla. Aquí se escribe «[Imagen 1]» y, al enviar el
-// mensaje, la imagen va con él.
+// Pi saves the pasted image in a temporary file and writes its path in the chat, so the model
+// decides to open it. Here "[Image 1]" is written and, on sending the message, the image goes
+// with it.
 export function images(pi: ExtensionAPI) {
-    // Duran toda la sesión: un mensaje se puede recuperar con ↑ y volver a enviar.
+    // They last the whole session: a message can be recalled with ↑ and sent again.
     const paths = new Map<number, string>();
     let lastOne = 0;
-    // Las del mensaje que está a punto de empezar un turno.
+    // Those of the message that is about to start a turn.
     let toTell: string | undefined;
     let remove: (() => void)[] = [];
 
     function dress(editor: EditorComponent) {
         remove.push(
             wrapMethod(editor, "insertTextAtCursor", (insertText) => (text) => {
-                // En un comando de «!» hace falta la ruta.
+                // A "!" command needs the path.
                 if (!isPastedImage(text, tmpdir()) || editor.getText().trimStart().startsWith("!")) {
                     insertText(text);
                     return;
@@ -44,9 +44,9 @@ export function images(pi: ExtensionAPI) {
         );
     }
 
-    // Lo que hay que borrar para quitar la marca que está justo antes del cursor.
+    // What must be deleted to remove the marker right before the cursor.
     function markerLength(editor: EditorComponent) {
-        // No está en el tipo común de los editores.
+        // It is not in the editors' common type.
         const { getCursor } = editor as { getCursor?(): { line: number; col: number } };
         const cursor = getCursor?.call(editor);
         const line = cursor && editor.getText().split("\n")[cursor.line];
@@ -71,7 +71,7 @@ export function images(pi: ExtensionAPI) {
             }
         };
         container.children.forEach(lookAt);
-        // Los que ponga después otra extensión.
+        // Those another extension puts later.
         remove.push(
             wrapMethod(container, "addChild", (append) => (component) => {
                 lookAt(component);
@@ -108,7 +108,7 @@ export function images(pi: ExtensionAPI) {
             }
         }
         if (readOnes.length > 0) {
-            // Para cuando se pida usarla, como un logo que copiar al proyecto.
+            // For when using it is asked for, such as a logo to copy into the project.
             const note = `The images attached to the user's message, in order, are also saved as files:\n${readOnes.join("\n")}`;
             if (event.streamingBehavior) {
                 void pi.sendMessage(message(note), { deliverAs: event.streamingBehavior });
@@ -128,7 +128,7 @@ export function images(pi: ExtensionAPI) {
 
 const message = (content: string) => ({ customType: "qode-images", content, display: false });
 
-// undefined si ya no está o no es una imagen. Pi la reduce si hace falta.
+// undefined if it is gone or is not an image. Pi shrinks it if needed.
 async function readImage(path: string) {
     try {
         const mimeType = await detectSupportedImageMimeTypeFromFile(path);

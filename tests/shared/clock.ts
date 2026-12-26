@@ -1,8 +1,8 @@
 import type { TestContext } from "node:test";
 
 /**
- * Un reloj que solo avanza con `tick()`. El de Node 22 sigue llamando a un intervalo que
- * se cancela desde su propia función; uno de verdad no lo hace.
+ * A clock that only advances with `tick()`. Node 22's keeps calling an interval that is
+ * cancelled from its own function; a real one does not.
  */
 export function fakeClock(t: TestContext, now = 1_000_000) {
     t.mock.timers.enable({ apis: ["Date", "setInterval"], now });

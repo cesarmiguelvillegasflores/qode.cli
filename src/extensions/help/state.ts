@@ -1,11 +1,10 @@
 import type { Mode } from "../../shared/mode.ts";
 
-// Lo que pasa en qode.cli mientras dura una lección: qué se ve ahora y qué ha
-// hecho ya el usuario. Las lecciones avanzan según esto, no según el orden en
-// que pasen las cosas, para ir a la par aunque el usuario se adelante o se
-// desvíe.
+// What happens in qode.cli while a lesson lasts: what is seen now and what the user has already
+// done. Lessons advance according to this, not to the order things happen in, to keep pace even
+// if the user gets ahead or strays.
 
-// Qué tiene delante el usuario: el chat o una pantalla de Pi o de qode.
+// What the user has in front: the chat or a pi or qode screen.
 export type Screen =
     | "chat"
     | "login"
@@ -22,14 +21,14 @@ export type Screen =
 
 export type Done =
     | { kind: "screen"; screen: Screen }
-    // Un mensaje o comando enviado desde el chat.
+    // A message or command sent from the chat.
     | { kind: "sending"; text: string }
-    // El agente terminó de responder.
+    // The agent finished replying.
     | { kind: "reply" }
     | { kind: "model" }
     | { kind: "reasoning" };
 
-// Lo que ha hecho el usuario desde que empezó la lección, en orden.
+// What the user has done since the lesson started, in order.
 export class History {
     private readonly doneItems: Done[] = [];
 
@@ -41,7 +40,7 @@ export class History {
         return this.doneItems.some((h) => h.kind === "screen" && h.screen === screen);
     }
 
-    // Si envió algo que empieza así ("" = cualquier cosa).
+    // Whether they sent something starting like this ("" = anything).
     sending(prefix = "") {
         return this.sendIndex(prefix) >= 0;
     }
@@ -50,7 +49,7 @@ export class History {
         return this.doneItems.some((h) => h.kind === kind);
     }
 
-    // Si el agente terminó de responder después de un envío que empieza así.
+    // Whether the agent finished replying after a send that starts like this.
     replyAfterSend(prefix = "") {
         const sending = this.sendIndex(prefix);
         return sending >= 0 && this.doneItems.slice(sending + 1).some((h) => h.kind === "reply");
@@ -61,10 +60,10 @@ export class History {
     }
 }
 
-// La foto de cada fotograma.
+// The snapshot of each frame.
 export interface State {
     screen: Screen;
-    // El texto del chat (el de la última vez que tuvo el foco).
+    // The chat's text (that of the last time it had focus).
     chat: string;
     working: boolean;
     mode: Mode;

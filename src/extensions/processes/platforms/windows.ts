@@ -7,26 +7,27 @@ import type { Marker } from "../marker.ts";
 import type { Statuses, System } from "./types.ts";
 
 const HELPER = fileURLToPath(new URL("windows.ps1", import.meta.url));
-// La primera respuesta tarda: PowerShell arranca y compila.
+// The first reply takes a while: PowerShell starts and compiles.
 const DEADLINE = 30_000;
-// Si un antivirus o una directiva lo impide, insistir no sirve.
+// If an antivirus or a policy prevents it, insisting is no use.
 const ATTEMPTS = 3;
 
 export type AskQuestion = (question: string) => Promise<unknown>;
 
-// [pid, padre, inicio, pausado]
+// [pid, parent, start, paused]
 type Row = [number, number, number, boolean];
 
 /**
- * Windows no tiene señales ni enseña las variables de otro proceso con un comando. Lo
- * hace `windows.ps1`, que se queda abierto: arrancarlo en cada lectura costaría más.
+ * Windows has no signals and no command shows another process's variables. `windows.ps1` does
+ * it, and stays open: starting it on each read would cost more.
  */
 export function createWindows(askQuestion: AskQuestion = createHelper()): System {
     const readStatuses = (rows: Row[]): Statuses => {
         const starts = new Map(rows.map(([pid, , start]) => [pid, start]));
         return new Map(
             rows.map(([pid, parent, start, isPaused]) => {
-                // Se queda con el número de su padre aunque acabe, y puede tenerlo ya otro más nuevo.
+                // It keeps its parent's number even if that one ends, and a newer one may have
+                // it already.
                 const isItsParent = (starts.get(parent) ?? Infinity) <= start;
                 return [pid, { parent: isItsParent ? parent : 0, start, from: start, isPaused, finished: false }];
             }),
@@ -52,21 +53,21 @@ export function createWindows(askQuestion: AskQuestion = createHelper()): System
             const orderList = (await askQuestion(`commands ${pids.join(" ")}`)) as [number, string][];
             return new Map(orderList.filter(([, shellCommand]) => shellCommand !== "").map(([pid, shellCommand]) => [pid, separate(shellCommand)]));
         },
-        // No hay forma de pedirle a un programa de consola que se cierre: terminar es matarlo.
+        // There is no way to ask a console program to close: ending it is killing it.
         announce: async (pid, signalFlag) =>
             (await askQuestion(`${{ SIGSTOP: "stop", SIGCONT: "resume", SIGTERM: "kill", SIGKILL: "kill" }[signalFlag]} ${pid}`)) ===
             true,
     };
 }
 
-// «"C:\Program Files\x.exe" uno "dos tres"». Dentro de comillas, \" es una comilla.
+// '"C:\Program Files\x.exe" one "two three"'. Inside quotes, \" is a quote.
 function separate(shellCommand: string) {
     return [...shellCommand.matchAll(/(?:"(?:\\"|[^"])*"?|[^\s"])+/g)].map(([part]) =>
         part.replace(/\\"|"/g, (quoteChar) => (quoteChar === '"' ? "" : '"')),
     );
 }
 
-// Cada pregunta es una línea y su respuesta, otra en JSON. Contesta en orden.
+// Each question is a line and its answer, another in JSON. It answers in order.
 export function createHelper(
     program = "powershell.exe",
     args = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", HELPER],
@@ -80,7 +81,7 @@ export function createHelper(
 
     const open = () => {
         if (failures >= ATTEMPTS) {
-            throw new Error("PowerShell no responde");
+            throw new Error("PowerShell is not responding");
         }
         const proc = spawn(program, args, { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
         const current = { proc, waits: [] as Waiting[] };
@@ -89,7 +90,7 @@ export function createHelper(
                 isOpen = undefined;
                 failures++;
             }
-            current.waits.splice(0).forEach(({ wrong }) => wrong(new Error("PowerShell se cerró")));
+            current.waits.splice(0).forEach(({ wrong }) => wrong(new Error("PowerShell closed")));
         };
         proc.once("error", fall);
         proc.once("exit", fall);
@@ -104,7 +105,8 @@ export function createHelper(
                 waiting?.wrong(error as Error);
             }
         });
-        // Que no impida a qode terminar. Al hacerlo se cierra su entrada, y con ella el ayudante.
+        // It must not keep qode from exiting. When qode does, its input closes, and with it the
+        // helper.
         proc.unref();
         for (const channel of [proc.stdin, proc.stdout]) {
             (channel as unknown as { unref?: () => void }).unref?.();

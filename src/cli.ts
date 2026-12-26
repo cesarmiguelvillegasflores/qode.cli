@@ -32,12 +32,12 @@ import pkg from "../package.json" with { type: "json" };
 
 const args = process.argv.slice(2);
 
-// Cada extensión escucha los avisos de las demás (el de idioma, casi todas), y a
-// partir de diez oyentes Node escribe un aviso de fuga encima de la interfaz.
+// Each extension listens to what the others emit (nearly all, to the language one), and past
+// ten listeners Node writes a leak warning over the interface.
 EventEmitter.defaultMaxListeners = 50;
 
-// Pi avisa al empezar de su versión nueva y propone `pi update`, pero la que usa qode
-// es una dependencia suya: se actualiza con él.
+// Pi announces its new version on startup and suggests `pi update`, but the one qode uses is
+// its own dependency: it is updated with qode.
 process.env["PI_SKIP_VERSION_CHECK"] = "1";
 
 if (args[0] === "-v" || args[0] === "--version") {
@@ -45,16 +45,15 @@ if (args[0] === "-v" || args[0] === "--version") {
 } else {
     await main(argumentsWithThemes(args), {
         extensionFactories: [
-            // La primera: fija el idioma con el que se registran las demás.
+            // The first one: it sets the language the others register with.
             language,
             permissions,
             search,
             questions,
             themes,
             panels,
-            // Después de los paneles, porque dibuja por fuera de lo que ellos
-            // hacen con el sitio del editor, y antes de las que leen teclas: en
-            // la portada tiene que verlas primero.
+            // After the panels, because it draws outside what they do with the editor's place,
+            // and before those that read keys: on the cover it must see them first.
             chat,
             activity,
             start(pkg.version),
@@ -71,13 +70,13 @@ if (args[0] === "-v" || args[0] === "--version") {
             editor,
             images,
             welcome,
-            // Antes que el menú de comandos, que también ejecuta /hotkeys: debe
-            // ver la tecla que lo abre.
+            // Before the command menu, which also runs /hotkeys: it must see the key that opens
+            // it.
             shortcuts,
             commands,
             help,
             clear,
-            // La última: escribe en la terminal cuando las demás ya la soltaron.
+            // The last one: it writes to the terminal once the others have let go of it.
             farewell,
         ],
     });

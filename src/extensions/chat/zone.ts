@@ -1,31 +1,29 @@
 import { MINI_WIDTH } from "../../shared/pet.ts";
 import { OBJECT_WIDTH } from "./poses.ts";
 
-// null en miniatura ocupa la izquierda de la zona de abajo: sus primeras filas
-// junto al chat y la última junto al pie.
+// null in miniature takes the left of the bottom area: its first rows next to the chat and the
+// last next to the footer.
 export const ROWS_BESIDE_CHAT = 3;
-// Columna en la que empieza, y las que separan del borde izquierdo lo demás.
+// The column where it starts, and those that separate the rest from the left edge.
 export const MINI_COL = 1;
 const MARGIN = 2;
 const INDENT = MINI_COL + MINI_WIDTH + MARGIN;
-// Con menos columnas, el chat las necesita todas. Son las que quedan en una
-// terminal de 110 con un panel de `lateral` y su barra.
+// With fewer columns, the chat needs them all. It is what is left in a 110-column terminal with
+// a `sidebar` panel and its bar.
 const MIN_COLUMNS = 55;
 
-// `objeto` son las columnas de más que ocupa lo que null lleva mientras el agente
-// trabaja.
+// `object` is the extra columns taken by what null carries while the agent works.
 export function indentFor(width: number, obj = 0) {
     return width < MIN_COLUMNS ? 0 : INDENT + obj;
 }
 
-// El objeto se dibuja solo si al chat le queda el sitio de siempre.
+// The object is only drawn if the chat keeps its usual room.
 export function objectFits(width: number) {
     return width >= MIN_COLUMNS + OBJECT_WIDTH;
 }
 
-// Corre las líneas a la derecha y pone en el hueco las filas de `dibujo`, ya
-// pintadas, con la primera junto a la línea `desde`. Sin dibujo (null está fuera),
-// el hueco se queda vacío.
+// Shifts the lines to the right and puts in the gap the rows of `drawing`, already painted,
+// with the first next to line `from`. Without a drawing (null is out), the gap stays empty.
 export function withNull(
     lines: readonly string[],
     drawing: readonly string[],

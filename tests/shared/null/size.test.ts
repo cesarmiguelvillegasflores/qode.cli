@@ -13,12 +13,12 @@ import {
 
 const drawing = (dots: boolean[][]) => dots.map((row) => row.map((filled) => (filled ? "#" : ".")).join(""));
 
-test("entero tiene exactamente los píxeles del sprite", () => {
+test("whole has exactly the sprite's pixels", () => {
     assert.deepEqual(drawing(silhouette(FULL_SIZE)), SPRITE);
 });
 
-test("en miniatura tiene un punto por cada dos píxeles del sprite", () => {
-    // Las filas del sprite que representa cada fila de puntos.
+test("in miniature has one dot for every two pixels of the sprite", () => {
+    // The rows of the sprite that each row of dots represents.
     const rows = [0, 2, 4, 6, 8, 10, 12, 14, 15, 17, 19, 21, 23];
     assert.deepEqual(
         drawing(silhouette(MINI_SIZE)),
@@ -26,7 +26,7 @@ test("en miniatura tiene un punto por cada dos píxeles del sprite", () => {
     );
 });
 
-test("la miniatura es la aprobada, en octantes donde se sabe que se dibujan y si no en braille", () => {
+test("the miniature is the approved one, in octants where they are known to be drawn and otherwise in braille", () => {
     const OCTANTS = [" ▟𜷤𜴧𜴧𜴱▙", " █▌𜵕 🯧▐", "𜴤█𜷤▄▄▄𜵯", "  𜺫𜺨 🮂 "];
     const BRAILLE = [" ⣼⣷⠤⠤⠼⣧", " ⣿⡇⡢ ⠰⢸", "⠳⣿⣷⣤⣤⣤⡾", "  ⠈⠁ ⠉ "];
     assert.deepEqual(miniDrawing({ TERM: "xterm-256color", KITTY_WINDOW_ID: "1" }), OCTANTS);
@@ -36,19 +36,19 @@ test("la miniatura es la aprobada, en octantes donde se sabe que se dibujan y si
     assert.ok([...OCTANTS, ...BRAILLE].every((line) => visibleWidth(line) === MINI_WIDTH));
 });
 
-test("en todos los tamaños conserva las proporciones, las orejas y los dos ojos", () => {
+test("at all sizes keeps the proportions, the ears and both eyes", () => {
     for (let width = MINI_SIZE; width <= FULL_SIZE; width++) {
         const dots = silhouette(width);
         assert.ok(Math.abs(dots.length - (width * SPRITE.length) / FULL_SIZE) <= 0.5);
-        // Dos orejas en la primera fila.
+        // Two ears on the first row.
         assert.equal(drawing(dots)[0]!.match(/#+/g)!.length, 2, `${width}`);
-        // Alguna fila corta la cabeza, los dos ojos y el otro lado de la cara.
+        // Some row cuts the head, both eyes and the other side of the face.
         const withEyes = drawing(dots).filter((row) => (row.match(/#+/g) ?? []).length >= 4);
-        assert.ok(withEyes.length >= 1, `sin ojos a ${width}`);
+        assert.ok(withEyes.length >= 1, `no eyes at ${width}`);
     }
 });
 
-test("se puede correr dentro de la celda sin perder puntos", () => {
+test("can be shifted within the cell without losing dots", () => {
     const filledOnes = silhouette(19).flat().filter(Boolean).length;
     const count = (lines: string[]) =>
         [...lines.join("")].reduce((sumValue, c) => {

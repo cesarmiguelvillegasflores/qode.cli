@@ -4,7 +4,7 @@ import type { Language } from "../../shared/language.ts";
 
 const KEY = "language";
 
-// El idioma elegido, o undefined si no se eligió o el archivo no es válido.
+// The chosen language, or undefined if none was chosen or the file is not valid.
 export function readLanguage(path: string): Language | undefined {
     const value = readSetting(path, KEY);
     return isLanguage(value) ? value : undefined;

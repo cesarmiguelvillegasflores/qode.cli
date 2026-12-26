@@ -9,7 +9,7 @@ import type { Stage } from "../../../src/shared/null/scene.ts";
 const FOOTER = { help: "enter next", counter: "1/2" };
 
 function fakeTui(rows = 30, columnCount = 100) {
-    // En orden de apertura: el último se dibuja delante.
+    // In order of opening: the last one is drawn in front.
     const overlays: { open: () => boolean; render: () => string[]; options: any }[] = [];
     const tui = {
         terminal: { rows: rows, columns: columnCount },
@@ -51,10 +51,10 @@ function create(stage: Stage, options: { home?: boolean } = {}) {
     };
 }
 
-test("enmarca la zona, habla en el globo y al cerrar lo quita todo", () => {
+test("frames the zone, talks in the balloon and on closing removes everything", () => {
     const t = create({ text: "This is the model.", footer: FOOTER, zone: { id: "model", row: 0, col: 40, width: 10, height: 1 } });
     assert.match(t.text(), /This is the model\./);
-    // null, el globo y las piezas del marco.
+    // null, the balloon and the frame's pieces.
     assert.ok(t.openOnes().length > 2);
     t.scene.close();
     assert.equal(t.openOnes().length, 0);
@@ -63,18 +63,18 @@ test("enmarca la zona, habla en el globo y al cerrar lo quita todo", () => {
     assert.equal(t.closed(), 1);
 });
 
-test("al frente vuelve a abrir sus overlays después de los demás", () => {
+test("to the front opens its overlays again after the others", () => {
     const t = create({ text: "Hi.", footer: FOOTER, zone: { id: "x", row: 5, col: 5, width: 4, height: 1 } });
     const before = t.openOnes().length;
     const menu = t.overlays.length;
     t.scene.inFront();
     assert.equal(t.openOnes().length, before);
-    // Todos los abiertos son posteriores a lo que había.
+    // All the open ones are later than what was there.
     assert.ok(t.openOnes().every((o) => t.overlays.indexOf(o) >= menu));
     assert.match(t.text(), /Hi\./);
 });
 
-test("sale de su sitio, vuelve a él y avisa dónde está", () => {
+test("comes out of its place, returns to it and announces where it is", () => {
     const t = create({ text: "Hi.", footer: FOOTER }, { home: true });
     assert.deepEqual(t.notices, ["leaving"]);
     t.scene.update(Date.now() + 5000);
@@ -85,16 +85,16 @@ test("sale de su sitio, vuelve a él y avisa dónde está", () => {
     assert.equal(t.closed(), 1);
 });
 
-test("habla desde su casa sin salir, sale para señalar y vuelve a hablar", () => {
+test("talks from its home without leaving, leaves to point and returns to talk", () => {
     const home = { id: "null", row: 20, col: 1, width: 7, height: 4 };
     const atHome = { text: "Hi.", footer: FOOTER, atHome: home };
     const t = create(atHome, { home: true });
     const balloon = () => t.openOnes().find((o) => o.render().some((l) => l.includes("enter next")))!;
     assert.deepEqual(t.notices, []);
-    // Pegado encima de null, con la colita sobre él.
+    // Stuck above null, with the tail over it.
     assert.equal(balloon().options.row + balloon().render().length, 20);
     assert.equal(balloon().options.col + balloon().render().at(-1)!.indexOf("▼"), 4);
-    // El chat crece: el globo sube y null no viaja.
+    // The chat grows: the balloon rises and null does not travel.
     t.change({ ...atHome, atHome: { ...home, row: 17, height: 7 } });
     t.scene.update(Date.now() + 1100);
     assert.equal(balloon().options.row + balloon().render().length, 17);
@@ -109,13 +109,13 @@ test("habla desde su casa sin salir, sale para señalar y vuelve a hablar", () =
     t.scene.update(Date.now() + 5000);
     t.scene.update(Date.now() + 7000);
     assert.deepEqual(t.notices, ["leaving", "outside", "returning", "at-home"]);
-    // Ya está en su sitio: termina en el acto, sin otro viaje.
+    // It is already in its place: it finishes at once, without another trip.
     t.scene.goBack();
     assert.equal(t.closed(), 1);
     assert.equal(t.notices.length, 4);
 });
 
-test("al salir crece y al volver encoge, por todos los tamaños", (t) => {
+test("on leaving grows and on returning shrinks, through all the sizes", (t) => {
     t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 1_000_000 });
     const { tui, overlays } = fakeTui();
     const scene = new Scene({
@@ -135,7 +135,7 @@ test("al salir crece y al volver encoge, por todos los tamaños", (t) => {
     scene.update();
     follow();
     assert.equal(widths[0], 7);
-    // Entero, con la columna que lo separa del globo.
+    // Whole, with the column that separates it from the balloon.
     assert.equal(widths.at(-1), 15);
     assert.ok(new Set(widths).size >= 8);
     scene.goBack();
@@ -146,27 +146,27 @@ test("al salir crece y al volver encoge, por todos los tamaños", (t) => {
     assert.ok(!scene.opened);
 });
 
-test("sin zona va arriba a la derecha, abajo o en el centro", () => {
+test("without a zone goes top right, bottom or in the center", () => {
     const block = { width: 40, height: 8 };
     const screen = { rows: 30, columnCount: 100 };
     const base = { text: "", footer: FOOTER };
     assert.deepEqual(locateStage({ ...base, place: "up" }, block, screen), { row: 1, col: 59 });
     assert.deepEqual(locateStage({ ...base, place: "down" }, block, screen), { row: 22, col: 30 });
     assert.deepEqual(locateStage(base, block, screen), { row: 11, col: 30 });
-    // Nunca fuera de una pantalla pequeña.
+    // Never off a small screen.
     assert.deepEqual(locateStage({ ...base, place: "up" }, block, { rows: 5, columnCount: 30 }), { row: 0, col: 0 });
 });
 
-test("junto a otra zona: se pone a su lado y sigue enmarcando la suya", () => {
+test("beside another zone: stands next to it and keeps framing its own", () => {
     const block = { width: 40, height: 8 };
     const screen = { rows: 40, columnCount: 100 };
     const menu = { id: "menu", row: 10, col: 17, width: 66, height: 20 };
     const row = { id: "command:skill:x", row: 15, col: 18, width: 64, height: 1 };
-    // Debajo del menú, no de la fila.
+    // Below the menu, not the row.
     assert.equal(locateStage({ text: "", footer: FOOTER, zone: row, next: menu }, block, screen).row, 31);
 });
 
-test("al lado de un panel: a su izquierda si cabe, si no a su derecha, y si no debajo", () => {
+test("next to a panel: on its left if it fits, otherwise on its right, and otherwise below", () => {
     const block = { width: 44, height: 9 };
     const screen = { rows: 40, columnCount: 110 };
     const base = { text: "", footer: FOOTER };
@@ -180,7 +180,7 @@ test("al lado de un panel: a su izquierda si cabe, si no a su derecha, y si no d
         row: 7,
         col: 67,
     });
-    // Centrado en 110 columnas no cabe a ningún lado: va debajo o encima.
+    // Centered in 110 columns it fits on neither side: it goes below or above.
     const centered = { ...shifted, col: 22 };
     assert.equal(freeSide(centered, screen), undefined);
     assert.deepEqual(
@@ -189,7 +189,7 @@ test("al lado de un panel: a su izquierda si cabe, si no a su derecha, y si no d
     );
 });
 
-test("al lado de un panel el globo se estrecha para caber", () => {
+test("next to a panel the balloon narrows to fit", () => {
     const { tui, openOnes } = fakeTui(40, 110);
     const scene = new Scene({
         tui,
@@ -202,12 +202,12 @@ test("al lado de un panel el globo se estrecha para caber", () => {
     });
     scene.update(Date.now() + 1000);
     const balloon = openOnes().find((o) => o.render().some((l) => l.includes("skills")))!;
-    // Null (14) y el globo caben en las 43 columnas libres.
+    // null (14) and the balloon fit in the 43 free columns.
     assert.ok(balloon.options.col + balloon.options.width <= 43);
     scene.close();
 });
 
-test("un clic en un botón del globo hace su acción; fuera de los botones, nada", () => {
+test("a click on a balloon button does its action; outside the buttons, nothing", () => {
     const pressed: string[] = [];
     const components: any[] = [];
     const { tui } = fakeTui(40, 110);
@@ -232,7 +232,7 @@ test("un clic en un botón del globo hace su acción; fuera de los botones, nada
     mouse("click", col + 2, row);
     mouse("click", lines[row]!.indexOf("enter next"), row);
     assert.deepEqual(pressed, ["exit", "skip"]);
-    // El texto no es un botón.
+    // The text is not a button.
     assert.equal(mouse("click", lines[1]!.indexOf("Hi."), 1), undefined);
     scene.close();
 });

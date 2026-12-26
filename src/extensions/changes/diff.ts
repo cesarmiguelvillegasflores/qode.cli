@@ -3,7 +3,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 
 export interface DiffLine {
     kind: "chunk" | "more" | "less" | "equal" | "notice";
-    // La del archivo nuevo o, en las borradas, la del anterior.
+    // The one in the new file or, for deleted lines, in the old one.
     num?: number;
     text: string;
 }
@@ -23,7 +23,7 @@ export const BACKGROUNDS: Partial<Record<DiffLine["kind"], Parameters<Theme["bg"
 
 const segmenter = new Intl.Segmenter();
 
-// Numera las líneas de un diff de git, que empieza en el primer trozo. Sin escapar.
+// Numbers the lines of a git diff, which starts at the first chunk. Not escaped.
 export function readLines(diff: readonly string[]): DiffLine[] {
     let before = 0;
     let now = 0;
@@ -32,7 +32,7 @@ export function readLines(diff: readonly string[]): DiffLine[] {
         if (chunk) {
             before = Number(chunk[1]);
             now = Number(chunk[2]);
-            // El nombre de la función, si git lo encontró.
+            // The function's name, if git found it.
             return { kind: "chunk", text: clear(chunk[3]!.trim()) };
         }
         const text = clear(line.slice(1));
@@ -50,13 +50,13 @@ export function readLines(diff: readonly string[]): DiffLine[] {
     });
 }
 
-// El retorno de carro del final es de los archivos de Windows. Otro partiría la línea
-// en dos al juntarlas.
+// The trailing carriage return comes from Windows files. Any other would split the line in two
+// when joined.
 function clear(text: string) {
     return text.replace(/\r$/, "").replace(/\r/g, "␍");
 }
 
-// Reparte un texto sin color en filas de `ancho` columnas, sin perder nada.
+// Splits a colorless text into rows of `width` columns, losing nothing.
 export function split(text: string, width: number): string[] {
     if (visibleWidth(text) <= width) {
         return [text];

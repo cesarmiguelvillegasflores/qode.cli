@@ -30,20 +30,20 @@ function prepare(lines: number, height: number) {
     return { question, status, chosenOnes, see, everything: () => see().join("\n") };
 }
 
-test("un comando más alto que la pantalla deja ver siempre las opciones", () => {
+test("a command taller than the screen always lets the options be seen", () => {
     const p = prepare(80, 20);
     assert.equal(p.see().length, 20);
     assert.match(p.everything(), /Allow bash\?/);
     assert.match(p.everything(), /Lines 1-\d+ of 82/);
     assert.match(p.everything(), /→ Once[^]*Session[^]*Block[^]*navigate/);
-    // Se elige como siempre.
+    // Chosen as always.
     p.question.handleInput("\x1b[B");
     assert.match(p.everything(), /→ Session/);
     p.question.handleInput("\r");
     assert.deepEqual(p.chosenOnes, ["Session"]);
 });
 
-test("se puede leer entero con las teclas de página, sin saltarse nada", () => {
+test("it can be read whole with the page keys, without skipping anything", () => {
     const p = prepare(80, 20);
     const views = new Set<string>();
     for (let i = 0; i < 40; i++) {
@@ -59,7 +59,7 @@ test("se puede leer entero con las teclas de página, sin saltarse nada", () => 
     assert.match(p.everything(), /Lines 1-/);
 });
 
-test("la rueda y shift con las flechas lo mueven de línea en línea", () => {
+test("the wheel and shift with the arrows move it line by line", () => {
     const p = prepare(80, 20);
     p.see();
     p.question.handleMouse({ type: "wheel", wheelDelta: 3, x: 1, y: 1 } as TuiMouseEvent);
@@ -70,7 +70,7 @@ test("la rueda y shift con las flechas lo mueven de línea en línea", () => {
     assert.match(p.everything(), /Lines 4-/);
 });
 
-test("si cabe se queda como estaba y no toca las teclas de página", () => {
+test("if it fits it stays as it was and does not touch the page keys", () => {
     const p = prepare(3, 30);
     assert.doesNotMatch(p.everything(), /Lines/);
     assert.equal((p.question as any).capturesViewportInput, false);
@@ -79,7 +79,7 @@ test("si cabe se queda como estaba y no toca las teclas de página", () => {
     assert.equal((p.question as any).capturesViewportInput, true);
 });
 
-test("cabe en el alto que haya y nunca pierde las opciones", () => {
+test("fits in whatever height there is and never loses the options", () => {
     const p = prepare(80, 40);
     for (let height = 10; height <= 90; height++) {
         p.status.height = height;

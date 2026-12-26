@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { move, isCurrent } from "../../src/extensions/sidebar/list.ts";
 
-test("moverse no se sale de la lista, y si la elegida desaparece vuelve a la primera", () => {
+test("moving does not leave the list, and if the chosen one disappears it goes back to the first", () => {
     const option = (id: string) => ({ id, line: id });
     const list = { half: [option("a"), option("b")], down: [option("todos")] };
     assert.equal(move(list, "a", -1), "a");

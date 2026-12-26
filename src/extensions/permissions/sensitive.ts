@@ -1,8 +1,8 @@
-// Archivos que suelen guardar claves o contraseñas. Se reconocen por el nombre:
-// es orientativo, y ante la duda es preferible preguntar de más.
+// Files that usually hold secrets or passwords. They are recognized by name: it is a guide, and
+// when in doubt it is better to ask too much.
 
 const NAMES = [
-    // .env, .env.local, prod.env y .envrc; no .env.example.
+    // .env, .env.local, prod.env and .envrc; not .env.example.
     /^\.env(?!.*\.(example|sample|template|dist|defaults?)$)(\..+|rc)?$/,
     /.\.env$/,
     /\.(pem|key|p12|pfx|jks|keystore|kdbx|ppk)$/,
@@ -26,23 +26,22 @@ export function isSensitive(path: string) {
     );
 }
 
-// Si un comando o un filtro de archivos nombra alguno: «cat .env»,
-// «git show HEAD:.env», «.env*».
+// Whether a command or a file filter names one: "cat .env", "git show HEAD:.env", ".env*".
 export function namesSensitive(text: string) {
     return text
         .replace(/["'\\]/g, "")
         .split(/[\s`=:;,|&<>(){}]+/)
         .map((chunk) => chunk.replace(/[*?[\]!]/g, ""))
-        // Así se leen las variables de entorno en el código: no son archivos.
+        // That is how environment variables are read in code: they are not files.
         .filter((chunk) => !/(^|\.)(process|meta)\.env$/.test(chunk))
         .some(isSensitive);
 }
 
-// Las líneas de grep son «ruta:12: texto» o, las de contexto, «ruta-12- texto».
+// grep's lines are "path:12: text" or, context ones, "path-12- text".
 const GREP_LINE = /^(.*?)(?::\d+: |-\d+- )/;
 
-// Buscar en una carpeta también lee los archivos con claves que haya en ella:
-// quita sus líneas y dice de cuáles eran. Devuelve undefined si no hay ninguna.
+// Searching a folder also reads the files with secrets in it: removes their lines and says
+// which they were from. Returns undefined if there is none.
 export function hideSensitive(
     output: string,
 ): { text: string; files: string[] } | undefined {

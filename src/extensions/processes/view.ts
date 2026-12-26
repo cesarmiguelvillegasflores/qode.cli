@@ -11,18 +11,18 @@ import { texts } from "./texts.ts";
 export const VIEW_WIDTH = 78;
 
 const MARGIN = 3;
-// El borde, un aire, el título y otro aire.
+// The border, some space, the title and more space.
 const ROWS_ABOVE = 4;
-// Aire, el comando entero, aire, los botones, aire y el borde.
+// Space, the whole command, space, the buttons, space and the border.
 const ROWS_BELOW = 6;
 
 export type Order = "pause" | "resume" | "terminate";
 
 export interface Options {
     processes: readonly ProcessInfo[];
-    // El que sale elegido.
+    // The one that comes out chosen.
     initial?: number | undefined;
-    // Devuelve por qué no se pudo.
+    // Returns why it could not.
     make: (shellCommand: Order, proc: ProcessInfo) => Promise<string | undefined>;
     theme: Theme;
     terminalRows: () => number;
@@ -37,17 +37,17 @@ interface Button {
     danger?: boolean;
 }
 
-// Los procesos en segundo plano, para pausarlos, reanudarlos o terminarlos.
+// The background processes, to pause, resume or end them.
 export class View implements Component {
     private readonly options: Options;
     private processes: readonly ProcessInfo[];
-    // Por su número: la lista cambia mientras se mira.
+    // By their number: the list changes while one looks.
     private picked: number | undefined;
     private readonly ending = new Set<number>();
-    // El que se va a terminar, a falta de confirmarlo.
+    // The one about to be ended, pending confirmation.
     private confirming: number | undefined;
     private notice = "";
-    // Para el ratón: la primera fila visible, cuántas hay y dónde quedó cada botón.
+    // For the mouse: the first visible row, how many there are and where each button ended up.
     private start = 0;
     private height = 1;
     private placedItems: { from: number; upTo: number; press: () => void }[] = [];
@@ -60,7 +60,7 @@ export class View implements Component {
 
     invalidate() {}
 
-    /** La lista de ahora. Si el elegido ya no está, el que ocupa su sitio. */
+    /** The current list. If the chosen one is gone, the one that takes its place. */
     update(processes: readonly ProcessInfo[]) {
         const { index } = this;
         this.processes = processes;
@@ -83,7 +83,7 @@ export class View implements Component {
         const keys = getKeybindings();
         this.notice = "";
         if (matchesKey(data, PROCESSES_KEY)) {
-            // Mantener pulsada la tecla que lo abrió no lo cierra.
+            // Holding down the key that opened it does not close it.
             if (!isKeyRepeat(data)) {
                 this.options.close();
             }
@@ -101,7 +101,7 @@ export class View implements Component {
         } else if (matchesKey(data, "x") || matchesKey(data, "delete")) {
             this.terminate();
         } else if (this.confirming !== undefined) {
-            // Enter también reanuda: aquí no puede significar que sí.
+            // Enter resumes too: here it cannot mean yes.
             this.confirming = undefined;
         } else if (keys.matches(data, "tui.select.confirm") || matchesKey(data, "space")) {
             this.toggle();
@@ -139,7 +139,7 @@ export class View implements Component {
         }
     }
 
-    // La primera vez solo pregunta.
+    // The first time it only asks.
     private terminate() {
         const { current } = this;
         if (!current || this.ending.has(current.pid)) {
@@ -207,7 +207,7 @@ export class View implements Component {
               ? [theme.fg("warning", "○"), theme.fg("warning", t.paused)]
               : [theme.fg("success", "●"), theme.fg("muted", t.underway(formatTime(Date.now() - proc.from)))];
         const inner = Math.max(1, width - 2 * margin.length);
-        // En una terminal muy estrecha importa más cuál es.
+        // On a very narrow terminal which one it is matters most.
         const status = visibleWidth(full) + 8 > inner ? "" : full;
         const spot = Math.max(1, inner - 2 - (status === "" ? 0 : visibleWidth(status) + 2));
         const command = trim(escapeLine(proc.command), spot, "end");
@@ -217,7 +217,7 @@ export class View implements Component {
         if (!picked || margin.length < 2) {
             return margin + row + margin;
         }
-        // La marca y el fondo no tocan el borde.
+        // The mark and the background do not touch the border.
         const rest = margin.slice(2);
         return ` ${theme.bg("selectedBg", `${theme.fg("accent", "▌")}${rest}${row}${rest} `)} `;
     }

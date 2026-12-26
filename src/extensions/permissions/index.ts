@@ -16,12 +16,12 @@ import { hideSensitive } from "./sensitive.ts";
 import { createRequestInfo } from "./request.ts";
 import { texts } from "./texts.ts";
 
-// Lo más largo que se ofrece guardar: una regla que no se lee entera en la
-// opción no se sabe qué permite.
+// The longest that is offered to save: with a rule that cannot be read whole in the option, one
+// does not know what it allows.
 const MAX_RULE = 80;
 
-// Qué se recordaría al permitir siempre; undefined si no se ofrece. Las
-// ediciones no: para eso está el modo auto.
+// What would be remembered when always allowing; undefined if not offered. Edits are not: that
+// is what auto mode is for.
 function rememberable(classroom: Classroom, tool: string, input: unknown) {
     let kind: keyof RuleList;
     let rules: string[];
@@ -41,10 +41,10 @@ function rememberable(classroom: Classroom, tool: string, input: unknown) {
 }
 
 export function permissions(pi: ExtensionAPI) {
-    // Pi vuelve a ejecutar esta función con /new, /resume, /fork y /reload, así
-    // que los permisos de sesión no pasan de una sesión a otra.
+    // Pi runs this function again with /new, /resume, /fork and /reload, so session permissions
+    // do not pass from one session to another.
     const session: RuleList = { bash: [], tools: [] };
-    // write y edit comparten el suyo.
+    // write and edit share theirs.
     let files = false;
     let flag = readFlag(undefined);
 
@@ -71,11 +71,11 @@ export function permissions(pi: ExtensionAPI) {
     pi.on("tool_call", async (e, ctx) => {
         const { classroom, question, detail } = createRequestInfo(e, ctx.cwd);
         const saved = readPermissions(permissionsPath(), ctx.cwd);
-        // Lo prohibido gana a todo.
+        // What is forbidden beats everything.
         if (saved && denies(saved.deny, e)) {
             return { block: true, reason: texts().denied };
         }
-        // Sin interfaz no se puede cambiar de modo ni preguntar.
+        // Without an interface neither the mode can be changed nor can it ask.
         const decision = decide(classroom, ctx.hasUI ? currentMode() : INITIAL_MODE);
 
         if (decision === "allow") {
@@ -88,7 +88,7 @@ export function permissions(pi: ExtensionAPI) {
         const isEdit = e.toolName === "write" || e.toolName === "edit";
         const always = decision === "always-ask";
 
-        // Ninguna regla salta lo que siempre pregunta.
+        // No rule skips what always asks.
         if (!always) {
             const allowed =
                 (saved !== undefined &&
@@ -105,7 +105,7 @@ export function permissions(pi: ExtensionAPI) {
             return { block: true, reason: texts().noUi(e.toolName) };
         }
 
-        // Los mismos para preguntar y para reconocer la respuesta.
+        // The same ones to ask and to recognize the answer.
         const { once, session: inSession, block, rejected, alwaysHere } = texts();
         const rule = always ? undefined : rememberable(classroom, e.toolName, e.input);
         const forever = rule && alwaysHere(rule.names);
@@ -145,13 +145,13 @@ export function permissions(pi: ExtensionAPI) {
                 }
             }
         } else if (reply !== once) {
-            // Incluye Esc y la cancelación de la petición.
+            // Includes Esc and the cancellation of the request.
             return { block: true, reason: rejected };
         }
     });
 
-    // Buscar es libre, pero no es otra forma de leer un .env sin permiso. Si el
-    // usuario permitió buscar justo en él, se deja como está.
+    // Searching is free, but it is not another way to read a .env without permission. If the
+    // user allowed searching right in it, it is left as it is.
     pi.on("tool_result", (e, ctx) => {
         if (e.toolName !== "grep" || createRequestInfo(e, ctx.cwd).classroom === "secrets") {
             return;

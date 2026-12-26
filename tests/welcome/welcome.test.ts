@@ -11,7 +11,7 @@ import { welcome } from "../../src/extensions/welcome/index.ts";
 const ENTER = "\r";
 const ESCAPE = "\u001b";
 
-// La bienvenida apunta en qode.json que ya se vio: nunca en el del usuario.
+// The welcome notes in qode.json that it was already seen: never in the user's.
 const folder = mkdtempSync(join(tmpdir(), "qode-bienvenida-"));
 const settings = join(folder, "qode.json");
 process.env["PI_CODING_AGENT_DIR"] = folder;
@@ -23,9 +23,9 @@ function open({ mode = "tui", rows = 34, columnCount = 110, messages = false, mo
     const subscribers = new Map<string, Function>();
     const commands = new Map<string, any>();
     const notices: string[] = [];
-    // Dónde dice la bienvenida que está null, en orden.
+    // Where the welcome says null is, in order.
     const places: string[] = [];
-    // Un overlay oculto (el globo mientras la mascota viaja) sigue abierto.
+    // A hidden overlay (the balloon while the mascot travels) is still open.
     const overlays: { open: () => boolean; render: () => string[]; options: any }[] = [];
     let controller: any;
     let result: Promise<unknown> | undefined;
@@ -74,7 +74,7 @@ function open({ mode = "tui", rows = 34, columnCount = 110, messages = false, mo
     };
 
     return {
-        // Abre la sesión y el usuario entra desde la portada.
+        // Opens the session and the user comes in from the cover.
         begin: (withEnter = true) => {
             handlers.get("session_start")?.({}, ctx);
             subscribers.get(CHAT_EVENT)!({ status: "opening" });
@@ -95,8 +95,8 @@ function open({ mode = "tui", rows = 34, columnCount = 110, messages = false, mo
     };
 }
 
-const MODEL = { id: "modelo-a", provider: "a", api: "a" };
-// El de relleno que pone Pi sin sesión iniciada.
+const MODEL = { id: "model-a", provider: "a", api: "a" };
+// The filler one pi sets without a session signed in.
 const NO_MODEL = { id: "unknown", provider: "unknown", api: "unknown" };
 
 const BAR = [
@@ -113,13 +113,13 @@ const CHAT = [
     { id: "null", row: 30, col: 1, width: 7, height: 4 },
 ];
 
-// Relojes simulados: la mascota tarda en viajar de un sitio a otro.
+// Simulated clocks: the mascot takes a while to travel from one place to another.
 function withClock(t: TestContext) {
     t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 1_000_000 });
     return (ms = 1000) => t.mock.timers.tick(ms);
 }
 
-test("sale de su sitio, recorre las zonas que hay enmarcándolas y vuelve", async (t) => {
+test("comes out of its place, goes through the zones there are framing them and returns", async (t) => {
     const wait = withClock(t);
     const opened = open();
     opened.zones("bar", BAR);
@@ -131,13 +131,13 @@ test("sale de su sitio, recorre las zonas que hay enmarcándolas y vuelve", asyn
     assert.deepEqual(opened.places, ["leaving", "outside"]);
     assert.match(opened.text(), /I'm null, qode\.cli's pet/);
     assert.match(opened.text(), /1\/7/);
-    // El logo se señala sin marco: solo están la mascota y el globo.
+    // The logo is pointed at without a frame: there are only the mascot and the balloon.
     assert.equal(opened.openOnes().length, 2);
 
     opened.key(ENTER);
-    // El marco de «qode» en la fila 0: los lados y el fondo del bolsillo.
+    // The frame of "qode" on row 0: the sides and the bottom of the pocket.
     assert.match(opened.text(), /╰────╯/);
-    // Sin rama ni archivo cambiado, después de «qode» viene la carpeta.
+    // With no branch or changed file, after "qode" comes the folder.
     opened.key(ENTER);
     assert.match(opened.text(), /The folder qode\.cli works in/);
     opened.key("\u001b[D");
@@ -147,7 +147,7 @@ test("sale de su sitio, recorre las zonas que hay enmarcándolas y vuelve", asyn
         opened.key(ENTER);
     }
     assert.deepEqual(opened.places, ["leaving", "outside", "returning"]);
-    // Mientras vuelve, las teclas no hacen nada.
+    // While it returns, the keys do nothing.
     opened.key(ESCAPE);
     opened.key("\u001b[D");
     assert.deepEqual(opened.places, ["leaving", "outside", "returning"]);
@@ -157,7 +157,7 @@ test("sale de su sitio, recorre las zonas que hay enmarcándolas y vuelve", asyn
     assert.equal(opened.openOnes().length, 0);
 });
 
-test("Esc también la lleva de vuelta y quita todo lo que dibujó", async (t) => {
+test("Esc also takes it back and removes everything it drew", async (t) => {
     const wait = withClock(t);
     const opened = open();
     opened.zones("bar", BAR);
@@ -174,7 +174,7 @@ test("Esc también la lleva de vuelta y quita todo lo que dibujó", async (t) =>
     assert.equal(opened.places.at(-1), "at-home");
 });
 
-test("sin sitio junto al chat, Esc cierra en el acto", async () => {
+test("without room beside the chat, Esc closes at once", async () => {
     const opened = open();
     opened.zones("bar", BAR);
     opened.zones("start", []);
@@ -187,7 +187,7 @@ test("sin sitio junto al chat, Esc cierra en el acto", async () => {
     assert.deepEqual(opened.places, ["outside", "at-home"]);
 });
 
-test("solo arranca solo la primera vez, y si se entró con Enter", async () => {
+test("only starts by itself the first time, and if Enter was used to come in", async () => {
     const noEnter = open();
     noEnter.begin(false);
     assert.equal(noEnter.result(), undefined);
@@ -203,7 +203,7 @@ test("solo arranca solo la primera vez, y si se entró con Enter", async () => {
     assert.equal(second.result(), undefined);
 });
 
-test("si qode se cierra a mitad de la bienvenida, no cuenta como vista", async () => {
+test("if qode is closed halfway through the welcome, it does not count as seen", async () => {
     const opened = open();
     opened.begin();
     opened.closeSession();
@@ -211,16 +211,16 @@ test("si qode se cierra a mitad de la bienvenida, no cuenta como vista", async (
     assert.throws(() => readFileSync(settings));
 });
 
-test("con un qode.json dañado se puede ver la bienvenida y no lo toca", async () => {
-    writeFileSync(settings, "{roto");
+test("with a damaged qode.json the welcome can be seen and it is not touched", async () => {
+    writeFileSync(settings, "{broken");
     const opened = open();
     opened.begin();
     opened.key(ESCAPE);
     assert.equal(await opened.result(), true);
-    assert.equal(readFileSync(settings, "utf8"), "{roto");
+    assert.equal(readFileSync(settings, "utf8"), "{broken");
 });
 
-test("/welcome lo repite; con conversación no usa la tarjeta del inicio", async (t) => {
+test("/welcome repeats it; with a conversation it does not use the start card", async (t) => {
     const wait = withClock(t);
     const opened = open({ messages: true });
     opened.zones("bar", BAR);
@@ -235,7 +235,7 @@ test("/welcome lo repite; con conversación no usa la tarjeta del inicio", async
     assert.equal(opened.places.at(-1), "at-home");
 });
 
-test("si Pi desplaza la cabecera, los marcos la siguen y se salta lo que no se ve", (t) => {
+test("if pi scrolls the header, the frames follow and what is not seen is skipped", (t) => {
     const wait = withClock(t);
     const opened = open();
     opened.zones("start", START);
@@ -243,31 +243,31 @@ test("si Pi desplaza la cabecera, los marcos la siguen y se salta lo que no se v
     opened.begin();
     wait();
     opened.key(ENTER);
-    // El marco más alto: su línea de arriba va una fila sobre los atajos.
+    // The tallest frame: its top line goes one row above the shortcuts.
     const up = () =>
         opened.openOnes().find((o) => o.render()[0]?.startsWith("╭──────────╮"))?.options.row;
     wait();
     assert.equal(up(), 18);
-    // Los avisos llegan con la bienvenida abierta.
+    // The notices arrive with the welcome open.
     opened.scroll(8);
     wait();
     assert.equal(up(), 10);
 
-    // Con los atajos fuera de la pantalla solo quedan los pasos fijos, el chat y
-    // el que cuenta los atajos desde él.
+    // With the shortcuts off screen only the fixed steps, the chat and the one telling the
+    // shortcuts from it remain.
     opened.scroll(25);
     opened.key("\u001b[D");
     wait();
     assert.match(opened.text(), /1\/4/);
 });
 
-test("/welcome avisa si la terminal es demasiado pequeña", async () => {
+test("/welcome warns if the terminal is too small", async () => {
     const opened = open({ rows: 10, columnCount: 40 });
     await opened.command("welcome");
     assert.match(opened.notices[0] ?? "", /at least 60×20/);
 });
 
-test("al cerrar la sesión quita la bienvenida sin esperar y null queda en su sitio", async () => {
+test("on closing the session removes the welcome without waiting and null stays in its place", async () => {
     const opened = open();
     opened.zones("bar", BAR);
     opened.zones("start", START);
@@ -286,7 +286,7 @@ const CONSUMPTION = [
 ];
 const USAGE = { id: "usage", row: 0, col: 97, width: 20, height: 1 };
 
-test("explica el contexto, el costo, la velocidad y el uso, aunque el uso llegue a mitad", () => {
+test("explains the context, the cost, the speed and the usage, even if the usage arrives halfway", () => {
     const opened = open();
     opened.zones("bar", [...BAR, ...CONSUMPTION]);
     opened.begin();
@@ -303,14 +303,14 @@ test("explica el contexto, el costo, la velocidad y el uso, aunque el uso llegue
     next(/if your provider reports it/);
     const counter = () => opened.text().match(/\d+\/\d+/)![0];
     assert.equal(counter(), "8/9");
-    // El proveedor responde: pasa a explicarlo, sin perder la cuenta.
+    // The provider replies: it goes on to explain it, without losing count.
     opened.zones("bar", [...BAR, ...CONSUMPTION, USAGE]);
     assert.match(opened.text(), /What you've used/);
     assert.equal(counter(), "8/9");
     next(/type \/welcome/);
 });
 
-test("sin modelo dice cómo conectar uno y qué se verá entonces", () => {
+test("without a model says how to connect one and what will be seen then", () => {
     const opened = open({ model: false });
     opened.zones("bar", BAR);
     opened.begin();

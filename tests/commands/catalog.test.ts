@@ -9,29 +9,29 @@ const provider = new CombinedAutocompleteProvider(
         { name: "quit", description: "Quit" },
         { name: "new", description: "Start a new session" },
         { name: "model", description: "Select model" },
-        { name: "futuro", description: "De otra versión de Pi" },
-        { name: "skill:revisar", description: "Primera\n  línea \x1b[31m" },
+        { name: "future", description: "From another Pi version" },
+        { name: "skill:review", description: "First\n  line \x1b[31m" },
         { name: "mia" },
     ],
     "/",
 );
 const ORIGINS = new Map<string, Origin>([
-    ["skill:revisar", "skill"],
+    ["skill:review", "skill"],
     ["mia", "extension"],
 ]);
 
-test("agrupa y ordena todos los comandos, en una línea y sin secuencias", async () => {
+test("groups and sorts all the commands, on one line and without sequences", async () => {
     assert.deepEqual(await readCommands(provider, ORIGINS), [
         { name: "model", group: "Suggested", title: "Switch model", detail: "/model", action: "app.model.select" },
         { name: "new", group: "Suggested", title: "New session", detail: "/new", action: "app.session.new" },
         { name: "quit", group: "System", title: "Exit the app", detail: "/quit", action: "app.exit" },
-        { name: "futuro", group: "Other", title: "/futuro", detail: "De otra versión de Pi" },
+        { name: "future", group: "Other", title: "/future", detail: "From another Pi version" },
         { name: "mia", group: "Extensions", title: "/mia", detail: "" },
-        { name: "skill:revisar", group: "Skills", title: "revisar", detail: "Primera línea \\u001b[31m" },
+        { name: "skill:review", group: "Skills", title: "review", detail: "First line \\u001b[31m" },
     ]);
 });
 
-test("busca por título y por comando, con o sin barra", async () => {
+test("searches by title and by command, with or without the slash", async () => {
     const commands = await readCommands(provider, ORIGINS);
     const names = (search: string) =>
         filterCommands(commands, search).map(({ name }) => name);
@@ -39,6 +39,6 @@ test("busca por título y por comando, con o sin barra", async () => {
     assert.equal(names("/model")[0], "model");
     assert.equal(names("exit")[0], "quit");
     assert.equal(names("quit")[0], "quit");
-    assert.deepEqual(names("revisar"), ["skill:revisar"]);
+    assert.deepEqual(names("review"), ["skill:review"]);
     assert.deepEqual(names("zzz"), []);
 });

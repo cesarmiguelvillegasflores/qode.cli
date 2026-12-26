@@ -12,19 +12,19 @@ function prepare() {
     return { sentItems, handled: () => handled, fromPi, create, sending };
 }
 
-test("atiende el comando y deja pasar lo demás", () => {
+test("handles the command and lets the rest through", () => {
     const t = prepare();
     const editor = t.create();
     t.sending.watch(editor);
     t.sending.watch(editor);
     editor.onSubmit!(" /hotkeys ");
-    editor.onSubmit!("/hotkeys de Pi");
-    editor.onSubmit!("hola");
+    editor.onSubmit!("/hotkeys of Pi");
+    editor.onSubmit!("hello");
     assert.equal(t.handled(), 1);
-    assert.deepEqual(t.sentItems, ["/hotkeys de Pi", "hola"]);
+    assert.deepEqual(t.sentItems, ["/hotkeys of Pi", "hello"]);
 });
 
-test("al deshacer, cada editor recupera el envío de Pi, también el copiado", () => {
+test("on undoing, each editor gets back pi's sending, the copied one too", () => {
     const t = prepare();
     const editor = t.create();
     t.sending.watch(editor);
@@ -36,7 +36,7 @@ test("al deshacer, cada editor recupera el envío de Pi, también el copiado", (
     assert.equal(other.onSubmit, t.fromPi);
 });
 
-test("vuelve a atenderlo si Pi cambia el envío", () => {
+test("handles it again if pi changes the sending", () => {
     const t = prepare();
     const editor = t.create();
     t.sending.watch(editor);

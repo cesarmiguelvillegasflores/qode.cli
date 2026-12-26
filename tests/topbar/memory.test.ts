@@ -16,7 +16,7 @@ async function withFolder(testCase: (file: string) => Promise<void>) {
     }
 }
 
-test("sin archivo, la memoria vive solo en el proceso", async () => {
+test("without a file, the memory lives only in the process", async () => {
     const memory = createMemory();
     assert.equal(memory.remember("anthropic"), undefined);
     await memory.save("anthropic", FIVE_HOURS, 5);
@@ -24,7 +24,7 @@ test("sin archivo, la memoria vive solo en el proceso", async () => {
     assert.deepEqual(memory.remember("anthropic"), { usage: FIVE_HOURS, when: 5 });
 });
 
-test("otra ventana de qode ve lo que se guardó, creando la carpeta", async () => {
+test("another qode window sees what was saved, creating the folder", async () => {
     await withFolder(async (file) => {
         const oneOf = createMemory(() => file);
         const another = createMemory(() => file);
@@ -35,13 +35,13 @@ test("otra ventana de qode ve lo que se guardó, creando la carpeta", async () =
     });
 });
 
-test("al guardar conserva los planes de otras ventanas y lo más nuevo de cada uno", async () => {
+test("on saving keeps other windows' plans and the newest of each", async () => {
     await withFolder(async (file) => {
         const oneOf = createMemory(() => file);
         const another = createMemory(() => file);
         await oneOf.save("openrouter", { spent: 2 }, 10);
         await another.save("anthropic", FIVE_HOURS, 20);
-        // Un dato viejo no pisa al nuevo de la otra ventana.
+        // An old datum does not overwrite the other window's new one.
         await oneOf.save("anthropic", { spent: 9 }, 15);
 
         const saved = readMemories(await readFile(file, "utf8"));
@@ -52,7 +52,7 @@ test("al guardar conserva los planes de otras ventanas y lo más nuevo de cada u
     });
 });
 
-test("un archivo dañado o con datos raros no rompe nada", async () => {
+test("a damaged file or one with odd data breaks nothing", async () => {
     await withFolder(async (file) => {
         const memory = createMemory(() => file);
         await memory.update();

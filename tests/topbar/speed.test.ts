@@ -9,7 +9,7 @@ function prepare() {
         v,
         answer(ms: number, output: number, stopReason = "stop") {
             v.start();
-            now += 5000; // Lo que tarda en empezar no cuenta.
+            now += 5000; // What it takes to start does not count.
             v.write();
             now += ms;
             v.write();
@@ -18,14 +18,14 @@ function prepare() {
     };
 }
 
-test("mide desde que el modelo empieza a escribir", () => {
+test("measures from when the model starts writing", () => {
     const { v, answer } = prepare();
     assert.equal(v.speed, null);
     answer(2000, 100);
     assert.equal(v.speed, 50);
 });
 
-test("una respuesta cortada, con error, vacía o de golpe deja la anterior", () => {
+test("a reply cut off, with an error, empty or all at once leaves the previous one", () => {
     const { v, answer } = prepare();
     answer(2000, 100);
     answer(2000, 10, "aborted");

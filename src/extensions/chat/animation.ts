@@ -1,22 +1,23 @@
 import type { Activity } from "../../shared/activity.ts";
 import { OBJECT_WIDTH, frameOf } from "./poses.ts";
 
-// El sitio del objeto se abre y se cierra una columna por paso, para que el chat
-// se corra en vez de saltar.
+// The object's space opens and closes one column per step, so the chat slides instead of
+// jumping.
 const STEP = 25;
 
-// La pose de null mientras el agente trabaja. El reloj solo corre si hay algo que
-// mover, y solo pide dibujar cuando cambia lo que se ve.
+// null's pose while the agent works. The clock only runs if there is something to move, and
+// only asks to draw when what is seen changes.
 export class Animation {
     private readonly redraw: () => void;
-    // Si no se puede (null está fuera, hay una pregunta), null vuelve a estar quieto.
+    // If it cannot be done (null is out, there is a question), null goes back to standing
+    // still.
     private readonly allowedOne: () => boolean;
     private requestedOne: Activity | undefined;
     private shownOne: Activity | undefined;
     private start = 0;
     private frameImage = 0;
     private clock: ReturnType<typeof setInterval> | undefined;
-    // Columnas abiertas para el objeto, de 0 a ANCHO_OBJETO.
+    // Columns open for the object, from 0 to OBJECT_WIDTH.
     columnCount = 0;
 
     constructor(redraw: () => void, allowedOne: () => boolean) {
@@ -50,7 +51,7 @@ export class Animation {
     private advance() {
         const active = this.allowedOne() ? this.requestedOne : undefined;
         let change = false;
-        // Al cerrarse conserva la última pose, que se va con el sitio.
+        // While closing it keeps the last pose, which leaves with the space.
         if (active && active !== this.shownOne) {
             this.shownOne = active;
             this.start = Date.now();

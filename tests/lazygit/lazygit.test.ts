@@ -12,11 +12,11 @@ import { texts } from "../../src/extensions/lazygit/texts.ts";
 
 const linux = (osRelease?: string) => commandFor({ platform: "linux", osRelease });
 
-test("el comando para instalarlo es el de cada sistema", () => {
+test("the command to install it is each system's", () => {
     assert.equal(linux("NAME=Arch\nID=arch\n"), "sudo pacman -S lazygit");
     assert.equal(linux('ID="cachyos"\nID_LIKE="arch"\n'), "sudo pacman -S lazygit");
     assert.equal(linux("ID=fedora\nVARIANT_ID=workstation"), "sudo dnf install lazygit");
-    // No lo tienen, o lo tienen viejo.
+    // They do not have it, or have an old one.
     for (const another of [undefined, "", "ID=ubuntu\nID_LIKE=debian", 'ID="rocky"\nID_LIKE="rhel fedora"']) {
         assert.match(linux(another), /^curl .*install\.sh \| sh$/);
     }
@@ -30,9 +30,9 @@ function prepare({ installed = true, repo = true, still = true, reply = undefine
     const done: string[] = [];
     const questions: string[] = [];
     const notices: string[] = [];
-    // Pone en el PATH un lazygit que no hace nada.
+    // Puts in the PATH a lazygit that does nothing.
     const dir = mkdtempSync(join(tmpdir(), "qode-"));
-    writeFileSync(join(dir, "lazygit"), '#!/bin/sh\n: > "$0.abierto"\n');
+    writeFileSync(join(dir, "lazygit"), '#!/bin/sh\n: > "$0.opened"\n');
     chmodSync(join(dir, "lazygit"), 0o755);
     const tui = {
         stop: () => done.push("stop"),
@@ -59,7 +59,7 @@ function prepare({ installed = true, repo = true, still = true, reply = undefine
                     custom: (f: Function) => void f(tui, {}, {}, () => {}),
                 },
             });
-            return existsSync(join(dir, "lazygit.abierto"));
+            return existsSync(join(dir, "lazygit.opened"));
         } finally {
             process.env["PATH"] = before;
             rmSync(dir, { recursive: true, force: true });
@@ -68,14 +68,14 @@ function prepare({ installed = true, repo = true, still = true, reply = undefine
     return { open, done, questions, notices };
 }
 
-test("le deja la terminal y al volver se lee git otra vez", { skip: process.platform === "win32" }, async () => {
+test("hands it the terminal and on returning git is read again", { skip: process.platform === "win32" }, async () => {
     const p = prepare();
     assert.equal(await p.open(), true);
     assert.deepEqual(p.done, ["stop", "follow", REPOSITORY_EVENT]);
     assert.deepEqual([p.questions, p.notices], [[], []]);
 });
 
-test("sin lazygit enseña a instalarlo, y sin repositorio lo dice", async () => {
+test("without lazygit shows how to install it, and without a repository says so", async () => {
     const without = prepare({ installed: false });
     assert.equal(await without.open(), false);
     assert.ok(without.questions[0]!.includes("lazygit isn't installed"));
@@ -85,15 +85,15 @@ test("sin lazygit enseña a instalarlo, y sin repositorio lo dice", async () => 
     assert.match(outside.notices[0]!, /git repository/);
 });
 
-test("con el agente trabajando pregunta antes", { skip: process.platform === "win32" }, async () => {
+test("with the agent working it asks first", { skip: process.platform === "win32" }, async () => {
     assert.equal(await prepare({ still: false }).open(), false);
     assert.equal(await prepare({ still: false, reply: texts().working.yes }).open(), true);
 });
 
-test("si el programa falla, la terminal vuelve a ser de qode", async () => {
+test("if the program fails, the terminal is qode's again", async () => {
     const done: string[] = [];
     const tui: any = { stop: () => done.push("stop"), start: () => done.push("follow"), requestRender() {} };
-    // En Windows lo abre su consola, que solo dice que falló.
-    assert.match((await lendTerminal(tui, { program: "qode-no-existe", args: [], folder: tmpdir() }))!, /ENOENT|^1$/);
+    // On Windows its console opens it, which only says it failed.
+    assert.match((await lendTerminal(tui, { program: "qode-missing", args: [], folder: tmpdir() }))!, /ENOENT|^1$/);
     assert.deepEqual(done, ["stop", "follow"]);
 });

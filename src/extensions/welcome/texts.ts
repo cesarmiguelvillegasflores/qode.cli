@@ -1,6 +1,6 @@
 import { createTexts } from "../../shared/language.ts";
 
-// Textos escritos de antemano, sin IA.
+// Texts written beforehand, without AI.
 export const texts = createTexts({
     en: {
         description: "See the welcome again: null explains the whole screen",

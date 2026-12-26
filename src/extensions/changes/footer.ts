@@ -7,18 +7,18 @@ export type Action = "edit" | "inItsOwn" | "explain" | "lazygit";
 
 export interface Button {
     action: Action;
-    // La tecla y lo que hace.
+    // The key and what it does.
     text: string;
 }
 
-// Dónde quedó un botón, en columnas del pie; `hasta` no entra.
+// Where a button ended up, in footer columns; `to` is not included.
 export interface PlacedButton {
     action: Action;
     from: number;
     upTo: number;
 }
 
-/** Los botones que quepan, la ayuda recortada y, a la derecha, la posición. */
+/** The buttons that fit, the trimmed help and, on the right, the position. */
 export function drawFooter(
     theme: Theme,
     buttons: readonly Button[],

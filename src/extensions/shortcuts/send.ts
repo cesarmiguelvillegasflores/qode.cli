@@ -2,16 +2,16 @@ import type { EditorComponent } from "@earendil-works/pi-tui";
 
 type Send = NonNullable<EditorComponent["onSubmit"]>;
 
-// Pi atiende sus propios comandos antes que los de las extensiones, así que
-// registrar otro con el mismo nombre no sirve: se atiende al enviarlo desde el
-// editor, por donde pasan tanto Enter como el menú de comandos.
+// Pi handles its own commands before the extensions', so registering another with the same name
+// is no use: it is handled on sending from the editor, which both Enter and the command menu go
+// through.
 export function handleCommand(command: string, handleEvent: () => void) {
     const originales = new WeakMap<Send, Send>();
     const watched = new Set<EditorComponent>();
 
     return {
-        // Se puede llamar en cada tecla: Pi cambia `onSubmit` al arrancar, y lo
-        // copia del editor anterior cuando una extensión pone otro.
+        // Can be called on each key: pi changes `onSubmit` on startup, and copies it from the
+        // previous editor when an extension sets another.
         watch(editor: EditorComponent) {
             const original = editor.onSubmit;
             if (!original) {

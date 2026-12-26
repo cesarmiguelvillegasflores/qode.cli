@@ -51,7 +51,7 @@ function prepare(processes: ProcessInfo[], { rows = 30, initial = undefined as n
     };
 }
 
-test("enter pausa el elegido y, en pausa, lo reanuda", () => {
+test("enter pauses the chosen one and, paused, resumes it", () => {
     const list = create(2);
     const p = prepare(list);
     assert.match(p.text(), /● npm run dev0 +running · 2m/);
@@ -62,7 +62,7 @@ test("enter pausa el elegido y, en pausa, lo reanuda", () => {
     assert.deepEqual(p.done, [["pause", 11], ["resume", 11]]);
 });
 
-test("terminar pide confirmarlo, y cualquier otra tecla lo deja", () => {
+test("ending asks to confirm it, and any other key leaves it", () => {
     const p = prepare(create(2));
     p.press("x");
     assert.match(p.text(), /x end it for good/);
@@ -73,13 +73,13 @@ test("terminar pide confirmarlo, y cualquier otra tecla lo deja", () => {
     assert.equal(p.closed(), false);
     p.press("x");
     assert.deepEqual(p.done, [["terminate", 11]]);
-    // Mientras acaba no se le puede pedir nada más.
+    // While it ends nothing else can be asked of it.
     assert.match(p.text(), /npm run dev1 +ending…/);
     p.press(ENTER, "x", "x");
     assert.equal(p.done.length, 1);
 });
 
-test("con el ratón se elige, se pausa y se termina", () => {
+test("with the mouse one chooses, pauses and ends", () => {
     const p = prepare(create(3));
     p.click("npm run dev2");
     p.click("enter pause");
@@ -90,12 +90,12 @@ test("con el ratón se elige, se pausa y se termina", () => {
     assert.deepEqual(p.done, [["pause", 12], ["terminate", 12]]);
 });
 
-test("cuando uno acaba se elige el que queda en su sitio, y sin ninguno lo dice", () => {
+test("when one ends the one left in its place is chosen, and with none it says so", () => {
     const [a, b, c] = create(3);
     const p = prepare([a!, b!, c!], { initial: 11 });
     p.press("x");
     p.view.update([a!, c!]);
-    // Lo que se iba a confirmar era del otro.
+    // What was about to be confirmed was the other one's.
     p.press("x");
     assert.deepEqual(p.done, []);
     assert.match(p.text(), /PID 12/);
@@ -105,14 +105,14 @@ test("cuando uno acaba se elige el que queda en su sitio, y sin ninguno lo dice"
     assert.equal(p.closed(), true);
 });
 
-test("dice por qué no se pudo", async () => {
-    const p = prepare(create(1), { failure: "no se puede" });
+test("says why it could not", async () => {
+    const p = prepare(create(1), { failure: "not possible" });
     p.press(ENTER);
     await new Promise((follow) => setImmediate(follow));
-    assert.match(p.text(), /no se puede/);
+    assert.match(p.text(), /not possible/);
 });
 
-test("cabe en cualquier terminal, con comandos largos o raros", () => {
+test("fits in any terminal, with long or odd commands", () => {
     const list = create(40).map((oneItem) => ({ ...oneItem, command: `${oneItem.command} \x1b[2J\n${"日x".repeat(60)}` }));
     for (const language of ["en", "es"] as const) {
         setLanguage(language);

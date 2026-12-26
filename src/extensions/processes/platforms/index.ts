@@ -9,5 +9,5 @@ const CREATE: Partial<Record<NodeJS.Platform, () => System>> = {
     win32: createWindows,
 };
 
-/** El de este ordenador; undefined si qode no sabe mirar sus procesos. */
+/** This computer's; undefined if qode cannot look at its processes. */
 export const system: System | undefined = CREATE[process.platform]?.();

@@ -11,9 +11,8 @@ interface Data extends Status {
 }
 
 /**
- * Los comandos de este proyecto que siguen en segundo plano, el más antiguo primero.
- * De los que lanzan otros, como npm, solo el de arriba. También los que dejó un qode
- * ya cerrado.
+ * This project's commands still running in the background, oldest first. Of those others
+ * launch, like npm, only the top one. Also those left by a qode already closed.
  */
 export async function readProcesses(project: string, system: System): Promise<ProcessInfo[]> {
     const { statuses, markers } = await system.marked();
@@ -26,7 +25,7 @@ export async function readProcesses(project: string, system: System): Promise<Pr
     const orderList = await system.orderList(ours.map(([pid]) => pid));
     const theirItems = ours.flatMap(([pid, marker]): Data[] => {
         const args = orderList.get(pid);
-        // El número de un trabajo solo significa algo en el qode que lo lanzó.
+        // A job's number only means something in the qode that launched it.
         const job = marker.qode === process.pid ? marker.job : undefined;
         return args ? [{ pid, ...statuses.get(pid)!, args, ...(job && { job }) }] : [];
     });
@@ -44,14 +43,15 @@ export async function readProcesses(project: string, system: System): Promise<Pr
         }));
 }
 
-// Es de un comando también lo que lanzó y lo de su grupo, aunque no se les vea la marca.
+// What it launched and what is in its group also belongs to a command, even if the mark is not
+// seen on them.
 function extend(statuses: Statuses, markers: ReadonlyMap<number, Marker>) {
     const all = new Map([...markers].filter(([pid]) => statuses.has(pid)));
     const groups = new Map<number, Marker>();
     const theirs = statuses.get(process.pid)?.group;
     for (const [pid, marker] of all) {
         const group = statuses.get(pid)!.group;
-        // Nunca el del propio qode: metería lo que no es de un comando.
+        // Never qode's own: it would put in what does not belong to a command.
         if (group !== undefined && group !== theirs) {
             groups.set(group, marker);
         }
@@ -64,7 +64,7 @@ function extend(statuses: Statuses, markers: ReadonlyMap<number, Marker>) {
             all.set(pid, marker);
         }
     }
-    // Crece mientras se recorre.
+    // Grows while it is traversed.
     for (const [pid, marker] of all) {
         for (const child of childList.get(pid) ?? []) {
             if (!all.has(child)) {
@@ -75,7 +75,7 @@ function extend(statuses: Statuses, markers: ReadonlyMap<number, Marker>) {
     return all;
 }
 
-// Si cuelga del qode que lo lanzó, su comando aún no ha acabado.
+// If it hangs from the qode that launched it, its command has not ended yet.
 function inForeground(pid: number, { qode }: Marker, statuses: Statuses) {
     const seenItems = new Set<number>();
     for (let current = pid; current > 1 && !seenItems.has(current); ) {
@@ -85,7 +85,7 @@ function inForeground(pid: number, { qode }: Marker, statuses: Statuses) {
         seenItems.add(current);
         const status = statuses.get(current);
         if (!status) {
-            // Acaba de terminar: se sabrá en la próxima lectura.
+            // It has just ended: it will be known in the next read.
             return true;
         }
         current = status.parent;
@@ -93,7 +93,7 @@ function inForeground(pid: number, { qode }: Marker, statuses: Statuses) {
     return false;
 }
 
-// Con «cd web && npm run dev &» queda un shell esperando a npm: interesa npm.
+// With "cd web && npm run dev &" a shell is left waiting for npm: npm is what matters.
 function describe(data: Data, childrenOf: (pid: number) => Data[], project: string): string {
     const [program = "", ...rest] = data.args;
     const shellCommand = rest[0] === "-c" && SHELLS.test(program) ? rest[1] : undefined;
@@ -101,9 +101,9 @@ function describe(data: Data, childrenOf: (pid: number) => Data[], project: stri
         const [child, ...others] = childrenOf(data.pid);
         return child && others.length === 0 ? describe(child, childrenOf, project) : shellCommand.trim();
     }
-    // Un programa puede cambiar su línea por un título, como «npm run dev».
+    // A program can change its command line to a title, like "npm run dev".
     const visible = [nameIt(program), ...rest];
-    // En Windows no puede, y npm se ve como «node …\npm-cli.js run dev».
+    // On Windows it cannot, and npm is seen as "node …\npm-cli.js run dev".
     const [, npm] = visible[0] === "node" ? (/[\\/](npm|npx)-cli\.js$/.exec(rest[0] ?? "") ?? []) : [];
     return (npm ? [npm, ...rest.slice(1)] : visible)
         .join(" ")

@@ -19,36 +19,36 @@ import { texts } from "./texts.ts";
 import { Viewer } from "./viewer.ts";
 import type { Options as ViewerOptions, Span } from "./viewer.ts";
 
-// Los dos bordes y la ayuda.
+// The two borders and the help.
 const FIXED_ROWS = 3;
-// Un borde y un espacio a cada lado.
+// A border and a space on each side.
 const SIDES = 4;
 const SEPARATOR = " │ ";
-// Con menos columnas, la lista y el diff se turnan.
+// With fewer columns, the list and the diff take turns.
 const COLUMNS_FOR_TWO = 80;
 const PART_OF_LIST = 0.3;
 const MIN_LIST = 28;
 const MAX_LIST = 50;
-// null en miniatura debajo de la lista, si a ella le quedan bastantes filas.
+// null in miniature below the list, if that leaves the list enough rows.
 const NULL_HEIGHT = 4;
 const HEIGHT_FOR_NULL = 16;
 
 export interface Options extends ViewerOptions {
     trees: readonly Tree[];
-    // La ruta absoluta del que se abre ya, con el teclado en su diff: al salir de él
-    // se cierra todo.
+    // The absolute path of the one opened right away, with the keyboard on its diff: leaving it
+    // closes everything.
     initial?: string | undefined;
-    // Un editor para ese archivo, que llama a `cerrar` al acabar, o por qué no se puede.
+    // An editor for that file, which calls `close` when done, or why it cannot be done.
     openEditor: (picked: Selectable, line: number | undefined, close: () => void) => Promise<OpenEditor | string>;
-    // Lo abre en el editor del usuario. Al cerrarlo hay que llamar a `releer()` de la vista.
+    // Opens it in the user's editor. After closing it, the view's `reread()` must be called.
     openInItsOwn: (picked: Selectable, line: number | undefined) => void;
-    // Si lo usa también para editar aquí.
+    // Whether it is also used to edit here.
     alwaysInItsOwn: () => boolean;
-    // Los cambios que hay ahora.
+    // The changes there are now.
     reread: () => Promise<readonly Tree[] | undefined>;
-    // Al cerrarlo hay que llamar a `releer()` de la vista.
+    // After closing it, the view's `reread()` must be called.
     openLazygit: () => void;
-    // null, si no está ocupado en otra parte.
+    // null, if it is not busy elsewhere.
     createGuide?: (host: Host) => Guide;
     theme: Theme;
     terminalRows: () => number;
@@ -56,25 +56,25 @@ export interface Options extends ViewerOptions {
     close: () => void;
 }
 
-// Dónde quedó cada cosa en el último dibujo, para el ratón.
+// Where each thing ended up in the last drawing, for the mouse.
 interface Spot {
-    // La primera columna del diff; 0 si ocupa todo el ancho.
+    // The first column of the diff; 0 if it takes the whole width.
     diff: number;
     buttons: readonly PlacedButton[];
     width: number;
-    // Las filas del cuerpo, entre los bordes y el pie.
+    // The rows of the body, between the borders and the footer.
     height: number;
 }
 
-// A pantalla completa: los archivos cambiados a la izquierda y, a la derecha, el
-// elegido entero con sus cambios, donde también se edita. El teclado está en uno de los dos.
+// Full screen: the changed files on the left and, on the right, the chosen one whole with its
+// changes, where it is also edited. The keyboard is on one of the two.
 export class View implements Component, Focusable {
     private readonly options: Options;
     private trees: readonly Tree[];
     private readonly list: List;
     private readonly viewer: Viewer;
     private inDiff = false;
-    // En el sitio del diff, y entonces el teclado es suyo.
+    // In the diff's place, and then the keyboard is its own.
     private isEditing: OpenEditor | undefined;
     private opening = false;
     private closed = false;
@@ -105,7 +105,7 @@ export class View implements Component, Focusable {
         return this.focusedOne;
     }
 
-    // El cursor se dibuja en la búsqueda.
+    // The cursor is drawn in the search.
     set focused(value: boolean) {
         this.focusedOne = value;
         this.list.search.focused = value && !this.inDiff && !this.isEditing;
@@ -136,7 +136,7 @@ export class View implements Component, Focusable {
         }
         this.notice = "";
         if (matchesKey(data, CHANGES_KEY)) {
-            // Mantener pulsada la tecla que la abrió no la cierra.
+            // Holding down the key that opened it does not close it.
             if (!isKeyRepeat(data)) {
                 this.options.close();
             }
@@ -178,7 +178,7 @@ export class View implements Component, Focusable {
     }
 
     private diffKey(data: string) {
-        // Antes que cancelar: con algo señalado, ctrl+c lo copia.
+        // Before cancelling: with something selected, ctrl+c copies it.
         if (this.viewer.key(data)) {
             return;
         }
@@ -198,20 +198,20 @@ export class View implements Component, Focusable {
 
     handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
         const { diff, buttons } = this.spot;
-        // Con una sola columna, está la que tiene el teclado.
+        // With a single column, it is the one that has the keyboard.
         const overDiff = diff === 0 ? this.inDiff || this.isEditing !== undefined : event.x >= diff;
         const footer = event.y === event.height - 2;
         if (this.isEditing) {
             const { editor } = this.isEditing;
             const presses = event.type === "click" && event.button === "left";
-            // Al arrastrar para seleccionar se puede salir de su sitio.
+            // Dragging to select can leave its area.
             if (event.type === "drag" || (overDiff && !footer)) {
                 return editor.handleMouse({ ...event, x: event.x - (diff || SIDES / 2), y: event.y - 1 });
             }
             if (footer && presses) {
                 editor.pressFooter(event.x - SIDES / 2);
             } else if (presses && this.list.hasFileAt(event.y - 1)) {
-                // Ir a otro archivo: con cambios sin guardar, pregunta y se queda.
+                // Going to another file: with unsaved changes, it asks and stays.
                 editor.exit();
             }
             if (this.isEditing || !presses || footer) {
@@ -219,7 +219,7 @@ export class View implements Component, Focusable {
             }
         }
         if (this.guide?.talking && event.button === "left" && event.type === "press") {
-            // Señalar o elegir otra cosa: null ya terminó con esto.
+            // Pointing at or choosing something else: null is done with this.
             this.guide.terminate();
         }
         const inViewer = { ...event, x: event.x - (diff || SIDES / 2), y: event.y - 1 };
@@ -244,7 +244,7 @@ export class View implements Component, Focusable {
                 }
             } else if (!overDiff && this.list.press(event.y - 1)) {
                 this.viewer.show(this.list.picked);
-                // Con las dos columnas, su diff ya se ve.
+                // With both columns, its diff is already visible.
                 this.moveToDiff(diff === 0);
             }
         }
@@ -268,7 +268,7 @@ export class View implements Component, Focusable {
         }
     }
 
-    // Lo señalado en el archivo elegido o, sin nada, sus cambios.
+    // What is selected in the chosen file or, with nothing, its changes.
     private explain(key?: string) {
         const { picked } = this.list;
         const { lines } = this.viewer;
@@ -284,7 +284,7 @@ export class View implements Component, Focusable {
             this.notice = texts().pointedEmpty;
             return;
         }
-        // Se explica en el archivo, y después se suele querer mirar por él.
+        // It is explained in the file, and then one usually wants to look around it.
         this.moveToDiff(true);
         this.guide.explain({ picked, lines, pointed, change });
     }
@@ -294,7 +294,7 @@ export class View implements Component, Focusable {
         if (diff === 0 || height < HEIGHT_FOR_NULL) {
             return undefined;
         }
-        // Las últimas filas del cuerpo, tras el borde de arriba.
+        // The last rows of the body, after the top border.
         return { id: "null", row: 1 + height - NULL_HEIGHT, col: SIDES / 2, width: MINI_WIDTH, height: NULL_HEIGHT };
     }
 
@@ -317,7 +317,7 @@ export class View implements Component, Focusable {
 
     private askToEdit(key?: string, inItsOwn = this.options.alwaysInItsOwn()) {
         const { picked } = this.list;
-        // Lo que ya no está no se puede editar.
+        // What is no longer there cannot be edited.
         if (!picked || picked.file.kind === "deleted" || (key && isKeyRepeat(key))) {
             return;
         }
@@ -334,7 +334,7 @@ export class View implements Component, Focusable {
         }
         this.opening = true;
         try {
-            // Por donde está el cursor: al llegar, la primera línea que cambió.
+            // Where the cursor is: on arrival, the first line that changed.
             const isOpen = await this.options.openEditor(picked, this.viewer.currentLine, () => {
                 void this.stopEditing();
             });
@@ -343,7 +343,7 @@ export class View implements Component, Focusable {
             } else if (this.closed) {
                 isOpen.release();
             } else {
-                // Mientras se abría pudo elegirse otro.
+                // Another one could have been chosen while it was opening.
                 this.list.choose(picked.path);
                 this.viewer.show(this.list.picked);
                 this.isEditing = isOpen;
@@ -355,7 +355,7 @@ export class View implements Component, Focusable {
         this.options.redraw();
     }
 
-    // Vuelve al diff, ya con lo que se guardó.
+    // Back to the diff, now with what was saved.
     private async stopEditing() {
         this.isEditing?.release();
         this.isEditing = undefined;
@@ -363,13 +363,13 @@ export class View implements Component, Focusable {
         await this.reread();
     }
 
-    /** Dice algo en el pie, hasta la próxima tecla. */
+    /** Says something in the footer, until the next key. */
     announce(text: string) {
         this.notice = text;
         this.options.redraw();
     }
 
-    /** Lee otra vez los cambios, que pudieron cambiar fuera de la vista. */
+    /** Reads the changes again, as they could have changed outside the view. */
     async reread() {
         const trees = await this.options.reread().catch(() => undefined);
         if (trees) {
@@ -441,7 +441,7 @@ export class View implements Component, Focusable {
         }
         const buttons: Button[] = [];
         if (picked && picked.file.kind !== "deleted") {
-            // En la lista, las letras son de la búsqueda.
+            // In the list, letters belong to the search.
             buttons.push({ action: "edit", text: this.inDiff ? t.editDiff : t.editList });
             if (!this.options.alwaysInItsOwn()) {
                 buttons.push({ action: "inItsOwn", text: t.inItsOwn });

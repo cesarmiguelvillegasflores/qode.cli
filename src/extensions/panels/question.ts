@@ -6,28 +6,28 @@ import { wrapMethod } from "../../shared/wrap.ts";
 import { texts } from "./texts.ts";
 
 export interface Limits {
-    /** Las filas que puede ocupar ahora. */
+    /** The rows it can take now. */
     height: () => number;
     topic: () => Theme;
 }
 
-// Lo que solo se lee, frente a la lista o el campo con que se responde.
+// What is only read, as opposed to the list or field one answers with.
 const isReadable = (child: Component) =>
     child instanceof Text || child instanceof Spacer || child instanceof DynamicBorder;
 
 const blank = (line: string) => visibleWidth(line.trim()) === 0;
 
 /**
- * Hace que una pregunta quepa en la pantalla. Pi la dibuja entera y recorta por abajo:
- * con un comando largo, las opciones quedaban fuera. Aquí se quedan fijas y se desplaza
- * lo que va antes, que hay que poder leer entero para aprobarlo.
+ * Makes a question fit on the screen. Pi draws it whole and cuts off the bottom: with a long
+ * command, the options were left out. Here they stay fixed and what comes before scrolls, as
+ * one must be able to read it all to approve it.
  */
 export function clamp(question: Container, { height, topic }: Limits) {
     let from = 0;
-    // Lo que se ve de lo que se desplaza, y cuánto se puede bajar; 0 si cabe todo.
+    // What is seen of what scrolls, and how far down it can go; 0 if it all fits.
     let page = 1;
     let cap = 0;
-    // De qué línea de Pi sale cada fila, para el ratón.
+    // Which of pi's lines each row comes from, for the mouse.
     let origins: (number | undefined)[] = [];
 
     const move = (rows: number) => {
@@ -39,7 +39,7 @@ export function clamp(question: Container, { height, topic }: Limits) {
         const maximum = height();
         const reply = question.children.findIndex((child) => !isReadable(child));
         const overflows = lines.length > maximum && reply > 0;
-        // Pi se queda con las teclas de página si el menú no dice que son suyas.
+        // Pi keeps the page keys if the menu does not say they are its own.
         Object.assign(question, { capturesViewportInput: overflows });
         if (!overflows) {
             from = 0;
@@ -52,7 +52,7 @@ export function clamp(question: Container, { height, topic }: Limits) {
             .slice(reply)
             .reduce((total, child) => total + child.render(width).length, 0);
         const cutPoint = lines.length - footerHeight;
-        // El borde de arriba no se desplaza, ni cuentan las líneas vacías que rodean al texto.
+        // The top border does not scroll, nor do the empty lines around the text count.
         let start = 1;
         let end = cutPoint;
         while (start < end && blank(lines[start]!)) {
@@ -62,7 +62,7 @@ export function clamp(question: Container, { height, topic }: Limits) {
             end--;
         }
         let footer = Array.from({ length: footerHeight }, (_, i) => cutPoint + i);
-        // El borde, el aviso y una línea vacía antes de las opciones.
+        // The border, the notice and an empty line before the options.
         const FIXED_ONES = 3;
         if (maximum - FIXED_ONES - footer.length < FIXED_ONES) {
             footer = footer.filter((i) => !blank(lines[i]!));
@@ -85,7 +85,7 @@ export function clamp(question: Container, { height, topic }: Limits) {
 
     wrapMethod(question as Component, "handleInput", (handleEvent) => (data) => {
         if (cap > 0) {
-            // Una fila de la página anterior sirve de referencia.
+            // One row of the previous page serves as a reference.
             const jump = Math.max(1, page - 1);
             const rows = matchesKey(data, "pageUp")
                 ? -jump

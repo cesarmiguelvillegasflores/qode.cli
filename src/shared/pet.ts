@@ -1,4 +1,5 @@
-// Silueta de qode-pet.ase, sin márgenes: # es cuerpo u ojos y . es fondo o cara.
+// The silhouette of qode-pet.ase, without margins: # is body or eyes and . is background or
+// face.
 export const SPRITE = [
     "......####............####..",
     "......####............####..",
@@ -27,8 +28,8 @@ export const SPRITE = [
     "..........####......####....",
 ];
 
-// La mascota a la mitad de tamaño del sprite, ajustada a mano para conservar
-// los ojos: no debe retocarse a ojo. pruebas/comun/pet.test.ts la compara con el sprite.
+// The mascot at half the sprite's size, adjusted by hand to keep the eyes: it must not be
+// touched up by eye. tests/shared/pet.test.ts compares it with the sprite.
 export const PET = [
     "   ██▄     ██ ",
     "  ███▛▀▀▀▀▀▀▜█",
@@ -41,6 +42,6 @@ export const PET = [
 
 export const PET_WIDTH = 14;
 
-// Columnas de null en miniatura, junto al chat: el sprite a la mitad, con un
-// punto por cada dos píxeles (null/tamano.ts).
+// Columns of null in miniature, next to the chat: the sprite halved, with one dot for every two
+// pixels (null/size.ts).
 export const MINI_WIDTH = 7;

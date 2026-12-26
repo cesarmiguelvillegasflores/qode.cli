@@ -1,24 +1,24 @@
-// Lo que las extensiones se piden sobre los archivos del proyecto, por el bus de
-// eventos de Pi (`pi.events`). Las rutas son absolutas.
+// What extensions ask each other about the project's files, through pi's event bus
+// (`pi.events`). Paths are absolute.
 
-// Ver sus cambios sin confirmar (extensión `cambios`); sin ruta, la lista.
+// See its uncommitted changes (the `changes` extension); without a path, the list.
 export const SHOW_CHANGES_EVENT = "qode:show-changes";
 export interface ShowChangesNotice {
     path?: string;
 }
 
-// Abrirlo para editarlo (extensión `editor`), en esa línea, desde 1.
+// Open it to edit it (the `editor` extension), at that line, from 1.
 export const EDIT_EVENT = "qode:edit";
 export interface EditNotice {
     path: string;
     line?: number;
-    // Con el editor del usuario, aunque prefiera el de qode.
+    // With the user's editor, even if they prefer qode's.
     inItsOwn?: boolean;
-    // Dónde se dice lo que pase; si no, en el chat.
+    // Where what happens is said; otherwise, in the chat.
     announce?: (text: string) => void;
 }
 
-// El usuario lo guardó desde el editor.
+// The user saved it from the editor.
 export const SAVED_EVENT = "qode:saved";
 export interface SavedNotice {
     path: string;

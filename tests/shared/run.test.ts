@@ -18,34 +18,34 @@ function editor(text: string, onSend: (put: (t: string) => void) => unknown = ()
     return { e: e as unknown as EditorComponent, sentItems, text: () => text };
 }
 
-test("reconoce el editor y no otros componentes", () => {
+test("recognizes the editor and not other components", () => {
     assert.ok(isEditor(editor("").e));
     assert.ok(!isEditor(null));
     assert.ok(!isEditor({ onSubmit() {}, render: () => [], invalidate() {} } as Component));
 });
 
-test("ejecuta el comando y repone el borrador, aunque falle", async () => {
-    const ok = editor("borrador", async (put) => put(""));
+test("runs the command and restores the draft, even if it fails", async () => {
+    const ok = editor("draft", async (put) => put(""));
     await execute(ok.e, "model");
     assert.deepEqual(ok.sentItems, ["/model"]);
-    assert.equal(ok.text(), "borrador");
+    assert.equal(ok.text(), "draft");
 
-    const wrong = editor("borrador", async () => {
-        throw new Error("fallo");
+    const wrong = editor("draft", async () => {
+        throw new Error("failure");
     });
     await assert.rejects(execute(wrong.e, "model"));
-    assert.equal(wrong.text(), "borrador");
+    assert.equal(wrong.text(), "draft");
 });
 
-test("respeta el texto que deja el comando", async () => {
-    const { e, text } = editor("borrador", (put) => put("del comando"));
+test("respects the text the command leaves", async () => {
+    const { e, text } = editor("draft", (put) => put("from command"));
     await execute(e, "tree");
-    assert.equal(text(), "del comando");
+    assert.equal(text(), "from command");
 });
 
-test("escribe el comando delante del borrador", () => {
-    const { e, text, sentItems } = editor("mi sesión");
+test("writes the command before the draft", () => {
+    const { e, text, sentItems } = editor("my session");
     write(e, "name");
-    assert.equal(text(), "/name mi sesión");
+    assert.equal(text(), "/name my session");
     assert.deepEqual(sentItems, []);
 });

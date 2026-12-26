@@ -1,10 +1,10 @@
 import { SettingsManager } from "@earendil-works/pi-coding-agent";
 
 /**
- * Al cerrar en pantalla completa, Pi vuelca la conversación en la terminal
- * salvo que se elija `resume-hint` en su ajuste `fullscreenExitOutput`. En qode
- * ese es el valor por defecto, para que quede solo el resumen; quien elija
- * `transcript` en /settings conserva el volcado. No escribe en settings.json.
+ * On closing in full screen, pi dumps the conversation to the terminal unless `resume-hint` is
+ * chosen in its `fullscreenExitOutput` setting. In qode that is the default, so that only the
+ * summary stays; whoever chooses `transcript` in /settings keeps the dump. It does not write to
+ * settings.json.
  */
 export function closeWithoutConversation() {
     SettingsManager.prototype.getFullscreenExitOutput = function (this: SettingsManager) {

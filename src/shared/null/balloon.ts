@@ -6,39 +6,39 @@ import { escapeText } from "../text.ts";
 type Color = "borderAccent" | "accent" | "text" | "muted" | "dim";
 export type Paint = (color: Color, text: string) => string;
 
-// Lo que mide el texto como mucho, para que el globo se lea de un vistazo.
+// The most the text measures, so the balloon can be read at a glance.
 export const TEXT_WIDTH = 40;
 
-// La fila del globo donde va la colita que apunta a la mascota.
+// The balloon row where the tail pointing at the mascot goes.
 export const TAIL_ROW = 2;
 
-// Columnas mínimas entre la ayuda y la cuenta.
+// Minimum columns between the help and the count.
 export const GAP = 2;
 
-// El pie del globo: la ayuda de teclas a la izquierda y la cuenta (p. ej. el
-// número de paso) a la derecha. `ancho` es lo que mide como mínimo, para que
-// el globo no cambie de tamaño entre pasos con pies distintos.
+// The balloon's footer: the key help on the left and the count (e.g. the step number) on the
+// right. `width` is what it measures at least, so the balloon does not change size between
+// steps with different footers.
 export interface Footer {
-    // Trozos separados por « · », como «enter seguir · ← volver».
+    // Parts separated by " · ", like "enter next · ← back".
     help: string;
     counter: string;
     width?: number;
-    // La acción de cada trozo de la ayuda, en orden, para quien deja pulsarlos
-    // con el puntero (undefined: no es un botón). Sin acciones, nada se pulsa.
+    // The action of each part of the help, in order, for whoever lets them be pressed with the
+    // pointer (undefined: it is not a button). Without actions, nothing can be pressed.
     actions?: readonly (string | undefined)[];
 }
 
 const SEPARATOR = " · ";
 
-// Un trozo del pie en su línea: lo que dice, en qué columna empieza y, si es
-// un botón, qué hace.
+// A part of the footer on its line: what it says, at which column it starts and, if it is a
+// button, what it does.
 export interface Chunk {
     text: string;
     col: number;
     action?: string;
 }
 
-// Un botón del globo, en las coordenadas de sus líneas.
+// A button of the balloon, in the coordinates of its lines.
 export interface BalloonButton {
     row: number;
     col: number;
@@ -46,12 +46,12 @@ export interface BalloonButton {
     action: string;
 }
 
-// El pie en líneas de `ancho` columnas: los trozos de la ayuda seguidos y, si
-// no caben, en varias líneas, sin partir un trozo salvo que no quepa solo (en
-// un globo estrecho es cuando más falta hace); la cuenta a la derecha de la
-// última si cabe, o debajo.
+// The footer in lines of `width` columns: the parts of the help one after another and, if they
+// do not fit, on several lines, without splitting a part unless it does not fit on its own (a
+// narrow balloon is when it is needed most); the count to the right of the last one if it fits,
+// or below.
 export function buildFooter({ help, counter, actions }: Footer, width: number): Chunk[][] {
-    // Cada trozo, partido en palabras si no cabe solo en una línea.
+    // Each part, split into words if it does not fit on a line by itself.
     const pieces: { text: string; action?: string; continues: boolean }[] = [];
     (help === "" ? [] : help.split(SEPARATOR)).forEach((chunk, i) => {
         const action = actions?.[i];
@@ -92,7 +92,7 @@ export function buildFooter({ help, counter, actions }: Footer, width: number): 
     return lines;
 }
 
-// Una línea del pie con sus trozos en su columna, pintados con `pintar`.
+// A footer line with its parts in their column, painted with `paint`.
 function combine(chunks: Chunk[], paint: (chunk: Chunk) => string) {
     let text = "";
     let col = 0;
@@ -103,16 +103,15 @@ function combine(chunks: Chunk[], paint: (chunk: Chunk) => string) {
     return { text, measure: col };
 }
 
-// Las líneas del pie, sin color.
+// The footer's lines, without color.
 export function footerLines(footer: Footer, width: number): string[] {
     return buildFooter(footer, width).map((chunks) => combine(chunks, ({ text }) => text).text);
 }
 
-// El globo de la mascota, con borde redondeado: el texto en un ancho de como
-// mucho `anchoTexto` o el pie (o lo que dejen `columnas`), una línea en blanco y el
-// pie. La primera columna es la colita (◀) hacia la mascota, a su izquierda,
-// salvo que `colita` la ponga en el borde de arriba o en el de abajo.
-// Ninguna línea supera `columnas`.
+// The mascot's balloon, with a rounded border: the text in a width of at most `textWidth` or
+// the footer's (or what `columns` leaves), a blank line and the footer. The first column is the
+// tail (◀) towards the mascot, on its left, unless `tail` puts it on the top or bottom border.
+// No line exceeds `columns`.
 export function drawBalloon(
     text: string,
     footer: Footer,
@@ -120,20 +119,20 @@ export function drawBalloon(
     paint: Paint,
     textWidth = TEXT_WIDTH,
     extras: {
-        // null tiene el teclado: el borde y el pie resaltan.
+        // null has the keyboard: the border and the footer stand out.
         highlighted?: boolean;
-        // Se llena con dónde quedan los botones del pie.
+        // Filled with where the footer's buttons end up.
         buttons?: BalloonButton[];
         tail?: Tail;
     } = {},
 ): string[] {
     const { highlighted = false, buttons, tail } = extras;
-    // En algunos idiomas el pie no cabe en `ANCHO_TEXTO`: el globo se ensancha.
+    // In some languages the footer does not fit in `TEXT_WIDTH`: the balloon widens.
     const footerWidth = Math.max(
         footer.width ?? 0,
         visibleWidth(footer.help) + GAP + visibleWidth(footer.counter),
     );
-    // La colita, los dos bordes y un espacio a cada lado.
+    // The tail, the two borders and a space on each side.
     const available = Math.min(Math.max(textWidth, footerWidth), columnCount - 5);
     if (available < 1) {
         return [];
@@ -141,13 +140,13 @@ export function drawBalloon(
     const lines = wrapTextWithAnsi(escapeText(text).replace(/\s+/g, " "), available);
     const width = Math.min(available, Math.max(...lines.map(visibleWidth), footerWidth));
     const footerColor: Color = highlighted ? "accent" : "dim";
-    // Los botones, más claros que el resto del pie, para que se vea que se pulsan.
+    // The buttons, brighter than the rest of the footer, to show that they can be pressed.
     const buttonColor: Color = highlighted ? "accent" : "muted";
 
     const border = (text: string) => paint(highlighted ? "accent" : "borderAccent", text);
     const row = (content: string, measure: number) =>
         border(`${RULE_LEFT} `) + content + " ".repeat(Math.max(0, width - measure)) + border(` ${RULE_RIGHT}`);
-    // Los bordes y un espacio a cada lado.
+    // The borders and a space on each side.
     const { up, down } = frameRules(width + 4, border, tail);
     const body = [
         up,
@@ -162,9 +161,8 @@ export function drawBalloon(
         down,
     ];
     if (buttons) {
-        // Tras el borde de arriba, el texto y la línea en blanco; cada línea
-        // empieza con la colita (o su hueco) si va a la izquierda, la raya y
-        // un espacio.
+        // After the top border, the text and the blank line; each line starts with the tail (or
+        // its gap) if it goes on the left, the rule and a space.
         const before = tail ? 2 : 3;
         const first = 1 + lines.length + 1;
         buildFooter(footer, width).forEach((chunks, i) => {

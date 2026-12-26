@@ -15,26 +15,26 @@ function draw(data: Data, width: number) {
     return drawLine(data, width, (_color, text) => text);
 }
 
-test("muestra todos los datos en orden", () => {
+test("shows all the data in order", () => {
     assert.equal(
         draw(DATA, 120),
         " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 · high",
     );
 });
 
-test("omite lo que no hay", () => {
+test("leaves out what is not there", () => {
     assert.equal(draw({ folder: "/tmp" }, 80), " qode.cli · /tmp · no model");
     assert.equal(draw({ folder: "/tmp", model: "m" }, 80), " qode.cli · /tmp · m");
 });
 
-test("acorta primero la carpeta por el inicio", () => {
+test("shortens the folder first, from the start", () => {
     const longOnes = { ...DATA, folder: `~/${"carpeta/".repeat(10)}final` };
     const line = draw(longOnes, 60);
     assert.equal(visibleWidth(line), 60);
     assert.match(line, /qode\.cli · …\S*final · main · claude-opus-5-5 · high$/);
 });
 
-test("quita la rama y la carpeta cuando acortar no basta", () => {
+test("removes the branch and the folder when shortening is not enough", () => {
     assert.equal(draw(DATA, 64), " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 · high");
     assert.equal(draw(DATA, 56), " qode.cli · …ts/qode_cli · main · claude-opus-5-5 · high");
     assert.equal(draw(DATA, 51), " qode.cli · …ects/qode_cli · claude-opus-5-5 · high");
@@ -43,26 +43,26 @@ test("quita la rama y la carpeta cuando acortar no basta", () => {
     assert.equal(draw(DATA, 3), " q…");
 });
 
-test("ninguna línea supera el ancho", () => {
+test("no line exceeds the width", () => {
     const oddCases: Data = {
         folder: `~/${"日本語/".repeat(30)}final`,
-        branch: "rama-".repeat(40),
+        branch: "topic-".repeat(40),
         model: "模型".repeat(30),
         level: "xhigh",
     };
     for (let width = 0; width <= 200; width++) {
         for (const data of [DATA, oddCases]) {
-            assert.ok(visibleWidth(draw(data, width)) <= width, `ancho ${width}`);
+            assert.ok(visibleWidth(draw(data, width)) <= width, `width ${width}`);
         }
     }
 });
 
-test("escapa los caracteres de control", () => {
+test("escapes control characters", () => {
     const line = draw({ folder: "/tmp", branch: "a\u001b[2Kb", model: "m" }, 80);
     assert.match(line, /a\\u001b\[2Kb/);
 });
 
-test("las zonas coinciden con lo dibujado", () => {
+test("the zones match what is drawn", () => {
     for (const width of [120, 60, 30, 12, 3]) {
         const line = draw(DATA, width);
         const zones = lineZones(DATA, width);
@@ -72,7 +72,7 @@ test("las zonas coinciden con lo dibujado", () => {
             const chunk = line.slice(col, col + measure);
             assert.equal(chunk.trim(), chunk);
             assert.notEqual(chunk, "");
-            // Los lados del marco caen en espacios o fuera de la línea.
+            // The frame's sides fall on spaces or outside the line.
             assert.match(line[col - 1] ?? " ", / /);
             assert.match(line[col + measure] ?? " ", / /);
         }
@@ -100,24 +100,24 @@ const WITH_CONSUMPTION: Data = {
     },
 };
 
-test("pone el consumo a la derecha, con un margen", () => {
+test("puts the consumption on the right, with a margin", () => {
     const line = draw(WITH_CONSUMPTION, 180);
     assert.equal(visibleWidth(line), 180);
     assert.match(line, /^ qode\.cli · ~\/Projects\/qode_cli · main · claude-opus-5-5 · high {3,}/);
     assert.match(line, / ctx ■■■■■■■■ 6% ◇ \$0\.000 ◇ 5h ■■■■■■■■ 72% 2h13m ◇ 7d ■■■■■■■■ 91%⚠ $/);
 });
 
-test("pinta las celdas llenas con el degradado y las vacías apagadas", () => {
+test("paints the filled cells with the gradient and the empty ones off", () => {
     const colors: unknown[] = [];
     drawLine({ folder: "/tmp", model: "m", consumption: { context: 50, cost: 0, now: NOW } }, 120, (color, text) => {
         if (text === "■" || text.endsWith("%")) colors.push(color);
         return text;
     });
-    // Cuatro celdas llenas en su punto del degradado, cuatro vacías y el 50 %.
+    // Four filled cells at their point of the gradient, four empty and the 50%.
     assert.deepEqual(colors, [0.0625, 0.1875, 0.3125, 0.4375, ...Array(4).fill("scrollbarTrack"), 0.5]);
 });
 
-test("sin límite muestra lo gastado, sin nombre de ventana dice uso, y sin dato lo omite", () => {
+test("without a limit shows what was spent, without a window name says usage, and without a datum leaves it out", () => {
     assert.match(
         draw({ folder: "/tmp", model: "m", consumption: { context: null, cost: 0.5, usage: { spent: 3 }, now: NOW } }, 80),
         / ctx \? ◇ \$0\.500 ◇ usage \$3\.000 $/,
@@ -129,7 +129,7 @@ test("sin límite muestra lo gastado, sin nombre de ventana dice uso, y sin dato
     assert.match(draw({ folder: "/tmp", model: "m", consumption: { context: 0, cost: 0, now: NOW } }, 80), /\$0\.000 $/);
 });
 
-test("la velocidad va tras el costo y es lo primero que se quita", () => {
+test("the speed goes after the cost and is the first thing removed", () => {
     const withValue = (speed: number | null) => ({ ...WITH_CONSUMPTION, consumption: { ...WITH_CONSUMPTION.consumption!, speed } });
     assert.match(draw(withValue(null), 180), / \$0\.000 ◇ – tok\/s ◇ 5h /);
     assert.match(draw(withValue(41.6), 180), / \$0\.000 ◇ 42 tok\/s ◇ 5h /);
@@ -140,7 +140,7 @@ test("la velocidad va tras el costo y es lo primero que se quita", () => {
     );
 });
 
-test("al faltar sitio quita primero las barras y luego segmentos", () => {
+test("when room is short removes the bars first and then segments", () => {
     assert.equal(
         draw(WITH_CONSUMPTION, 140),
         " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 · high         ctx ■■■■■■■■ 6% ◇ $0.000 ◇ 5h ■■■■■■■■ 72% 2h13m ◇ 7d ■■■■■■■■ 91%⚠ ",
@@ -149,15 +149,15 @@ test("al faltar sitio quita primero las barras y luego segmentos", () => {
         draw(WITH_CONSUMPTION, 110),
         " qode.cli · ~/Projects/qode_cli · main · claude-opus-5-5 · high            ctx 6% ◇ $0.000 ◇ 5h 72% ◇ 7d 91%⚠ ",
     );
-    // Caen la rama y el costo, y se acorta la carpeta.
+    // The branch and the cost drop, and the folder is shortened.
     assert.equal(draw(WITH_CONSUMPTION, 82), " qode.cli · …ojects/qode_cli · claude-opus-5-5 · high   ctx 6% ◇ 5h 72% ◇ 7d 91%⚠ ");
     assert.equal(draw(WITH_CONSUMPTION, 20), " qode.cli");
 });
 
-test("con consumo, ninguna línea supera el ancho y las zonas coinciden", () => {
+test("with consumption, no line exceeds the width and the zones match", () => {
     for (let width = 0; width <= 200; width++) {
         const line = draw(WITH_CONSUMPTION, width);
-        assert.ok(visibleWidth(line) <= width, `ancho ${width}`);
+        assert.ok(visibleWidth(line) <= width, `width ${width}`);
         for (const { col, width: measure } of lineZones(WITH_CONSUMPTION, width)) {
             const chunk = [...line].slice(col, col + measure).join("");
             assert.equal(chunk.trim(), chunk);
@@ -172,11 +172,11 @@ test("con consumo, ninguna línea supera el ancho y las zonas coinciden", () => 
     assert.equal(usage && usage.col + usage.width, 199);
 });
 
-test("las celdas redondean entre 0 y 8", () => {
+test("the cells round between 0 and 8", () => {
     assert.deepEqual([0, 6, 10, 50, 100, 140, -5].map(fullCells), [0, 0, 1, 4, 8, 8, 0]);
 });
 
-test("el nivel de razonamiento lleva su color, y nada más cambia con él", () => {
+test("the reasoning level has its color, and nothing else changes with it", () => {
     const colors = (level: Data["level"]) => {
         const parts: [unknown, string][] = [];
         drawLine({ ...DATA, level }, 120, (color, text) => (parts.push([color, text]), text));

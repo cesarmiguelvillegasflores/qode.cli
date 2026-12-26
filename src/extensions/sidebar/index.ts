@@ -34,24 +34,24 @@ import { statusOf, readServers } from "./mcp.ts";
 import { readPlugins } from "./plugins.ts";
 import { texts } from "./texts.ts";
 
-// Por si algo cambia desde fuera: el usuario edita, confirma o toca /mcp.
+// In case something changes from outside: the user edits, commits or touches /mcp.
 const EVERY = 15_000;
-// Un servidor MCP que se está conectando se mira más a menudo.
+// An MCP server that is connecting is checked more often.
 const EVERY_CONNECTION = 1000;
-// Lo que se espera, al abrir, a los servidores que no dicen que se están
-// conectando: los que declaran sus herramientas al modelo (`direct`).
+// How long servers that do not say they are connecting are waited for on opening: those that
+// declare their tools to the model (`direct`).
 const STARTUP = 30_000;
 
-// La barra superior ocupa la primera fila, y otra libre los separa.
+// The top bar takes the first row, and another free one separates them.
 const ROW = 2;
-// La columna libre entre la conversación y los paneles va en el overlay: si no,
-// Pi alarga sobre ella el fondo de los mensajes, solo en las filas del overlay.
+// The free column between the conversation and the panels goes in the overlay: otherwise pi
+// stretches the message backgrounds over it, only on the overlay's rows.
 const MARGIN = 1;
 
-// Una columna a la derecha, de la barra superior al final de la pantalla, con los
-// paneles: STATS (proyecto, modelo, modo, sesión e integraciones), los cambios
-// y, si hay, los procesos en segundo plano y los todos. Pi no tiene columnas: todo lo suyo, también el
-// chat, se dibuja más estrecho y los paneles son un overlay en el hueco.
+// A column on the right, from the top bar to the bottom of the screen, with the panels: STATS
+// (project, model, mode, session and integrations), the changes and, if any, the background
+// processes and the todos. Pi has no columns: everything of its own, the chat too, is drawn
+// narrower and the panels are an overlay in the gap.
 export function sidebar(pi: ExtensionAPI) {
     let isOpen = false;
     let tasks: readonly Task[] = [];
@@ -59,12 +59,12 @@ export function sidebar(pi: ExtensionAPI) {
     let redraw = () => {};
     let undo = () => {};
 
-    // Con el teclado en la lista de cambios, el archivo en el que está.
+    // With the keyboard in the changes list, the file it is on.
     let focusTarget: Content["focus"];
 
     pi.events.on(CHAT_EVENT, (data) => {
-        // En la portada solo están la barra y la tarjeta. Sale a la vez que el
-        // chat, para que este ya aparezca con su ancho.
+        // On the cover there are only the bar and the card. It comes out with the chat, so that
+        // the chat already appears at its width.
         isOpen = (data as ChatNotice).status !== "cover";
         redraw();
     });
@@ -95,9 +95,9 @@ export function sidebar(pi: ExtensionAPI) {
         });
 
         const narrowDown = (total: number) => (isSeen() ? widthBeside(total, tui.terminal.columns) : total);
-        // Todo lo que dibuja Pi: la conversación, lo que hace el agente, el chat
-        // (o la pregunta que haya en su sitio) y el pie. Por fuera de las capas
-        // de `chat`, que así ya recibe el ancho que queda.
+        // Everything pi draws: the conversation, what the agent does, the chat (or the question
+        // in its place) and the footer. Outside `chat`'s layers, which thus already receive the
+        // width left.
         const layers = tui.children.flatMap((part) => [
             wrapMethod(part, "render", (draw) => (total) => draw(narrowDown(total))),
             wrapMethod(part, "handleMouse", (handleEvent) => (event: TuiMouseEvent) => {
@@ -114,7 +114,8 @@ export function sidebar(pi: ExtensionAPI) {
                 column.release(theEditor() ?? null);
             }
         };
-        // El atajo o el comando de los cambios: toma el teclado, y otra vez lo suelta.
+        // The shortcut or command for the changes: it takes the keyboard, and again releases
+        // it.
         toggleChanges = () => {
             if (!fits()) {
                 ctx.ui.notify(texts().doesNotFit(MIN_COLUMNS, MIN_ROWS), "info");
@@ -142,8 +143,8 @@ export function sidebar(pi: ExtensionAPI) {
         };
         const column = put(tui, ctx, { isSeen, content, onPress: make });
 
-        // Con el teclado en los cambios. Lo que no es suyo vuelve al chat, para que
-        // escribir o abrir un menú no exija salir antes.
+        // With the keyboard in the changes. What is not theirs returns to the chat, so that
+        // typing or opening a menu does not require leaving first.
         const inList = (data: string, { option }: NonNullable<typeof focusTarget>) => {
             const list = changeList(reader.files(), ctx.ui.theme);
             const keys = getKeybindings();
@@ -178,17 +179,17 @@ export function sidebar(pi: ExtensionAPI) {
             }
             return { consume: true };
         };
-        // Pi quita este oyente con la sesión.
+        // Pi removes this listener with the session.
         ctx.ui.onTerminalInput((data) => {
             if (isKeyRelease(data)) {
                 return undefined;
             }
-            // Una pregunta de permiso, por ejemplo, se queda con el teclado.
+            // A permission question, for instance, keeps the keyboard.
             if (focusTarget && !column.focusedOne()) {
                 focusTarget = undefined;
             }
-            // En los menús las teclas son suyas. En la portada, `chat` lo abre
-            // antes con cualquier tecla.
+            // In the menus the keys are theirs. On the cover, `chat` opens it first with any
+            // key.
             if (!isOpen || (!focusTarget && !inChat())) {
                 return undefined;
             }
@@ -262,7 +263,7 @@ export function sidebar(pi: ExtensionAPI) {
                 render() {
                     const { columns, rows } = tui.terminal;
                     const { theme } = ctx.ui;
-                    // Con un menú delante, el editor sigue en el contenedor.
+                    // With a menu in front, the editor is still in the container.
                     const editor = findContainer(tui)?.children.find(isEditor);
                     column = drawColumn(
                         content(),
@@ -277,7 +278,7 @@ export function sidebar(pi: ExtensionAPI) {
                     return column.lines.map((line) => " ".repeat(MARGIN) + line);
                 },
                 invalidate() {},
-                // Lo que no atiende, como la rueda, llega a la conversación.
+                // What it does not handle, like the wheel, reaches the conversation.
                 handleMouse(event) {
                     const x = event.x - MARGIN;
                     const button = column.buttons.find(
@@ -313,11 +314,11 @@ export function sidebar(pi: ExtensionAPI) {
         };
     }
 
-    // Lee en segundo plano lo que enseña el panel. El modelo y el modo se miran
-    // al dibujar: quien los cambia ya redibuja la pantalla.
+    // Reads in the background what the panel shows. The model and the mode are looked at when
+    // drawing: whoever changes them already redraws the screen.
     function readData(ctx: ExtensionContext) {
         const folder = abbreviateFolder(ctx.cwd);
-        // La raíz no tiene nombre.
+        // The root has no name.
         const project = basename(ctx.cwd) || ctx.cwd;
         const execute = pi.exec.bind(pi);
         const started = Date.now();
@@ -328,12 +329,11 @@ export function sidebar(pi: ExtensionAPI) {
         let servers: string[] = [];
         let mcp: Integration[] = [];
         const pendingOnes = new Set<string>();
-        // No cambia una vez escrito.
+        // Does not change once written.
         let firstMessageText: string | undefined;
         let plugins: Integration[] = [];
 
-        // Nunca dos veces a la vez: un aviso que llega durante una lectura la
-        // repite al terminar.
+        // Never twice at once: a notice arriving during a read repeats it when it ends.
         const oneByOne = (read: () => Promise<void>) => {
             let isReading = false;
             let repeat = false;
@@ -346,7 +346,7 @@ export function sidebar(pi: ExtensionAPI) {
                 try {
                     await read();
                 } catch {
-                    // Se queda lo que se sabía.
+                    // What was known stays.
                 } finally {
                     isReading = false;
                 }
@@ -366,7 +366,7 @@ export function sidebar(pi: ExtensionAPI) {
                 readChanges(execute, ctx.cwd),
             ]);
             branch = newBranch;
-            // Si git no responde a tiempo, se queda lo que se sabía.
+            // If git does not answer in time, what was known stays.
             if (!readItems && withGit) {
                 return;
             }
@@ -381,7 +381,7 @@ export function sidebar(pi: ExtensionAPI) {
                 if (status === "connecting") {
                     pendingOnes.add(name);
                 }
-                // Si estuvo pendiente y ya no lo está, falló.
+                // If it was pending and no longer is, it failed.
                 const wait = status === "down" && starting && !pendingOnes.has(name);
                 return { name, status: wait ? "connecting" : status };
             });
@@ -392,7 +392,7 @@ export function sidebar(pi: ExtensionAPI) {
         };
         const checkIntegrations = oneByOne(async () => {
             const where = { piFolder: getAgentDir(), project: ctx.cwd, trusted: ctx.isProjectTrusted() };
-            // Con --no-mcp no hay /mcp, y ningún servidor se conecta.
+            // With --no-mcp there is no /mcp, and no server connects.
             const withMcp = pi.getCommands().some(({ name }) => name === "mcp");
             servers = withMcp ? await readServers(where, pi.getMcpServers()) : [];
             if (isActive) {
@@ -414,7 +414,7 @@ export function sidebar(pi: ExtensionAPI) {
                 }
             }, EVERY_CONNECTION),
         ];
-        // Que no impidan a qode terminar.
+        // They must not keep qode from exiting.
         clocks.forEach((clock) => clock.unref());
         rereadGit = () => void checkGit();
 
@@ -444,16 +444,16 @@ export function sidebar(pi: ExtensionAPI) {
         };
     }
 
-    // Momentos en que pueden haber cambiado los archivos o la rama.
+    // Moments at which the files or the branch may have changed.
     let rereadGit = () => {};
     pi.on("tool_result", () => rereadGit());
-    // Al acabar el turno, Pi ya apuntó en la sesión lo que editó el agente.
+    // At the end of the turn, pi has already noted in the session what the agent edited.
     pi.on("turn_end", () => rereadGit());
     pi.on("agent_end", () => rereadGit());
     pi.events.on(SAVED_EVENT, () => rereadGit());
     pi.events.on(REPOSITORY_EVENT, () => rereadGit());
     pi.on("input", () => rereadGit());
 
-    // Al cambiar el nombre de la sesión.
+    // On changing the session's name.
     pi.on("session_info_changed", () => redraw());
 }

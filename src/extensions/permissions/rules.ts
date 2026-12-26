@@ -1,23 +1,22 @@
-// Qué comandos cubre un permiso. Una regla es un comando completo, que solo
-// vale tal cual, o un prefijo («npm test *»), que vale con más argumentos.
+// Which commands a permission covers. A rule is a whole command, valid only as is, or a prefix
+// ("npm test *"), valid with more arguments.
 
 import { separate } from "./segments.ts";
 import { readOnlySegment } from "./readOnly.ts";
 
 interface Program {
-    // Las subórdenes de las que se puede permitir un prefijo. «run» lleva además
-    // el nombre del guion.
+    // The subcommands whose prefix can be allowed. "run" also carries the script's name.
     subcommands: readonly string[];
-    // Los argumentos con los que el prefijo no vale: ejecutan otro programa o
-    // cambian de dónde sale lo que se ejecuta.
+    // The arguments with which the prefix is not valid: they run another program or change
+    // where what runs comes from.
     forbidden: RegExp;
 }
 
-// Antes de «--», cualquier opción de npm puede cambiar el shell o el proyecto.
+// Before "--", any npm option can change the shell or the project.
 const NODE: Program = { subcommands: ["test", "run"], forbidden: /^-/ };
 
 const PROGRAMS = new Map<string, Program>([
-    // Sin las que leen (ya son libres) ni las que ejecutan comandos, como rebase.
+    // Without those that read (already free) or those that run commands, like rebase.
     [
         "git",
         {
@@ -42,7 +41,7 @@ const PROGRAMS = new Map<string, Program>([
 const WORD = /^[\w@][\w:.@/-]*$/;
 const WILDCARD = " *";
 
-// Las palabras del prefijo de una orden, si se puede permitir por prefijo.
+// The words of a segment's prefix, if it can be allowed by prefix.
 function prefixOf([name, subcommand, script]: readonly string[]): string[] | undefined {
     if (!PROGRAMS.get(name ?? "")?.subcommands.includes(subcommand ?? "")) {
         return undefined;
@@ -53,7 +52,7 @@ function prefixOf([name, subcommand, script]: readonly string[]): string[] | und
     return script !== undefined && WORD.test(script) ? [name!, subcommand, script] : undefined;
 }
 
-// Las palabras de una regla que es un prefijo; undefined si es un comando exacto.
+// The words of a rule that is a prefix; undefined if it is an exact command.
 function asPrefix(rule: string): string[] | undefined {
     if (!rule.endsWith(WILDCARD)) {
         return undefined;
@@ -76,8 +75,8 @@ function covers(prefix: readonly string[], segment: readonly string[]) {
 }
 
 /**
- * Las reglas con las que se recordaría un comando: los prefijos de sus órdenes
- * que no son de solo lectura o, si alguna no admite prefijo, el comando exacto.
+ * The rules with which a command would be remembered: the prefixes of its segments that are not
+ * read only or, if any admits no prefix, the exact command.
  */
 export function rulesFor(command: string): string[] {
     const exact = command.trim();
@@ -91,8 +90,7 @@ export function rulesFor(command: string): string[] {
         : [exact];
 }
 
-// Si las reglas permiten el comando: cada orden debe cumplir un prefijo o ser de
-// solo lectura.
+// Whether the rules allow the command: each segment must match a prefix or be read only.
 export function meets(command: string, rules: readonly string[]) {
     const exact = command.trim();
     if (rules.includes(exact)) {
@@ -106,8 +104,8 @@ export function meets(command: string, rules: readonly string[]) {
     );
 }
 
-// Para prohibir se mira de más: basta con que una orden empiece por la regla,
-// aunque el comando tenga sintaxis que separar() no entiende.
+// To forbid, more is looked at: it is enough for a segment to start with the rule, even if the
+// command has syntax that separate() does not understand.
 export function forbids(command: string, rules: readonly string[]) {
     const words = (text: string) => text.replace(/["'\\]/g, "").split(/\s+/).filter(Boolean);
     const segmentList = command.split(/[;&|\n()`]+/).map(words);

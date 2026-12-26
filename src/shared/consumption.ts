@@ -10,7 +10,7 @@ interface Usage {
 
 export interface SessionConsumption {
     cost: number;
-    // Tokens enviados, también los que el proveedor leyó o guardó en su caché.
+    // Tokens sent, including those the provider read from or saved in its cache.
     entry: number;
     output: number;
 }
@@ -29,10 +29,9 @@ function usageOf(entry: SessionEntry): Usage | undefined {
 }
 
 /**
- * Suma lo gastado en toda la sesión, también en ramas abandonadas, como hace
- * Pi: las respuestas del modelo, los resultados de herramientas que hicieron
- * sus propias llamadas, los resúmenes al compactar o cambiar de rama y las
- * entradas de uso que añaden otras extensiones.
+ * Adds up what was spent in the whole session, also on abandoned branches, as pi does: the
+ * model's replies, tool results that made their own calls, the summaries on compacting or
+ * switching branches and the usage entries other extensions add.
  */
 export function sessionConsumption(entries: readonly SessionEntry[]): SessionConsumption {
     const total = { cost: 0, entry: 0, output: 0 };

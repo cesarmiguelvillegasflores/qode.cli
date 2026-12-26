@@ -21,9 +21,8 @@ interface Selection {
     action: Action;
 }
 
-// Menú de comandos con Ctrl+P. Pi reserva esa tecla para cambiar de modelo y
-// descarta los `registerShortcut()` que la usan, así que se lee antes de que
-// llegue al editor.
+// Command menu with Ctrl+P. Pi reserves that key to switch models and discards the
+// `registerShortcut()` calls that use it, so it is read before it reaches the editor.
 export function commands(pi: ExtensionAPI) {
     pi.on("session_start", (_e, ctx) => {
         if (ctx.mode !== "tui") {
@@ -32,7 +31,7 @@ export function commands(pi: ExtensionAPI) {
         let provider: AutocompleteProvider | undefined;
         let isOpen = false;
 
-        // Pi vuelve a llamar a esta función cuando cambia la lista de comandos.
+        // Pi calls this function again when the list of commands changes.
         ctx.ui.addAutocompleteProvider((current) => (provider = current));
 
         ctx.ui.onTerminalInput((data) => {
@@ -40,7 +39,7 @@ export function commands(pi: ExtensionAPI) {
             if (isKeyRelease(data) || !matchesKey(data, COMMANDS_SHORTCUT)) {
                 return undefined;
             }
-            // En los selectores de Pi la tecla conserva su función.
+            // In pi's selectors the key keeps its function.
             const editor = focusedComponent(getTui(ctx));
             if (!isEditor(editor)) {
                 return undefined;
@@ -82,7 +81,7 @@ export function commands(pi: ExtensionAPI) {
             const selectionMade = await ctx.ui.custom<Selection | undefined>(
                 (tui, theme, _keys, terminate) => {
                     redraw = () => tui.requestRender();
-                    // Fuera del borde del menú se ve la conversación.
+                    // Outside the menu's border the conversation is seen.
                     makeTransparent(tui);
                     return new Menu({
                         id: "comandos",
@@ -97,8 +96,8 @@ export function commands(pi: ExtensionAPI) {
                         border: (text) => editor.borderColor?.(text) ?? text,
                         onChoose: (command, action) => terminate({ command, action }),
                         close: () => terminate(undefined),
-                        // Dónde está el panel y cada comando, para la ayuda. Pi
-                        // calcula dónde queda el panel después de dibujarlo.
+                        // Where the panel and each command are, for the help. Pi computes where
+                        // the panel ends up after drawing it.
                         onDraw: (rows) =>
                             queueMicrotask(() => {
                                 const box = handle?.getBounds();
@@ -114,7 +113,7 @@ export function commands(pi: ExtensionAPI) {
                         anchor: "center",
                         width: MENU_WIDTH,
                         visible: noQuestions(getTui(ctx)),
-                        // Durante una lección de la ayuda, null va a su izquierda.
+                        // During a help lesson, null goes to its left.
                         offsetX: scrollX(MENU_WIDTH, getTui(ctx).terminal.columns),
                     },
                     onHandle: (added) => (handle = added),
@@ -122,9 +121,9 @@ export function commands(pi: ExtensionAPI) {
             );
             isClosed = true;
             announce([]);
-            // El comando puede tardar (/compact): el menú ya se puede reabrir.
+            // The command may take a while (/compact): the menu can already be reopened.
             isOpen = false;
-            // Cambiar el texto del editor no lo redibuja.
+            // Changing the editor's text does not redraw it.
             try {
                 if (selectionMade?.action === "confirm") {
                     pi.events.emit(COMMAND_EVENT, { name: selectionMade.command.name } satisfies CommandNotice);
@@ -139,10 +138,9 @@ export function commands(pi: ExtensionAPI) {
     });
 }
 
-// El panel entero y una zona por cada comando visible, que la ayuda puede
-// señalar. `fila` cuenta desde el borde de arriba del panel. El elegido va
-// primero: quien busca «el primer comando que empieza por…» señala ese si
-// coincide.
+// The whole panel and a zone for each visible command, which the help can point at. `row`
+// counts from the panel's top border. The chosen one goes first: whoever looks for "the first
+// command starting with…" points at that one if it matches.
 export function menuZones(
     box: OverlayBounds,
     rows: { row: number; item: Command; picked: boolean }[],
@@ -156,7 +154,7 @@ export function menuZones(
             col: box.col + 1,
             width: box.width - 2,
             height: 1,
-            // Sobre los lados del panel, sin tapar las filas de alrededor.
+            // Over the panel's sides, without covering the rows around.
             border: "arrows" as const,
         })),
     ];

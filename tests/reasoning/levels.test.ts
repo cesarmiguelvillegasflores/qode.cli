@@ -4,8 +4,8 @@ import { moveLevel } from "../../src/extensions/reasoning/levels.ts";
 
 const ALL = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 
-// Ajusta el nivel pedido como Pi: al admitido más cercano hacia arriba y, si no
-// hay, hacia abajo.
+// Adjusts the requested level like pi: to the nearest supported upwards and, if there is none,
+// downwards.
 function modelWith(accepted: string[], level: string) {
     const status = { level };
     const pi = {
@@ -19,7 +19,7 @@ function modelWith(accepted: string[], level: string) {
     return { status, pi };
 }
 
-test("sube y baja por los niveles que admite el modelo, sin dar la vuelta", () => {
+test("goes up and down the levels the model supports, without wrapping around", () => {
     for (const accepted of [ALL, ["off", "low", "high"], ["minimal", "medium", "max"], ["high"]]) {
         const { status, pi } = modelWith(accepted, accepted[0]!);
         for (const next of accepted.slice(1)) {

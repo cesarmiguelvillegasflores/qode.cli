@@ -12,7 +12,7 @@ async function ask(url: string, headers: Record<string, string>): Promise<unknow
     return reply.ok ? reply.json() : undefined;
 }
 
-// La cuenta de ChatGPT va dentro del token de Codex, como hace Pi.
+// The ChatGPT account goes inside the Codex token, as pi does.
 export function codexAccount(token: string): string | undefined {
     try {
         const load = token.split(".")[1];
@@ -25,23 +25,23 @@ export function codexAccount(token: string): string | undefined {
 }
 
 /**
- * El plan cuyo uso se muestra con este modelo: el del proveedor, salvo en
- * OpenRouter, donde con un modelo gratis se cuentan las peticiones gratis.
+ * The plan whose usage is shown with this model: the provider's, except on OpenRouter, where
+ * with a free model the free requests are counted.
  */
 export function planOf(model: Model): string {
     return model.provider === "openrouter" && isFree(model) ? "openrouter:gratis" : model.provider;
 }
 
-/** Si el proveedor del modelo sabe informar del uso sin enviar un mensaje. */
+/** Whether the model's provider can report usage without sending a message. */
 export function canBeQueried(model: Model | undefined, log: Registry): boolean {
     if (model?.provider === "anthropic") return log.isUsingOAuth(model);
     return model?.provider === "openai-codex" || model?.provider === "openrouter";
 }
 
 /**
- * Pregunta al proveedor del modelo cuánto se ha usado del plan, con la misma
- * credencial que usa Pi. Sin red, sin credencial o con una respuesta que no
- * se entiende, devuelve undefined.
+ * Asks the model's provider how much of the plan has been used, with the same credential pi
+ * uses. Without network, without a credential or with a reply that is not understood, returns
+ * undefined.
  */
 export async function queryUsage(model: Model, log: Registry, now = Date.now()): Promise<Usage | undefined> {
     if (!canBeQueried(model, log)) return undefined;
@@ -51,7 +51,7 @@ export async function queryUsage(model: Model, log: Registry, now = Date.now()):
 
     switch (model.provider) {
         case "anthropic":
-            // El mismo dato que muestra /usage en Claude Code.
+            // The same datum /usage shows in Claude Code.
             return anthropicUsage(
                 await ask("https://api.anthropic.com/api/oauth/usage", {
                     ...authorization,

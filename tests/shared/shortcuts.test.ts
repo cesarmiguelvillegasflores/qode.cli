@@ -12,14 +12,14 @@ function keys(user: KeybindingsConfig = {}) {
     return new KeybindingsManager({ [ACTION]: { defaultKeys: "ctrl+p" }, [ERASE]: { defaultKeys: "ctrl+k" }, [LEVEL]: { defaultKeys: "shift+tab" } }, user);
 }
 
-test("quita ctrl+p del cambio de modelo y ctrl+k de borrar la línea", () => {
+test("removes ctrl+p from model switching and ctrl+k from deleting the line", () => {
     const t = keys();
     releaseKeys(t);
     assert.deepEqual(t.getKeys(ACTION), []);
     assert.deepEqual(t.getKeys(ERASE), []);
 });
 
-test("cambia shift+tab por las teclas del razonamiento, una sola vez", () => {
+test("changes shift+tab for the reasoning keys, only once", () => {
     const t = keys();
     releaseKeys(t);
     releaseKeys(t);
@@ -29,14 +29,14 @@ test("cambia shift+tab por las teclas del razonamiento, una sola vez", () => {
     assert.deepEqual(ownOne.getKeys(LEVEL), ["alt+t", ...THINKING_KEYS]);
 });
 
-test("conserva las otras teclas del usuario y sus demás ajustes", () => {
+test("keeps the user's other keys and their other settings", () => {
     const t = keys({ [ACTION]: ["ctrl+p", "alt+m"], "tui.input.submit": "enter" });
     releaseKeys(t);
     assert.deepEqual(t.getKeys(ACTION), ["alt+m"]);
     assert.equal(t.getUserBindings()["tui.input.submit"], "enter");
 });
 
-test("no toca una configuración sin esas teclas", () => {
+test("does not touch a configuration without those keys", () => {
     const user = { [ACTION]: "alt+m", [ERASE]: "alt+k", [LEVEL]: "alt+t" };
     const t = keys(user as KeybindingsConfig);
     releaseKeys(t);

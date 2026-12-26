@@ -10,7 +10,7 @@ function prepare(t: TestContext) {
     return { s, views, wait: (ms = MINIMUM) => t.mock.timers.tick(ms) };
 }
 
-test("cada herramienta tiene su estado, y lo desconocido es conectar", () => {
+test("each tool has its status, and the unknown is connecting", () => {
     const cases = {
         exploring: ["read", "grep", "find", "ls"],
         building: ["write", "edit"],
@@ -23,7 +23,7 @@ test("cada herramienta tiene su estado, y lo desconocido es conectar", () => {
     }
 });
 
-test("empieza pensando, sigue a las herramientas y al terminar no queda nada", (t) => {
+test("starts thinking, follows the tools and at the end nothing is left", (t) => {
     const { s, views, wait } = prepare(t);
     s.start();
     wait();
@@ -36,7 +36,7 @@ test("empieza pensando, sigue a las herramientas y al terminar no queda nada", (
     assert.equal(views.length, 4);
 });
 
-test("una herramienta instantánea se ve el mínimo, aunque ya haya acabado", (t) => {
+test("an instant tool is seen for the minimum, even if it already ended", (t) => {
     const { s, views, wait } = prepare(t);
     s.start();
     s.uses("1", "read");
@@ -50,7 +50,7 @@ test("una herramienta instantánea se ve el mínimo, aunque ya haya acabado", (t
     assert.deepEqual(views, ["thinking", "exploring", "thinking"]);
 });
 
-test("escribir un archivo ya es construir, antes de ejecutar la herramienta", (t) => {
+test("writing a file is already building, before running the tool", (t) => {
     const { s, views, wait } = prepare(t);
     s.start();
     wait();
@@ -62,7 +62,7 @@ test("escribir un archivo ya es construir, antes de ejecutar la herramienta", (t
     assert.equal(views.at(-1), "thinking");
 });
 
-test("con varias a la vez muestra la última que sigue en marcha", (t) => {
+test("with several at once shows the last one still running", (t) => {
     const { s, views, wait } = prepare(t);
     s.start();
     wait();
@@ -74,7 +74,7 @@ test("con varias a la vez muestra la última que sigue en marcha", (t) => {
     assert.deepEqual(views, ["thinking", "running", "exploring", "running"]);
 });
 
-test("un evento que llega después de terminar no revive el estado", (t) => {
+test("an event arriving after the end does not revive the status", (t) => {
     const { s, views, wait } = prepare(t);
     s.start();
     s.terminate();

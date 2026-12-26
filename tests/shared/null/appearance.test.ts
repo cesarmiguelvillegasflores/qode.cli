@@ -7,7 +7,7 @@ import { braille, octant } from "../../../src/shared/dots.ts";
 
 const SCREEN = { rows: 30, columnCount: 100 };
 
-test("al terminar es null tal cual, en su sitio", () => {
+test("on finishing it is null as is, in its place", () => {
     for (const stroke of [octant, braille]) {
         const { dot, lines } = drawAppearance({ row: 10, col: 20 }, APPEARANCE_DURATION, stroke, SCREEN);
         const whole = drawSize(FULL_SIZE, stroke);
@@ -15,12 +15,12 @@ test("al terminar es null tal cual, en su sitio", () => {
         const col = 20 - dot.col;
         const width = FULL_SIZE / 2;
         assert.deepEqual(lines.slice(row, row + whole.length).map((l) => [...l].slice(col, col + width).join("")), whole);
-        // Y nada más alrededor.
+        // And nothing else around.
         assert.equal(lines.join("").replaceAll(" ", "").length, whole.join("").replaceAll(" ", "").length);
     }
 });
 
-test("empieza vacío, se va llenando y no se sale por las esquinas", () => {
+test("starts empty, fills up and does not leave by the corners", () => {
     const nothing = drawAppearance({ row: 5, col: 5 }, 0, braille, SCREEN);
     assert.equal(nothing.lines.join("").trim(), "");
     const counter = (ms: number) => drawAppearance({ row: 5, col: 8 }, ms, braille, SCREEN).lines.join("").replaceAll(" ", "").length;

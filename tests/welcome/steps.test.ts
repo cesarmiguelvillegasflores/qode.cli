@@ -23,7 +23,7 @@ function textsOf(situation: Situation) {
     return texts;
 }
 
-test("salta los pasos cuya zona no está en pantalla", () => {
+test("skips the steps whose zone is not on screen", () => {
     const situation = situationWith((id) => id !== "b");
     assert.equal(otherStep(SCRIPT, 1, 1, situation), 3);
     assert.equal(otherStep(SCRIPT, 3, -1, situation), 1);
@@ -31,13 +31,13 @@ test("salta los pasos cuya zona no está en pantalla", () => {
     assert.equal(otherStep(SCRIPT, 0, -1, situation), undefined);
 });
 
-test("un paso marcado con siempre se muestra aunque falte su zona", () => {
+test("a step marked with always is shown even if its zone is missing", () => {
     const situation = situationWith(() => false);
     assert.equal(otherStep(SCRIPT, -1, 1, situation), 0);
     assert.equal(otherStep(SCRIPT, 0, 1, situation), 3);
 });
 
-test("con todo en pantalla explica cada parte de la interfaz", () => {
+test("with everything on screen explains each part of the interface", () => {
     assert.deepEqual(textsOf(situationWith(() => true)), [
         "greeting",
         "bar", "folder", "branch", "model", "reasoning", "context", "cost", "speed", "usage",
@@ -48,19 +48,19 @@ test("con todo en pantalla explica cada parte de la interfaz", () => {
     ]);
 });
 
-test("sin los paneles de la derecha, no los explica", () => {
+test("without the panels on the right, does not explain them", () => {
     const ofPanel = ["status", "session", "integrations", "tasks", "changes"];
     const texts = textsOf(situationWith((id) => !ofPanel.includes(id)));
     assert.ok(ofPanel.every((id) => !texts.includes(id)));
 });
 
-test("sin pasos, los todos se cuentan desde los cambios", () => {
+test("without steps, the todos are told from the changes", () => {
     const texts = textsOf(situationWith((id) => id !== "tasks"));
     assert.equal(texts[texts.indexOf("changes") + 1], "hiddenTasks");
     assert.ok(!texts.includes("tasks"));
 });
 
-test("explica lo consumido aunque no se vea todo, o sin modelo cómo verlo", () => {
+test("explains what was consumed even if not all is seen, or without a model how to see it", () => {
     const narrowOne = textsOf(situationWith((id) => !["cost", "speed", "usage"].includes(id)));
     assert.deepEqual(narrowOne.slice(6, 10), ["context", "hiddenCost", "hiddenSpeed", "hiddenUsage"]);
     const consumption = ["reasoning", "context", "cost", "speed", "usage"];
@@ -68,12 +68,12 @@ test("explica lo consumido aunque no se vea todo, o sin modelo cómo verlo", () 
     assert.deepEqual(noModel.slice(4, 6), ["noModel", "status"]);
 });
 
-test("sin la tarjeta a la vista, cuenta los atajos desde el chat", () => {
+test("without the card in view, tells the shortcuts from the chat", () => {
     const texts = textsOf(situationWith((id) => id !== "data" && !id.startsWith("shortcut:")));
     assert.deepEqual(texts.slice(-4), ["editor", "mode", "hiddenShortcuts", "farewell"]);
 });
 
-test("empieza y termina presentando el logo, debajo del resumen", () => {
+test("starts and ends by presenting the logo, below the summary", () => {
     assert.deepEqual(
         [STEPS[0], STEPS.at(-1)].map((step) => [step?.zone, step?.always, step?.under]),
         [["logo", true, "summary"], ["logo", true, "summary"]],

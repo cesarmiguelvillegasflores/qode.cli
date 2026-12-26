@@ -1,29 +1,29 @@
-// Herramientas de Pi que solo leen. Pi las trae desactivadas y el modelo busca
-// con bash, que en qode pide permiso.
+// Pi tools that only read. Pi ships them disabled and the model searches with bash, which in
+// qode asks permission.
 export const SEARCH = ["grep", "find", "ls"];
 
-// Va al modelo, así que no se traduce. Hace falta porque Pi describe bash como
-// la herramienta para "ls, grep, find, etc.".
+// It goes to the model, so it is not translated. Needed because pi describes bash as the tool
+// for "ls, grep, find, etc.".
 export const RULE =
     "Use the grep, find and ls tools to search and list files instead of running those commands " +
     "with bash: they need no permission from the user, and bash does";
 
-// Las que hay que activar, según las activas y el ajuste `defaultTools` de Pi.
+// Those that must be activated, according to the active ones and pi's `defaultTools` setting.
 export function toActivate(activeOnes: readonly string[], setting: unknown): string[] {
-    // Sin read, el usuario ha quitado las herramientas de Pi (--no-tools,
-    // --no-builtin-tools) o ha elegido otras.
+    // Without read, the user has removed pi's tools (--no-tools, --no-builtin-tools) or chosen
+    // others.
     if (!activeOnes.includes("read")) {
         return [];
     }
     const entries = Array.isArray(setting) ? setting.filter((e) => typeof e === "string") : [];
-    // Un nombre sin + ni - reemplaza la selección: es la lista completa que quiere.
+    // A name without + or - replaces the selection: it is the complete list they want.
     if (entries.some((e) => !/^[+-]/.test(e))) {
         return [];
     }
     return SEARCH.filter(
         (name) =>
             !activeOnes.includes(name) &&
-            // Como en Pi, cuenta la última vez que se nombra.
+            // As in pi, the last time it is named counts.
             entries.findLast((e) => e.slice(1) === name) !== `-${name}`,
     );
 }

@@ -5,7 +5,7 @@ export const texts = createTexts({
     en: {
         description: "Choose the mode: plan, manual or auto",
         title: "Mode",
-        // En las opciones de /mode.
+        // In the options of /mode.
         modes: {
             manual: "manual: asks before changing files or running commands",
             auto: "auto: edits the project without asking; commands still ask",

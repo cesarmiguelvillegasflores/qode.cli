@@ -10,7 +10,7 @@ import { readPlugins, sourceName } from "../../src/extensions/sidebar/plugins.ts
 function folders(t: TestContext, files: Record<string, string | object>) {
     const root = mkdtempSync(join(tmpdir(), "qode-lateral-"));
     t.after(() => rmSync(root, { recursive: true, force: true }));
-    const where = { piFolder: join(root, "pi"), project: join(root, "proyecto") };
+    const where = { piFolder: join(root, "pi"), project: join(root, "project") };
     mkdirSync(where.piFolder);
     mkdirSync(where.project);
     for (const [path, content] of Object.entries(files)) {
@@ -22,11 +22,11 @@ function folders(t: TestContext, files: Record<string, string | object>) {
 
 const servers = (mcpServers: object) => ({ mcpServers });
 
-test("junta los servidores globales, los del proyecto y los de extensiones", async (t) => {
+test("gathers the global servers, the project's and the extensions'", async (t) => {
     const where = folders(t, {
         "pi/mcp.json": servers({ docs: { command: "x" }, off: { command: "x", enabled: false }, other: { url: "x" } }),
-        "proyecto/.pi/mcp.json": servers({
-            // Sin decir cómo se conecta, solo ajusta el global.
+        "project/.pi/mcp.json": servers({
+            // Without saying how it connects, it only adjusts the global one.
             off: { enabled: true },
             other: { enabled: false },
             loose: { enabled: true },
@@ -37,48 +37,48 @@ test("junta los servidores globales, los del proyecto y los de extensiones", asy
     assert.deepEqual(await readServers({ ...where, trusted: true }, registered), [
         "ext", "docs", "off", "own",
     ]);
-    // Sin confianza en el proyecto, Pi no lee su archivo.
+    // Without trust in the project, pi does not read its file.
     assert.deepEqual(await readServers({ ...where, trusted: false }, []), ["docs", "other"]);
 });
 
-test("un mcp.json dañado o que no existe no rompe nada", async (t) => {
-    const where = folders(t, { "pi/mcp.json": "{ esto no", "proyecto/.pi/mcp.json": "[1, null]" });
+test("a damaged or missing mcp.json breaks nothing", async (t) => {
+    const where = folders(t, { "pi/mcp.json": "{ not this", "project/.pi/mcp.json": "[1, null]" });
     assert.deepEqual(await readServers({ ...where, trusted: true }, []), []);
     assert.deepEqual(await readServers({ ...folders(t, {}), trusted: true }, []), []);
 });
 
-test("deduce si un servidor está conectado", () => {
+test("deduces whether a server is connected", () => {
     const pi = (tools: string[], pendingOnes: string[]) =>
         ({
             getAllTools: () => [{ name: "read" }, ...tools.map((name) => ({ name: "x", namespace: { name } }))],
             getPendingNamespaces: () => pendingOnes.map((name) => ({ namespace: { name } })),
         }) as any;
-    assert.equal(statusOf("mi-docs", pi(["mcp__mi_docs"], [])), "list");
-    assert.equal(statusOf("mi-docs", pi([], ["mcp__mi_docs"])), "connecting");
-    assert.equal(statusOf("mi-docs", pi([], [])), "down");
-    // Las de otro servidor con un nombre parecido no cuentan.
-    assert.equal(statusOf("mi", pi(["mcp__mi_docs"], [])), "down");
+    assert.equal(statusOf("my-docs", pi(["mcp__my_docs"], [])), "list");
+    assert.equal(statusOf("my-docs", pi([], ["mcp__my_docs"])), "connecting");
+    assert.equal(statusOf("my-docs", pi([], [])), "down");
+    // Those of another server with a similar name do not count.
+    assert.equal(statusOf("my", pi(["mcp__my_docs"], [])), "down");
 });
 
-test("lista los plugins una vez, sin los apagados, y marca los que faltan", async (t) => {
+test("lists the plugins once, without the disabled ones, and marks the missing ones", async (t) => {
     const emptyOne = "export default () => {};";
     const where = folders(t, {
-        "pi/extensions/suelta.ts": emptyOne,
-        "pi/extensions/carpeta/index.ts": emptyOne,
-        "pi/extensions/apagada.ts": emptyOne,
-        "pi/settings.json": { packages: ["npm:@qode-prueba/no-instalado@1.0.0"], extensions: ["-extensions/apagada.ts"] },
+        "pi/extensions/loose.ts": emptyOne,
+        "pi/extensions/folder/index.ts": emptyOne,
+        "pi/extensions/disabled.ts": emptyOne,
+        "pi/settings.json": { packages: ["npm:@qode-test/not-installed@1.0.0"], extensions: ["-extensions/disabled.ts"] },
     });
     assert.deepEqual(await readPlugins({ ...where, trusted: false }), [
-        { name: "@qode-prueba/no-instalado", status: "down" },
-        { name: "carpeta", status: "list" },
-        { name: "suelta", status: "list" },
+        { name: "@qode-test/not-installed", status: "down" },
+        { name: "folder", status: "list" },
+        { name: "loose", status: "list" },
     ]);
 });
 
-test("nombra un paquete por su fuente", () => {
-    assert.equal(sourceName("npm:pi-cosas"), "pi-cosas");
-    assert.equal(sourceName("npm:@a/cosas@1.2.3"), "@a/cosas");
-    assert.equal(sourceName("git:github.com/a/cosas.git@v1"), "cosas");
-    assert.equal(sourceName("https://github.com/a/cosas"), "cosas");
-    assert.equal(sourceName("../local/mis-cosas/"), "mis-cosas");
+test("names a package by its source", () => {
+    assert.equal(sourceName("npm:pi-things"), "pi-things");
+    assert.equal(sourceName("npm:@a/things@1.2.3"), "@a/things");
+    assert.equal(sourceName("git:github.com/a/things.git@v1"), "things");
+    assert.equal(sourceName("https://github.com/a/things"), "things");
+    assert.equal(sourceName("../local/my-things/"), "my-things");
 });

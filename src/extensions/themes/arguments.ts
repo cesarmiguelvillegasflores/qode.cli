@@ -1,7 +1,7 @@
 import { PALETTES_FOLDER } from "./catalog.ts";
 
-// Subcomandos de Pi: se reconocen por el primer argumento antes de leer las
-// opciones, y algunos rechazan las que no conocen.
+// Pi's subcommands: they are recognized by the first argument before reading the options, and
+// some reject those they do not know.
 const SUBCOMMANDS = new Set([
     "install",
     "remove",
@@ -13,8 +13,8 @@ const SUBCOMMANDS = new Set([
     "mcp",
 ]);
 
-// Pi aplica el tema guardado al arrancar, antes de que las extensiones
-// aporten temas con `resources_discover`; con `--theme` ya están cargados.
+// Pi applies the saved theme on startup, before the extensions provide themes with
+// `resources_discover`; with `--theme` they are already loaded.
 export function argumentsWithThemes(args: readonly string[]): string[] {
     const end = args.indexOf("--");
     const options = end === -1 ? args : args.slice(0, end);
@@ -27,8 +27,8 @@ export function argumentsWithThemes(args: readonly string[]): string[] {
         : [...options, ...themes, ...args.slice(end)];
 }
 
-// Como `applyAgentDirArg()` de Pi, que quita `--agent-dir <carpeta>` antes de
-// buscar el subcomando.
+// Like pi's `applyAgentDirArg()`, which removes `--agent-dir <folder>` before looking for the
+// subcommand.
 function noAgentFolder(options: readonly string[]): string[] {
     const rest: string[] = [];
     for (let i = 0; i < options.length; i++) {

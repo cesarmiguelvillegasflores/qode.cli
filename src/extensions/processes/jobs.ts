@@ -1,5 +1,5 @@
-// Los comandos que el agente lanza sin esperarlos (bash_background). Aquí se ejecutan y
-// se recoge cómo acabaron; `entrega.ts` se encarga de que el agente lo sepa.
+// The commands the agent launches without waiting for them (bash_background). Here they run and
+// how they ended is collected; `delivery.ts` takes care of letting the agent know.
 
 import { createWriteStream, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,63 +8,63 @@ import { stripVTControlCharacters } from "node:util";
 import { truncateTail } from "@earendil-works/pi-coding-agent";
 import type { BashOperations } from "@earendil-works/pi-coding-agent";
 
-// Lo que se le cuenta al modelo del final de la salida; el resto lo lee del archivo.
+// What the model is told of the end of the output; the rest it reads from the file.
 const LINES = 30;
 const BYTES = 4000;
-// Lo que se guarda en memoria para sacarlas.
+// What is kept in memory to get them out.
 const TAIL = 16 * 1024;
 
 export type Status = "ok" | "error" | "deadline" | "stopped";
 
-/** Cómo acabó un trabajo. */
+/** How a job ended. */
 export interface JobEnd {
     id: number;
     command: string;
     status: Status;
-    // Sin él, no llegó a salir: venció el plazo o no se pudo ejecutar.
+    // Without it, it never exited: the deadline passed or it could not run.
     code?: number;
     seconds: number;
-    // Las últimas líneas.
+    // The last lines.
     output: string;
-    // El archivo con toda la salida.
+    // The file with all the output.
     log: string;
 }
 
 export interface Assignment {
-    // El que pidió el modelo.
+    // The one the model asked for.
     command: string;
-    // El que se ejecuta, con el prefijo de los ajustes.
+    // The one that runs, with the settings' prefix.
     shellCommand: string;
     folder: string;
     environment: (id: number) => NodeJS.ProcessEnv;
     execute: BashOperations["exec"];
-    // En segundos.
+    // In seconds.
     deadline?: number;
 }
 
 interface Underway {
     control: AbortController;
-    // Si la conversación que lo pidió sigue abierta.
+    // Whether the conversation that asked for it is still open.
     notifies: boolean;
-    // Lo terminó el usuario desde el panel.
+    // The user ended it from the panel.
     stopped: boolean;
 }
 
 export class Jobs {
     private next = 1;
     private readonly underway = new Map<number, Underway>();
-    // Los que acaban mientras no hay quien escuche, como durante /reload.
+    // Those that finish while nobody is listening, as during /reload.
     private pendingOnes: JobEnd[] = [];
     private subscriber: ((end: JobEnd) => void) | undefined;
     private folder: string | undefined;
 
     launch({ command, shellCommand, folder, environment, execute, deadline }: Assignment) {
-        // Solo para el usuario: la salida puede tener claves.
+        // Only for the user: the output may hold secrets.
         this.folder ??= mkdtempSync(join(tmpdir(), "qode-jobs-"));
         const id = this.next++;
         const log = join(this.folder, `job-${id}.log`);
         const file = createWriteStream(log, { mode: 0o600 });
-        // Si no se puede escribir, queda lo que se guarda en memoria.
+        // If it cannot be written, what is kept in memory remains.
         file.on("error", () => {});
         const job: Underway = { control: new AbortController(), notifies: true, stopped: false };
         this.underway.set(id, job);
@@ -74,7 +74,7 @@ export class Jobs {
         const finish = async (status: Status, code?: number, reason?: string) => {
             await new Promise<void>((ready) => file.end(() => ready()));
             this.underway.delete(id);
-            // Sin conversación que lo espere, o porque qode se cierra.
+            // Without a conversation waiting for it, or because qode is closing.
             if (!job.notifies || job.control.signal.aborted) {
                 return;
             }
@@ -109,7 +109,7 @@ export class Jobs {
         return { id, log };
     }
 
-    /** Quién se entera de los que acaban; `undefined` mientras no haya nadie. */
+    /** Who learns of those that finish; `undefined` while there is nobody. */
     listen(subscriber: ((end: JobEnd) => void) | undefined) {
         this.subscriber = subscriber;
         if (subscriber) {
@@ -117,7 +117,7 @@ export class Jobs {
         }
     }
 
-    /** La conversación se cerró: siguen en marcha, pero ya no avisan. */
+    /** The conversation was closed: they keep running, but no longer notify. */
     forget() {
         this.pendingOnes = [];
         for (const job of this.underway.values()) {
@@ -125,7 +125,7 @@ export class Jobs {
         }
     }
 
-    /** Si el usuario lo termina, para no contarlo como un fallo. */
+    /** Whether the user ends it, so as not to count it as a failure. */
     stop(id: number, stopped = true) {
         const job = this.underway.get(id);
         if (job) {
@@ -133,7 +133,7 @@ export class Jobs {
         }
     }
 
-    /** Al salir de qode: los termina y borra sus salidas. */
+    /** On leaving qode: ends them and deletes their outputs. */
     close() {
         this.forget();
         for (const { control } of this.underway.values()) {
@@ -143,7 +143,8 @@ export class Jobs {
             try {
                 rmSync(this.folder, { recursive: true, force: true, maxRetries: 3 });
             } catch {
-                // En Windows, algo puede tenerla aún abierta: no impide salir.
+                // On Windows, something may still have it open: it does not keep qode from
+                // exiting.
             }
             this.folder = undefined;
         }

@@ -2,12 +2,12 @@ import { createHash } from "node:crypto";
 import type { Ask } from "./query.ts";
 import type { Part } from "./explanation.ts";
 
-// De sobra para una sesión larga, sin crecer para siempre.
+// More than enough for a long session, without growing forever.
 const MAXIMUM = 100;
 
 /**
- * Lo que null ya explicó, para no volver a gastar. Se busca por lo que se le pediría al
- * modelo: si cambian el archivo, lo señalado o el idioma, es otra explicación.
+ * What null has already explained, so as not to spend again. It is looked up by what the model
+ * would be asked: if the file, the selection or the language change, it is another explanation.
  */
 export class MemoryEntry {
     private readonly explained = new Map<string, readonly Part[]>();
@@ -25,7 +25,7 @@ export class MemoryEntry {
     }
 }
 
-// Un archivo puede ser largo: se guarda su huella en vez del texto.
+// A file can be long: its fingerprint is kept instead of the text.
 function fingerprint({ system, message }: Ask) {
     return createHash("sha256").update(JSON.stringify([system, message])).digest("base64");
 }

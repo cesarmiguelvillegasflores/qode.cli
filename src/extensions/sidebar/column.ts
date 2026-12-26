@@ -18,14 +18,13 @@ import type { Request } from "./layout.ts";
 import { texts } from "./texts.ts";
 import { totalCount, drawTodos } from "./todos.ts";
 
-// Con menos columnas, la conversación las necesita; con menos filas, no caben.
+// With fewer columns, the conversation needs them; with fewer rows, they do not fit.
 export const MIN_COLUMNS = 114;
 export const MIN_ROWS = 21;
-// Los dos bordes de un panel.
+// The two borders of a panel.
 const BORDERS = 2;
-// Las líneas de una lista con las que ya se puede usar (con ellas caben todos los
-// paneles en FILAS_MINIMAS), y las que se quieren ver antes de que otro panel ocupe
-// más.
+// The lines of a list with which it can already be used (with them all panels fit in MIN_ROWS),
+// and those wanted in view before another panel takes more.
 const MIN_LINES: Record<Exclude<Panel, "status">, number> = { changes: 2, processes: 1, todos: 2 };
 const COMFORTABLE_LINES = 6;
 
@@ -34,12 +33,12 @@ export function hasRoom(columnCount: number, rows: number) {
 }
 
 /**
- * Lo que queda para la conversación y el chat junto a la columna. Con un ancho que
- * ya la tiene descontada no resta otra vez: al medirse, unas partes dibujan otras.
+ * What is left for the conversation and the chat beside the column. With a width that already
+ * has it subtracted it does not subtract again: while measuring themselves, some parts draw
+ * others.
  */
 export function widthBeside(width: number, columnCount: number) {
-    // Una columna libre a cada lado: la de la derecha es de la barra de
-    // desplazamiento.
+    // A free column on each side: the right one belongs to the scrollbar.
     return Math.min(width, columnCount - WIDTH - 2);
 }
 
@@ -47,13 +46,13 @@ export interface Content {
     status: Status;
     tasks: readonly Task[];
     processes: readonly ProcessInfo[];
-    // undefined mientras se leen.
+    // undefined while they are read.
     files: readonly SeenFile[] | undefined;
-    // Con el teclado en la lista de cambios, el archivo en el que está.
+    // With the keyboard in the changes list, the file it is on.
     focus?: { option: string | undefined } | undefined;
 }
 
-// Las filas de cada panel, con sus bordes.
+// The rows of each panel, with its borders.
 function arrange(content: Content, height: number, theme: Theme): ReadonlyMap<Panel, number> {
     const { files, processes, tasks } = content;
     const listRows = {
@@ -81,7 +80,8 @@ function arrange(content: Content, height: number, theme: Theme): ReadonlyMap<Pa
     return share(requests, height);
 }
 
-// Lo que se puede pulsar: la rama o la sesión del panel STATS, un proceso o un archivo de los cambios.
+// What can be clicked: the branch or the session in the STATS panel, a process or a file of the
+// changes.
 export type Action = { kind: "lazygit" } | { kind: "sessions" } | { kind: "processes"; pid?: number } | { kind: "change"; option: string };
 
 export interface Button {
@@ -93,21 +93,20 @@ export interface Button {
 }
 
 export interface Column {
-    // Todas de ANCHO.
+    // All WIDTH wide.
     lines: string[];
-    // Con la fila y la columna contadas desde la esquina de la columna, como
-    // los botones.
+    // With the row and column counted from the column's corner, like the buttons.
     zones: Zone[];
     buttons: Button[];
 }
 
-// Lo que abre cada fila de STATS que se puede pulsar.
+// What each clickable STATS row opens.
 const OPENS: Record<string, Action> = { branch: { kind: "lazygit" }, session: { kind: "sessions" } };
 
-// La que lleva a cada panel.
+// The one that leads to each panel.
 const KEYS: Partial<Record<Panel, string>> = { changes: CHANGES_PANEL_KEY, processes: PROCESSES_KEY };
 
-// La zona de cada panel, para que null lo señale.
+// Each panel's zone, so null can point at it.
 const ZONES: Record<Panel, string> = {
     status: "status",
     changes: "changes",
@@ -115,7 +114,7 @@ const ZONES: Record<Panel, string> = {
     todos: "tasks",
 };
 
-/** Los paneles, uno sobre otro desde arriba, en `alto` filas como mucho. */
+/** The panels, one above another from the top, in `height` rows at most. */
 export function drawColumn(
     content: Content,
     height: number,
@@ -128,7 +127,7 @@ export function drawColumn(
         const { lines, counter, zones = [], buttons = [] } = drawContent(panel, content, rows - BORDERS, theme);
         const title = theme.fg("accent", theme.bold(t.panels[panel]));
         const key = KEYS[panel];
-        // El único que toma el teclado. Mientras lo tiene, su borde lo dice.
+        // The only one that takes the keyboard. While it has it, its border says so.
         const isChanges = panel === "changes";
         const data = [counter, key && keyName(key)].filter((datum) => datum !== undefined);
         const corner = data.length > 0 ? theme.fg("muted", data.join(" · ")) : undefined;
@@ -147,9 +146,9 @@ export function drawColumn(
 
 interface Drawing {
     lines: Line[];
-    // Cuánto hay, para la esquina del panel. Sin pintar.
+    // How much there is, for the panel's corner. Unpainted.
     counter?: string;
-    // Con la fila contada desde la primera línea.
+    // With the row counted from the first line.
     buttons?: Pick<Button, "action" | "row" | "height">[];
     zones?: StatusZone[];
 }
@@ -173,7 +172,8 @@ function drawContent(panel: Panel, content: Content, height: number, theme: Them
             return {
                 lines,
                 counter: texts().underway(processes.filter(({ isPaused }) => !isPaused).length),
-                // La última fila puede decir cuántos faltan: abre el panel sin elegir ninguno.
+                // The last row can say how many are missing: it opens the panel without
+                // choosing any.
                 buttons: lines.map((_, row) => {
                     const pid = lines.length < processes.length && row === height - 1 ? undefined : processes[row]?.pid;
                     return { action: { kind: "processes", ...(pid !== undefined && { pid }) }, row, height: 1 };

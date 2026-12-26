@@ -1,5 +1,5 @@
-// Sessions saved before qode's code moved to English keep the old field names in
-// tool results and messages. Read them through this; nothing writes them anymore.
+// Sessions saved before qode's code moved to English keep the old field names in tool results
+// and messages. Read them through this; nothing writes them anymore.
 
 const KEYS: Record<string, string> = {
     tareas: "tasks",

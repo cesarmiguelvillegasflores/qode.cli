@@ -25,7 +25,7 @@ const theme = {
     bold: (text: string) => text,
 } as any;
 
-const tree = (files: File[], name = "recetas", branch = "main"): Tree => ({
+const tree = (files: File[], name = "recipes", branch = "main"): Tree => ({
     name, branch, changes: { root: `/r/${name}`, base: "x", files },
 });
 
@@ -34,7 +34,7 @@ function prepare(
     diffs: Record<string, string[] | undefined> = {},
     rows = 30,
     initial?: string,
-    // Lo que contienen al editarlos; sin él, no se pueden abrir.
+    // What they contain when edited; without it, they cannot be opened.
     content?: string,
 ) {
     const fromTrees = list.length > 0 && "changes" in list[0]!;
@@ -51,7 +51,7 @@ function prepare(
         openEditor: async ({ file, path }, line, close) => {
             edited.push([file.path, line]);
             if (content === undefined) {
-                return "no se abre";
+                return "does not open";
             }
             const editor = new Editor({
                 path,
@@ -94,7 +94,7 @@ function prepare(
     });
     const see = (width = 100) => {
         const lines = view.render(width);
-        // A pantalla completa.
+        // Full screen.
         assert.equal(lines.length, Math.max(4, rows));
         for (const line of lines) {
             assert.equal(visibleWidth(line), width, JSON.stringify(line));
@@ -127,40 +127,40 @@ function prepare(
 const A: File = { path: "src/a.ts", kind: "modified", more: 2, less: 1 };
 const B: File = { path: "b.ts", kind: "added", more: 9, less: 0, untracked: true };
 
-const DIFFS = { "src/a.ts": ["@@ -1 +1,2 @@", "-uno", "+dos", "+tres"], "b.ts": [] };
+const DIFFS = { "src/a.ts": ["@@ -1 +1,2 @@", "-one", "+two", "+three"], "b.ts": [] };
 
-test("la rama y la carpeta con sus archivos y, al lado, el diff del elegido", async () => {
+test("the branch and the folder with their files and, beside, the chosen one's diff", async () => {
     const v = prepare([A, B], DIFFS);
     assert.match(v.see(), /■ CHANGES · 1 worktree ─+ 2 files · \+11 -1 ─╮/);
     assert.match(v.see(), /│ Reading…/);
-    // Cualquier tecla da tiempo a leerlo.
+    // Any key gives time to read it.
     await v.press("\x1b[A");
     const list = v.see();
-    assert.match(list, /│ main · recetas +│[^]*▌ M src\/a\.ts +\+2 -1 │[^]*A b\.ts +\+9 -0/);
-    assert.match(list, /│ M src\/a\.ts +\+2 -1 │\n[^]*│ 1 - uno[^]*│ 1 \+ dos[^]*│ 2 \+ tres[^]*1\/2/);
+    assert.match(list, /│ main · recipes +│[^]*▌ M src\/a\.ts +\+2 -1 │[^]*A b\.ts +\+9 -0/);
+    assert.match(list, /│ M src\/a\.ts +\+2 -1 │\n[^]*│ 1 - one[^]*│ 1 \+ two[^]*│ 2 \+ three[^]*1\/2/);
     await v.press(DOWN);
     assert.match(v.see(), /│ A b\.ts [^]*No line changed[^]*▌ A b\.ts[^]*2\/2/);
-    // No hay más archivos.
+    // There are no more files.
     await v.press(DOWN);
     assert.match(v.see(), /2\/2/);
     await v.press(ESC);
     assert.equal(v.closed(), true);
 });
 
-test("Enter pasa el teclado al diff, con sus teclas, y Esc lo devuelve", async () => {
+test("Enter passes the keyboard to the diff, with its keys, and Esc gives it back", async () => {
     const v = prepare([A, B], DIFFS);
     await v.press(ENTER, RIGHT);
     assert.match(v.see(), /▌ M src[^]*1\/2/);
     await v.press(ESC);
     assert.equal(v.closed(), false);
-    // Las letras vuelven a ser de la búsqueda.
+    // The letters belong to the search again.
     await v.press("e");
     assert.deepEqual(v.edited, []);
     await v.press(ESC);
     assert.equal(v.closed(), true);
 });
 
-test("buscar cambia la lista y el diff", async () => {
+test("searching changes the list and the diff", async () => {
     const v = prepare([A, B], DIFFS);
     await v.press("b", ".");
     assert.doesNotMatch(v.see(), /a\.ts/);
@@ -170,71 +170,71 @@ test("buscar cambia la lista y el diff", async () => {
     assert.deepEqual(v.edited, []);
 });
 
-test("se desplaza sin pasarse, también desde la lista, y Ctrl+R cierra desde el diff", async () => {
-    const lines = Array.from({ length: 60 }, (_, i) => `+fila-${i}.`);
+test("scrolls without going past, from the list too, and Ctrl+R closes from the diff", async () => {
+    const lines = Array.from({ length: 60 }, (_, i) => `+row-${i}.`);
     const v = prepare([A], { "src/a.ts": ["@@ -0,0 +1,60 @@", ...lines] });
     await v.press(ENTER);
     v.see();
     await v.press(...Array(25).fill(DOWN));
-    assert.doesNotMatch(v.see(), /fila-0\./);
-    assert.match(v.see(), /fila-1\./);
+    assert.doesNotMatch(v.see(), /row-0\./);
+    assert.match(v.see(), /row-1\./);
     await v.press("\x1b[1;5F");
-    assert.match(v.see(), /fila-59\./);
+    assert.match(v.see(), /row-59\./);
     await v.press("\x1b[1;5H");
-    assert.match(v.see(), /fila-0\./);
+    assert.match(v.see(), /row-0\./);
     await v.press(ESC, "\x1b[6~");
-    assert.doesNotMatch(v.see(), /fila-0\./);
+    assert.doesNotMatch(v.see(), /row-0\./);
     await v.press("\x1b[5~");
-    assert.match(v.see(), /fila-0\./);
+    assert.match(v.see(), /row-0\./);
     await v.press(ENTER, CTRL_R);
     assert.equal(v.closed(), true);
 });
 
-test("al recorrer la lista deprisa solo lee el primero y el último, y no repite", async () => {
+test("going through the list fast only reads the first and the last, and does not repeat", async () => {
     const files = Array.from({ length: 9 }, (_, i) => ({ ...A, path: `${i}.ts` }));
     const v = prepare(files);
-    // Todas a la vez, sin que dé tiempo a leer.
+    // All at once, with no time to read.
     await Promise.all(Array.from({ length: 8 }, () => v.press(DOWN)));
     await v.press("\x1b[A", DOWN);
     assert.deepEqual(v.readItems, ["0.ts", "8.ts", "7.ts"]);
 });
 
-test("en una terminal estrecha la lista y el diff se turnan", async () => {
+test("on a narrow terminal the list and the diff take turns", async () => {
     const v = prepare([A, B], DIFFS);
-    assert.doesNotMatch(v.see(60), /uno/);
+    assert.doesNotMatch(v.see(60), /one/);
     await v.mouse("click", 5, 4, 60);
-    assert.match(v.see(60), /1 - uno/);
-    assert.doesNotMatch(v.see(60), /recetas/);
+    assert.match(v.see(60), /1 - one/);
+    assert.doesNotMatch(v.see(60), /recipes/);
     await v.press(ESC);
-    assert.match(v.see(60), /recetas/);
+    assert.match(v.see(60), /recipes/);
 });
 
-test("el ratón elige un archivo, y la rueda mueve lo que tiene debajo", async () => {
-    const lines = Array.from({ length: 60 }, (_, i) => `+fila-${i}.`);
+test("the mouse picks a file, and the wheel moves what is under it", async () => {
+    const lines = Array.from({ length: 60 }, (_, i) => `+row-${i}.`);
     const v = prepare([A, B], { "src/a.ts": ["@@ -0,0 +1,60 @@", ...lines], "b.ts": [] });
     await v.press("\x1b[A");
     await v.mouse("wheel", 60, 10, 100, 3);
     assert.match(v.see(), /▌ M src\/a\.ts/);
-    assert.doesNotMatch(v.see(), /fila-2\./);
+    assert.doesNotMatch(v.see(), /row-2\./);
     await v.mouse("wheel", 5, 10, 100, 3);
     assert.match(v.see(), /▌ A b\.ts/);
     const row = v.see().split("\n").findIndex((line) => line.includes("src/a.ts"));
     await v.mouse("click", 5, row);
     assert.match(v.see(), /▌ M src\/a\.ts/);
-    // Un título no se elige.
+    // A title cannot be chosen.
     await v.mouse("click", 5, row - 1);
     assert.match(v.see(), /tab edit/);
-    // En el diff, el teclado pasa a él.
+    // In the diff, the keyboard passes to it.
     await v.mouse("press", 60, 10);
     assert.match(v.see(), /e edit/);
 });
 
-test("ninguna línea se sale del panel, tampoco en terminales mínimas", async () => {
+test("no line leaves the panel, not even on tiny terminals", async () => {
     const longOne = "x日".repeat(100);
     for (const language of ["en", "es"] as const) {
         setLanguage(language);
         for (const [width, rows] of [[200, 50], [80, 20], [30, 10], [13, 5]] as const) {
-            const file = { ...A, path: `carpeta/${longOne}.ts` };
+            const file = { ...A, path: `folder/${longOne}.ts` };
             const v = prepare([file], { [file.path]: ["@@ -1 +1 @@ " + longOne, `+${longOne}`] }, rows);
             v.see(width);
             await v.press(ENTER);
@@ -243,14 +243,14 @@ test("ninguna línea se sale del panel, tampoco en terminales mínimas", async (
     }
 });
 
-test("dice por qué no se ve el contenido", async () => {
+test("says why the content is not seen", async () => {
     const v = prepare([{ ...A, opaque: true, more: 0, less: 0 }]);
     await v.press(ENTER);
     assert.doesNotMatch(v.see().split("\n").slice(1).join("\n"), /\+0/);
     assert.match(v.see(), /binary/);
 });
 
-test("sin cambios o sin git avisa en vez de abrir", async () => {
+test("without changes or without git it warns instead of opening", async () => {
     const commands = new Map<string, any>();
     const notices: string[] = [];
     let code = 1;
@@ -271,27 +271,27 @@ test("sin cambios o sin git avisa en vez de abrir", async () => {
     assert.deepEqual(notices, [texts().noGit, texts().noChanges]);
 });
 
-test("se puede abrir ya en un archivo, y «e» lo edita por su primer cambio", async () => {
+test("can be opened already on a file, and 'e' edits it at its first change", async () => {
     const deleted: File = { path: "z.ts", kind: "deleted", more: 0, less: 1 };
-    const diffs = { "src/a.ts": ["@@ -4 +4,2 @@", " igual", "+dos"], "z.ts": ["@@ -1 +0,0 @@", "-x"] };
-    const v = prepare([B, A, deleted], diffs, 30, join("/r/recetas/src/a.ts"));
-    // La primera tecla da tiempo a leer el diff.
+    const diffs = { "src/a.ts": ["@@ -4 +4,2 @@", " same", "+two"], "z.ts": ["@@ -1 +0,0 @@", "-x"] };
+    const v = prepare([B, A, deleted], diffs, 30, join("/r/recipes/src/a.ts"));
+    // The first key gives time to read the diff.
     await v.press("\x1b[A", "e");
     assert.deepEqual(v.edited, [["src/a.ts", 5]]);
-    // Un archivo borrado no se puede editar.
-    assert.match(v.see(), /no se abre/);
+    // A deleted file cannot be edited.
+    assert.match(v.see(), /does not open/);
     await v.press(ESC);
     assert.equal(v.closed(), true);
-    const another = prepare([B, A, deleted], diffs, 30, join("/r/recetas/z.ts"));
+    const another = prepare([B, A, deleted], diffs, 30, join("/r/recipes/z.ts"));
     await another.press("\x1b[A", "e");
     assert.match(another.see(), /1 - x/);
     assert.deepEqual(another.edited, []);
 });
 
-test("también se edita desde la lista con Tab y pulsando el botón", async () => {
+test("can also be edited from the list with Tab and by pressing the button", async () => {
     const deleted: File = { path: "z.ts", kind: "deleted", more: 0, less: 1 };
-    const v = prepare([A, deleted], { "src/a.ts": ["@@ -4 +4,2 @@", " igual", "+dos"], "z.ts": [] });
-    // Aún sin leer su diff.
+    const v = prepare([A, deleted], { "src/a.ts": ["@@ -4 +4,2 @@", " same", "+two"], "z.ts": [] });
+    // Still without reading its diff.
     await v.press("\t");
     assert.deepEqual(v.edited, [["src/a.ts", undefined]]);
     await v.press(DOWN, "\x1b[A");
@@ -307,45 +307,45 @@ test("también se edita desde la lista con Tab y pulsando el botón", async () =
     assert.doesNotMatch(v.see(), /e edit/);
 });
 
-test("enseña todos los worktrees, y buscar deja los que coinciden", async () => {
-    const v = prepare([tree([], "recetas", "main"), tree([A, B], "recetas-dev", "dev")], DIFFS);
+test("shows all the worktrees, and searching leaves those that match", async () => {
+    const v = prepare([tree([], "recipes", "main"), tree([A, B], "recipes-dev", "dev")], DIFFS);
     assert.match(v.see(), /CHANGES · 2 worktrees/);
-    assert.match(v.see(), /│ main · recetas +no changes │[^]*│ dev · recetas-dev +│[^]*▌ M src/);
+    assert.match(v.see(), /│ main · recipes +no changes │[^]*│ dev · recipes-dev +│[^]*▌ M src/);
     await v.press("b", ".");
-    assert.doesNotMatch(v.see(), /main · recetas |a\.ts/);
-    assert.match(v.see(), /dev · recetas-dev/);
+    assert.doesNotMatch(v.see(), /main · recipes |a\.ts/);
+    assert.match(v.see(), /dev · recipes-dev/);
     setLanguage("es");
     assert.match(prepare([tree([A], "x".repeat(60), "y".repeat(60))]).see(), /CAMBIOS · 1 worktree /);
 });
 
-test("edita en el sitio del diff, y al cerrar vuelve con lo guardado", async () => {
-    const v = prepare([A, B], DIFFS, 30, undefined, "uno\ndos");
+test("edits in the diff's place, and on closing returns with what was saved", async () => {
+    const v = prepare([A, B], DIFFS, 30, undefined, "one\ntwo");
     await v.press(ENTER, "e");
-    // La lista sigue ahí, y las teclas son del editor.
-    assert.match(v.see(), /main · recetas +│ 1 {2}uno +│\n│ ▌ M src\/a\.ts +\+2 -1 │ 2 {2}dos/);
+    // The list is still there, and the keys belong to the editor.
+    assert.match(v.see(), /main · recipes +│ 1 {2}one +│\n│ ▌ M src\/a\.ts +\+2 -1 │ 2 {2}two/);
     assert.match(v.see(), /ctrl\+s save/);
     await v.press("e", CTRL_R);
     assert.equal(v.closed(), false);
     assert.match(v.see(), /●/);
     await v.press("\x13");
-    assert.match(v.status.saved, /^e?uno\ne?dos$/);
+    assert.match(v.status.saved, /^e?one\ne?two$/);
     v.status.trees = [tree([{ ...A, more: 7 }, B])];
     await v.press(ESC);
     assert.equal(v.status.released, 1);
     assert.match(v.see(), /▌ M src\/a\.ts +\+7 -1/);
-    // Se lee otra vez su diff, y el teclado sigue en él.
+    // Its diff is read again, and the keyboard stays in it.
     assert.deepEqual(v.readItems, ["src/a.ts", "src/a.ts"]);
     assert.match(v.see(), /e edit/);
 });
 
-test("ir a otro archivo con cambios sin guardar pregunta, y sin ellos va", async () => {
-    const v = prepare([A, B], DIFFS, 30, undefined, "uno\ndos");
+test("going to another file with unsaved changes asks, and without them it goes", async () => {
+    const v = prepare([A, B], DIFFS, 30, undefined, "one\ntwo");
     const rowOf = (text: string) => v.see().split("\n").findIndex((line) => line.includes(text));
     await v.press("\t", "x");
     await v.mouse("click", 6, rowOf("A b.ts"));
     assert.match(v.see(), /You have unsaved changes/);
     assert.match(v.see(), /▌ M src/);
-    // El botón del pie que descarta.
+    // The footer button that discards.
     await v.mouse("click", v.see().split("\n").at(-2)!.indexOf("Discard"), 28);
     assert.equal(v.status.released, 1);
     await v.press("\t");
@@ -355,8 +355,8 @@ test("ir a otro archivo con cambios sin guardar pregunta, y sin ellos va", async
     assert.equal(v.status.saved, "");
 });
 
-test("si al editar un archivo se queda sin cambios, elige el siguiente, y al cerrarse suelta el editor", async () => {
-    const v = prepare([A, B], DIFFS, 30, undefined, "uno");
+test("if editing a file leaves it without changes, picks the next one, and on closing releases the editor", async () => {
+    const v = prepare([A, B], DIFFS, 30, undefined, "one");
     await v.press("\t");
     v.status.trees = [tree([B])];
     await v.press(ESC);
@@ -364,16 +364,16 @@ test("si al editar un archivo se queda sin cambios, elige el siguiente, y al cer
     await v.press("\t");
     v.status.trees = [tree([])];
     await v.press(ESC);
-    assert.match(v.see(), /recetas +no changes/);
-    const another = prepare([A], DIFFS, 30, undefined, "uno");
+    assert.match(v.see(), /recipes +no changes/);
+    const another = prepare([A], DIFFS, 30, undefined, "one");
     await another.press("\t");
     another.view.dispose();
     assert.equal(another.status.released, 1);
 });
 
-test("con el editor abierto tampoco se sale nada", async () => {
+test("with the editor open nothing leaves the panel either", async () => {
     for (const [width, rows] of [[200, 50], [80, 20], [30, 10], [13, 5]] as const) {
-        const v = prepare([A], DIFFS, rows, undefined, `${"x日".repeat(90)}\n\tdos`);
+        const v = prepare([A], DIFFS, rows, undefined, `${"x日".repeat(90)}\n\ttwo`);
         v.see(width);
         await v.press("\t", "a");
         v.see(width);
@@ -383,52 +383,52 @@ test("con el editor abierto tampoco se sale nada", async () => {
 });
 
 const WHOLE = {
-    "src/a.ts": ["@@ -1,6 +1,6 @@", " cero", "-uno", "+UNO", " dos", " \ttres", "+cuatro", "-cinco"],
+    "src/a.ts": ["@@ -1,6 +1,6 @@", " zero", "-one", "+ONE", " two", " \tthree", "+four", "-five"],
 };
 const SHIFT_DOWN = "\x1b[1;2B";
 
-test("se mueve por el archivo entero, señala con shift, copia y salta entre cambios", async () => {
+test("moves through the whole file, selects with shift, copies and jumps between changes", async () => {
     const v = prepare([A], WHOLE);
     await v.press(ENTER, DOWN);
-    // Empieza en el primer cambio.
+    // Starts at the first change.
     await v.press("\x1b[A", SHIFT_DOWN, SHIFT_DOWN, "\x03");
-    assert.deepEqual(v.copiedItems, ["uno\nUNO\n"]);
-    // Esc quita primero lo señalado.
+    assert.deepEqual(v.copiedItems, ["one\nONE\n"]);
+    // Esc first removes the selection.
     await v.press(ESC);
     assert.match(v.see(), /e edit/);
     await v.press("]", "e");
     assert.deepEqual(v.edited, [["src/a.ts", 5]]);
-    // Desde una línea eliminada, la siguiente que queda.
+    // From a removed line, the next one that remains.
     await v.press("[", "e");
     assert.deepEqual(v.edited[1], ["src/a.ts", 2]);
     await v.press(ESC, ESC);
     assert.equal(v.closed(), true);
 });
 
-test("arrastrar señala, y un clic lleva el cursor", async () => {
+test("dragging selects, and a click moves the cursor", async () => {
     const v = prepare([A], WHOLE);
     await v.press("\x1b[A");
     const text = v.see().split("\n");
-    const row = text.findIndex((line) => line.includes("- uno"));
-    const col = text[row]!.indexOf("uno");
+    const row = text.findIndex((line) => line.includes("- one"));
+    const col = text[row]!.indexOf("one");
     await v.mouse("press", col + 1, row);
     await v.mouse("drag", col + 2, row + 1);
     await v.press("\x03");
-    assert.deepEqual(v.copiedItems, ["no\nUN"]);
+    assert.deepEqual(v.copiedItems, ["ne\nON"]);
     await v.mouse("press", col, row);
     await v.press("\x03");
-    // Sin nada señalado, ctrl+c vuelve a la lista.
+    // With nothing selected, ctrl+c goes back to the list.
     assert.match(v.see(), /tab edit/);
 });
 
-test("ctrl+e abre el archivo en el editor del usuario, y con «siempre» también las demás", async () => {
+test("ctrl+e opens the file in the user's editor, and with 'always' the others too", async () => {
     const p = prepare([A, B]);
     assert.match(p.see(150), /tab edit +ctrl\+e my editor/);
     await p.press("\x05");
     assert.deepEqual(p.inItsOwn.map(([path]) => path), [A.path]);
     assert.deepEqual(p.edited, []);
-    p.view.announce("no se pudo");
-    assert.match(p.see(), /no se pudo/);
+    p.view.announce("it could not");
+    assert.match(p.see(), /it could not/);
 
     p.status.always = true;
     await p.press("\t");
@@ -437,7 +437,7 @@ test("ctrl+e abre el archivo en el editor del usuario, y con «siempre» tambié
     assert.doesNotMatch(p.see(150), /my editor/);
 });
 
-test("lo borrado no se abre en ningún editor", async () => {
+test("what was deleted is not opened in any editor", async () => {
     const p = prepare([{ path: "c.ts", kind: "deleted", more: 0, less: 3 }]);
     await p.press("\x05");
     assert.deepEqual(p.inItsOwn, []);

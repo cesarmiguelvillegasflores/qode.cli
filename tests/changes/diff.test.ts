@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readLines, split } from "../../src/extensions/changes/diff.ts";
 
-test("numera cada lado y reconoce cada línea", () => {
+test("numbers each side and recognizes each line", () => {
     const lines = readLines([
         "@@ -3,3 +3,3 @@ function f()",
         " a",
@@ -10,7 +10,7 @@ test("numera cada lado y reconoce cada línea", () => {
         "+c",
         " d",
         "@@ -20 +20,2 @@",
-        "+--- no es una cabecera",
+        "+--- not a header",
         "\\ No newline at end of file",
     ]);
     assert.deepEqual(lines.map(({ kind, num, text }) => [kind, num, text]), [
@@ -20,19 +20,19 @@ test("numera cada lado y reconoce cada línea", () => {
         ["more", 4, "c"],
         ["equal", 5, "d"],
         ["chunk", undefined, ""],
-        ["more", 20, "--- no es una cabecera"],
+        ["more", 20, "--- not a header"],
         ["notice", undefined, " No newline at end of file"],
     ]);
 });
 
-test("quita el final de línea de Windows y ningún otro parte la línea", () => {
+test("removes the Windows line ending and no other splits the line", () => {
     assert.equal(readLines(["+\ta\rb\r"])[0]!.text, "\ta␍b");
 });
 
-test("parte las líneas largas sin perder nada ni pasarse", () => {
+test("splits long lines without losing anything or going past", () => {
     assert.deepEqual(split("abcdef", 4), ["abcd", "ef"]);
     assert.deepEqual(split("日本語", 5), ["日本", "語"]);
     assert.deepEqual(split("", 5), [""]);
-    // Un carácter más ancho que el sitio no se queda sin terminar.
+    // A character wider than the room is not left unfinished.
     assert.deepEqual(split("日本", 1), ["日", "本"]);
 });

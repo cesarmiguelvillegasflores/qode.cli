@@ -2,7 +2,7 @@ import { saveSetting, readSetting } from "../../shared/settings.ts";
 
 const KEY = "workflow";
 
-// Activado salvo que el usuario lo apague.
+// On unless the user turns it off.
 export function workflowEnabled(path: string) {
     return readSetting(path, KEY) !== false;
 }

@@ -22,7 +22,7 @@ import { clamp } from "./question.ts";
 import { texts } from "./texts.ts";
 
 const WIDTH = 78;
-// Para los que muestran conversaciones.
+// For those that show conversations.
 const WIDE_WIDTH = 102;
 
 const isWide = (menu: Component) =>
@@ -35,10 +35,10 @@ const isQuestion = (menu: Component): menu is Container =>
     menu instanceof ExtensionInputComponent ||
     menu instanceof ExtensionEditorComponent;
 
-// Lo que se deja ver de la conversación encima de una pregunta, con la barra de arriba.
+// What is left visible of the conversation above a question, with the top bar.
 const ROWS_ON_TOP = 4;
 
-// Las filas que quedan para una pregunta: lo demás de abajo se sigue viendo.
+// The rows left for a question: the rest of what is below stays visible.
 function heightForAsking(tui: TUI, container: Container) {
     const document = findDocument(tui);
     const { rows, columns } = tui.terminal;
@@ -55,9 +55,9 @@ function titleOf(menu: Component) {
     return menu instanceof ModelSelectorComponent ? texts().changeModel : undefined;
 }
 
-// Los menús de Pi y de las demás extensiones (/settings, /model, /theme…) en
-// un panel centrado como el de comandos, en vez de en el sitio del editor. El
-// panel lleva el borde del color del editor.
+// Pi's menus and those of other extensions (/settings, /model, /theme…) in a centered panel
+// like the commands one, instead of in the editor's place. The panel has a border of the
+// editor's color.
 export function panels(pi: ExtensionAPI) {
     let undo = () => {};
 
@@ -66,15 +66,15 @@ export function panels(pi: ExtensionAPI) {
             return;
         }
         const tui = getTui(ctx);
-        // Fuera del borde de los paneles se ve la conversación.
+        // Outside the panels' border the conversation is seen.
         makeTransparent(tui);
         const container = findContainer(tui);
         if (!container) {
             return;
         }
         const open = (menu: Component, editor: EditorComponent) => {
-            // Lo que se pregunta mientras el agente trabaja, como los permisos,
-            // se queda abajo: el panel taparía el cambio que se va a aprobar.
+            // What is asked while the agent works, like permissions, stays below: the panel
+            // would cover the change about to be approved.
             if (isQuestion(menu) && !ctx.isIdle()) {
                 clamp(menu, {
                     height: () => heightForAsking(tui, container),
@@ -85,15 +85,15 @@ export function panels(pi: ExtensionAPI) {
             const panel = new Panel({
                 menu,
                 title: titleOf(menu),
-                // El aviso de /reload es un contenedor sin más.
+                // The /reload notice is just a container.
                 getsClosed: menu.constructor !== Container,
                 topic: () => ctx.ui.theme,
                 border: (text) => editor.borderColor?.(text) ?? text,
                 terminalRows: () => tui.terminal.rows,
             });
             const width = isWide(menu) ? WIDE_WIDTH : WIDTH;
-            // Dónde queda el panel, para que la ayuda se ponga a su lado. Pi
-            // lo sabe después de dibujarlo.
+            // Where the panel ends up, so the help can stand beside it. Pi knows it after
+            // drawing it.
             let isClosed = false;
             let notified = "";
             const announce = (zones: Zone[]) => {
@@ -117,7 +117,7 @@ export function panels(pi: ExtensionAPI) {
             const overlay = tui.showOverlay(panel, {
                 anchor: "center",
                 width: width,
-                // Durante una lección de la ayuda, null va a su izquierda.
+                // During a help lesson, null goes to its left.
                 offsetX: scrollX(width, tui.terminal.columns),
                 nonCapturing: true,
             });

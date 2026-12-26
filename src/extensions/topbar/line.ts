@@ -9,15 +9,15 @@ import type { Zone } from "../../shared/zones.ts";
 import { texts } from "./texts.ts";
 import type { Usage, UsageWindow } from "./usage.ts";
 
-// Lo que se lleva consumido, a la derecha de la barra.
+// What has been consumed, on the right of the bar.
 export interface Consumption {
-    // Porcentaje de la ventana de contexto, o null si aún no se conoce.
+    // Percentage of the context window, or null if not yet known.
     context: number | null;
     cost: number;
-    // Tokens por segundo de la última respuesta, o null si aún no hay ninguna.
+    // Tokens per second of the last reply, or null if there is none yet.
     speed?: number | null;
     usage?: Usage | undefined;
-    // Momento con el que se calcula cuánto falta para cada reinicio.
+    // The moment with which the time left to each reset is computed.
     now: number;
 }
 
@@ -25,7 +25,7 @@ export interface Data {
     folder: string;
     branch?: string | undefined;
     model?: string | undefined;
-    // Solo en modelos con razonamiento.
+    // Only on models with reasoning.
     level?: Level | undefined;
     consumption?: Consumption | undefined;
 }
@@ -33,13 +33,13 @@ export interface Data {
 type Token =
     | Extract<Role, "logo" | "cost">
     | Extract<ThemeColor, "dim" | "muted" | "text" | "scrollbarTrack" | `thinking${string}`>;
-// Un número es un punto del degradado de las barras, de 0 (vacío) a 1 (lleno).
+// A number is a point of the bars' gradient, from 0 (empty) to 1 (full).
 export type Color = Token | number;
 export type Paint = (color: Color, text: string) => string;
 
 type Part = [Color, string];
 
-// Nombre de cada segmento en las zonas que la barra publica para la bienvenida.
+// The name of each segment in the zones the bar publishes for the welcome.
 export type SegmentId =
     | "qode"
     | "folder"
@@ -54,11 +54,11 @@ export type SegmentId =
 interface Segment {
     id: SegmentId;
     parts: Part[];
-    // Parte que puede recortarse por el inicio: de una ruta importa el final.
+    // A part that can be trimmed from the start: of a path the end matters.
     trimmable?: number;
-    // Al faltar sitio se quitan primero los de número más alto.
+    // When room is short, the highest numbers are removed first.
     expendable: number;
-    // Va en el grupo alineado a la derecha.
+    // Goes in the right-aligned group.
     right?: boolean;
 }
 
@@ -66,7 +66,7 @@ const NAME = "qode.cli";
 const MARGIN = " ";
 const SEPARATOR = " · ";
 const RIGHT_SEPARATOR = " ◇ ";
-// Espacio mínimo entre lo de la izquierda y lo de la derecha.
+// Minimum space between what is on the left and on the right.
 const GAP = 3;
 const MIN_TRIMMED = 12;
 const CELLS = 8;
@@ -100,8 +100,8 @@ export function fullCells(percentage: number) {
 
 const CLAMP = (n: number) => Math.min(1, Math.max(0, n));
 
-// «ctx ■■■■■■■■ 72%»: cada celda llena lleva el color de su punto del
-// degradado, y el número el del punto al que llega. En compacto, sin celdas.
+// "ctx ■■■■■■■■ 72%": each filled cell has the color of its point of the gradient, and the
+// number that of the point it reaches. In compact, without cells.
 function meter(name: string, percentage: number, isCompact: boolean): Part[] {
     const parts: Part[] = [["dim", `${name} `]];
     if (!isCompact) {
@@ -141,7 +141,7 @@ function consumptionSegments({ context, cost, speed, usage, now }: Consumption, 
         { id: "cost", parts: [["cost", formatCost(cost)]], expendable: 2.7, right: true },
     ];
     if (speed !== undefined) {
-        // Lo primero que se quita: es lo menos necesario.
+        // The first thing removed: it is the least needed.
         segments.push({
             id: "speed",
             parts: [[speed === null ? "dim" : "muted", formatSpeed(speed)]],
@@ -150,7 +150,7 @@ function consumptionSegments({ context, cost, speed, usage, now }: Consumption, 
         });
     }
     if (usage && "windows" in usage && usage.windows.length) {
-        // Todas las ventanas forman un solo segmento: se quitan juntas.
+        // All the windows form a single segment: they are removed together.
         const parts = usage.windows.flatMap((windowInfo, i) => [
             ...(i ? [["dim", RIGHT_SEPARATOR] as Part] : []),
             ...windowMeter(windowInfo, now, isCompact),
@@ -204,7 +204,7 @@ function build(data: Data, isCompact: boolean): Segment[] {
     ];
 }
 
-// Acorta las rutas, en el orden en que aparecen, sin bajar de un mínimo.
+// Shortens the paths, in the order they appear, not below a minimum.
 function shorten(segments: Segment[], available: number) {
     const copyItem = segments.map((s) => ({
         ...s,
@@ -225,9 +225,9 @@ function shorten(segments: Segment[], available: number) {
     return copyItem;
 }
 
-// Los segmentos que caben en `disponible` columnas, o undefined si ni
-// siquiera cabe «qode». Primero se acorta la carpeta, luego se quitan las
-// barras del consumo y, si no basta, segmentos.
+// The segments that fit in `available` columns, or undefined if not even "qode" fits. First the
+// folder is shortened, then the consumption bars are removed and, if that is not enough,
+// segments.
 function distribute(data: Data, available: number): Segment[] | undefined {
     const fullOnes = shorten(build(data, false), available);
     if (measureIt(fullOnes) <= available) {
@@ -243,7 +243,7 @@ function distribute(data: Data, available: number): Segment[] | undefined {
     return measureIt(shortened) > available ? undefined : shortened;
 }
 
-// Con consumo se deja también un margen a la derecha.
+// With consumption a margin is left on the right too.
 function availableIn(data: Data, width: number) {
     return width - visibleWidth(MARGIN) * (data.consumption ? 2 : 1);
 }
@@ -254,14 +254,14 @@ function paintGroup(segments: Segment[], separator: string, paint: Paint) {
         .join(paint("dim", separator));
 }
 
-// Pi falla si una línea supera el ancho de la terminal.
+// Pi fails if a line exceeds the terminal's width.
 export function drawLine(data: Data, width: number, paint: Paint) {
     const available = availableIn(data, width);
     if (available < 1) {
         return "";
     }
     const segments = distribute(data, available);
-    // Solo queda «qode» y ni siquiera cabe.
+    // Only "qode" is left and it does not even fit.
     if (!segments) {
         return MARGIN + paint("logo", trim(NAME, available, "end"));
     }
@@ -274,7 +274,7 @@ export function drawLine(data: Data, width: number, paint: Paint) {
     return line + " ".repeat(gap) + paintGroup(right, RIGHT_SEPARATOR, paint) + MARGIN;
 }
 
-// Dónde queda cada segmento visible de la línea, en la fila 0.
+// Where each visible segment of the line ends up, on row 0.
 export function lineZones(data: Data, width: number): Zone[] {
     const available = availableIn(data, width);
     const segments = available < 1 ? [] : (distribute(data, available) ?? []);

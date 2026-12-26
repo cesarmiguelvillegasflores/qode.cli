@@ -19,20 +19,19 @@ import { texts } from "./texts.ts";
 import type { ShortcutId, GroupId } from "./texts.ts";
 
 export interface Shortcut extends Item {
-    // Como las escribe Pi.
+    // As pi writes them.
     keys: readonly string[];
-    // No es una tecla, sino un texto con el que empieza el mensaje.
+    // It is not a key, but a text the message starts with.
     writing?: string;
 }
 
 interface Known {
-    // Su título está en textos.ts.
+    // Its title is in texts.ts.
     id: ShortcutId;
-    // La acción de Pi, cuyas teclas puede cambiar el usuario, las teclas fijas
-    // de qode o el texto con el que empieza el mensaje.
+    // Pi's action, whose keys the user can change, qode's fixed keys or the text the message
+    // starts with.
     keys: { action: string } | { fixed: readonly string[] } | { writing: string };
-    // Solo cuando Pi ocupa la pantalla completa: en el otro modo, de
-    // desplazarse se encarga la terminal.
+    // Only when pi takes the full screen: in the other mode, the terminal handles scrolling.
     fullScreen?: boolean;
 }
 
@@ -44,8 +43,8 @@ const inFullscreen = (id: ShortcutId, action: string): Known => ({
     fullScreen: true,
 });
 
-// Los atajos que funcionan en el chat, en el orden en que se muestran. Los de
-// dentro de cada menú de Pi los enseña el propio menú.
+// The shortcuts that work in the chat, in the order they are shown. Those inside each pi menu
+// are shown by the menu itself.
 const KNOWN: [group: GroupId, shortcuts: Known[]][] = [
     [
         "general",
@@ -63,7 +62,7 @@ const KNOWN: [group: GroupId, shortcuts: Known[]][] = [
             byAction("clear", "app.clear"),
             byAction("exit", "app.exit"),
             byAction("suspend", "app.suspend"),
-            // Sin tecla mientras el usuario no les ponga una.
+            // Without a key until the user gives them one.
             byAction("new", "app.session.new"),
             byAction("resume", "app.session.resume"),
             byAction("tree", "app.session.tree"),
@@ -78,7 +77,7 @@ const KNOWN: [group: GroupId, shortcuts: Known[]][] = [
             byAction("previousModel", "app.model.cycleBackward"),
             fixed("moreThinking", MORE_THINKING_KEY),
             fixed("lessThinking", LESS_THINKING_KEY),
-            // Sin tecla mientras el usuario no le ponga una suya.
+            // Without a key until the user gives it one of their own.
             byAction("reasoning", "app.thinking.cycle"),
         ],
     ],
@@ -136,12 +135,12 @@ const KNOWN: [group: GroupId, shortcuts: Known[]][] = [
     ],
 ];
 
-// `liberarTeclas()` las pone en una acción de Pi, pero aquí tienen sus filas.
+// `releaseKeys()` puts them on a pi action, but here they have their rows.
 const unrepeated = (keys: readonly string[]) =>
     keys.filter((key) => !THINKING_KEYS.some((ownOne) => ownOne === key));
 
-// Los atajos en el idioma actual y con las teclas actuales. Los que no tienen
-// ninguna tecla no salen.
+// The shortcuts in the current language and with the current keys. Those without any key do not
+// come out.
 export function readShortcuts(
     keysOf: (action: string) => readonly string[],
     fullScreen: boolean,
@@ -160,7 +159,7 @@ export function readShortcuts(
     ).filter(({ keys }) => keys.length > 0);
 }
 
-// Busca por lo que hace y por la tecla, como se ve o como la escribe Pi.
+// Searches by what it does and by the key, as seen or as pi writes it.
 export function filterShortcuts(shortcuts: Shortcut[], search: string) {
     return search.trim() === ""
         ? shortcuts

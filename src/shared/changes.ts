@@ -3,54 +3,53 @@ import { basename, join } from "node:path";
 import { git, readBranch } from "./git.ts";
 import type { Run } from "./git.ts";
 
-// Lo que hay sin confirmar en git: lo leen el panel de estado y la vista de
-// cambios (/qode:changes).
+// What git has uncommitted: read by the status panel and the changes view (/qode:changes).
 
 export type ChangeKind = "modified" | "added" | "deleted" | "renamed";
 
 export interface File {
-    // Desde la raíz del repositorio.
+    // From the repository's root.
     path: string;
-    // La de antes, si se renombró.
+    // The previous one, if it was renamed.
     before?: string;
     kind: ChangeKind;
     more: number;
     less: number;
-    // Sin líneas que contar ni mostrar: binario, demasiado grande o una carpeta.
+    // No lines to count or show: binary, too large or a folder.
     opaque?: boolean;
-    // Git aún no lo conoce, así que no tiene diff.
+    // Git does not know it yet, so it has no diff.
     untracked?: boolean;
 }
 
 export interface Changes {
     root: string;
-    // El commit con el que se compara, o el árbol vacío si aún no hay ninguno.
+    // The commit compared with, or the empty tree if there is none yet.
     base: string;
     files: File[];
 }
 
-// Una copia de trabajo del repositorio (git worktree): la principal es otra más.
+// A working copy of the repository (git worktree): the main one is just one more.
 export interface Tree {
-    // El de su carpeta.
+    // That of its folder.
     name: string;
-    // O el commit, si no está en ninguna.
+    // Or the commit, if it is on none.
     branch: string | undefined;
     changes: Changes;
 }
 
-// Más que las demás lecturas: en un repositorio grande, git mira cada archivo.
+// More than the other reads: in a large repository, git looks at every file.
 const WAITING = 10_000;
-// Los archivos nuevos se leen enteros para contar sus líneas.
+// New files are read whole to count their lines.
 const MAX_SIZE = 1024 * 1024;
 const COUNTED_NEW = 200;
 const AT_ONCE = 16;
 
-// Sin bloquear el índice, que puede estar usando el agente, ni ejecutar los
-// programas que el repositorio tenga configurados.
+// Without locking the index, which the agent may be using, or running the programs the
+// repository has configured.
 const CAUTIOUS = ["--no-optional-locks", "--literal-pathspecs", "-c", "core.fsmonitor=false"];
 const DIFF = [...CAUTIOUS, "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--ignore-submodules=dirty", "-M"];
 
-// undefined si la carpeta no es de un repositorio o git no responde.
+// undefined if the folder is not in a repository or git does not respond.
 export async function readChanges(execute: Run, folder: string): Promise<Changes | undefined> {
     const root = (await git(execute, folder, ["rev-parse", "--show-toplevel"]))?.replace(/\r?\n$/, "");
     if (!root) {
@@ -74,7 +73,7 @@ export async function readChanges(execute: Run, folder: string): Promise<Changes
     return { root, base: base.trim(), files };
 }
 
-/** Los de todas las copias de trabajo del repositorio, primero la de esa carpeta. */
+/** Those of all the repository's working copies, that folder's first. */
 export async function readTrees(execute: Run, folder: string): Promise<Tree[] | undefined> {
     const [current, branch, output] = await Promise.all([
         readChanges(execute, folder),
@@ -100,8 +99,8 @@ export async function readTrees(execute: Run, folder: string): Promise<Tree[] | 
     ];
 }
 
-// La salida de `git worktree list --porcelain -z`: los datos de cada uno, y uno vacío
-// detrás. Sin los que no tienen archivos o cuya carpeta ya no está.
+// The output of `git worktree list --porcelain -z`: each one's data, and an empty one after.
+// Without those with no files or whose folder is gone.
 export function readWorktrees(output: string) {
     return output.split("\0\0").flatMap((block) => {
         const data = new Map(
@@ -127,8 +126,8 @@ export function addUp(files: readonly File[]) {
 
 const KINDS: Record<string, ChangeKind> = { A: "added", D: "deleted", R: "renamed" };
 
-// La salida de `git diff --raw --numstat -z`: primero qué le pasó a cada
-// archivo y después sus líneas. Con -z las rutas van tal cual, sin comillas.
+// The output of `git diff --raw --numstat -z`: first what happened to each file and then its
+// lines. With -z the paths go as they are, without quotes.
 export function readDiff(output: string): File[] {
     const chunks = output.split("\0");
     const files = new Map<string, File>();
@@ -153,7 +152,7 @@ export function readDiff(output: string): File[] {
             continue;
         }
         const [, more, less, writtenOne] = lines;
-        // En los renombrados, la ruta de antes y la nueva van aparte.
+        // For renames, the old and the new path go apart.
         const path = writtenOne || chunks[(i += 2) - 1]!;
         const file = files.get(path);
         if (file && more === "-") {
@@ -189,8 +188,8 @@ async function countNew(root: string, paths: string[]): Promise<File[]> {
     return files;
 }
 
-// undefined si no es un archivo normal (leer una tubería no terminaría nunca),
-// es muy grande o es binario, que git reconoce igual: por un byte nulo.
+// undefined if it is not a regular file (reading a pipe would never end), is too large or is
+// binary, which git recognizes alike: by a null byte.
 async function readText(path: string): Promise<string | undefined> {
     try {
         const data = await lstat(path);
@@ -200,7 +199,7 @@ async function readText(path: string): Promise<string | undefined> {
         const content = await readFile(path);
         return content.subarray(0, 8000).includes(0) ? undefined : content.toString("utf8");
     } catch {
-        // Se borró mientras tanto o no se puede leer.
+        // It was deleted meanwhile or cannot be read.
         return undefined;
     }
 }
@@ -213,17 +212,17 @@ function linesOf(text: string) {
     return lines;
 }
 
-// Con más líneas, solo se enseñan los cambios y lo que los rodea.
+// With more lines, only the changes and what surrounds them are shown.
 const WHOLE_LINES = 20_000;
 
-/** El archivo entero con sus cambios, como un diff, o solo sus trozos si es muy largo. */
+/** The whole file with its changes, as a diff, or only its chunks if it is very long. */
 export async function readWhole(execute: Run, changes: Changes, file: File) {
     const whole = await readDiffOf(execute, changes, file, WHOLE_LINES);
     return whole && whole.length > WHOLE_LINES ? readDiffOf(execute, changes, file) : whole;
 }
 
-// El diff de un archivo, como lo escribe git y sin su cabecera, con `alrededor` líneas
-// sin cambios junto a las que cambiaron. undefined si no se puede mostrar.
+// A file's diff, as git writes it and without its header, with `around` unchanged lines next to
+// the changed ones. undefined if it cannot be shown.
 export async function readDiffOf(
     execute: Run,
     { root, base }: Changes,
@@ -248,6 +247,6 @@ export async function readDiffOf(
     }
     const lines = linesOf(output);
     const first = lines.findIndex((line) => line.startsWith("@@"));
-    // Sin ningún trozo solo cambió el nombre o los permisos.
+    // Without any chunk only the name or the permissions changed.
     return first < 0 ? [] : lines.slice(first);
 }

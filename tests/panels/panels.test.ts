@@ -36,7 +36,7 @@ function prepare() {
         },
     };
     const eventList = new Map<string, Function>();
-    // Dónde dice cada panel que está, para la ayuda.
+    // Where each panel says it is, for the help.
     const zones: unknown[] = [];
     panels({
         on: (name: string, f: Function) => eventList.set(name, f),
@@ -75,27 +75,27 @@ function menu(lines: string[]) {
     };
 }
 
-test("el menú sale en el panel y el editor sigue en su sitio", () => {
+test("the menu comes out in the panel and the editor stays in its place", () => {
     const t = prepare();
     t.begin();
-    t.put(menu(["────", "Menú", "→ uno", "  dos"]));
+    t.put(menu(["────", "Menu", "→ one", "  two"]));
     assert.equal(text(t.container), "EDITOR");
-    assert.match(text(t.panel()), /Menú +esc/);
-    assert.match(text(t.panel()), /\x1b\[42m▌  uno/);
+    assert.match(text(t.panel()), /Menu +esc/);
+    assert.match(text(t.panel()), /\x1b\[42m▌  one/);
     t.put(t.editor);
     assert.equal(t.panel(), undefined);
     assert.equal(text(t.container), "EDITOR");
 });
 
-test("un menú que sustituye a otro cierra su panel", () => {
+test("a menu that replaces another closes its panel", () => {
     const t = prepare();
     t.begin();
-    t.put(menu(["primero"]));
+    t.put(menu(["first"]));
     t.put(menu(["segundo"]));
     assert.match(text(t.panel()), /segundo/);
 });
 
-test("lo que se pregunta mientras trabaja el agente se queda abajo", () => {
+test("what is asked while the agent works stays below", () => {
     const t = prepare();
     t.begin();
     const question = () => new ExtensionSelectorComponent("Allow bash?", ["Yes", "No"], () => {}, () => {});
@@ -108,10 +108,10 @@ test("lo que se pregunta mientras trabaja el agente se queda abajo", () => {
     assert.match(text(t.panel()), /Allow bash\?/);
 });
 
-test("cada línea mide el ancho del panel, que cabe en la terminal", () => {
+test("each line measures the panel's width, which fits in the terminal", () => {
     const t = prepare();
     t.begin();
-    t.put(menu(["Menú", ...Array.from({ length: 40 }, (_, i) => `${i === 30 ? "→" : " "} ${"ñ字".repeat(i)}`)]));
+    t.put(menu(["Menu", ...Array.from({ length: 40 }, (_, i) => `${i === 30 ? "→" : " "} ${"ñ字".repeat(i)}`)]));
     for (const rows of [5, 12, 30, 60]) {
         t.terminal.rows = rows;
         for (let width = 1; width <= 90; width++) {
@@ -122,23 +122,23 @@ test("cada línea mide el ancho del panel, que cabe en la terminal", () => {
     }
 });
 
-test("no encoge al filtrar y mantiene el fondo tras un color", () => {
+test("does not shrink when filtering and keeps the background after a color", () => {
     const t = prepare();
     t.begin();
-    const m = menu(["uno", "dos", "→ \x1b[31mtres\x1b[0m."]);
+    const m = menu(["one", "two", "→ \x1b[31mthree\x1b[0m."]);
     t.put(m);
     const height = t.panel()!.render(40).length;
-    assert.match(text(t.panel()), /tres\x1b\[0m\x1b\[42m\./);
+    assert.match(text(t.panel()), /three\x1b\[0m\x1b\[42m\./);
     m.lines.length = 1;
     assert.equal(t.panel()!.render(40).length, height);
 });
 
-test("el ratón llega a la línea del menú, sin llevarse el foco", () => {
+test("the mouse reaches the menu's line, without taking the focus", () => {
     const t = prepare();
     t.begin();
-    const m = menu(["────", "Menú", "", "", "  uno"]);
+    const m = menu(["────", "Menu", "", "", "  one"]);
     t.put(m);
-    const y = t.panel()!.render(40).findIndex((line) => line.includes("uno"));
+    const y = t.panel()!.render(40).findIndex((line) => line.includes("one"));
     const event = { type: "press", button: "left", x: 5, y, screenX: 5, screenY: y, width: 40 } as TuiMouseEvent;
     const result = t.panel()!.handleMouse!(event);
     assert.deepEqual(m.received, [4]);
@@ -146,17 +146,17 @@ test("el ratón llega a la línea del menú, sin llevarse el foco", () => {
     assert.ok(!result.focus);
 });
 
-test("el borde es del color del editor en cada momento", () => {
+test("the border has the editor's color at every moment", () => {
     const t = prepare();
     t.begin();
-    t.put(menu(["Menú"]));
+    t.put(menu(["Menu"]));
     assert.match(text(t.panel()), /^ \x1b\[34m▁+\x1b\[39m /);
     assert.match(text(t.panel()), / \x1b\[34m▔+\x1b\[39m /);
     t.editor.borderColor = (s) => `\x1b[90m${s}\x1b[39m`;
     assert.match(text(t.panel()), /^ \x1b\[90m▁/);
 });
 
-test("al acabar la sesión lo deja como estaba, y /reload lo vuelve a poner", () => {
+test("on ending the session leaves it as it was, and /reload puts it back", () => {
     const t = prepare();
     t.begin();
     t.put(menu(["Reloading"]));
@@ -165,13 +165,13 @@ test("al acabar la sesión lo deja como estaba, y /reload lo vuelve a poner", ()
     assert.equal(text(t.container), "Reloading");
     t.begin();
     t.put(t.editor);
-    t.put(menu(["otro"]));
-    assert.match(text(t.panel()), /otro/);
+    t.put(menu(["other"]));
+    assert.match(text(t.panel()), /other/);
 });
 
-test("no hace nada fuera de la TUI", () => {
+test("does nothing outside the TUI", () => {
     const t = prepare();
     t.begin("print");
-    t.put(menu(["Menú"]));
-    assert.equal(text(t.container), "Menú");
+    t.put(menu(["Menu"]));
+    assert.equal(text(t.container), "Menu");
 });

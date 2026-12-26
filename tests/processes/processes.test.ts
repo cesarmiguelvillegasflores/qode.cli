@@ -21,7 +21,7 @@ interface Fake {
     start?: number;
 }
 
-// Un /proc con 100 segundos encendido.
+// A /proc that has been on for 100 seconds.
 async function createProc(t: TestContext, fakes: Record<number, Fake>) {
     const root = await mkdtemp(join(tmpdir(), "qode-proc-"));
     t.after(() => rm(root, { recursive: true }));
@@ -30,7 +30,7 @@ async function createProc(t: TestContext, fakes: Record<number, Fake>) {
     for (const [pid, { parent, shellCommand = ["x"], environment = OF_AGENT, start = 1000 }] of Object.entries(fakes)) {
         const folder = join(root, pid);
         await mkdir(folder);
-        await writeFile(join(folder, "stat"), `${pid} (un (raro) x) S ${parent} ${"0 ".repeat(17)}${start} 0 0\n`);
+        await writeFile(join(folder, "stat"), `${pid} (a (odd) x) S ${parent} ${"0 ".repeat(17)}${start} 0 0\n`);
         await writeFile(join(folder, "cmdline"), shellCommand.map((part) => `${part}\0`).join(""));
         await writeFile(join(folder, "environ"), environment.map((variableName) => `${variableName}\0`).join(""));
     }
@@ -39,11 +39,11 @@ async function createProc(t: TestContext, fakes: Record<number, Fake>) {
 
 const commands = async (root: string) => (await readProcesses(PROJECT, createLinux(root))).map(({ command }) => command);
 
-test("enseña los que se quedaron sin su comando, el más antiguo primero", async (t) => {
+test("shows those left without their command, oldest first", async (t) => {
     const root = await createProc(t, {
         1: { parent: 0, environment: [] },
         [QODE]: { parent: 1, environment: [] },
-        // Su comando no ha acabado.
+        // Its command has not ended.
         110: { parent: QODE, shellCommand: ["bash", "-c", "npm test"] },
         111: { parent: 110, shellCommand: ["npm test"] },
         120: { parent: 1, shellCommand: ["npm run dev"], start: 5000 },
@@ -56,11 +56,11 @@ test("enseña los que se quedaron sin su comando, el más antiguo primero", asyn
         list.map(({ pid, command }) => [pid, command]),
         [[130, "node api.js --port 3000"], [120, "npm run dev"]],
     );
-    // Empezó a los 40 s de 100.
+    // It started at 40 s of 100.
     assert.ok(Math.abs(Date.now() - list[0]!.from - 60_000) < 2000);
 });
 
-test("de un shell enseña lo que espera, o su orden si no es una sola cosa", async (t) => {
+test("of a shell shows what it waits for, or its command if it is not a single thing", async (t) => {
     const root = await createProc(t, {
         20: { parent: 1, shellCommand: ["/bin/bash", "-c", "cd web && npm run dev > /tmp/x &"] },
         21: { parent: 20, shellCommand: ["npm run dev"] },
@@ -74,9 +74,9 @@ test("de un shell enseña lo que espera, o su orden si no es una sola cosa", asy
     ]);
 });
 
-test("deja fuera los de otro proyecto, los que Pi ejecuta por su cuenta y los que ya acabaron", async (t) => {
+test("leaves out those of another project, those pi runs on its own and those already ended", async (t) => {
     const root = await createProc(t, {
-        20: { parent: 1, environment: ["QODE_PROCESS=100:/p/otro", "PI_SESSION_ID=a"] },
+        20: { parent: 1, environment: ["QODE_PROCESS=100:/p/other", "PI_SESSION_ID=a"] },
         21: { parent: 1, environment: [`QODE_PROCESS=100:${PROJECT}`] },
         22: { parent: 1, environment: ["PI_SESSION_ID=a"] },
         23: { parent: 1, shellCommand: [] },
@@ -84,23 +84,23 @@ test("deja fuera los de otro proyecto, los que Pi ejecuta por su cuenta y los qu
     assert.deepEqual(await commands(root), []);
 });
 
-test("la marca vuelve igual, aunque la carpeta tenga caracteres raros", () => {
+test("the mark comes back the same, even if the folder has odd characters", () => {
     const environment: NodeJS.ProcessEnv = {};
     const marker = { qode: 7, project: "/p/a:b=c\nd" };
     mark(environment, marker);
     const read = (another: string) => readMarker(`QODE_PROCESS=${environment["QODE_PROCESS"]}\0${another}\0`);
     assert.deepEqual(read("PI_SESSION_ID=x"), marker);
     assert.deepEqual(read("QODE_COMMAND=1"), marker);
-    assert.equal(read("OTRA=1"), undefined);
+    assert.equal(read("OTHER=1"), undefined);
 });
 
-test("un comando de «!» encuentra los programas de Pi, se llame como se llame PATH", () => {
+test("a \"!\" command finds pi's programs, whatever PATH is called", () => {
     const de = (environment: NodeJS.ProcessEnv) => userEnvironment(environment, "/pi/bin");
     assert.deepEqual(de({ PATH: "/bin" }), { PATH: `/pi/bin${delimiter}/bin`, QODE_COMMAND: "1" });
     assert.deepEqual(de({ Path: "/pi/bin" }), { Path: "/pi/bin", QODE_COMMAND: "1" });
 });
 
-test("lo que lanza un comando cuenta como suyo aunque no conserve la marca", async (t) => {
+test("what a command launches counts as its own even if it does not keep the mark", async (t) => {
     const root = await createProc(t, {
         20: { parent: 1, shellCommand: ["npm run dev"] },
         21: { parent: 20, shellCommand: ["sh", "-c", "vite"], environment: [] },
@@ -109,7 +109,7 @@ test("lo que lanza un comando cuenta como suyo aunque no conserve la marca", asy
     assert.deepEqual(await commands(root), ["npm run dev"]);
 });
 
-test("la regla solo va al prompt si está bash", () => {
+test("the rule only goes to the prompt if bash is there", () => {
     const subscribers = new Map<string, Function>();
     processes({
         on: (event: string, fn: Function) => subscribers.set(event, fn),
@@ -128,7 +128,7 @@ test("la regla solo va al prompt si está bash", () => {
     assert.deepEqual(rules(["read"]), []);
 });
 
-test("los de bash_background salen en el panel aunque aún los espere su qode", async (t) => {
+test("bash_background's come out in the panel even if their qode still waits for them", async (t) => {
     const job = [...OF_AGENT, "QODE_JOB=3"];
     const root = await createProc(t, {
         [QODE]: { parent: 1, environment: [] },
@@ -138,7 +138,7 @@ test("los de bash_background salen en el panel aunque aún los espere su qode", 
     assert.deepEqual(await commands(root), ["npm run dev"]);
 });
 
-test("un trabajo lleva su número, y lo que lanza otro qode no lo hereda", () => {
+test("a job carries its number, and what another qode launches does not inherit it", () => {
     const environment = jobEnvironment({ PATH: "/bin" }, "/pi/bin", { session: "s", job: 4 });
     assert.equal(environment["PATH"], `/pi/bin${delimiter}/bin`);
     mark(environment, { qode: 7, project: "/p" });
@@ -147,7 +147,7 @@ test("un trabajo lleva su número, y lo que lanza otro qode no lo hereda", () =>
     assert.deepEqual(readOne, { qode: 7, project: "/p", job: 4 });
 });
 
-// Arranca la extensión y devuelve las herramientas que quedan activas.
+// Starts the extension and returns the tools left active.
 function activeOnes(hasUI: boolean, activeOnes: string[], origin = "builtin") {
     const subscribers = new Map<string, Function>();
     let stillLeft = activeOnes;
@@ -166,7 +166,7 @@ function activeOnes(hasUI: boolean, activeOnes: string[], origin = "builtin") {
     return stillLeft;
 }
 
-test("bash_background solo está con interfaz y con el bash de Pi", (t) => {
+test("bash_background is only there with an interface and with pi's bash", (t) => {
     const marker = process.env["QODE_PROCESS"];
     t.after(() => {
         if (marker === undefined) delete process.env["QODE_PROCESS"];

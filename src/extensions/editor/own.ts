@@ -24,23 +24,23 @@ import { texts } from "./texts.ts";
 const EVERY = 1000;
 
 interface Row extends Item {
-    // Sin él, el del sistema.
+    // Without it, the system's.
     editor?: Editor;
     always?: boolean;
 }
 
 /**
- * El editor del usuario: /editor lo elige, y la función que devuelve abre con él un
- * archivo. Uno de terminal la ocupa hasta que se cierra; uno con ventana se abre aparte.
+ * The user's editor: /editor chooses it, and the function returned opens a file with it. A
+ * terminal one takes the terminal until it is closed; one with a window opens apart.
  */
 export function ownEditor(pi: ExtensionAPI) {
     writeInChosen();
     writeWithoutFlush();
-    // Abiertos en una ventana: no se sabe cuándo se guardan.
+    // Opened in a window: it is not known when they are saved.
     const watched = new Set<string>();
 
     const systemOne = () => fromSystem(thisMachine(), pi.getSettings().externalEditor);
-    // Si se desinstaló el elegido, el del sistema.
+    // If the chosen one was uninstalled, the system's.
     const picked = () => installed(readOwnEditor().id, thisMachine()) ?? systemOne();
 
     async function open(ctx: ExtensionContext, { path, line = 1, announce }: EditNotice) {
@@ -67,7 +67,7 @@ export function ownEditor(pi: ExtensionAPI) {
         if (editor.windowInfo) {
             watch(path, ctx.cwd);
             say(t.inWindow(name), "info");
-            // Algunos no acaban hasta que se cierra la ventana.
+            // Some do not end until the window is closed.
             void openWindow(program).then(reportFailure);
             return;
         }
@@ -75,7 +75,7 @@ export function ownEditor(pi: ExtensionAPI) {
         if (markerOf(path) !== before) {
             pi.events.emit(SAVED_EVENT, { path } satisfies SavedNotice);
         }
-        // Desde él se puede tocar cualquier otro archivo.
+        // From it any other file can be touched.
         pi.events.emit(REPOSITORY_EVENT, ctx.cwd);
         reportFailure(failure);
     }
@@ -155,7 +155,7 @@ export function ownEditor(pi: ExtensionAPI) {
                     anchor: "center",
                     width: MENU_WIDTH,
                     visible: noQuestions(currentTui),
-                    // Durante una lección de la ayuda, null va a su izquierda.
+                    // During a help lesson, null goes to its left.
                     offsetX: scrollX(MENU_WIDTH, currentTui.terminal.columns),
                 },
             },
@@ -206,7 +206,7 @@ function createRows(options: readonly Editor[], system: Editor | undefined): Row
     ];
 }
 
-// Cambia al guardarlo. undefined si no está.
+// It changes on saving. undefined if it does not exist.
 function markerOf(path: string) {
     try {
         const { mtimeMs, size, ino } = statSync(path);

@@ -4,31 +4,30 @@ const segmenter = new Intl.Segmenter();
 
 export interface Position {
     line: number;
-    // En el texto de la línea, no en la terminal.
+    // In the line's text, not in the terminal.
     col: number;
 }
 
 interface Line {
     text: string;
-    // Su propio final (\n, \r\n o \r): un archivo puede mezclarlos. La última no
-    // tiene.
+    // Its own ending (\n, \r\n or \r): a file can mix them. The last one has none.
     end: string;
 }
 
 interface Change {
     from: Position;
-    // Por líneas y no como texto: un \r y un \n de líneas distintas que quedaran
-    // juntos se leerían como un solo salto.
+    // By lines and not as text: a \r and a \n from different lines left together would be read
+    // as a single break.
     removed: Line[];
     placed: Line[];
     cursorBefore: Position;
-    // Identifica el estado del documento después del cambio.
+    // Identifies the state of the document after the change.
     version: number;
-    // Aún puede crecer con lo que se siga escribiendo.
+    // It can still grow with what is typed next.
     open: boolean;
 }
 
-// Qué líneas cambiaron: desde cuál, cuántas había y cuántas hay.
+// Which lines changed: from which one, how many there were and how many there are.
 export type OnChange = (from: number, had: number, thereIs: number) => void;
 
 const before = (a: Position, b: Position) => a.line < b.line || (a.line === b.line && a.col < b.col);
@@ -46,12 +45,12 @@ function split(text: string): Line[] {
 const combine = (lines: readonly Line[]) => lines.map(({ text, end }) => text + end).join("");
 
 /**
- * El texto de un archivo mientras se edita: cursor, selección y deshacer. Lo que no
- * se toca queda igual, también los tabuladores y el final de cada línea.
+ * The text of a file while it is edited: cursor, selection and undo. What is not touched stays
+ * the same, tabs and each line's ending too.
  */
 export class EditorDocument {
     cursor: Position = { line: 0, col: 0 };
-    // El otro extremo de la selección.
+    // The other end of the selection.
     anchorId: Position | undefined;
     onChange: OnChange = () => {};
     private readonly marker: string;
@@ -60,11 +59,11 @@ export class EditorDocument {
     private undone: Change[] = [];
     private versionList = 0;
     private savedOne = 0;
-    // La columna de la terminal que se intenta mantener al subir y bajar.
+    // The terminal column it tries to keep when moving up and down.
     private desired: number | undefined;
 
     constructor(content: string) {
-        // La marca de orden de bytes no se ve, pero se conserva.
+        // The byte order mark is not seen, but is kept.
         this.marker = content.startsWith("\ufeff") ? "\ufeff" : "";
         this.lines = split(content.slice(this.marker.length));
     }
@@ -81,7 +80,7 @@ export class EditorDocument {
         return this.marker + combine(this.lines);
     }
 
-    /** El texto de cada línea, sin sus finales. */
+    /** The text of each line, without its endings. */
     texts() {
         return this.lines.map(({ text }) => text);
     }
@@ -94,7 +93,7 @@ export class EditorDocument {
         return this.version !== this.savedOne;
     }
 
-    /** Lo que se está guardando: `confirmar()` lo da por guardado si sale bien. */
+    /** What is being saved: `confirm()` marks it as saved if it goes well. */
     prepareSave() {
         this.closeGroup();
         const { version } = this;
@@ -109,7 +108,7 @@ export class EditorDocument {
         return before(anchorId, cursor) ? [anchorId, cursor] : [cursor, anchorId];
     }
 
-    /** Lo seleccionado de esa línea, con su salto; `hasta` no entra. */
+    /** What is selected of that line, with its break; `to` is not included. */
     pickedIn(index: number): { from: number; upTo: number } {
         const range = this.selection();
         if (!range || index < range[0].line || index > range[1].line) {
@@ -150,7 +149,7 @@ export class EditorDocument {
             wordBefore: () => this.wordBefore(cursor),
             wordAfter: () => this.wordAfter(cursor),
             lineStart: () => {
-                // Primero, donde empieza el texto; después, el principio.
+                // First, where the text starts; then, the beginning.
                 const indentation = /^\s*/.exec(text)![0].length;
                 return { line: cursor.line, col: cursor.col === indentation ? 0 : indentation };
             },
@@ -173,7 +172,7 @@ export class EditorDocument {
         this.desired = x;
     }
 
-    /** Pone un texto en el cursor, o en lugar de lo seleccionado. */
+    /** Puts a text at the cursor, or in place of the selection. */
     write(text: string) {
         const added = split(text.replace(/\r\n|\r|\n/g, this.lineEnding()));
         const isLetter = added.length === 1 && /^\S$/u.test(added[0]!.text);
@@ -185,7 +184,7 @@ export class EditorDocument {
             isLetter &&
             this.equal(this.endOf(latest.from, latest.placed), from);
         if (continues) {
-            // Una palabra se deshace entera, no letra a letra.
+            // A word is undone whole, not letter by letter.
             this.replaceIt(from, upTo, added);
             latest.placed.at(-1)!.text += added[0]!.text;
             latest.version = ++this.versionList;
@@ -196,7 +195,7 @@ export class EditorDocument {
         this.change(from, upTo, added, isLetter);
     }
 
-    /** Una línea nueva con la sangría de la actual. */
+    /** A new line with the current one's indentation. */
     skip() {
         const [from] = this.selection() ?? [this.cursor];
         const indentation = /^[ \t]*/.exec(this.line(from.line).slice(0, from.col))![0];
@@ -220,7 +219,7 @@ export class EditorDocument {
         }
     }
 
-    /** Tab: con varias líneas seleccionadas las mete hacia dentro. */
+    /** Tab: with several lines selected it indents them. */
     indent() {
         const range = this.selection();
         if (range && range[0].line !== range[1].line) {
@@ -269,11 +268,10 @@ export class EditorDocument {
         this.goTo(this.endOf(from, placed), false);
     }
 
-    // Cambia el principio de las líneas seleccionadas en un solo paso, sin perder
-    // la selección.
+    // Changes the start of the selected lines in a single step, without losing the selection.
     private changeLines(change: (text: string) => string) {
         const [from, upTo] = this.selection() ?? [this.cursor, this.cursor];
-        // Una línea de la que solo está seleccionado el salto anterior no cuenta.
+        // A line of which only the previous break is selected does not count.
         const lastOne = upTo.line > from.line && upTo.col === 0 ? upTo.line - 1 : upTo.line;
         const start = { line: from.line, col: 0 };
         const end = { line: lastOne, col: this.line(lastOne).length };
@@ -306,7 +304,7 @@ export class EditorDocument {
         const line = Math.max(0, Math.min(position.line, this.total - 1));
         const text = this.line(line);
         const col = Math.max(0, Math.min(position.col, text.length));
-        // Nunca en medio de un carácter de varias unidades, como un emoji.
+        // Never in the middle of a character of several units, like an emoji.
         this.cursor = { line, col: segmenter.segment(text).containing(col)?.index ?? col };
     }
 
@@ -322,7 +320,7 @@ export class EditorDocument {
         this.onChange(from.line, had, newOnes.length);
     }
 
-    // Un trozo del documento: su última línea no lleva final, como al partir un texto.
+    // A chunk of the document: its last line has no ending, as when splitting a text.
     private between(from: Position, upTo: Position): Line[] {
         return this.lines.slice(from.line, upTo.line + 1).map(({ text, end }, i) => {
             const isLast = from.line + i === upTo.line;
@@ -333,7 +331,7 @@ export class EditorDocument {
         });
     }
 
-    // Dónde acaba un trozo que empieza en esa posición.
+    // Where a chunk starting at that position ends.
     private endOf(from: Position, lines: readonly Line[]): Position {
         const { length } = lines.at(-1)!.text;
         return lines.length === 1
@@ -383,7 +381,7 @@ export class EditorDocument {
         return { line, col: col + /^\s*([\p{L}\p{M}\p{N}_]+|[^\p{L}\p{M}\p{N}_\s]+|$)/u.exec(rest)![0].length };
     }
 
-    // Los que ya usa el archivo.
+    // The ones the file already uses.
     private lineEnding() {
         return this.lines[0]!.end || "\n";
     }

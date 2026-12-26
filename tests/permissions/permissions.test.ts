@@ -14,17 +14,17 @@ const BLOCK_CALL = "Block";
 
 afterEach(() => setMode("manual"));
 
-// Carga la extensión con un Pi mínimo que responde siempre lo indicado.
+// Loads the extension with a minimal pi that always replies what is given.
 function open(cwd: string, hasUI = true, flag?: string) {
     let command: Function;
     const notes: string[] = [];
     const dialogs: { title: string; options: string[] }[] = [];
     const user: { reply: string | undefined } = { reply: undefined };
     const handlers = new Map<string, Function>();
-    // Lo que avisa a la ayuda, en orden.
+    // What it announces to the help, in order.
     const notices: string[] = [];
 
-    // Que no lea los permisos de quien ejecuta las pruebas.
+    // So it does not read the permissions of whoever runs the tests.
     process.env["PI_CODING_AGENT_DIR"] = join(dirname(cwd), "agent");
 
     permissions({
@@ -57,7 +57,7 @@ function open(cwd: string, hasUI = true, flag?: string) {
         dialogs,
         notices,
         notes,
-        // /permissions, eligiendo la opción que contenga el texto.
+        // /permissions, choosing the option that contains the text.
         async permissions(choose: string) {
             await command("", {
                 ...ctx,
@@ -69,7 +69,7 @@ function open(cwd: string, hasUI = true, flag?: string) {
             const result = await handlers.get("tool_call")!({ toolName, input }, ctx);
             return result?.block !== true;
         },
-        // Lo que el modelo lee de una herramienta que devolvió este texto.
+        // What the model reads from a tool that returned this text.
         read(toolName: string, input: object, text: string): string {
             const content = [{ type: "text", text }];
             const result = handlers.get("tool_result")!({ toolName, input, content }, ctx);
@@ -78,7 +78,7 @@ function open(cwd: string, hasUI = true, flag?: string) {
     };
 }
 
-test("el permiso de sesión cubre write y edit solo dentro del proyecto", async (t) => {
+test("the session permission covers write and edit only inside the project", async (t) => {
     const { project, external } = createFolders(t);
     const { dialogs, callIt } = open(project);
 
@@ -87,7 +87,7 @@ test("el permiso de sesión cubre write y edit solo dentro del proyecto", async 
     assert.equal(dialogs.length, 1);
 
     for (const tool of ["write", "edit"]) {
-        assert.equal(await callIt(tool, { path: "enlace.ts" }), false);
+        assert.equal(await callIt(tool, { path: "link.ts" }), false);
         const dialog = dialogs.at(-1);
         assert.deepEqual(dialog?.options, [ONCE, BLOCK_CALL]);
         assert.ok(dialog?.title.includes(join(external, "b.ts")));
@@ -95,12 +95,12 @@ test("el permiso de sesión cubre write y edit solo dentro del proyecto", async 
 
     assert.equal(await callIt("write", { path: "../c.ts" }, ONCE), true);
     assert.equal(await callIt("write", { path: "../c.ts" }), false);
-    assert.equal(await callIt("write", { path: "roto.ts" }), false);
-    assert.equal(await callIt("edit", { path: "no-existe.ts" }), false);
+    assert.equal(await callIt("write", { path: "broken.ts" }), false);
+    assert.equal(await callIt("edit", { path: "missing.ts" }), false);
     assert.equal(dialogs.length, 7);
 });
 
-test("el permiso de sesión de bash no cubre los comandos peligrosos", async (t) => {
+test("bash's session permission does not cover dangerous commands", async (t) => {
     const { project } = createFolders(t);
     const { dialogs, callIt } = open(project);
 
@@ -109,11 +109,11 @@ test("el permiso de sesión de bash no cubre los comandos peligrosos", async (t)
     assert.equal(dialogs.length, 1);
     assert.equal(await callIt("bash", { command: "git clean -fd" }), false);
     assert.deepEqual(dialogs.at(-1)?.options, [ONCE, BLOCK_CALL]);
-    // Aceptar comandos no autoriza archivos.
+    // Accepting commands does not authorize files.
     assert.equal(await callIt("write", { path: "c.ts" }, BLOCK_CALL), false);
 });
 
-test("sin interfaz bloquea todo menos la lectura", async (t) => {
+test("without an interface it blocks everything but reading", async (t) => {
     const { project } = createFolders(t);
     const { dialogs, callIt } = open(project, false);
 
@@ -123,7 +123,7 @@ test("sin interfaz bloquea todo menos la lectura", async (t) => {
     assert.equal(dialogs.length, 0);
 });
 
-test("escapa los caracteres de control de lo que muestra", async (t) => {
+test("escapes the control characters of what it shows", async (t) => {
     const { project } = createFolders(t);
     const { dialogs, callIt } = open(project);
 
@@ -136,7 +136,7 @@ test("escapa los caracteres de control de lo que muestra", async (t) => {
     assert.equal(dialogs.length, 3);
 });
 
-test("avisa por pi.events al preguntar y al responder", async (t) => {
+test("announces through pi.events on asking and on answering", async (t) => {
     const { project } = createFolders(t);
     const { notices, callIt } = open(project);
     await callIt("read", { path: "a.ts" });
@@ -144,35 +144,35 @@ test("avisa por pi.events al preguntar y al responder", async (t) => {
     assert.deepEqual(notices, ["question bash", "answered bash"]);
 });
 
-// Lo que pasa con cada acción: S (sí), N (no), P (pregunta, y ofrece permitirlo
-// en la sesión) o U (pregunta siempre).
+// What happens with each action: Y (yes), N (no), Q (asks, and offers to allow it for the
+// session) or A (always asks).
 const TABLE: [action: string, tool: string, input: object, byMode: Record<Mode, string>][] = [
-    ["leer", "read", { path: "src/a.ts" }, { plan: "S", manual: "S", auto: "S" }],
-    ["find", "grep", { pattern: "x" }, { plan: "S", manual: "S", auto: "S" }],
-    ["listar", "ls", {}, { plan: "S", manual: "S", auto: "S" }],
-    ["editar dentro", "edit", { path: "src/a.ts" }, { plan: "N", manual: "P", auto: "S" }],
-    ["crear dentro", "write", { path: "nuevo.ts" }, { plan: "N", manual: "P", auto: "S" }],
-    ["editar fuera", "write", { path: "../c.ts" }, { plan: "N", manual: "U", auto: "U" }],
-    ["editar un enlace a fuera", "edit", { path: "enlace.ts" }, { plan: "N", manual: "U", auto: "U" }],
-    ["editar un hook", "write", { path: ".git/hooks/pre-commit" }, { plan: "N", manual: "U", auto: "U" }],
-    ["editar una extensión", "write", { path: "src/../.pi/extensions/a.ts" }, { plan: "N", manual: "U", auto: "U" }],
-    ["editar claves", "write", { path: ".env" }, { plan: "N", manual: "U", auto: "U" }],
-    ["comando de lectura", "bash", { command: "git status" }, { plan: "S", manual: "S", auto: "S" }],
-    ["otro comando", "bash", { command: "npm test" }, { plan: "N", manual: "P", auto: "P" }],
-    ["powershell", "powershell", { command: "ls" }, { plan: "N", manual: "P", auto: "P" }],
-    ["comando peligroso", "bash", { command: "rm -rf src" }, { plan: "N", manual: "U", auto: "U" }],
-    ["leer claves", "read", { path: ".env" }, { plan: "U", manual: "U", auto: "U" }],
-    ["buscar en claves", "grep", { pattern: "x", path: "config/.env" }, { plan: "U", manual: "U", auto: "U" }],
-    ["buscar por claves", "grep", { pattern: "x", glob: "**/.env*" }, { plan: "U", manual: "U", auto: "U" }],
-    ["ver claves", "bash", { command: "cat .env" }, { plan: "U", manual: "U", auto: "U" }],
-    ["mover claves", "bash", { command: "cp .env b" }, { plan: "N", manual: "U", auto: "U" }],
-    ["herramienta MCP", "mcp__web__search", { q: "x" }, { plan: "U", manual: "P", auto: "P" }],
-    ["marcar los todos", "update_todos", {}, { plan: "S", manual: "S", auto: "S" }],
-    ["preguntar al usuario", "ask_user", {}, { plan: "S", manual: "S", auto: "S" }],
-    ["presentar el plan", "present_plan", { plan: "x" }, { plan: "S", manual: "S", auto: "S" }],
+    ["read", "read", { path: "src/a.ts" }, { plan: "Y", manual: "Y", auto: "Y" }],
+    ["find", "grep", { pattern: "x" }, { plan: "Y", manual: "Y", auto: "Y" }],
+    ["list", "ls", {}, { plan: "Y", manual: "Y", auto: "Y" }],
+    ["edit inside", "edit", { path: "src/a.ts" }, { plan: "N", manual: "Q", auto: "Y" }],
+    ["create inside", "write", { path: "new.ts" }, { plan: "N", manual: "Q", auto: "Y" }],
+    ["edit outside", "write", { path: "../c.ts" }, { plan: "N", manual: "A", auto: "A" }],
+    ["edit a link to outside", "edit", { path: "link.ts" }, { plan: "N", manual: "A", auto: "A" }],
+    ["edit a hook", "write", { path: ".git/hooks/pre-commit" }, { plan: "N", manual: "A", auto: "A" }],
+    ["edit an extension", "write", { path: "src/../.pi/extensions/a.ts" }, { plan: "N", manual: "A", auto: "A" }],
+    ["edit secrets", "write", { path: ".env" }, { plan: "N", manual: "A", auto: "A" }],
+    ["read command", "bash", { command: "git status" }, { plan: "Y", manual: "Y", auto: "Y" }],
+    ["another command", "bash", { command: "npm test" }, { plan: "N", manual: "Q", auto: "Q" }],
+    ["powershell", "powershell", { command: "ls" }, { plan: "N", manual: "Q", auto: "Q" }],
+    ["dangerous command", "bash", { command: "rm -rf src" }, { plan: "N", manual: "A", auto: "A" }],
+    ["read secrets", "read", { path: ".env" }, { plan: "A", manual: "A", auto: "A" }],
+    ["search in secrets", "grep", { pattern: "x", path: "config/.env" }, { plan: "A", manual: "A", auto: "A" }],
+    ["search for secrets", "grep", { pattern: "x", glob: "**/.env*" }, { plan: "A", manual: "A", auto: "A" }],
+    ["show secrets", "bash", { command: "cat .env" }, { plan: "A", manual: "A", auto: "A" }],
+    ["move secrets", "bash", { command: "cp .env b" }, { plan: "N", manual: "A", auto: "A" }],
+    ["MCP tool", "mcp__web__search", { q: "x" }, { plan: "A", manual: "Q", auto: "Q" }],
+    ["check off todos", "update_todos", {}, { plan: "Y", manual: "Y", auto: "Y" }],
+    ["ask the user", "ask_user", {}, { plan: "Y", manual: "Y", auto: "Y" }],
+    ["present the plan", "present_plan", { plan: "x" }, { plan: "Y", manual: "Y", auto: "Y" }],
 ];
 
-test("cada modo permite, pregunta o bloquea lo suyo", async (t) => {
+test("each mode allows, asks or blocks its own", async (t) => {
     const { project } = createFolders(t);
     for (const mode of MODES) {
         setMode(mode);
@@ -180,13 +180,13 @@ test("cada modo permite, pregunta o bloquea lo suyo", async (t) => {
             const { dialogs, callIt } = open(project);
             const step = await callIt(tool, input);
             const options = dialogs[0]?.options;
-            const result = !options ? (step ? "S" : "N") : options.includes(SESSION) ? "P" : "U";
+            const result = !options ? (step ? "Y" : "N") : options.includes(SESSION) ? "Q" : "A";
             assert.equal(result, byMode[mode], `${mode}: ${action}`);
         }
     }
 });
 
-test("en plan no vale el permiso de sesión, y al volver sí", async (t) => {
+test("in plan the session permission does not apply, and on returning it does", async (t) => {
     const { project } = createFolders(t);
     const { dialogs, callIt } = open(project);
     await callIt("write", { path: "c.ts" }, SESSION);
@@ -200,11 +200,11 @@ test("en plan no vale el permiso de sesión, y al volver sí", async (t) => {
     assert.equal(dialogs.length, 4);
     setMode("manual");
     assert.equal(await callIt("bash", { command: "npm test" }), true);
-    // Tampoco sirve para leer claves con bash.
+    // It cannot be used to read secrets with bash either.
     assert.equal(await callIt("bash", { command: "cat .env" }), false);
 });
 
-test("sin interfaz no valen los modos, ni leer claves", async (t) => {
+test("without an interface neither the modes nor reading secrets apply", async (t) => {
     const { project } = createFolders(t);
     for (const mode of MODES) {
         setMode(mode);
@@ -218,32 +218,32 @@ test("sin interfaz no valen los modos, ni leer claves", async (t) => {
     }
 });
 
-test("reconoce las claves detrás de un enlace", async (t) => {
+test("recognizes secrets behind a link", async (t) => {
     const { project, external } = createFolders(t);
-    writeFileSync(join(external, ".env"), "CLAVE=1");
-    symlinkSync(join(external, ".env"), join(project, "notas.txt"));
+    writeFileSync(join(external, ".env"), "KEY=1");
+    symlinkSync(join(external, ".env"), join(project, "notes.txt"));
     const { dialogs, callIt } = open(project);
-    assert.equal(await callIt("read", { path: "notas.txt" }), false);
+    assert.equal(await callIt("read", { path: "notes.txt" }), false);
     assert.ok(dialogs[0]!.title.includes(join(external, ".env")));
 });
 
-test("buscar en una carpeta no enseña las claves que haya en ella", (t) => {
+test("searching a folder does not show the secrets in it", (t) => {
     const { project } = createFolders(t);
     const { read } = open(project);
-    const output = "src/a.ts:1: CLAVE\n.env:3: CLAVE=secreto\n.env-4- OTRA=secreto\nb.ts:2: usa .env:1: x";
-    const wasRead = read("grep", { pattern: "CLAVE" }, output);
-    assert.doesNotMatch(wasRead, /secreto/);
-    assert.match(wasRead, /src\/a\.ts:1: CLAVE\nb\.ts:2: usa/);
+    const output = "src/a.ts:1: KEY\n.env:3: KEY=secret\n.env-4- OTHER=secret\nb.ts:2: usa .env:1: x";
+    const wasRead = read("grep", { pattern: "KEY" }, output);
+    assert.doesNotMatch(wasRead, /secret/);
+    assert.match(wasRead, /src\/a\.ts:1: KEY\nb\.ts:2: usa/);
     assert.match(wasRead, /hidden in files.*: \.env\./);
-    // Si el usuario permitió buscar ahí, se ve; y sin claves no cambia nada.
-    assert.match(read("grep", { pattern: "CLAVE", path: ".env" }, ".env:3: CLAVE=secreto"), /secreto/);
+    // If the user allowed searching there, it is seen; and without secrets nothing changes.
+    assert.match(read("grep", { pattern: "KEY", path: ".env" }, ".env:3: KEY=secret"), /secret/);
     assert.equal(read("grep", { pattern: "x" }, "src/a.ts:1: x"), "src/a.ts:1: x");
     assert.equal(read("read", { path: "a" }, ".env:3: x"), ".env:3: x");
 });
 
 const FOREVER = "Always allow in this project: npm test *";
 
-test("permitir siempre vale en otra sesión y solo para ese comando", async (t) => {
+test("always allow holds in another session and only for that command", async (t) => {
     const { project, external } = createFolders(t);
     const first = open(project);
     await first.callIt("bash", { command: "npm test" }, FOREVER);
@@ -264,11 +264,11 @@ test("permitir siempre vale en otra sesión y solo para ese comando", async (t) 
     setMode("plan");
     assert.equal(await callIt("bash", { command: "npm test" }), false);
     setMode("manual");
-    // En otro proyecto no vale.
+    // In another project it does not.
     assert.equal(await open(external).callIt("bash", { command: "npm test" }), false);
 });
 
-test("/permissions quita la regla guardada", async (t) => {
+test("/permissions removes the saved rule", async (t) => {
     const { project } = createFolders(t);
     await open(project).callIt("bash", { command: "npm test" }, FOREVER);
     const { permissions, notes } = open(project);
@@ -277,7 +277,7 @@ test("/permissions quita la regla guardada", async (t) => {
     assert.equal(await open(project).callIt("bash", { command: "npm test" }), false);
 });
 
-test("lo prohibido gana y un archivo dañado no autoriza ni se sobrescribe", async (t) => {
+test("what is forbidden wins and a damaged file neither authorizes nor is overwritten", async (t) => {
     const { root, project } = createFolders(t);
     const file = join(root, "agent", "qode-permissions.json");
     mkdirSync(dirname(file), { recursive: true });
@@ -289,16 +289,16 @@ test("lo prohibido gana y un archivo dañado no autoriza ni se sobrescribe", asy
     assert.equal(await clean.callIt("mcp__a", {}, ONCE), false);
     assert.equal(clean.dialogs.length, 0);
 
-    writeFileSync(file, "{roto");
+    writeFileSync(file, "{broken");
     const broken = open(project, false, "npm test");
     assert.equal(await broken.callIt("bash", { command: "npm test" }), false);
     const withUi = open(project);
     assert.equal(await withUi.callIt("bash", { command: "npm test" }, FOREVER), true);
-    assert.equal(readFileSync(file, "utf8"), "{roto");
+    assert.equal(readFileSync(file, "utf8"), "{broken");
     assert.equal(withUi.notes.length, 2);
 });
 
-test("sin interfaz, --allow permite solo lo que dice", async (t) => {
+test("without an interface, --allow allows only what it says", async (t) => {
     const { project } = createFolders(t);
     const { callIt } = open(project, false, "edit, npm test,mcp__a");
     assert.equal(await callIt("write", { path: "c.ts" }), true);
@@ -310,7 +310,7 @@ test("sin interfaz, --allow permite solo lo que dice", async (t) => {
     assert.equal(await callIt("mcp__b", {}), false);
 });
 
-test("bash_background pasa por lo mismo que bash en cada modo", async (t) => {
+test("bash_background goes through the same as bash in each mode", async (t) => {
     const { project } = createFolders(t);
     const { dialogs, callIt } = open(project);
     const background = (command: string, reply?: string) => callIt("bash_background", { command }, reply);
@@ -327,7 +327,7 @@ test("bash_background pasa por lo mismo que bash en cada modo", async (t) => {
     }
 });
 
-test("el permiso de un comando vale para las dos formas, y no para otro comando", async (t) => {
+test("a command's permission holds for both ways, and not for another command", async (t) => {
     const { project } = createFolders(t);
     const { dialogs, callIt } = open(project);
 
@@ -338,7 +338,7 @@ test("el permiso de un comando vale para las dos formas, y no para otro comando"
     assert.equal(await callIt("bash_background", { command: "npm publish" }), false);
 });
 
-test("lo que prohíbe bash también lo prohíbe en segundo plano", async (t) => {
+test("what forbids bash forbids it in the background too", async (t) => {
     const { project } = createFolders(t);
     const file = join(dirname(project), "agent", "qode-permissions.json");
     mkdirSync(dirname(file), { recursive: true });

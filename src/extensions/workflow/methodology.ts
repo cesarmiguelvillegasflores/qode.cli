@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-// La metodología son archivos Markdown en la raíz del paquete, para leerla y
-// cambiarla sin tocar código (docs/adr/0002-metodologia-en-markdown.md).
+// The methodology is Markdown files at the package's root, to read and change it without
+// touching code (docs/adr/0002-methodology-in-markdown.md).
 const ROOT = new URL("../../../", import.meta.url);
 
-// Las reglas que van siempre en el prompt.
+// The rules that always go in the prompt.
 export function readRules() {
     return readFileSync(new URL("rules/workflow.md", ROOT), "utf8").trim();
 }
 
-// Lo que el modelo lee solo cuando lo necesita.
+// What the model reads only when it needs it.
 export const SKILLS_FOLDER = fileURLToPath(new URL("skills", ROOT));
