@@ -47,5 +47,5 @@ Cómo está hecho y sus versiones.
 
 - [Guía para contribuir](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CONTRIBUTING.es.md): preparar el repositorio y enviar un cambio.
 - [Notas técnicas](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/architecture) (en inglés): cada parte por dentro, con sus razones y límites.
-- [Decisiones](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/adr): por qué el proyecto está organizado así.
+- [Decisiones](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/adr) (en inglés): por qué el proyecto está organizado así.
 - [Registro de cambios](../CHANGELOG.es.md): qué cambió en cada versión.

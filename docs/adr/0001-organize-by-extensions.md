@@ -1,44 +1,44 @@
-# ADR-0001: Organizar qode por extensiones de Pi
+# ADR-0001: Organize qode by Pi extensions
 
-**Estado:** Aceptado
-**Fecha:** 2026-12-22
-**Decide:** Cesar Miguel Villegas Flores
+**Status:** Accepted
+**Date:** 2026-12-22
+**Decided by:** Cesar Miguel Villegas Flores
 
-## Contexto
+## Context
 
-qode no es un fork: abre Pi con `main()` y le añade extensiones. Hoy solo tiene
-los permisos, pero están previstos la pantalla de inicio, el tema, la barra de
-estado, las tareas y los subagentes. Con todo en `src/`, sería difícil saber qué
-archivo pertenece a cada función. Además, el paquete se compilará para npm y lo
-mantiene una sola persona, así que la estructura debe ser sencilla.
+qode is not a fork: it opens Pi with `main()` and adds extensions to it. Today it
+only has permissions, but a start screen, a theme, a status bar, tasks and
+subagents are planned. With everything in `src/`, it would be hard to know which
+file belongs to each feature. Besides, the package will be built for npm and a
+single person maintains it, so the structure must be simple.
 
-## Decisión
+## Decision
 
-Una carpeta por función en `src/extensions/`, con estas reglas:
+One folder per feature in `src/extensions/`, with these rules:
 
-1. `cli.ts` solo lee argumentos y reúne las extensiones.
-2. El `index.ts` de cada extensión es lo único que se importa desde fuera de ella
-   y lo único que registra eventos, comandos o interfaz en Pi.
-3. La lógica va en módulos aparte que no usan la interfaz, para poder probarlos
-   sin abrir Pi.
-4. Una extensión no importa a otra. Lo que necesiten dos se mueve a `src/shared/`,
-   que se creará cuando haga falta.
-5. Las pruebas van en `tests/`, con la misma división, fuera de lo que se
-   publicará.
-6. Antes de escribir algo, se comprueba si Pi ya lo ofrece.
+1. `cli.ts` only reads arguments and gathers the extensions.
+2. Each extension's `index.ts` is the only thing imported from outside it and the
+   only thing that registers events, commands or interface in Pi.
+3. The logic goes in separate modules that do not use the interface, so that they
+   can be tested without opening Pi.
+4. An extension does not import another. What two of them need moves to
+   `src/shared/`, which will be created when needed.
+5. Tests go in `tests/`, with the same division, outside what will be published.
+6. Before writing something, check whether Pi already offers it.
 
-## Opciones consideradas
+## Options considered
 
-| Opción | A favor | En contra |
+| Option | For | Against |
 | --- | --- | --- |
-| **A. Carpeta por extensión** (elegida) | Coincide con el modelo de Pi; cada función se añade o quita entera | Alguna carpeta tendrá un solo archivo |
-| B. Todo en `src/` | Lo más simple hoy | Se mezclan las funciones al crecer |
-| C. Capas (dominio, aplicación, infraestructura) | Aísla de Pi | Cada cambio toca varias carpetas; demasiado para un programa que depende de Pi |
-| D. Un paquete npm por extensión | Se podrían instalar por separado | Varias versiones y publicaciones que mantener |
+| **A. One folder per extension** (chosen) | Matches Pi's model; each feature is added or removed whole | Some folder will have a single file |
+| B. Everything in `src/` | The simplest today | Features get mixed as it grows |
+| C. Layers (domain, application, infrastructure) | Isolates from Pi | Each change touches several folders; too much for a program that depends on Pi |
+| D. One npm package per extension | They could be installed separately | Several versions and publications to maintain |
 
-## Consecuencias
+## Consequences
 
-- Es más fácil añadir funciones y probar su lógica.
-- qode sigue ligado a la API de extensiones de Pi, y un cambio en ella puede
-  obligar a adaptar los `index.ts`.
-- Si alguien quiere usar una extensión sin qode, habrá que revisar la opción D.
+- It is easier to add features and test their logic.
+- qode stays tied to Pi's extension API, and a change in it may force the
+  `index.ts` files to be adapted.
+- If someone wants to use an extension without qode, option D will have to be
+  revisited.

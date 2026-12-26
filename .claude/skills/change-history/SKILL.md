@@ -1,186 +1,188 @@
 ---
 name: change-history
-description: Mantiene el historial de git de qode_cli con un commit por cada cambio notable, trabajando siempre en la rama dev. Úsala sin que te lo pidan al empezar a cambiar código en una sesión (para hacerlo en la carpeta de dev), y en cuanto termines y verifiques una funcionalidad, un cambio visible para el usuario o una refactorización completa, aunque el usuario no diga "commit". Úsala también cuando el usuario diga que algo no le gustó y quiere cambiarlo por completo ("no me gustó", "quítalo", "hazlo de otra forma", "vuelve a como estaba"), cuando pida volver o restaurar a un commit, versión o estado anterior, y cuando pida publicar o pasar dev a main. No la uses para ediciones sueltas a mitad de una tarea.
+description: Keeps the git history of qode_cli with one commit per notable change, always working on the dev branch. Use it without being asked when you start changing code in a session (to do it in the dev folder), and as soon as you finish and verify a feature, a change the user can see or a complete refactor, even if the user does not say "commit". Use it too when the user says they did not like something and want it done differently ("I didn't like it", "no me gustó", "quítalo", "hazlo de otra forma", "vuelve a como estaba"), when they ask to go back or restore a commit, version or earlier state, and when they ask to publish or move dev to main. Do not use it for loose edits in the middle of a task.
 ---
 
-# Historial de cambios
+# Change history
 
-El usuario quiere un historial en el que cada commit sea una funcionalidad o
-cambio notable. Así, si algo no le gusta, se revierte ese commit en vez de
-borrar código a mano; y si quiere volver a un estado anterior, ese estado está
-registrado. Que cada commit sea un paso con sentido es lo que hace posible las
-dos cosas: un commit por cada edición llena el historial de ruido, y uno que
-mezcla dos funcionalidades no se puede revertir por separado.
+The user wants a history in which each commit is one notable feature or change.
+That way, if they do not like something, its commit is reverted instead of code
+being deleted by hand; and if they want to go back to an earlier state, that
+state is recorded. Both depend on each commit being a step that means something:
+a commit per edit fills the history with noise, and one that mixes two features
+cannot be reverted separately.
 
-## Todo en la rama dev
+## Everything on the dev branch
 
-Se trabaja directamente en `dev`, abierta en `~/Projects/qode_cli-dev`: ahí se
-edita, se verifica, se hace commit y lo prueba el usuario (el comando `qode`
-ejecuta esa carpeta). No crees ramas ni worktrees por funcionalidad salvo que el
-usuario lo pida. `dev` está también en GitHub (`origin/dev`); `main` no se toca
-salvo que lo pida, y su carpeta (`~/Projects/qode_cli`) no es para trabajar.
+Work happens directly on `dev`, checked out in `~/Projects/qode_cli-dev`: edit,
+verify and commit there, and the user tries it there (the `qode` command runs
+that folder). Do not create branches or worktrees per feature unless the user
+asks. `dev` is also on GitHub (`origin/dev`); do not touch `main` unless asked,
+and its folder (`~/Projects/qode_cli`) is not for working.
 
-Antes de la primera edición, mira `git status` en esa carpeta. Si hay cambios sin
-confirmar que no son tuyos, pueden ser del usuario o de otra sesión abierta a la
-vez: no los toques ni los incluyas en tus commits, y si están en los archivos que
-vas a cambiar, pregunta antes.
+Before the first edit, look at `git status` in that folder. Uncommitted changes
+that are not yours may be the user's or another session's working at the same
+time: do not touch them or include them in your commits, and if they are in the
+files you are going to change, ask first.
 
-## Publicar en main
+This is how qode itself is developed. The workflow that qode applies to other
+projects (a branch and worktree per large task) is a feature of the product and
+does not change this.
 
-Solo cuando el usuario lo pida. `main` es lo que instala cualquier usuario: solo
-lleva lo necesario para usar la app y su documentación de uso, sin pruebas,
-skills ni notas técnicas. Se publica con la lista de lo que entra, no de lo que se quita, para
-que un archivo nuevo de desarrollo no llegue por descuido.
+## Publish to main
 
-1. Comprueba que `dev` pasa typecheck y pruebas, y que los README y `docs/`
-   están al día en los dos idiomas. Cada publicación es una versión: súbela con
-   `npm version X.Y.Z --no-git-tag-version` y escribe su apartado en
-   `CHANGELOG.md` y `CHANGELOG.es.md` (`0.X.0` con funciones nuevas, `0.X.Y` si
-   solo hay arreglos), en un commit de `dev`.
-   Si solo cambia la documentación, no hay versión ni etiqueta nuevas.
-2. En la carpeta de `main` (`~/Projects/qode_cli`), estas dos órdenes no deben
-   mostrar nada. Si la segunda muestra un arreglo hecho solo en `main`, para:
-   publicar lo borraría; llévalo antes a `dev` con `git cherry-pick`, sin
-   mezclarlo con otros cambios (así la orden reconoce que ya está en `dev`).
+Only when the user asks. `main` is what any user installs: it only holds what is
+needed to run the app and its user documentation, without tests, development
+skills or technical notes. Publish with the list of what goes in, not of what is
+left out, so that a new development file does not slip in.
+
+1. Check that `dev` passes the typecheck and the tests, and that the README files
+   and `docs/` are up to date in both languages. Each publication is a version:
+   bump it with `npm version X.Y.Z --no-git-tag-version` and write its section in
+   `CHANGELOG.md` and `CHANGELOG.es.md` (`0.X.0` with new features, `0.X.Y` with
+   only fixes), in a commit on `dev`. If only the documentation changes, there is
+   no new version or tag.
+2. In the folder of `main` (`~/Projects/qode_cli`), these two commands must show
+   nothing. If the second one shows a fix made only on `main`, stop: publishing
+   would delete it; take it to `dev` first with `git cherry-pick`, without mixing
+   it with other changes (so the command recognizes that it is already on `dev`).
 
    ```bash
    git status --short
-   # Solo desde la última publicación: lo anterior ya no lo sabe comparar con dev.
-   ultima=$(git log -1 --merges --first-parent --format=%H main)
-   git log --oneline --no-merges --right-only --cherry-pick dev...main "^$ultima"
+   # Only since the last publication: it cannot compare what is older with dev.
+   last=$(git log -1 --merges --first-parent --format=%H main)
+   git log --oneline --no-merges --right-only --cherry-pick dev...main "^$last"
    ```
 
-3. Publica:
+3. Publish:
 
    ```bash
    git merge --no-ff --no-commit -s ours dev
    git rm -rq .
-   git checkout dev -- src reglas skills imagenes package.json package-lock.json LICENSE .gitignore \
+   git checkout dev -- src rules skills assets package.json package-lock.json LICENSE .gitignore \
        README.md README.es.md CHANGELOG.md CHANGELOG.es.md \
        docs/README.md docs/README.es.md docs/en docs/es
    git commit
    ```
 
-   El asunto es `Publicar dev en main` y el cuerpo resume lo que trae para el
-   usuario. Si el usuario necesita un archivo nuevo fuera de `src/`, añádelo a
-   esta lista, a la de `CLAUDE.md` y a la de `documentation.test.ts`.
-4. Prueba `main` como un usuario: clónala en una carpeta temporal, `npm install
-   --omit=dev` y ábrela en tmux.
-5. Pon la etiqueta en ese commit de `main`: `git tag -a vX.Y.Z -m "qode.cli X.Y.Z"`.
-6. Haz push solo si te lo pide, y en este orden: `main`, la etiqueta y `dev`. El
-   push de `dev` ejecuta `.github/workflows/releases.yml`, que crea la versión en
-   GitHub de cada etiqueta que no la tenga.
+   The subject is `Publish dev to main` and the body sums up what it brings for
+   the user. If the user needs a new file outside `src/`, add it to this list, to
+   the one in `CLAUDE.md` and to the one in `documentation.test.ts`.
+4. Try `main` as a user would: clone it into a temporary folder, `npm install
+   --omit=dev` and open it in tmux.
+5. Tag that commit of `main`: `git tag -a vX.Y.Z -m "qode.cli X.Y.Z"`.
+6. Push only if asked, in this order: `main`, the tag and `dev`. Pushing `dev`
+   runs `.github/workflows/releases.yml`, which creates on GitHub the release of
+   each tag that does not have one.
 
-Nunca integres `main` en `dev`: borraría allí las pruebas, las skills y la
-documentación técnica.
+Never merge `main` into `dev`: it would delete the tests, the development skills
+and the technical documentation there.
 
-## Cuándo hacer commit
+## When to commit
 
-Haz commit cuando un cambio notable está terminado y verificado:
+Commit when a notable change is finished and verified:
 
-- una funcionalidad nueva o un cambio de comportamiento que el usuario ve;
-- un rediseño o ajuste que el usuario pidió y ya funciona;
-- una refactorización completa, o un arreglo de un error.
+- a new feature or a change of behavior that the user sees;
+- a redesign or adjustment the user asked for and that now works;
+- a complete refactor, or a bug fix.
 
-No hagas commit de pasos intermedios, de un estado con pruebas que fallan ni
-de cambios a medias para "guardar". Si el usuario sigue iterando sobre lo mismo
-en el mismo turno (por ejemplo, "mueve la mascota a la izquierda" justo
-después de crearla), espera a que la petición esté cumplida y haz un solo
-commit al final del turno. Cada petición nueva del usuario que deja el código
-en un estado distinto y funcionando merece su propio commit.
+Do not commit intermediate steps, a state with failing tests or half-done changes
+just to "save". If the user keeps iterating on the same thing in the same turn
+(for example, "move the mascot to the left" right after creating it), wait until
+the request is met and make one commit at the end of the turn. Each new request
+that leaves the code in a different, working state deserves its own commit.
 
-El usuario ya autorizó estos commits: no hace falta pedir permiso cada vez.
-No hagas push salvo que te lo pida.
+The user already authorized these commits: there is no need to ask each time.
+Do not push unless asked.
 
-## Cómo hacer el commit
+## How to commit
 
-1. Verifica: `npm run typecheck` y `npm test`. Si algo falla, arréglalo o
-   díselo al usuario en vez de hacer commit.
-2. Revisa `git status` y `git diff`. Incluye solo los archivos del cambio: si
-   hay cambios ajenos (del usuario o de otra tarea), déjalos fuera y menciónalo.
-   Nunca incluyas secretos (`.env`, credenciales, `.claude/settings.local.json`).
-3. Haz commit en `dev`, nunca directamente en `main`.
-4. Si hay dos cambios notables sin confirmar y sus archivos se separan bien,
-   haz un commit por cada uno.
-5. Haz el commit con un heredoc para conservar los saltos de línea, y comunica
-   el hash corto y el asunto.
+1. Verify: `npm run typecheck` and `npm test`. If something fails, fix it or tell
+   the user instead of committing.
+2. Review `git status` and `git diff`. Include only the files of the change: if
+   there are unrelated changes (the user's or another task's), leave them out and
+   say so. Never include secrets (`.env`, credentials,
+   `.claude/settings.local.json`).
+3. Commit on `dev`, never directly on `main`.
+4. If there are two uncommitted notable changes and their files separate well,
+   make one commit for each.
+5. Commit with a heredoc to keep the line breaks, and report the short hash and
+   the subject.
 
-### Formato del mensaje
+### Message format
 
-Sigue el estilo de `git log` del repositorio:
-
-- **Asunto**: en español, en infinitivo, describe el resultado para el
-  usuario, sin punto final, sin prefijos como `feat:`, y como mucho unos 72
-  caracteres.
-- **Cuerpo**, separado por una línea en blanco y con líneas de unos 72
-  caracteres: qué cambia para el usuario y por qué, y las decisiones o límites
-  que no se deducen del código (por ejemplo, "Pi no tiene una zona fija arriba,
-  así que es un overlay"). No hace falta listar archivos: eso ya lo dice el
-  diff.
-- **Al final**, la línea `Co-Authored-By` que indique el recordatorio de
-  atribución de la conversación (por ejemplo
+- **Subject**: in English, imperative ("Add", "Fix"), describes the result for
+  the user, no final period, no prefixes like `feat:`, about 72 characters at
+  most.
+- **Body**, after a blank line, with lines of about 72 characters: what changes
+  for the user and why, and the decisions or limits that cannot be deduced from
+  the code (for example, "Pi has no fixed area at the top, so it is an overlay").
+  No need to list files: the diff says that.
+- **At the end**, the `Co-Authored-By` line that the conversation's attribution
+  reminder gives (for example
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`).
 
-Ejemplo:
+Commits made before this rule are in Spanish and stay as they are.
+
+Example:
 
 ```
-Mostrar la mascota junto al logo pixel art en el inicio
+Show the mascot next to the pixel art logo on the start screen
 
-La pantalla de inicio deja la tarjeta con bordes y dibuja centrados la
-mascota pequeña a la izquierda de «qode» en pixel art, con la versión y
-los atajos debajo. Si no cabe, muestra solo «qode v…».
+The start screen drops the bordered card and draws, centered, the small
+mascot to the left of "qode" in pixel art, with the version and the
+shortcuts below. If it does not fit, it shows only "qode v…".
 
-El logo se dibuja desde un mapa de píxeles con medios bloques, para que
-cada píxel quede cuadrado.
+The logo is drawn from a pixel map with half blocks, so that each pixel
+comes out square.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ```
 
-## Deshacer un cambio que no gustó
+## Undo a change the user did not like
 
-Cuando el usuario dice que algo no le gustó y quiere cambiarlo por completo:
+When the user says they did not like something and want it done differently:
 
-1. Busca el commit o commits de esa funcionalidad con
-   `git log --oneline` (y `git show --stat <hash>` si dudas).
-2. Si hay cambios sin confirmar, no los pierdas: si son parte de lo que se va a
-   revertir, descártalos con el usuario al tanto; si no, guárdalos con
-   `git stash` y recupéralos después.
-3. Revierte con `git revert`, que añade un commit nuevo en vez de borrar
-   historia, así que también es seguro si ya se hizo push:
-   - un commit: `git revert --no-edit <hash>`;
-   - varios de la misma funcionalidad: `git revert --no-commit <más-antiguo>^..<más-nuevo>`
-     y un solo commit.
-   Escribe el mensaje como cualquier otro: asunto `Revertir «<asunto original>»`
-   y, en el cuerpo, por qué (lo que dijo el usuario).
-4. Si hay conflictos, resuélvelos conservando los cambios posteriores que no
-   forman parte de lo revertido, y verifica con typecheck y pruebas.
-5. Implementa la nueva versión y haz su propio commit.
+1. Find the commit or commits of that feature with `git log --oneline` (and
+   `git show --stat <hash>` if in doubt).
+2. If there are uncommitted changes, do not lose them: if they are part of what
+   is going to be reverted, discard them with the user aware of it; otherwise,
+   set them aside with `git stash` and recover them afterwards.
+3. Revert with `git revert`, which adds a new commit instead of erasing history,
+   so it is also safe if it was already pushed:
+   - one commit: `git revert --no-edit <hash>`;
+   - several of the same feature: `git revert --no-commit <oldest>^..<newest>`
+     and a single commit.
+   Write the message like any other: subject `Revert "<original subject>"` and,
+   in the body, why (what the user said).
+4. If there are conflicts, resolve them keeping the later changes that are not
+   part of what is reverted, and verify with the typecheck and the tests.
+5. Implement the new version and make its own commit.
 
-Si el usuario solo quiere ajustar algo (no rehacerlo), no reviertas: cambia el
-código y haz commit del ajuste.
+If the user only wants to adjust something (not redo it), do not revert: change
+the code and commit the adjustment.
 
-Las funcionalidades antiguas entraron en `dev` con un commit de integración:
-revierte ese commit con `git revert -m 1 --no-edit <hash-del-merge>` (`-m 1`
-indica que se conserva el lado de `dev`).
+Old features came into `dev` through a merge commit: revert that commit with
+`git revert -m 1 --no-edit <merge-hash>` (`-m 1` keeps the side of `dev`).
 
-## Restaurar un estado anterior
+## Restore an earlier state
 
-Cuando el usuario pide volver a un commit o a "como estaba antes de X":
+When the user asks to go back to a commit or to "how it was before X":
 
-1. Identifica el commit con `git log --oneline` y confírmalo con el usuario si
-   hay ambigüedad.
-2. Por defecto, vuelve sin borrar historia: revierte todo lo posterior en un
-   solo commit.
+1. Identify the commit with `git log --oneline` and confirm it with the user if
+   there is any ambiguity.
+2. By default, go back without erasing history: revert everything after it in a
+   single commit.
 
    ```bash
    git revert --no-commit <hash>..HEAD
-   git commit   # asunto: Volver al estado de «<asunto de ese commit>»
+   git commit   # subject: Go back to the state of "<subject of that commit>"
    ```
 
-   Así el código queda como en ese commit (incluidos archivos añadidos o
-   borrados después) y cualquier cosa se puede recuperar más tarde.
-3. Solo si el usuario pide expresamente borrar la historia, usa
-   `git reset --hard <hash>`: antes confírmalo, avisa de que se pierden los
-   cambios sin confirmar y comprueba con `git status -sb` que esos commits no
-   se han subido. Si ya se subieron, explica que habría que reescribir el
-   remoto y no lo hagas sin su permiso explícito.
+   The code is then as it was in that commit (including files added or deleted
+   afterwards) and anything can be recovered later.
+3. Only if the user expressly asks to erase history, use `git reset --hard
+   <hash>`: confirm first, warn that uncommitted changes are lost and check with
+   `git status -sb` that those commits were not pushed. If they were, explain
+   that the remote would have to be rewritten and do not do it without their
+   explicit permission.

@@ -37,12 +37,12 @@ There is no build step or linter. Before sending a change, make sure that the ty
 
 - Each feature is a pi extension in its own folder in `src/extensions/`, with its tests in the matching folder of `tests/`.
 - Extensions do not import each other: code shared by several of them lives in `src/shared/`.
-- [`docs/adr/0001-organize-by-extensions.md`](docs/adr/0001-organize-by-extensions.md) (in Spanish) explains why, and [`CLAUDE.md`](CLAUDE.md) gives the common rules and says which file in [`docs/architecture/`](docs/architecture/) describes each extension in detail.
+- [`docs/adr/0001-organize-by-extensions.md`](docs/adr/0001-organize-by-extensions.md) explains why, and [`CLAUDE.md`](CLAUDE.md) gives the common rules and says which file in [`docs/architecture/`](docs/architecture/) describes each extension in detail.
 
 ## Conventions
 
 - Node runs the `.ts` files directly, so relative imports include the `.ts` extension, only erasable TypeScript syntax is allowed (no `enum`, no parameter properties) and type-only imports use `import type`.
-- Identifiers and commit messages are in Spanish.
+- The project is developed in English: folders, files, identifiers, comments, tests, technical notes and commit messages.
 - User-facing text lives in each extension's `texts.ts`, in English and Spanish.
 - When a change is visible to the user, update its page in `docs/en/` and `docs/es/`, and the changelog (`CHANGELOG.md` and `CHANGELOG.es.md`). The README files only hold the essentials.
 - Everything is written in English and Spanish, with the same content. A test checks that no page is missing and no link is broken.

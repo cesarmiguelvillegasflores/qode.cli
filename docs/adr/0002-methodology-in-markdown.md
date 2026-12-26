@@ -1,37 +1,37 @@
-# ADR-0002: La metodología, en Markdown en la raíz
+# ADR-0002: The methodology, in Markdown at the root
 
-**Estado:** Aceptado
-**Fecha:** 2026-12-26
-**Decide:** Cesar Miguel Villegas Flores
+**Status:** Accepted
+**Date:** 2026-12-26
+**Decided by:** Cesar Miguel Villegas Flores
 
-## Contexto
+## Context
 
-qode va a tener una forma de trabajar: reglas que van siempre en el prompt, guías
-que se leen solo al necesitarlas y, más adelante, definiciones de subagentes. Es
-texto, no código, y conviene verlo y cambiarlo sin buscarlo entre las
-extensiones. Es la separación habitual.
+qode is going to have a way of working: rules that are always in the prompt,
+guides that are read only when needed and, later, definitions of subagents. It is
+text, not code, and it should be seen and changed without looking for it among
+the extensions. It is the usual separation.
 
-## Decisión
+## Decision
 
-Carpetas en la raíz del paquete, que llegan a `main`:
+Folders at the root of the package, which reach `main`:
 
-- `rules/`: lo que va siempre en el prompt. Corto.
-- `skills/`: guías en el formato de skills de Pi, con el prefijo `qode-`.
-- `agentes/`: los subagentes, cuando existan.
+- `rules/`: what is always in the prompt. Short.
+- `skills/`: guides in Pi's skill format, with the `qode-` prefix.
+- `agents/`: the subagents, when they exist.
 
-El código que las entrega a Pi sigue en `src/extensions/` (ADR-0001). Lo que lee
-el modelo está en inglés y no se traduce.
+The code that hands them to Pi stays in `src/extensions/` (ADR-0001). What the
+model reads is in English and is not translated.
 
-## Opciones consideradas
+## Options considered
 
-| Opción | A favor | En contra |
+| Option | For | Against |
 | --- | --- | --- |
-| **A. Carpetas en la raíz** (elegida) | Se ven de un vistazo; el prompt fijo queda corto | Tres carpetas más que publicar |
-| B. Dentro de cada extensión | No cambia lo publicado | La metodología queda repartida |
-| C. Cadenas en el código | Nada que leer al arrancar | Cambiar una regla es cambiar código |
+| **A. Folders at the root** (chosen) | Visible at a glance; the fixed prompt stays short | Three more folders to publish |
+| B. Inside each extension | What is published does not change | The methodology ends up scattered |
+| C. Strings in the code | Nothing to read at startup | Changing a rule means changing code |
 
-## Consecuencias
+## Consequences
 
-- `main` debe llevar estas carpetas: la lista de «Publicar en main» las incluye.
-- El código depende de su ruta relativa a `src/`; si algún día se compila, hay que
-  conservarla.
+- `main` must hold these folders: the list in "Publish to main" includes them.
+- The code depends on their path relative to `src/`; if it is ever built, that
+  path must be kept.

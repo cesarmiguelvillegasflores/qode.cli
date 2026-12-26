@@ -37,12 +37,12 @@ No hay paso de compilación ni linter. Antes de enviar un cambio, comprueba que 
 
 - Cada función es una extensión de pi en su propia carpeta de `src/extensions/`, con sus pruebas en la carpeta equivalente de `tests/`.
 - Las extensiones no se importan entre sí: el código que comparten varias está en `src/shared/`.
-- [`docs/adr/0001-organize-by-extensions.md`](docs/adr/0001-organize-by-extensions.md) explica por qué, y [`CLAUDE.md`](CLAUDE.md) (en inglés) da las reglas comunes y dice qué archivo de [`docs/architecture/`](docs/architecture/) describe cada extensión en detalle.
+- [`docs/adr/0001-organize-by-extensions.md`](docs/adr/0001-organize-by-extensions.md) (en inglés) explica por qué, y [`CLAUDE.md`](CLAUDE.md) (en inglés) da las reglas comunes y dice qué archivo de [`docs/architecture/`](docs/architecture/) describe cada extensión en detalle.
 
 ## Convenciones
 
 - Node ejecuta directamente los archivos `.ts`, así que las importaciones relativas llevan la extensión `.ts`, solo se admite sintaxis de TypeScript que se pueda borrar (sin `enum` ni propiedades en los parámetros) y las importaciones de tipos usan `import type`.
-- Los identificadores y los mensajes de commit están en español.
+- El proyecto se desarrolla en inglés: carpetas, archivos, identificadores, comentarios, pruebas, notas técnicas y mensajes de commit.
 - Los textos visibles están en el `texts.ts` de cada extensión, en inglés y español.
 - Cuando un cambio sea visible para el usuario, actualiza su página en `docs/es/` y `docs/en/`, y el registro de cambios (`CHANGELOG.es.md` y `CHANGELOG.md`). Los README solo llevan lo esencial.
 - Todo se escribe en inglés y español, con el mismo contenido. Una prueba comprueba que no falte ninguna página ni haya enlaces rotos.
