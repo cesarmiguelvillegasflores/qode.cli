@@ -1,5 +1,5 @@
-// Los todos: los pasos del plan que aprobó el usuario y por dónde va el agente.
-// La lista es de la extensión `tareas`; `modos` le entrega el plan y `lateral`
+// Los todos: los pasos del trabajo en curso y por dónde va el agente. La lista es
+// de la extensión `tareas`; `modos` le entrega el plan aprobado y `lateral`
 // la dibuja. Se hablan por `pi.events`.
 
 export const ESTADOS_TAREA = ["pending", "in_progress", "completed"] as const;
@@ -12,7 +12,8 @@ export interface Tarea {
     nota?: string;
 }
 
-// Con ella el modelo marca los pasos; solo existe para él si hay alguno.
+// Con ella el modelo escribe la lista y marca los pasos; en el modo plan no la
+// tiene, porque los pasos van en el plan.
 export const HERRAMIENTA_TAREAS = "update_todos";
 
 // El usuario acaba de aprobar un plan con estos pasos.

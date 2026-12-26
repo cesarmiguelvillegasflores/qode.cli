@@ -82,23 +82,28 @@ export const TEMAS: readonly Tema[] = [
             "Tools are the actions the model can request. pi enables read, bash, edit and write by " +
             "default, and qode.cli also enables grep, find and ls, unless the defaultTools setting " +
             "in settings.json removes them (for example [\"-grep\"]) or lists the tools to use; " +
-            "extensions and MCP servers can add more. qode.cli has three modes, shown below the chat; " +
+            "extensions and MCP servers can add more. Ctrl+V in the chat pastes a copied image: it shows as [Image 1] and is sent with the message, if the model can see images. When a decision is the user's, the model can ask with ask_user: options to choose from, or a " +
+            "written answer; Esc leaves it unanswered and stops it. qode.cli has three modes, shown below the chat; " +
             "Shift+Tab switches between them and /mode [plan|manual|auto] chooses one. Every session " +
             "starts in manual. Manual: read, grep, find and ls run freely; any other tool shows what it will do (the path and diff, the " +
-            "command or the input) and asks: Allow once, Allow for this session, or Block. Esc " +
-            "blocks too. write and edit share the session permission, and bash has its own, so " +
-            "allowing files never allows commands. Writing or editing outside the project folder, " +
+            "command or the input) and asks: Allow once, Allow for this session, Always allow in " +
+            "this project (commands and other tools, saved outside the project; /permissions removes " +
+            "it), or Block. Read-only commands such as git status run without asking. Esc " +
+            "blocks too. write and edit share the session permission, and each command has its own " +
+            "(allowing npm test does not allow npm publish), so allowing files never allows " +
+            "commands. Writing or editing outside the project folder, " +
             "and commands that look destructive (deleting files, discarding git changes, force " +
             "pushes…), always ask, without the session option; this is a safety net, not a " +
             "sandbox. Auto: like manual, but editing files inside the project does not ask, except .git, " +
             ".pi and files with keys. Plan: nothing can be changed; the agent reads, runs simple " +
             "read-only commands (git status, git diff…), and presents a plan, which the user approves " +
-            "to go on in manual or auto mode, or rejects to keep planning. The steps of the approved plan " +
-            "are the todos, in the panel on the right, which the agent ticks off as it goes. Alt+S and Alt+T collapse and expand the Status and Todos panels: a collapsed one becomes an icon in a narrow bar on the right. Alt+A opens the Changes panel there, with the files the agent edited in this session (marked ✦) and the other uncommitted ones: choosing one shows its changes, and E opens it in qode.cli's editor (Ctrl+S saves, Esc closes). Alt+R opens the Sessions panel, with this project's sessions: arrows and Enter, or a click, switch to one. Ctrl+R or " +
-            "/qode:changes reviews every change not yet committed in git, file by file, and E edits the open one. In every mode, reading " +
+            "to go on in manual or auto mode, or rejects to keep planning. The tasks, in a panel on the " +
+            "right, are the steps of the approved plan or of any longer work, which the agent ticks off as it goes. Alt+A gives the keyboard to the Changes panel there, with the last 5 files changed and not yet committed (✦ marks the ones the agent edited in this session): choosing one shows its changes, and E opens it in qode.cli's editor (Ctrl+S saves, Esc closes). The STATS panel, above it, shows the project, model, mode, session and integrations. Both always stay open. Below them, the PROCESSES panel (PROCESOS in Spanish) appears only while commands of the project keep running in the background, such as a local server; Alt+S, /qode:processes or a click on it opens a panel to pause and resume them (Enter) or end them for good (X twice), and the TASKS panel (TAREAS), only when there are steps. They need a terminal of at least 114x21. Ctrl+R or " +
+            "/qode:changes reviews, full screen, every change not yet committed in git: the files of every git worktree on the left, under their branch and folder, with search, and the whole chosen file, with added and removed lines, on the right. Enter goes to the file, where Shift+arrows or the mouse select lines, [ and ] jump between changes and E edits it in the same place (Tab from the list; Ctrl+S saves, Esc closes the editor), Ctrl+E opens it in the user's own editor (/editor chooses which of the installed ones, by default the system's $VISUAL or $EDITOR, and can make it the one E uses too; Ctrl+G in the chat writes the message in it), and Esc goes back. Without a git repository it offers to create one (git init, no commit). Alt+G, /lazygit or a click on the branch in the STATS panel opens lazygit, a separate program for commits, branches, push and history, over the whole terminal; closing it (q) returns to qode.cli. It is not included: if it is missing, qode.cli shows the command to install it. In the review, Ctrl+N asks null to explain the file's changes, or the selected lines, in balloons (Enter next, P to ask it something, Esc ends); it uses the current model, apart from the conversation. In every mode, reading " +
             "files that may hold keys or passwords (.env, private keys…) always asks. Session " +
             "permissions reset with /new, /resume, /fork and /reload. With -p " +
-            "(print mode, no interface) only reading is allowed. Ctrl+O expands or collapses tool " +
+            "(print mode, no interface) only reading is allowed, plus the saved permissions and what " +
+            "--allow lists (--allow \"edit,npm test\"). Ctrl+O expands or collapses tool " +
             "output.",
     },
     {
@@ -106,7 +111,7 @@ export const TEMAS: readonly Tema[] = [
         grupo: "usar",
         datos:
             "A session is a saved conversation (a JSONL file under ~/.pi/agent/sessions/, grouped by " +
-            "folder). /new starts an empty session; /resume opens a picker of earlier ones; " +
+            "folder). /new starts an empty session; /resume opens a picker of earlier ones; Alt+R, /qode:sessions or a click on the session in the STATS panel (ESTADO in Spanish) opens this project's sessions, where Enter opens one and Tab renames it; " +
             "`qode --continue` reopens the latest one in the current folder. A session is a tree: " +
             "/tree lets the user go back to an earlier message and continue from there, creating a " +
             "branch, without losing the other path. /fork copies the history up to an earlier user " +

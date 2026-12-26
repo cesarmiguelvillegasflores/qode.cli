@@ -1,6 +1,6 @@
 import { lstatSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Mismas reglas que resolvePath() de Pi, que no la exporta: si se apartan, se
@@ -13,6 +13,12 @@ export function resolverComoPi(ruta: string, proyecto: string) {
         return join(homedir(), ruta.slice(2));
     }
     return resolve(proyecto, ruta.startsWith("file://") ? fileURLToPath(ruta) : ruta);
+}
+
+// Desde el proyecto, o entera si está fuera.
+export function rutaVisible(ruta: string, proyecto: string) {
+    const relativa = relative(proyecto, ruta);
+    return relativa.startsWith("..") ? ruta : relativa;
 }
 
 export function existe(ruta: string) {

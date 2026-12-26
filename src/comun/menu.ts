@@ -62,6 +62,8 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
     readonly id: string | undefined;
     private readonly opciones: Opciones<T>;
     private readonly busqueda: Input;
+    // La lista completa y lo que queda de ella con lo buscado.
+    private todos: T[];
     private elementos: T[];
     private filas: Fila<T>[];
     private elegido = 0;
@@ -77,7 +79,8 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
             placeholder: opciones.textos.buscar,
             placeholderStyle: (texto) => opciones.theme.fg("muted", texto),
         });
-        this.elementos = opciones.elementos;
+        this.todos = opciones.elementos;
+        this.elementos = this.todos;
         this.filas = crearFilas(this.elementos, true);
     }
 
@@ -94,7 +97,7 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
 
     // El alto sale de la lista completa: al filtrar, el panel no se mueve.
     render(anchoTotal: number) {
-        const { elementos, filasTerminal, borde } = this.opciones;
+        const { filasTerminal, borde } = this.opciones;
         const ancho = anchoTotal - 2 * ladoDelMarco(anchoTotal);
         const terminal = filasTerminal();
         this.aire = terminal < FILAS_CON_AIRE ? 0 : 1;
@@ -102,7 +105,7 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
         this.alto = Math.max(
             1,
             Math.min(
-                crearFilas(elementos, true).length,
+                crearFilas(this.todos, true).length,
                 Math.max(Math.floor(terminal * ALTO_MAXIMO), 12) - fijas,
                 terminal - fijas,
             ),
@@ -174,6 +177,18 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
         }
     }
 
+    // Cambia los datos de los elementos, que siguen siendo los mismos y en el
+    // mismo orden, sin perder lo buscado ni el elegido.
+    reemplazar(elementos: T[]) {
+        const indice = this.todos.indexOf(this.elementos[this.elegido]!);
+        const { inicio } = this;
+        this.todos = elementos;
+        this.filtrar();
+        // Con otro título puede dejar de coincidir con lo buscado.
+        this.elegir(this.elementos.indexOf(elementos[indice]!));
+        this.inicio = inicio;
+    }
+
     handleMouse(evento: TuiMouseEvent): TuiMouseEventResult | undefined {
         if (evento.type === "wheel" && evento.wheelDelta) {
             this.elegir(this.elegido + Math.sign(evento.wheelDelta));
@@ -206,8 +221,8 @@ export class Menu<T extends Elemento = Elemento> implements Component, Focusable
 
     private filtrar() {
         const texto = this.busqueda.getValue();
-        this.elementos = this.opciones.filtrar(this.opciones.elementos, texto);
-        this.filas = crearFilas(this.elementos, this.elementos === this.opciones.elementos);
+        this.elementos = this.opciones.filtrar(this.todos, texto);
+        this.filas = crearFilas(this.elementos, this.elementos === this.todos);
         this.elegido = 0;
         this.inicio = 0;
     }

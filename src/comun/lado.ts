@@ -10,6 +10,11 @@ export function reservarIzquierda(columnas: number) {
     reserva = Math.max(0, columnas);
 }
 
+// Para una vista a pantalla completa, que no se puede correr.
+export function columnasReservadas() {
+    return reserva;
+}
+
 // El `offsetX` de un panel centrado de `ancho` columnas: lo mínimo para dejar
 // la reserva a su izquierda, sin salirse por la derecha.
 export function desplazamientoX(ancho: number, columnas: number) {

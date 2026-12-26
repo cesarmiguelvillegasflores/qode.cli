@@ -17,6 +17,22 @@ const PATRONES = [
     new RegExp(GIT + String.raw`reset\b[^]*?\s--h(a(rd?)?)?(?![\w-])`),
     new RegExp(GIT + String.raw`clean\b`),
     /\bfind\b[^]*?\s-(delete\b|exec(dir)?\b[^]*?\brm\b)/,
+    // Descargar y ejecutar lo descargado.
+    /\b(curl|wget)\b[^]*?\|\s*(\S*\/)?(env\s+)?((ba|z|da|fi)?sh|python3?|node|perl|ruby)(?![\w.-])/,
+    /\b(ba|z|da)?sh\b[^]*?(<\(|\$\()\s*(curl|wget)\b/,
+    // Sobrescribir discos o archivos sin vuelta atrás.
+    /\bdd\b[^]*?\sof=/,
+    /\bmkfs\b/,
+    /\bshred\b/,
+    /\b(chmod|chown|chgrp)\b[^;&|\n]*?(?<![\w-])(-[a-zA-Z]*R|--recursive)/,
+    // Descartar cambios sin confirmar, ramas o lo guardado en el stash.
+    new RegExp(GIT + String.raw`checkout\b[^;&|\n]*?\s(--(?=\s|$)|\.(?=\s|$|[;&|])|-f(?![\w-])|--force(?![\w-]))`),
+    new RegExp(GIT + String.raw`restore\b`),
+    new RegExp(GIT + String.raw`switch\b[^;&|\n]*?\s(-f(?![\w-])|--force(?![\w-])|--di)`),
+    new RegExp(GIT + String.raw`branch\b[^;&|\n]*?\s-[a-zA-Z]*D`),
+    new RegExp(GIT + String.raw`stash\s+(drop|clear)\b`),
+    /\bdocker\b[^;&|\n]*?\s(prune|volume\s+(rm|remove))(?![\w-])/,
+    /\b(npm|pnpm|yarn|bun)\b[^;&|\n]*?\spublish(?![\w:-])/,
 ];
 
 export function esPeligroso(comando: string) {

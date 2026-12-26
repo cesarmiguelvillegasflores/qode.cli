@@ -12,6 +12,10 @@ export const EVENTO_EDITAR = "qode:editar";
 export interface AvisoEditar {
     ruta: string;
     linea?: number;
+    // Con el editor del usuario, aunque prefiera el de qode.
+    enElSuyo?: boolean;
+    // Dónde se dice lo que pase; si no, en el chat.
+    avisar?: (texto: string) => void;
 }
 
 // El usuario lo guardó desde el editor.

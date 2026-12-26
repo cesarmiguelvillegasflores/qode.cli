@@ -24,8 +24,8 @@ export interface Capa {
 
 type Raton = (evento: TuiMouseEvent) => TuiMouseEventResult | undefined;
 
-export function abrirCapa(tui: TUI, oculta = false, raton?: Raton): Capa {
-    const opciones: OverlayOptions = { row: 0, col: 0, width: 1, nonCapturing: true };
+export function abrirCapa(tui: TUI, oculta = false, raton?: Raton, visible?: () => boolean): Capa {
+    const opciones: OverlayOptions = { row: 0, col: 0, width: 1, nonCapturing: true, ...(visible && { visible }) };
     const capa = { opciones, lineas: [] as string[] } as Capa;
     const componente: Component = {
         render: () => capa.lineas,

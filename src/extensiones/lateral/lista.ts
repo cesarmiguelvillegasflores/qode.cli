@@ -10,15 +10,14 @@ export interface Opcion {
 }
 
 export interface Lista {
-    // Siempre a la vista, encima y debajo de las que se desplazan.
-    arriba: readonly Opcion[];
     medio: readonly Opcion[];
+    // Siempre a la vista, debajo de las que se desplazan.
     abajo: readonly Opcion[];
     // Lo que dice cuando no hay nada que elegir.
     vacia?: Linea;
 }
 
-const todas = ({ arriba, medio, abajo }: Lista) => [...arriba, ...medio, ...abajo];
+const todas = ({ medio, abajo }: Lista) => [...medio, ...abajo];
 
 export const filasDe = (lista: Lista) => todas(lista).length || 1;
 
@@ -40,15 +39,15 @@ export function vigente(lista: Lista, elegida: string | undefined): string | und
  * Las opciones que caben en `alto` filas, con la elegida entre ellas y resaltada.
  */
 export function dibujarLista(lista: Lista, alto: number, elegida: string | undefined, theme: Theme) {
-    const { arriba, medio, abajo, vacia } = lista;
+    const { medio, abajo, vacia } = lista;
     if (vacia !== undefined && todas(lista).length === 0) {
         return { lineas: [vacia].slice(0, Math.max(0, alto)), ids: [] };
     }
-    const sitio = Math.max(0, alto - arriba.length - abajo.length);
+    const sitio = Math.max(0, alto - abajo.length);
     const indice = medio.findIndex(({ id }) => id === elegida);
     // La elegida, en el centro mientras haya más por los dos lados.
     const desde = Math.max(0, Math.min(indice - Math.floor(sitio / 2), medio.length - sitio));
-    const visibles = [...arriba, ...medio.slice(desde, desde + sitio), ...abajo].slice(0, Math.max(0, alto));
+    const visibles = [...medio.slice(desde, desde + sitio), ...abajo].slice(0, Math.max(0, alto));
     return {
         lineas: visibles.map(({ id, linea }) =>
             id === elegida

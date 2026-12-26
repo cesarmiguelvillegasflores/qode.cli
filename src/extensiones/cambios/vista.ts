@@ -1,307 +1,462 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { fuzzyFilter, getKeybindings, isKeyRepeat, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
+import { getKeybindings, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import type { Component, Focusable, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { TECLA_CAMBIOS } from "../../comun/atajos.ts";
-import type { Archivo, TipoCambio } from "../../comun/cambios.ts";
-import type { Elemento } from "../../comun/filas.ts";
-import { enmarcar, ladoDelMarco } from "../../comun/marco.ts";
-import { Menu } from "../../comun/menu.ts";
-import { escaparLinea, recortar } from "../../comun/texto.ts";
-import { COLORES, leerLineas, partir } from "./diff.ts";
-import type { LineaDiff } from "./diff.ts";
+import { TECLA_CAMBIOS, TECLA_EDITOR, TECLA_LAZYGIT, TECLA_NULL } from "../../comun/atajos.ts";
+import { bordeConTitulo } from "../../comun/caja.ts";
+import { sumar } from "../../comun/cambios.ts";
+import type { Arbol } from "../../comun/cambios.ts";
+import type { EditorAbierto } from "../../comun/editor/archivo.ts";
+import { ANCHO_MINI } from "../../comun/pet.ts";
+import { recortar } from "../../comun/texto.ts";
+import type { Zona } from "../../comun/zonas.ts";
+import type { Anfitrion, Guia } from "./guia.ts";
+import { ajustar, aLosLados, pintarCuenta } from "./linea.ts";
+import { Lista } from "./lista.ts";
+import type { Elegible } from "./lista.ts";
+import { dibujarPie } from "./pie.ts";
+import type { Accion, Boton, BotonPuesto } from "./pie.ts";
 import { textos } from "./textos.ts";
+import { Visor } from "./visor.ts";
+import type { Opciones as OpcionesVisor, Tramo } from "./visor.ts";
 
-export const ANCHO_VISTA = 100;
+// Los dos bordes y la ayuda.
+const FILAS_FIJAS = 3;
+// Un borde y un espacio a cada lado.
+const LADOS = 4;
+const SEPARADOR = " │ ";
+// Con menos columnas, la lista y el diff se turnan.
+const COLUMNAS_PARA_DOS = 80;
+const PARTE_DE_LA_LISTA = 0.3;
+const LISTA_MINIMA = 28;
+const LISTA_MAXIMA = 50;
+// null en miniatura debajo de la lista, si a ella le quedan bastantes filas.
+const ALTO_NULL = 4;
+const ALTO_PARA_NULL = 16;
 
-const MARGEN = 2;
-// Borde, archivo y separación arriba; separación, ayuda y borde abajo.
-const FILAS_FIJAS = 6;
-// Parte de la terminal que ocupa como mucho.
-const ALTO_MAXIMO = 0.8;
-// Las que se preparan de un diff: nadie repasa más aquí, y bloquearían la
-// pantalla.
-const LINEAS_MAXIMAS = 5000;
-
-const ORDEN: readonly TipoCambio[] = ["modificado", "nuevo", "renombrado", "borrado"];
-
-interface Fila extends Elemento {
-    archivo: Archivo;
-}
-
-export interface Opciones {
-    archivos: readonly Archivo[];
-    // El que se abre ya, sin pasar por la lista: al salir de él se cierra todo.
-    inicial?: Archivo | undefined;
-    editar: (archivo: Archivo, linea: number | undefined) => void;
-    // undefined si su contenido no se puede mostrar.
-    leerDiff: (archivo: Archivo) => Promise<string[] | undefined>;
+export interface Opciones extends OpcionesVisor {
+    arboles: readonly Arbol[];
+    // La ruta absoluta del que se abre ya, con el teclado en su diff: al salir de él
+    // se cierra todo.
+    inicial?: string | undefined;
+    // Un editor para ese archivo, que llama a `cerrar` al acabar, o por qué no se puede.
+    abrirEditor: (elegido: Elegible, linea: number | undefined, cerrar: () => void) => Promise<EditorAbierto | string>;
+    // Lo abre en el editor del usuario. Al cerrarlo hay que llamar a `releer()` de la vista.
+    abrirEnElSuyo: (elegido: Elegible, linea: number | undefined) => void;
+    // Si lo usa también para editar aquí.
+    siempreEnElSuyo: () => boolean;
+    // Los cambios que hay ahora.
+    releer: () => Promise<readonly Arbol[] | undefined>;
+    // Al cerrarlo hay que llamar a `releer()` de la vista.
+    abrirLazygit: () => void;
+    // null, si no está ocupado en otra parte.
+    crearGuia?: (anfitrion: Anfitrion) => Guia;
     theme: Theme;
     filasTerminal: () => number;
     borde: (texto: string) => string;
-    redibujar: () => void;
     cerrar: () => void;
 }
 
-interface Abierto {
-    indice: number;
-    // Hasta que git responde.
-    lineas?: LineaDiff[];
-    mensaje: string;
+// Dónde quedó cada cosa en el último dibujo, para el ratón.
+interface Sitio {
+    // La primera columna del diff; 0 si ocupa todo el ancho.
+    diff: number;
+    botones: readonly BotonPuesto[];
+    ancho: number;
+    // Las filas del cuerpo, entre los bordes y el pie.
+    alto: number;
 }
 
-// La lista de archivos cambiados y, al elegir uno, su diff en el mismo panel.
+// A pantalla completa: los archivos cambiados a la izquierda y, a la derecha, el
+// elegido entero con sus cambios, donde también se edita. El teclado está en uno de los dos.
 export class Vista implements Component, Focusable {
     private readonly opciones: Opciones;
-    private readonly filas: Fila[];
-    private readonly menu: Menu<Fila>;
-    private abierto: Abierto | undefined;
-    private desde = 0;
-    private alto = 1;
-    private total = 0;
-    // Las columnas del botón de editar en el último dibujo.
-    private boton: { desde: number; hasta: number } | undefined;
-    // Partir las líneas de un diff largo en cada fotograma sería lento.
-    private preparado: { de: Abierto; ancho: number; filas: string[] } | undefined;
+    private arboles: readonly Arbol[];
+    private readonly lista: Lista;
+    private readonly visor: Visor;
+    private enElDiff = false;
+    // En el sitio del diff, y entonces el teclado es suyo.
+    private editando: EditorAbierto | undefined;
+    private abriendo = false;
+    private cerrada = false;
+    private aviso = "";
+    private enfocada = false;
+    private readonly guia: Guia | undefined;
+    private sitio: Sitio;
 
     constructor(opciones: Opciones) {
         this.opciones = opciones;
-        const { theme } = opciones;
-        const t = textos();
-        this.filas = ORDEN.flatMap((tipo) =>
-            opciones.archivos
-                .filter((archivo) => archivo.tipo === tipo)
-                .map((archivo) => ({
-                    archivo,
-                    grupo: t.grupos[tipo],
-                    titulo: escaparLinea(archivo.ruta),
-                    ...(archivo.antes !== undefined && { detalle: `← ${escaparLinea(archivo.antes)}` }),
-                })),
-        );
-        this.menu = new Menu<Fila>({
-            id: "cambios",
-            elementos: this.filas,
-            filtrar: (filas, busqueda) =>
-                busqueda.trim() === "" ? filas : fuzzyFilter(filas, busqueda, ({ titulo }) => titulo),
-            teclasDe: () => [],
-            alLado: ({ archivo }) => pintarLineas(theme, archivo),
-            textos: t.menu,
-            atajos: [TECLA_CAMBIOS],
-            theme,
-            filasTerminal: opciones.filasTerminal,
-            borde: opciones.borde,
-            alElegir: (fila, accion) => {
-                if (accion === "confirmar") {
-                    this.abrir(this.filas.indexOf(fila));
-                } else {
-                    this.editar(fila.archivo);
-                }
-            },
-            cerrar: opciones.cerrar,
-        });
-        if (opciones.inicial) {
-            const { ruta } = opciones.inicial;
-            this.abrir(this.filas.findIndex(({ archivo }) => archivo.ruta === ruta));
+        this.arboles = opciones.arboles;
+        this.lista = new Lista(opciones.arboles, opciones.theme);
+        this.visor = new Visor(opciones);
+        if (opciones.inicial !== undefined) {
+            this.enElDiff = this.lista.elegir(opciones.inicial);
         }
+        this.visor.mostrar(this.lista.elegido);
+        this.sitio = { diff: 0, botones: [], ancho: 0, alto: opciones.filasTerminal() - FILAS_FIJAS };
+        this.guia = opciones.crearGuia?.({
+            casa: () => this.casaDeNull(),
+            resaltar: (tramo) => this.visor.resaltar(tramo),
+            zonaDe: (tramo) => this.zonaDe(tramo),
+            redibujar: opciones.redibujar,
+        });
     }
 
     get focused() {
-        return this.menu.focused;
+        return this.enfocada;
     }
 
+    // El cursor se dibuja en la búsqueda.
     set focused(valor: boolean) {
-        this.menu.focused = valor;
+        this.enfocada = valor;
+        this.lista.busqueda.focused = valor && !this.enElDiff && !this.editando;
+        if (this.editando) {
+            this.editando.editor.focused = valor;
+        }
+    }
+
+    dispose() {
+        this.cerrada = true;
+        this.guia?.cerrar();
+        this.editando?.soltar();
+        this.editando = undefined;
     }
 
     invalidate() {
-        this.preparado = undefined;
-    }
-
-    render(anchoTotal: number) {
-        return this.abierto ? this.dibujarDiff(this.abierto, anchoTotal) : this.menu.render(anchoTotal);
+        this.visor.olvidarColores();
+        this.editando?.editor.invalidate();
     }
 
     handleInput(datos: string) {
-        const { abierto } = this;
-        if (!abierto) {
-            this.menu.handleInput(datos);
+        if (this.editando) {
+            this.editando.editor.handleInput(datos);
             return;
         }
-        const teclas = getKeybindings();
-        const pagina = Math.max(1, this.alto - 1);
+        if (this.guia?.tecla(datos)) {
+            return;
+        }
+        this.aviso = "";
         if (matchesKey(datos, TECLA_CAMBIOS)) {
+            // Mantener pulsada la tecla que la abrió no la cierra.
             if (!isKeyRepeat(datos)) {
                 this.opciones.cerrar();
             }
-        } else if (teclas.matches(datos, "tui.select.cancel")) {
-            if (this.opciones.inicial) {
-                this.opciones.cerrar();
-            }
-            this.abierto = undefined;
-        } else if (matchesKey(datos, "e")) {
+        } else if (matchesKey(datos, TECLA_EDITOR)) {
+            this.pedirEditar(datos, true);
+        } else if (matchesKey(datos, TECLA_LAZYGIT)) {
             if (!isKeyRepeat(datos)) {
-                this.editarAbierto(abierto);
+                this.opciones.abrirLazygit();
             }
-        } else if (matchesKey(datos, "left")) {
-            this.abrir(abierto.indice - 1);
-        } else if (matchesKey(datos, "right")) {
-            this.abrir(abierto.indice + 1);
+        } else if (this.guia && matchesKey(datos, TECLA_NULL)) {
+            this.explicar(datos);
+        } else if (matchesKey(datos, "tab")) {
+            this.pedirEditar(datos);
+        } else if (this.enElDiff) {
+            this.teclaDelDiff(datos);
+        } else {
+            this.teclaDeLaLista(datos);
+        }
+    }
+
+    private teclaDeLaLista(datos: string) {
+        const teclas = getKeybindings();
+        if (teclas.matches(datos, "tui.select.cancel")) {
+            this.opciones.cerrar();
+        } else if (teclas.matches(datos, "tui.select.confirm")) {
+            this.pasarAlDiff(this.lista.elegido !== undefined);
         } else if (teclas.matches(datos, "tui.select.up")) {
-            this.mover(-1);
+            this.cambiar(-1);
         } else if (teclas.matches(datos, "tui.select.down")) {
-            this.mover(1);
+            this.cambiar(1);
         } else if (teclas.matches(datos, "tui.select.pageUp")) {
-            this.mover(-pagina);
-        } else if (teclas.matches(datos, "tui.select.pageDown") || matchesKey(datos, "space")) {
-            this.mover(pagina);
-        } else if (matchesKey(datos, "home")) {
-            this.mover(-this.total);
-        } else if (matchesKey(datos, "end")) {
-            this.mover(this.total);
+            this.visor.desplazar(-this.visor.pagina);
+        } else if (teclas.matches(datos, "tui.select.pageDown")) {
+            this.visor.desplazar(this.visor.pagina);
+        } else {
+            this.lista.escribir(datos);
+            this.visor.mostrar(this.lista.elegido);
+        }
+    }
+
+    private teclaDelDiff(datos: string) {
+        // Antes que cancelar: con algo señalado, ctrl+c lo copia.
+        if (this.visor.tecla(datos)) {
+            return;
+        }
+        if (getKeybindings().matches(datos, "tui.select.cancel")) {
+            if (this.visor.soltar()) {
+                return;
+            }
+            if (this.opciones.inicial !== undefined) {
+                this.opciones.cerrar();
+            } else {
+                this.pasarAlDiff(false);
+            }
+        } else if (matchesKey(datos, "e")) {
+            this.pedirEditar(datos);
         }
     }
 
     handleMouse(evento: TuiMouseEvent): TuiMouseEventResult | undefined {
-        if (!this.abierto) {
-            return this.menu.handleMouse(evento);
+        const { diff, botones } = this.sitio;
+        // Con una sola columna, está la que tiene el teclado.
+        const sobreElDiff = diff === 0 ? this.enElDiff || this.editando !== undefined : evento.x >= diff;
+        const pie = evento.y === evento.height - 2;
+        if (this.editando) {
+            const { editor } = this.editando;
+            const pulsa = evento.type === "click" && evento.button === "left";
+            // Al arrastrar para seleccionar se puede salir de su sitio.
+            if (evento.type === "drag" || (sobreElDiff && !pie)) {
+                return editor.handleMouse({ ...evento, x: evento.x - (diff || LADOS / 2), y: evento.y - 1 });
+            }
+            if (pie && pulsa) {
+                editor.pulsarPie(evento.x - LADOS / 2);
+            } else if (pulsa && this.lista.hayArchivoEn(evento.y - 1)) {
+                // Ir a otro archivo: con cambios sin guardar, pregunta y se queda.
+                editor.salir();
+            }
+            if (this.editando || !pulsa || pie) {
+                return { handled: true };
+            }
         }
+        if (this.guia?.hablando && evento.button === "left" && evento.type === "press") {
+            // Señalar o elegir otra cosa: null ya terminó con esto.
+            this.guia.terminar();
+        }
+        const enElVisor = { ...evento, x: evento.x - (diff || LADOS / 2), y: evento.y - 1 };
         if (evento.type === "wheel" && evento.wheelDelta) {
-            this.mover(evento.wheelDelta);
-        }
-        const { boton } = this;
-        const enElBoton =
-            boton && evento.y === evento.height - 2 && evento.x >= boton.desde && evento.x < boton.hasta;
-        if (evento.type === "click" && evento.button === "left" && enElBoton) {
-            this.editarAbierto(this.abierto);
+            if (sobreElDiff) {
+                this.visor.handleMouse(enElVisor);
+            } else {
+                this.cambiar(Math.sign(evento.wheelDelta));
+            }
+        } else if (evento.type === "drag" || (evento.type === "press" && sobreElDiff && !pie)) {
+            if (evento.type === "press") {
+                this.pasarAlDiff(this.lista.elegido !== undefined);
+            }
+            return this.visor.handleMouse(enElVisor);
+        } else if (evento.type === "click" && evento.button === "left") {
+            this.aviso = "";
+            if (pie) {
+                const x = evento.x - LADOS / 2;
+                const boton = botones.find(({ desde, hasta }) => x >= desde && x < hasta);
+                if (boton) {
+                    this.hacer(boton.accion);
+                }
+            } else if (!sobreElDiff && this.lista.pulsar(evento.y - 1)) {
+                this.visor.mostrar(this.lista.elegido);
+                // Con las dos columnas, su diff ya se ve.
+                this.pasarAlDiff(diff === 0);
+            }
         }
         return { handled: true };
     }
 
-    private editarAbierto({ indice, lineas }: Abierto) {
-        // Por la primera línea que cambió.
-        this.editar(this.filas[indice]!.archivo, lineas?.find(({ tipo }) => tipo === "mas")?.numero);
-    }
-
-    private editar(archivo: Archivo, linea?: number) {
-        if (archivo.tipo !== "borrado") {
-            this.opciones.editar(archivo, linea);
+    private hacer(accion: Accion) {
+        switch (accion) {
+            case "editar":
+                this.pedirEditar();
+                break;
+            case "enElSuyo":
+                this.pedirEditar(undefined, true);
+                break;
+            case "explicar":
+                this.explicar();
+                break;
+            case "lazygit":
+                this.opciones.abrirLazygit();
+                break;
         }
     }
 
-    private mover(filas: number) {
-        this.desde = Math.max(0, Math.min(this.desde + filas, this.total - this.alto));
-    }
-
-    private abrir(indice: number) {
-        const archivo = this.filas[indice]?.archivo;
-        if (!archivo) {
+    // Lo señalado en el archivo elegido o, sin nada, sus cambios.
+    private explicar(tecla?: string) {
+        const { elegido } = this.lista;
+        const { lineas } = this.visor;
+        if (!this.guia || !elegido || (tecla && isKeyRepeat(tecla))) {
             return;
         }
-        const abierto: Abierto = { indice, mensaje: textos().leyendo };
-        this.abierto = abierto;
-        this.desde = 0;
-        this.opciones
-            .leerDiff(archivo)
-            .catch(() => undefined)
-            .then((diff) => {
-                abierto.lineas = diff ? prepararLineas(diff) : [];
-                abierto.mensaje = diff ? textos().sinLineas : textos().opaco;
-                this.preparado = undefined;
-                this.opciones.redibujar();
-            });
+        if (!lineas) {
+            this.aviso = this.visor.leyendoElegido ? "" : textos().noLoVeo;
+            return;
+        }
+        const { senalado, senaladoVacio, primerCambio: cambio } = this.visor;
+        if (senaladoVacio) {
+            this.aviso = textos().senaladoVacio;
+            return;
+        }
+        // Se explica en el archivo, y después se suele querer mirar por él.
+        this.pasarAlDiff(true);
+        this.guia.explicar({ elegido, lineas, senalado, cambio });
     }
 
-    private dibujarDiff(abierto: Abierto, anchoTotal: number) {
-        const { theme, filasTerminal, borde } = this.opciones;
-        const ancho = anchoTotal - 2 * ladoDelMarco(anchoTotal);
-        const margen = Math.min(MARGEN, Math.floor(ancho / 4));
-        const interior = Math.max(1, ancho - 2 * margen);
-        const linea = (texto = "") =>
-            " ".repeat(margen) + texto + " ".repeat(Math.max(0, ancho - margen - visibleWidth(texto)));
-
-        const filas = this.prepararFilas(abierto, interior);
-        this.total = filas.length;
-        this.alto = Math.max(1, Math.floor(filasTerminal() * ALTO_MAXIMO) - FILAS_FIJAS);
-        this.mover(0);
-        const visibles = filas.slice(this.desde, this.desde + this.alto);
-        // El alto no depende del archivo: al pasar de uno a otro no se mueve.
-        while (visibles.length < this.alto) {
-            visibles.push("");
+    private casaDeNull(): Zona | undefined {
+        const { diff, alto } = this.sitio;
+        if (diff === 0 || alto < ALTO_PARA_NULL) {
+            return undefined;
         }
+        // Las últimas filas del cuerpo, tras el borde de arriba.
+        return { id: "null", fila: 1 + alto - ALTO_NULL, col: LADOS / 2, ancho: ANCHO_MINI, alto: ALTO_NULL };
+    }
 
-        const { archivo } = this.filas[abierto.indice]!;
-        const cuenta = pintarLineas(theme, archivo);
-        const ruta = recortar(escaparLinea(archivo.ruta), interior - visibleWidth(cuenta) - 2, "inicio");
-        const posicion = `${abierto.indice + 1}/${this.filas.length}`;
-        const t = textos();
+    private zonaDe(tramo: Tramo): Zona {
+        const { diff, ancho } = this.sitio;
+        const col = diff || LADOS / 2;
+        const { fila, alto } = this.visor.sitioDe(tramo);
+        return { id: "cambio", fila: 1 + fila, col, ancho: Math.max(1, ancho - col - LADOS / 2), alto, borde: "dentro" };
+    }
+
+    private cambiar(pasos: number) {
+        this.lista.mover(pasos);
+        this.visor.mostrar(this.lista.elegido);
+    }
+
+    private pasarAlDiff(valor: boolean) {
+        this.enElDiff = valor;
+        this.focused = this.enfocada;
+    }
+
+    private pedirEditar(tecla?: string, enElSuyo = this.opciones.siempreEnElSuyo()) {
+        const { elegido } = this.lista;
         // Lo que ya no está no se puede editar.
-        const editar = archivo.tipo === "borrado" ? "" : ` ${t.editar} `;
-        const anchoBoton = visibleWidth(editar);
-        const conBoton = editar !== "" && anchoBoton + posicion.length + 2 <= interior;
-        const desde = ladoDelMarco(anchoTotal) + margen;
-        this.boton = conBoton ? { desde, hasta: desde + anchoBoton } : undefined;
-        const ayuda = recortar(
-            t.ayudaDiff,
-            Math.max(0, interior - posicion.length - 2 - (conBoton ? anchoBoton + 2 : 0)),
-            "final",
-        );
-        const pie =
-            (conBoton ? `${theme.bg("selectedBg", theme.fg("accent", theme.bold(editar)))}  ` : "") +
-            theme.fg("dim", ayuda);
-        return enmarcar(
-            [
-                linea(aLosLados(theme.fg("accent", theme.bold(ruta)), cuenta, interior)),
-                linea(),
-                ...visibles.map(linea),
-                linea(),
-                linea(aLosLados(pie, theme.fg("dim", posicion), interior)),
-            ],
-            anchoTotal,
-            borde,
-        );
+        if (!elegido || elegido.archivo.tipo === "borrado" || (tecla && isKeyRepeat(tecla))) {
+            return;
+        }
+        if (enElSuyo) {
+            this.opciones.abrirEnElSuyo(elegido, this.visor.lineaActual);
+        } else {
+            void this.editar(elegido);
+        }
     }
 
-    private prepararFilas(abierto: Abierto, ancho: number): string[] {
-        if (this.preparado?.de !== abierto || this.preparado.ancho !== ancho) {
-            this.preparado = { de: abierto, ancho, filas: this.pintarDiff(abierto, ancho) };
+    private async editar(elegido: Elegible) {
+        if (this.abriendo) {
+            return;
         }
-        return this.preparado.filas;
-    }
-
-    private pintarDiff({ lineas = [], mensaje }: Abierto, ancho: number): string[] {
-        const { theme } = this.opciones;
-        if (lineas.length === 0) {
-            return partir(mensaje, ancho).map((fila) => theme.fg("muted", fila));
-        }
-        const cifras = String(Math.max(...lineas.map(({ numero = 0 }) => numero))).length;
-        const libre = Math.max(1, ancho - cifras - 3);
-        return lineas.flatMap(({ tipo, numero, texto }, i) => {
-            if (tipo === "trozo") {
-                // Una línea de puntos entre trozos; el primero no la necesita.
-                const titulo = recortar(`⋯ ${texto}`.trimEnd(), ancho, "final");
-                return i === 0 && texto === "" ? [] : [theme.fg("dim", titulo)];
+        this.abriendo = true;
+        try {
+            // Por donde está el cursor: al llegar, la primera línea que cambió.
+            const abierto = await this.opciones.abrirEditor(elegido, this.visor.lineaActual, () => {
+                void this.dejarDeEditar();
+            });
+            if (typeof abierto === "string") {
+                this.aviso = abierto;
+            } else if (this.cerrada) {
+                abierto.soltar();
+            } else {
+                // Mientras se abría pudo elegirse otro.
+                this.lista.elegir(elegido.ruta);
+                this.visor.mostrar(this.lista.elegido);
+                this.editando = abierto;
+                this.focused = this.enfocada;
             }
-            const signo = tipo === "mas" ? "+" : tipo === "menos" ? "-" : " ";
-            return partir(texto, libre).map((parte, fila) =>
-                theme.fg("dim", (fila === 0 ? String(numero ?? "") : "").padStart(cifras)) +
-                theme.fg(COLORES[tipo], ` ${signo} ${parte}`),
-            );
-        });
+        } finally {
+            this.abriendo = false;
+        }
+        this.opciones.redibujar();
     }
-}
 
-function prepararLineas(diff: string[]): LineaDiff[] {
-    const lineas = leerLineas(diff.slice(0, LINEAS_MAXIMAS));
-    const sobran = diff.length - LINEAS_MAXIMAS;
-    return sobran > 0 ? [...lineas, { tipo: "aviso", texto: textos().recortado(sobran) }] : lineas;
-}
+    // Vuelve al diff, ya con lo que se guardó.
+    private async dejarDeEditar() {
+        this.editando?.soltar();
+        this.editando = undefined;
+        this.focused = this.enfocada;
+        await this.releer();
+    }
 
-function pintarLineas(theme: Theme, { mas, menos, opaco }: Archivo) {
-    return opaco
-        ? ""
-        : `${theme.fg("toolDiffAdded", `+${mas}`)} ${theme.fg("toolDiffRemoved", `-${menos}`)}`;
-}
+    /** Dice algo en el pie, hasta la próxima tecla. */
+    avisar(texto: string) {
+        this.aviso = texto;
+        this.opciones.redibujar();
+    }
 
-function aLosLados(izquierda: string, derecha: string, ancho: number) {
-    const hueco = ancho - visibleWidth(izquierda) - visibleWidth(derecha);
-    return hueco < 1 ? izquierda : izquierda + " ".repeat(hueco) + derecha;
+    /** Lee otra vez los cambios, que pudieron cambiar fuera de la vista. */
+    async releer() {
+        const arboles = await this.opciones.releer().catch(() => undefined);
+        if (arboles) {
+            this.arboles = arboles;
+            this.lista.reemplazar(arboles);
+            this.visor.mostrar(this.lista.elegido);
+            if (!this.lista.elegido) {
+                this.pasarAlDiff(false);
+            }
+        }
+        this.opciones.redibujar();
+    }
+
+    render(ancho: number) {
+        const { theme, borde } = this.opciones;
+        const archivos = this.arboles.flatMap(({ cambios }) => cambios.archivos);
+        const interior = Math.max(1, ancho - LADOS);
+        const alto = Math.max(1, this.opciones.filasTerminal() - FILAS_FIJAS);
+        this.sitio.ancho = ancho;
+        this.sitio.alto = alto;
+        const t = textos();
+        const total = `${theme.fg("muted", `${t.archivos(archivos.length)} ·`)} ${pintarCuenta(theme, sumar(archivos))}`;
+        const titulo =
+            theme.fg("accent", theme.bold(t.titulo)) + theme.fg("muted", ` · ${t.worktrees(this.arboles.length)}`);
+        const fila = (texto: string) => `${borde("│")} ${texto} ${borde("│")}`;
+        return [
+            bordeConTitulo(theme, borde, ancho, titulo, total),
+            ...this.dibujarCuerpo(interior, alto, ancho >= COLUMNAS_PARA_DOS).map(fila),
+            fila(ajustar(this.dibujarPie(interior), interior)),
+            borde(`╰${"─".repeat(Math.max(0, ancho - 2))}╯`),
+        ];
+    }
+
+    private dibujarCuerpo(ancho: number, alto: number, dos: boolean): string[] {
+        const { lista, enElDiff, guia } = this;
+        const editor = this.editando?.editor;
+        const dibujarDerecha = (sitio: number) =>
+            editor ? editor.dibujar(sitio, alto).slice(0, alto) : this.visor.dibujar(sitio, alto, enElDiff);
+        if (!dos) {
+            this.sitio.diff = 0;
+            return enElDiff || editor ? dibujarDerecha(ancho) : lista.dibujar(ancho, alto, true);
+        }
+        const deLaLista = Math.max(LISTA_MINIMA, Math.min(Math.floor(ancho * PARTE_DE_LA_LISTA), LISTA_MAXIMA));
+        const antes = deLaLista + SEPARADOR.length;
+        this.sitio.diff = LADOS / 2 + antes;
+        const derecha = dibujarDerecha(ancho - antes);
+        const separador = this.opciones.borde(SEPARADOR);
+        const casa = guia && this.casaDeNull() ? ["", ...guia.dibujarCasa(deLaLista)] : [];
+        const izquierda = [
+            ...lista.dibujar(deLaLista, alto - casa.length, !enElDiff && !editor),
+            ...casa.map((linea) => ajustar(linea, deLaLista)),
+        ];
+        return izquierda.map((linea, i) => linea + separador + derecha[i]);
+    }
+
+    private dibujarPie(ancho: number) {
+        const { theme } = this.opciones;
+        this.sitio.botones = [];
+        if (this.editando) {
+            return this.editando.editor.dibujarPie(ancho);
+        }
+        if (this.aviso !== "") {
+            return theme.fg("warning", recortar(this.aviso, ancho, "final"));
+        }
+        const { posicion, elegido } = this.lista;
+        const t = textos();
+        if (this.guia?.hablando) {
+            return aLosLados(theme.fg("dim", recortar(t.ayudaNull, ancho, "final")), theme.fg("dim", posicion), ancho);
+        }
+        const botones: Boton[] = [];
+        if (elegido && elegido.archivo.tipo !== "borrado") {
+            // En la lista, las letras son de la búsqueda.
+            botones.push({ accion: "editar", texto: this.enElDiff ? t.editarDiff : t.editarLista });
+            if (!this.opciones.siempreEnElSuyo()) {
+                botones.push({ accion: "enElSuyo", texto: t.enElSuyo });
+            }
+        }
+        if (this.guia && elegido && !elegido.archivo.opaco && !this.visor.senaladoVacio) {
+            botones.push({
+                accion: "explicar",
+                texto: this.visor.senalado ? t.explicarSenalado : t.explicar,
+            });
+        }
+        botones.push({ accion: "lazygit", texto: t.lazygit });
+        const ayuda = this.enElDiff ? t.ayudaDiff(this.opciones.inicial !== undefined) : t.ayudaLista;
+        const { linea, puestos } = dibujarPie(theme, botones, ayuda, posicion, ancho);
+        this.sitio.botones = puestos;
+        return linea;
+    }
 }

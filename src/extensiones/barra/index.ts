@@ -13,7 +13,7 @@ import type { Uso } from "./uso.ts";
 import { crearVelocimetro } from "./velocidad.ts";
 import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { consumoDeSesion } from "../../comun/consumo.ts";
-import { leerRama } from "../../comun/git.ts";
+import { EVENTO_REPOSITORIO, leerRama } from "../../comun/git.ts";
 import { idiomaActual } from "../../comun/idioma.ts";
 import { modeloReal } from "../../comun/modelo.ts";
 import { pintarCon } from "../../comun/papeles.ts";
@@ -350,4 +350,9 @@ export function barra(pi: ExtensionAPI, memoria: MemoriaDeUso = USO_CONOCIDO) {
     });
     pi.on("agent_end", releerGit);
     pi.on("input", releerGit);
+    pi.events.on(EVENTO_REPOSITORIO, (carpeta) => {
+        if (activa) {
+            void leerGit(carpeta as string);
+        }
+    });
 }

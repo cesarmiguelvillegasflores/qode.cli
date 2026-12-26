@@ -1,6 +1,5 @@
-import type { ThemeColor } from "@earendil-works/pi-coding-agent";
+import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { escaparLinea } from "../../comun/texto.ts";
 
 export interface LineaDiff {
     tipo: "trozo" | "mas" | "menos" | "igual" | "aviso";
@@ -17,9 +16,14 @@ export const COLORES: Record<LineaDiff["tipo"], ThemeColor> = {
     aviso: "dim",
 };
 
+export const FONDOS: Partial<Record<LineaDiff["tipo"], Parameters<Theme["bg"]>[0]>> = {
+    mas: "toolSuccessBg",
+    menos: "toolErrorBg",
+};
+
 const segmentador = new Intl.Segmenter();
 
-// Numera las líneas de un diff de git, que empieza en el primer trozo.
+// Numera las líneas de un diff de git, que empieza en el primer trozo. Sin escapar.
 export function leerLineas(diff: readonly string[]): LineaDiff[] {
     let antes = 0;
     let ahora = 0;
@@ -46,10 +50,10 @@ export function leerLineas(diff: readonly string[]): LineaDiff[] {
     });
 }
 
-// Los tabuladores no tienen un ancho fijo, y con ellos la línea se saldría del
-// panel. El retorno de carro del final es de los archivos de Windows.
+// El retorno de carro del final es de los archivos de Windows. Otro partiría la línea
+// en dos al juntarlas.
 function limpiar(texto: string) {
-    return escaparLinea(texto.replace(/\r$/, "").replace(/\t/g, "    "));
+    return texto.replace(/\r$/, "").replace(/\r/g, "␍");
 }
 
 // Reparte un texto sin color en filas de `ancho` columnas, sin perder nada.

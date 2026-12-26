@@ -28,12 +28,23 @@ export const TECLA_MODO = "shift+tab" satisfies KeyId;
 // /resume, para renombrar.
 export const TECLA_CAMBIOS = "ctrl+r" satisfies KeyId;
 
-// Contraen y despliegan los paneles de la derecha (extensión `lateral`); a los que
-// tienen una lista también les dan el teclado.
-export const TECLA_ESTADO = "alt+s" satisfies KeyId;
-export const TECLA_TODOS = "alt+t" satisfies KeyId;
+// Dentro de los cambios, le pide a null que explique el archivo elegido.
+export const TECLA_NULL = "ctrl+n" satisfies KeyId;
+
+// También ahí, lo abre en el editor del usuario (extensión `editor`).
+export const TECLA_EDITOR = "ctrl+e" satisfies KeyId;
+
+// Le da el teclado al panel de cambios de la derecha (extensión `lateral`).
 export const TECLA_PANEL_CAMBIOS = "alt+a" satisfies KeyId;
+
+// Abre las sesiones del proyecto (extensión `sesiones`).
 export const TECLA_SESIONES = "alt+r" satisfies KeyId;
+
+// Abre los procesos en segundo plano (extensión `procesos`). Alt+P es de Pi en WSL.
+export const TECLA_PROCESOS = "alt+s" satisfies KeyId;
+
+// Abre lazygit (extensión `lazygit`), también desde los cambios.
+export const TECLA_LAZYGIT = "alt+g" satisfies KeyId;
 
 // Las teclas de fábrica de Pi que qode quita a sus acciones: porque las usa él
 // o porque las cambia por otras, que Pi anuncia entonces en sus menús.

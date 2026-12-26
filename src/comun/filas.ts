@@ -27,8 +27,8 @@ export function crearFilas<T extends Elemento>(elementos: T[], conGrupos: boolea
 
 // La primera fila visible: se desplaza lo mínimo desde `desde` para mostrar el
 // elemento elegido y, si es el primero de su grupo, también el título.
-export function desplazar<T extends Elemento>(
-    filas: Fila<T>[],
+export function desplazar(
+    filas: readonly { tipo: string; indice?: number }[],
     elegido: number,
     desde: number,
     alto: number,

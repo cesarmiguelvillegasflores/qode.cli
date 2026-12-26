@@ -5,11 +5,11 @@ import {
     TECLAS_ATAJOS,
     TECLAS_RAZONAMIENTO,
     TECLA_CAMBIOS,
-    TECLA_ESTADO,
+    TECLA_LAZYGIT,
     TECLA_MODO,
     TECLA_PANEL_CAMBIOS,
+    TECLA_PROCESOS,
     TECLA_SESIONES,
-    TECLA_TODOS,
 } from "../../comun/atajos.ts";
 import type { Elemento } from "../../comun/filas.ts";
 import { escaparLinea } from "../../comun/texto.ts";
@@ -44,10 +44,12 @@ const CONOCIDOS: [grupo: IdGrupo, comandos: Conocido[]][] = [
             { nombre: "new", accion: "app.session.new" },
             { nombre: "clear" },
             { nombre: "mode", teclas: [TECLA_MODO] },
+            { nombre: "permissions" },
             { nombre: "qode:changes", teclas: [TECLA_CAMBIOS] },
-            { nombre: "qode:status", teclas: [TECLA_ESTADO] },
-            { nombre: "qode:todos", teclas: [TECLA_TODOS] },
             { nombre: "qode:changes-panel", teclas: [TECLA_PANEL_CAMBIOS] },
+            { nombre: "qode:processes", teclas: [TECLA_PROCESOS] },
+            { nombre: "lazygit", teclas: [TECLA_LAZYGIT] },
+            { nombre: "editor" },
             { nombre: "qode:sessions", teclas: [TECLA_SESIONES] },
             { nombre: "resume", accion: "app.session.resume" },
             { nombre: "theme" },

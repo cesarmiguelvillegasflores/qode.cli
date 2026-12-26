@@ -109,6 +109,18 @@ export class Documento {
         return antes(ancla, cursor) ? [ancla, cursor] : [cursor, ancla];
     }
 
+    /** Lo seleccionado de esa línea, con su salto; `hasta` no entra. */
+    elegidoEn(indice: number): { desde: number; hasta: number } {
+        const rango = this.seleccion();
+        if (!rango || indice < rango[0].linea || indice > rango[1].linea) {
+            return { desde: 0, hasta: 0 };
+        }
+        return {
+            desde: indice === rango[0].linea ? rango[0].col : 0,
+            hasta: indice === rango[1].linea ? rango[1].col : Infinity,
+        };
+    }
+
     seleccionado() {
         const rango = this.seleccion();
         return rango ? unir(this.entre(...rango)) : "";

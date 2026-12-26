@@ -16,8 +16,7 @@ export const textos = crearTextos({
             barra: "This is the top bar. Where you are goes on the left, and what you've used on the right.",
             estado:
                 "This panel sums up where you are and what qode.cli is working with: the project, " +
-                "the model, the mode, your changes and what you've added. " +
-                "Alt+S, or a click on its title, collapses it.",
+                "the model, the mode, the session and what you've added.",
             carpeta:
                 "The folder qode.cli works in. It reads files freely, but unless you say otherwise it " +
                 "asks you before changing them or running commands.",
@@ -56,18 +55,17 @@ export const textos = crearTextos({
             integraciones:
                 "What you've added to qode.cli: MCP servers, which give the agent more tools, and " +
                 "plugins. ● is ready, ◐ is connecting and ○ isn't available.",
+            tareasOcultas:
+                "When the agent takes on work with several steps, or you approve a plan, one more panel " +
+                "appears under this one with its tasks, ticked off as it goes.",
             tareas:
-                "When you approve a plan in plan mode, its steps go here. The agent ticks them off as it goes. " +
-                "Alt+T, or a click on the title, collapses them.",
+                "The steps of longer work, or of a plan you approve, go here. The agent ticks them off as it goes.",
             cambios:
-                "The files changed in this project. ✦ marks the ones the agent edited in this session. Click one, " +
+                "The last 5 files changed in this project. ✦ marks the ones the agent edited in this session. Click one, " +
                 "or press Alt+A, to see its changes and edit it. Ctrl+R shows them all.",
-            sesiones:
-                "Your conversations in this project. Click one to go back to it, or press Alt+R and choose with " +
-                "the arrows and Enter. The one you're in has a ●.",
-            contraidos:
-                "Here are the panels that are collapsed, each with its shortcut. Press it, or click the " +
-                "icon, to bring the panel back.",
+            sesion:
+                "The conversation you're in. Click it, or press Alt+R, to open another one from this project " +
+                "or give it a name.",
             datos:
                 "A summary of this session: qode.cli's version, the folder, the git branch and how " +
                 "many tools the agent can use, like reading files or running commands.",
@@ -107,8 +105,7 @@ export const textos = crearTextos({
                 "llevas consumido.",
             estado:
                 "Este panel resume dónde estás y con qué trabaja qode.cli: el proyecto, el modelo, " +
-                "el modo, tus cambios y lo que has añadido. " +
-                "Alt+S, o un clic en su título, lo contrae.",
+                "el modo, la sesión y lo que has añadido.",
             carpeta:
                 "La carpeta en la que trabaja qode.cli. Lee los archivos sin pedir permiso, pero, si " +
                 "no le dices otra cosa, te pregunta antes de cambiarlos o de ejecutar comandos.",
@@ -148,18 +145,17 @@ export const textos = crearTextos({
             integraciones:
                 "Lo que has añadido a qode.cli: servidores MCP, que dan más herramientas al agente, y " +
                 "plugins. ● está listo, ◐ se está conectando y ○ no está disponible.",
+            tareasOcultas:
+                "Cuando el agente hace un trabajo de varios pasos, o apruebas un plan, sale debajo otro " +
+                "panel con esos pasos, que va tachando.",
             tareas:
-                "Cuando apruebes un plan en modo plan, sus pasos van aquí. El agente los va tachando al avanzar. " +
-                "Alt+T, o un clic en el título, los contrae.",
+                "Aquí van los pasos de un trabajo largo o de un plan que apruebes. El agente los va tachando.",
             cambios:
-                "Los archivos cambiados en este proyecto. ✦ marca los que editó el agente en esta sesión. Haz clic " +
+                "Los últimos 5 archivos cambiados en este proyecto. ✦ marca los que editó el agente en esta sesión. Haz clic " +
                 "en uno, o pulsa Alt+A, para ver sus cambios y editarlo. Ctrl+R los muestra todos.",
-            sesiones:
-                "Tus conversaciones en este proyecto. Haz clic en una para volver a ella, o pulsa Alt+R y elige " +
-                "con las flechas y Enter. La actual lleva un ●.",
-            contraidos:
-                "Aquí están los paneles contraídos, cada uno con su atajo. Púlsalo, o haz clic " +
-                "en el icono, para desplegar el panel.",
+            sesion:
+                "La conversación en la que estás. Haz clic en ella, o pulsa Alt+R, para abrir otra de este " +
+                "proyecto o ponerle un nombre.",
             datos:
                 "Un resumen de esta sesión: la versión de qode.cli, la carpeta, la rama de Git y " +
                 "cuántas herramientas puede usar el agente, como leer archivos o ejecutar comandos.",

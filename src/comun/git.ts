@@ -6,6 +6,13 @@ export type Ejecutar = (
     opciones: { cwd: string; timeout: number },
 ) => Promise<{ code: number; stdout: string }>;
 
+// Lo que se lee de git en la carpeta de la sesión, que manda como dato, ha cambiado: se
+// creó un repositorio o se cerró lazygit o el editor del usuario.
+export const EVENTO_REPOSITORIO = "qode:repositorio";
+
+// Abrir lazygit (extensión `lazygit`).
+export const EVENTO_LAZYGIT = "qode:lazygit";
+
 const ESPERA = 3000;
 
 // La salida de git, o undefined si falla o no hay git.
