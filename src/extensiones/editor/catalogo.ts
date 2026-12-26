@@ -11,6 +11,8 @@ export interface Conocido {
     programas: readonly string[];
     // Tiene ventana propia: no necesita la terminal.
     ventana?: boolean;
+    // Lo que necesita para no devolver el control hasta que se cierra el archivo.
+    espera?: string;
     args: (ruta: string, linea: number) => string[];
 }
 
@@ -26,14 +28,14 @@ const CONOCIDOS: readonly Conocido[] = [
     { id: "nano", nombre: "nano", programas: ["nano"], args: conMas },
     { id: "micro", nombre: "micro", programas: ["micro"], args: conMas },
     { id: "kakoune", nombre: "Kakoune", programas: ["kak"], args: conMas },
-    { id: "emacs", nombre: "Emacs", programas: ["emacs"], args: (ruta, linea) => ["-nw", ...conMas(ruta, linea)] },
-    { id: "code", nombre: "VS Code", programas: ["code"], ventana: true, args: comoCode },
-    { id: "codium", nombre: "VSCodium", programas: ["codium"], ventana: true, args: comoCode },
-    { id: "cursor", nombre: "Cursor", programas: ["cursor"], ventana: true, args: comoCode },
-    { id: "windsurf", nombre: "Windsurf", programas: ["windsurf"], ventana: true, args: comoCode },
+    { id: "emacs", nombre: "Emacs", programas: ["emacs"], espera: "-nw", args: (ruta, linea) => ["-nw", ...conMas(ruta, linea)] },
+    { id: "code", nombre: "VS Code", programas: ["code"], ventana: true, espera: "--wait", args: comoCode },
+    { id: "codium", nombre: "VSCodium", programas: ["codium"], ventana: true, espera: "--wait", args: comoCode },
+    { id: "cursor", nombre: "Cursor", programas: ["cursor"], ventana: true, espera: "--wait", args: comoCode },
+    { id: "windsurf", nombre: "Windsurf", programas: ["windsurf"], ventana: true, espera: "--wait", args: comoCode },
     // En Arch, `zeditor`.
-    { id: "zed", nombre: "Zed", programas: ["zed", "zeditor"], ventana: true, args: conDosPuntos },
-    { id: "sublime", nombre: "Sublime Text", programas: ["subl"], ventana: true, args: conDosPuntos },
+    { id: "zed", nombre: "Zed", programas: ["zed", "zeditor"], ventana: true, espera: "--wait", args: conDosPuntos },
+    { id: "sublime", nombre: "Sublime Text", programas: ["subl"], ventana: true, espera: "--wait", args: conDosPuntos },
     { id: "notepad", nombre: "Notepad", programas: ["notepad"], ventana: true, args: (ruta) => [ruta] },
 ];
 
@@ -57,6 +59,8 @@ export interface Editor {
     programa: string;
     ventana: boolean;
     args: (ruta: string, linea: number) => string[];
+    // El comando que, con un archivo detrás, espera a que se cierre.
+    paraEsperar?: string;
 }
 
 /** Los del catálogo que están instalados. */
@@ -65,6 +69,11 @@ export function instalados(equipo: Equipo): Editor[] {
         const programa = conocido.programas.find((nombre) => estaInstalado(nombre, equipo));
         return programa === undefined ? [] : [crear(conocido, programa, equipo)];
     });
+}
+
+/** El del catálogo con ese id, si está instalado. */
+export function instalado(id: string | undefined, equipo: Equipo) {
+    return id === undefined ? undefined : instalados(equipo).find((uno) => uno.id === id);
 }
 
 /**
@@ -86,8 +95,15 @@ export function delSistema(equipo: Equipo, dePi?: string): Editor | undefined {
         : { nombre, programa: programa!, ventana: false, args: (ruta) => [...args, ruta] };
 }
 
-function crear({ id, nombre, ventana = false, args }: Conocido, programa: string, equipo: Equipo): Editor {
-    return { id, nombre: id === "nvim" && tieneLazyVim(equipo) ? "LazyVim" : nombre, programa, ventana, args };
+function crear({ id, nombre, ventana = false, espera, args }: Conocido, programa: string, equipo: Equipo): Editor {
+    return {
+        id,
+        nombre: id === "nvim" && tieneLazyVim(equipo) ? "LazyVim" : nombre,
+        programa,
+        ventana,
+        args,
+        paraEsperar: espera === undefined ? programa : `${programa} ${espera}`,
+    };
 }
 
 function tieneLazyVim({ entorno, casa }: Equipo) {

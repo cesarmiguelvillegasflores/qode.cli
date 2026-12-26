@@ -25,6 +25,7 @@
 `src/extensiones/editor/propio.ts` opens a file in the user's own editor: Ctrl+E (`TECLA_EDITOR`) in the changes view emits `EVENTO_EDITAR` with `enElSuyo`. `/editor` chooses it, and whether it replaces qode's everywhere; both are saved as `editor` in `qode.json` (`src/comun/editorPropio.ts`).
 
 - `catalogo.ts` holds the known editors, how each one takes the line and whether it has its own window, and finds the installed ones in `PATH`. Without a choice it uses pi's `externalEditor`, `$VISUAL` or `$EDITOR`; an unknown one gets only the file. Omarchy's launcher takes no line, so its chosen editor is run directly.
+- Pi's Ctrl+G, which writes the message in an external editor, uses the chosen one too: `mensaje.ts` replaces `SettingsManager.prototype.getExternalEditorCommand`, without writing `settings.json`. Those with a window get `--wait`, since pi reads the message when the command ends. Check it when updating pi.
 - One in the terminal takes it until it closes (`src/comun/terminal.ts`); if the file changed, `EVENTO_GUARDADO` tells the model. One with a window is opened apart and the file is watched, which only reads git again: who saved it, the user or the agent, cannot be known.
 
 ## lazygit

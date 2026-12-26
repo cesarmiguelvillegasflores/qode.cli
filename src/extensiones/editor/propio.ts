@@ -15,8 +15,9 @@ import { abrirVentana, prestarTerminal } from "../../comun/terminal.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { transparentar } from "../../comun/transparencia.ts";
 import { buscarContenedor, esEditor, obtenerTui, sinPreguntas } from "../../comun/tui.ts";
-import { delSistema, esteEquipo, instalados } from "./catalogo.ts";
+import { delSistema, esteEquipo, instalado, instalados } from "./catalogo.ts";
 import type { Editor } from "./catalogo.ts";
+import { escribirEnElElegido } from "./mensaje.ts";
 import { textos } from "./textos.ts";
 
 const CADA = 1000;
@@ -32,15 +33,13 @@ interface Fila extends Elemento {
  * archivo. Uno de terminal la ocupa hasta que se cierra; uno con ventana se abre aparte.
  */
 export function editorPropio(pi: ExtensionAPI) {
+    escribirEnElElegido();
     // Abiertos en una ventana: no se sabe cuándo se guardan.
     const vigilados = new Set<string>();
 
     const elDelSistema = () => delSistema(esteEquipo(), pi.getSettings().externalEditor);
     // Si se desinstaló el elegido, el del sistema.
-    const elegido = () => {
-        const { id } = leerEditorPropio();
-        return (id !== undefined && instalados(esteEquipo()).find((uno) => uno.id === id)) || elDelSistema();
-    };
+    const elegido = () => instalado(leerEditorPropio().id, esteEquipo()) ?? elDelSistema();
 
     async function abrir(ctx: ExtensionContext, { ruta, linea = 1, avisar }: AvisoEditar) {
         const t = textos();
@@ -175,12 +174,11 @@ export function editorPropio(pi: ExtensionAPI) {
                     }
                     return;
                 }
-                const opciones = instalados(esteEquipo());
-                const editor = opciones.find((uno) => uno.id === id);
+                const editor = instalado(id, esteEquipo());
                 if (editor) {
                     usar(ctx, editor);
                 } else {
-                    const validos = opciones.map((uno) => uno.id).join(", ");
+                    const validos = instalados(esteEquipo()).map((uno) => uno.id).join(", ");
                     ctx.ui.notify(textos().desconocido(escaparLinea(id), validos), "error");
                 }
             },

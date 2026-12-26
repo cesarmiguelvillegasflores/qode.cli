@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
+import { SettingsManager } from "@earendil-works/pi-coding-agent";
 import { guardarEditorPropio, leerEditorPropio } from "../../src/comun/editorPropio.ts";
+import { escribirEnElElegido } from "../../src/extensiones/editor/mensaje.ts";
 import { delSistema, instalados } from "../../src/extensiones/editor/catalogo.ts";
 
 const OPCIONES = { skip: process.platform === "win32" };
@@ -70,4 +72,18 @@ test("la elección se guarda sin tocar los demás ajustes, y lo inválido no cue
     assert.deepEqual(leerEditorPropio(ruta), { id: "nvim", siempre: true });
     guardarEditorPropio({ siempre: false }, ruta);
     assert.deepEqual(leerEditorPropio(ruta), { siempre: false });
+});
+
+test("ctrl+g escribe en el elegido, y sin él en el de Pi", OPCIONES, (t) => {
+    const { equipo: e } = equipo(t, ["nvim", "code", "emacs"]);
+    const comando = (id?: string) => {
+        escribirEnElElegido(() => e, () => ({ ...(id && { id }), siempre: false }));
+        return SettingsManager.inMemory({ externalEditor: "el-de-pi" }).getExternalEditorCommand();
+    };
+    assert.equal(comando("nvim"), "nvim");
+    // Pi lee el mensaje cuando acaba el comando.
+    assert.equal(comando("code"), "code --wait");
+    assert.equal(comando("emacs"), "emacs -nw");
+    assert.equal(comando(), "el-de-pi");
+    assert.equal(comando("helix"), "el-de-pi");
 });

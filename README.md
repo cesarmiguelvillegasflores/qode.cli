@@ -121,7 +121,7 @@ qode --help                                    # every option (pi's)
 
 - **Review changes** (`Ctrl+R` or `/qode:changes`): full screen, the files not yet committed in git, whoever changed them, by worktree (branch and folder), next to the whole chosen file, with what was added and removed. `Enter` goes to the file, to move around it, select with `Shift` or the mouse, jump between changes with `[` `]` and edit it right there with `E`; in the list, `Tab` edits. If the folder has no git repository, it offers to create one.
 - **null explains the changes**: press `Ctrl+N` on a file, or after selecting some lines in it, and null goes to them and tells you what the AI did there, balloon by balloon. Then you can ask it a question with `P`. It uses your current model, apart from the conversation.
-- **Your own editor** (`Ctrl+E` in the changes): opens the file at the line you are on in Neovim, LazyVim, Vim, Helix, VS Code, Zed… and brings you back with the changes up to date. By default it is your system's (`$VISUAL` or `$EDITOR`); `/editor` lists the installed ones, and lets you always use yours instead of qode.cli's.
+- **Your own editor** (`Ctrl+E` in the changes): opens the file at the line you are on in Neovim, LazyVim, Vim, Helix, VS Code, Zed… and brings you back with the changes up to date. By default it is your system's (`$VISUAL` or `$EDITOR`); `/editor` lists the installed ones, and lets you always use yours instead of qode.cli's. `Ctrl+G` in the chat writes your message in it too.
 - **lazygit** (`Alt+G`, `/lazygit` or a click on the branch in STATS): commits, branches, push, conflicts and history with [lazygit](https://github.com/jesseduffield/lazygit), over the whole terminal; `q` returns to qode.cli. It is a separate program: if you don't have it, qode.cli shows the command to install it on your system.
 - **Built-in editor**: syntax colors, selection with the keyboard or the mouse, copy and paste, and undo. `Ctrl+S` saves and `Esc` closes, asking first if anything is unsaved.
   - If the agent or another program changed the file meanwhile, it asks before overwriting it.
@@ -156,6 +156,7 @@ qode --help                                    # every option (pi's)
 | `/login` | Connect a model provider |
 | `/model` | Choose the model |
 | `/permissions` | See and remove the saved permissions |
+| `Ctrl+G` | Write the message in your editor |
 | `/editor` | Choose your editor |
 | `/theme [name]` | Choose the theme |
 | `/language [en\|es]` | Change qode.cli's language |

@@ -121,7 +121,7 @@ qode --help                                    # todas las opciones (las de pi)
 
 - **Revisar los cambios** (`Ctrl+R` o `/qode:changes`): a pantalla completa, los archivos sin confirmar en git, los haya cambiado quien los haya cambiado, por worktree (rama y carpeta), junto al archivo elegido entero, con lo agregado y lo eliminado. `Enter` pasa al archivo, para moverte por él, señalar con `Shift` o el ratón, saltar entre cambios con `[` `]` y editarlo ahí mismo con `E`; en la lista, edita `Tab`. Si la carpeta no tiene un repositorio de git, te ofrece crearlo.
 - **null explica los cambios**: pulsa `Ctrl+N` en un archivo, o tras señalar en él unas líneas, y null va hasta ellas y te cuenta lo que la IA hizo ahí, nube a nube. Después puedes preguntarle con `P`. Usa tu modelo actual, aparte de la conversación.
-- **Tu propio editor** (`Ctrl+E` en los cambios): abre el archivo, en la línea donde estás, en Neovim, LazyVim, Vim, Helix, VS Code, Zed… y al volver los cambios están al día. Por defecto es el de tu sistema (`$VISUAL` o `$EDITOR`); `/editor` muestra los que tienes instalados, y permite usar siempre el tuyo en vez del de qode.cli.
+- **Tu propio editor** (`Ctrl+E` en los cambios): abre el archivo, en la línea donde estás, en Neovim, LazyVim, Vim, Helix, VS Code, Zed… y al volver los cambios están al día. Por defecto es el de tu sistema (`$VISUAL` o `$EDITOR`); `/editor` muestra los que tienes instalados, y permite usar siempre el tuyo en vez del de qode.cli. Con `Ctrl+G`, en el chat, también escribes en él tu mensaje.
 - **lazygit** (`Alt+G`, `/lazygit` o clic en la rama del panel ESTADO): commits, ramas, push, conflictos e historial con [lazygit](https://github.com/jesseduffield/lazygit), en toda la terminal; con `q` vuelves a qode.cli. Es un programa aparte: si no lo tienes, qode.cli te muestra el comando para instalarlo en tu sistema.
 - **Editor integrado**: colores de sintaxis, selección con el teclado o el ratón, copiar y pegar, y deshacer. `Ctrl+S` guarda y `Esc` cierra, y pregunta antes si queda algo sin guardar.
   - Si el agente u otro programa cambió el archivo mientras tanto, pregunta antes de sobrescribirlo.
@@ -156,6 +156,7 @@ qode --help                                    # todas las opciones (las de pi)
 | `/login` | Conectar un proveedor de modelos |
 | `/model` | Elegir el modelo |
 | `/permissions` | Ver y quitar los permisos guardados |
+| `Ctrl+G` | Escribir el mensaje en tu editor |
 | `/editor` | Elegir tu editor |
 | `/theme [nombre]` | Elegir el tema |
 | `/language [en\|es]` | Cambiar el idioma de qode.cli |
