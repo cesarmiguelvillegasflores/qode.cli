@@ -4,6 +4,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import type { TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
 import { Bocadillo, DURACION_BROTE, brotar, sitioDelBocadillo } from "../../../src/comun/null/bocadillo.ts";
 import type { Contenido } from "../../../src/comun/null/bocadillo.ts";
+import { relojFalso } from "../reloj.ts";
 
 const PANTALLA = { filas: 40, columnas: 110 };
 const MINIATURA = { id: "null", fila: 36, col: 1, ancho: 7, alto: 4 };
@@ -46,7 +47,7 @@ test("al salir crece sin mover la colita de sitio", () => {
 });
 
 test("se dibuja pegado a null, lo sigue y pasa el puntero a su contenido", (t) => {
-    t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 1_000_000 });
+    relojFalso(t);
     const eventos: TuiMouseEvent[] = [];
     const contenido: Contenido = {
         focused: false,

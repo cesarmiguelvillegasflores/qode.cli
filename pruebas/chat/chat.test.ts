@@ -9,6 +9,7 @@ import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS } from "../../src/comun/zonas.ts
 import { ESTADO_MODO } from "../../src/comun/modo.ts";
 import { chat } from "../../src/extensiones/chat/index.ts";
 import { paneles } from "../../src/extensiones/paneles/index.ts";
+import { relojFalso } from "../comun/reloj.ts";
 
 // Pi no lo exporta.
 const { KeybindingsManager: TeclasDePi } = await import(
@@ -107,8 +108,8 @@ function preparar({ mensajes = false, escrito = "", conTarjeta = true, columnas 
 }
 
 function conReloj(t: TestContext) {
-    t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 1_000_000 });
-    return (ms = 1000) => t.mock.timers.tick(ms);
+    const reloj = relojFalso(t);
+    return (ms = 1000) => reloj.tick(ms);
 }
 
 const hayMini = (lineas: string[]) => lineas.some((l) => l.includes(FILA_MINI));

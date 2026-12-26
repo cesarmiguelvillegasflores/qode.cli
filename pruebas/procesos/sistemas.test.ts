@@ -108,7 +108,10 @@ test("en Windows cada señal tiene su equivalente", async () => {
     assert.deepEqual(preguntas, ["parar 7", "seguir 7", "matar 7"]);
 });
 
-test("el ayudante contesta en orden, y se abre otra vez si se cierra, pero no siempre", async () => {
+test("el ayudante contesta en orden, y se abre otra vez si se cierra, pero no siempre", async (t) => {
+    // El ayudante no mantiene abierto a qode, ni tampoco esta prueba.
+    const abierta = setInterval(() => {}, 1000);
+    t.after(() => clearInterval(abierta));
     const programa = `
         require("node:readline").createInterface({ input: process.stdin }).on("line", (linea) => {
             if (linea === "adios") process.exit();
