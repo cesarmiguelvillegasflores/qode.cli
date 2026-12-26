@@ -43,6 +43,7 @@ test("uses the user's keys and leaves out actions without a key", () => {
         "Review and edit uncommitted changes",
         "Choose a change in the Changes panel",
         "Manage the background processes",
+        "Open the subagents screen",
         "Open lazygit: commits, branches and history",
         "Open or rename a session",
         "Dictate with your voice (again to finish)",
