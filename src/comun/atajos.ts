@@ -40,6 +40,9 @@ export const TECLA_PANEL_CAMBIOS = "alt+a" satisfies KeyId;
 // Abre las sesiones del proyecto (extensión `sesiones`).
 export const TECLA_SESIONES = "alt+r" satisfies KeyId;
 
+// Abre los procesos en segundo plano (extensión `procesos`). Alt+P es de Pi en WSL.
+export const TECLA_PROCESOS = "alt+s" satisfies KeyId;
+
 // Abre lazygit (extensión `lazygit`), también desde los cambios.
 export const TECLA_LAZYGIT = "alt+g" satisfies KeyId;
 

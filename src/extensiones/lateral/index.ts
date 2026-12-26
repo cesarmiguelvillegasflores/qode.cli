@@ -14,8 +14,8 @@ import { EVENTO_LAZYGIT, EVENTO_REPOSITORIO, leerRama } from "../../comun/git.ts
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
 import { modeloReal } from "../../comun/modelo.ts";
 import { modoActual } from "../../comun/modo.ts";
-import { EVENTO_PROCESOS } from "../../comun/procesos.ts";
-import type { AvisoProcesos, Proceso } from "../../comun/procesos.ts";
+import { EVENTO_PROCESOS, EVENTO_VER_PROCESOS } from "../../comun/procesos.ts";
+import type { AvisoProcesos, AvisoVerProcesos, Proceso } from "../../comun/procesos.ts";
 import { EVENTO_VER_SESIONES, primerMensajeDe, tituloDeSesion } from "../../comun/sesion.ts";
 import { EVENTO_TAREAS } from "../../comun/tareas.ts";
 import type { AvisoTareas, Tarea } from "../../comun/tareas.ts";
@@ -132,6 +132,9 @@ export function lateral(pi: ExtensionAPI) {
                 pi.events.emit(EVENTO_VER_SESIONES, undefined);
             } else if (accion.tipo === "lazygit") {
                 pi.events.emit(EVENTO_LAZYGIT, undefined);
+            } else if (accion.tipo === "procesos") {
+                const { tipo: _tipo, ...aviso } = accion;
+                pi.events.emit(EVENTO_VER_PROCESOS, aviso satisfies AvisoVerProcesos);
             } else {
                 const aviso: AvisoVerCambios = accion.opcion === VER_CAMBIOS ? {} : { ruta: accion.opcion };
                 pi.events.emit(EVENTO_VER_CAMBIOS, aviso);

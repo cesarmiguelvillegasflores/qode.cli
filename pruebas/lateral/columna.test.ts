@@ -165,14 +165,22 @@ test("los paneles van pegados, con lo que hay en cada uno en su esquina", () => 
 });
 
 const servidores = (n: number) =>
-    Array.from({ length: n }, (_, i) => ({ pid: i, comando: `npm run dev${i}`, desde: Date.now() - 119_000 }));
+    Array.from({ length: n }, (_, i) => ({ pid: i, inicio: i, comando: `npm run dev${i}`, desde: Date.now() - 119_000, pausado: false }));
 
 test("los procesos dicen qué son y cuánto llevan, y sin ellos no está su panel", () => {
     const { texto } = dibujar({}, pasos(2, 0), 50, { procesos: servidores(2) });
-    assert.match(texto, /■ CHANGES [^]*■ PROCESSES ─+ 2 running ─╮\n│ ● npm run dev0 +2m │\n│ ● npm run dev1 +2m │[^]*■ TASKS /);
+    assert.match(texto, /■ CHANGES [^]*■ PROCESSES ─+ 2 running · alt\+s ─╮\n│ ● npm run dev0 +2m │\n│ ● npm run dev1 +2m │[^]*■ TASKS /);
     assert.doesNotMatch(dibujar().texto, /PROCESSES/);
-    const largo = [{ pid: 1, comando: `a\x1b[2J\n${"日x".repeat(60)}`, desde: 0 }];
+    const largo = [{ pid: 1, inicio: 1, pausado: false, comando: `a\x1b[2J\n${"日x".repeat(60)}`, desde: 0 }];
     dibujar({}, [], 50, { procesos: largo });
+});
+
+test("uno en pausa lo dice y no cuenta, y cada uno abre el suyo", () => {
+    const [uno, dos] = servidores(2);
+    const { texto, botones } = dibujar({}, [], 50, { procesos: [uno!, { ...dos!, pausado: true }] });
+    assert.match(texto, /1 running[^]*● npm run dev0 +2m │\n│ ○ npm run dev1 +paused │/);
+    const suyos = botones.flatMap(({ accion }) => (accion.tipo === "procesos" ? [accion.pid] : []));
+    assert.deepEqual(suyos, [0, 1]);
 });
 
 test("los cuatro paneles caben en la terminal más baja, y dice cuántos procesos faltan", () => {

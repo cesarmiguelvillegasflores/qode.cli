@@ -8,11 +8,16 @@ import type { Marca } from "./marca.ts";
 const MS_POR_TIC = 10;
 const SHELLS = ["sh", "bash", "dash", "zsh", "fish"];
 
-interface Datos {
-    pid: number;
+interface Estado {
+    // «T» si está en pausa y «Z» si ya acabó.
+    letra: string;
     padre: number;
     // En tics.
     inicio: number;
+}
+
+interface Datos extends Estado {
+    pid: number;
     argumentos: string[];
 }
 
@@ -22,10 +27,8 @@ interface Datos {
  * ya cerrado. `raiz` es `/proc`, que solo existe en Linux.
  */
 export async function leerProcesos(proyecto: string, raiz = "/proc"): Promise<Proceso[]> {
-    const pids = (await readdir(raiz)).filter((nombre) => /^\d+$/.test(nombre)).map(Number);
-    const leer = (pid: number, archivo: string) =>
-        // Es de otro usuario o acaba de terminar.
-        readFile(join(raiz, String(pid), archivo), "utf8").catch(() => undefined);
+    const pids = await leerPids(raiz);
+    const leer = (pid: number, archivo: string) => leerDe(raiz, pid, archivo);
 
     const padres = new Map<number, number>();
     const mirar = async (pid: number) => {
@@ -74,16 +77,41 @@ export async function leerProcesos(proyecto: string, raiz = "/proc"): Promise<Pr
         .sort((a, b) => a.inicio - b.inicio || a.pid - b.pid)
         .map((datos) => ({
             pid: datos.pid,
+            inicio: datos.inicio,
             comando: describir(datos, hijosDe, proyecto),
             desde: arranque + datos.inicio * MS_POR_TIC,
+            pausado: datos.letra === "T",
         }));
 }
 
+/** El estado de todos los procesos del sistema, por su número. */
+export async function leerEstados(raiz = "/proc") {
+    const estados = new Map<number, Estado>();
+    await Promise.all(
+        (await leerPids(raiz)).map(async (pid) => {
+            const estado = leerEstado((await leerDe(raiz, pid, "stat")) ?? "");
+            if (estado) {
+                estados.set(pid, estado);
+            }
+        }),
+    );
+    return estados;
+}
+
+async function leerPids(raiz: string) {
+    return (await readdir(raiz)).filter((nombre) => /^\d+$/.test(nombre)).map(Number);
+}
+
+// undefined si es de otro usuario o acaba de terminar.
+function leerDe(raiz: string, pid: number, archivo: string) {
+    return readFile(join(raiz, String(pid), archivo), "utf8").catch(() => undefined);
+}
+
 // «pid (nombre) estado padre …». El nombre puede llevar espacios y paréntesis.
-function leerEstado(stat: string) {
+function leerEstado(stat: string): Estado | undefined {
     const campos = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
     const [padre, inicio] = [Number(campos[1]), Number(campos[19])];
-    return padre >= 0 && inicio >= 0 ? { padre, inicio } : undefined;
+    return padre >= 0 && inicio >= 0 ? { letra: campos[0]!, padre, inicio } : undefined;
 }
 
 // Con «cd web && npm run dev &» queda un shell esperando a npm: interesa npm.

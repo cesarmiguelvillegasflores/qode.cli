@@ -7,9 +7,11 @@ import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { Proceso } from "../../src/comun/procesos.ts";
+import { terminar } from "../../src/extensiones/procesos/control.ts";
 import { REGLA, procesos } from "../../src/extensiones/procesos/index.ts";
 import { leerProcesos } from "../../src/extensiones/procesos/lista.ts";
-import { comandoDelUsuario, leerMarca, marcar } from "../../src/extensiones/procesos/marca.ts";
+import { entornoDelUsuario, leerMarca, marcar } from "../../src/extensiones/procesos/marca.ts";
 
 const QODE = 100;
 const PROYECTO = "/p/web";
@@ -98,26 +100,33 @@ test("la marca vuelve igual, aunque la carpeta tenga caracteres raros", () => {
 test("encuentra un proceso de verdad cuando acaba su comando", { skip: process.platform !== "linux" }, async (t) => {
     const proyecto = await mkdtemp(join(tmpdir(), "qode-proyecto-"));
     t.after(() => rm(proyecto, { recursive: true }));
-    const env = { ...process.env };
+    const env = entornoDelUsuario(process.env, "/programas");
+    assert.match(env["PATH"]!, /^\/programas:/);
     delete env["PI_SESSION_ID"];
     marcar(env, { qode: process.pid, proyecto });
-    const orden = comandoDelUsuario("sleep 47 > /dev/null 2>&1 & echo $!; read x");
+    const orden = "(while true; do sleep 47; done) > /dev/null 2>&1 & echo $!; read x";
+    let lista: Proceso[] = [];
     const shell = spawn("bash", ["-c", orden], { env, stdio: ["pipe", "pipe", "ignore"] });
     const pid = Number(await new Promise((resolver) => shell.stdout.once("data", resolver)));
-    t.after(() => process.kill(pid));
+    t.after(() => terminar({ pid, inicio: lista[0]!.inicio }));
     await esperar(50);
     assert.deepEqual(await leerProcesos(proyecto), []);
     const fin = new Promise((resolver) => shell.once("exit", resolver));
     shell.stdin.end("\n");
     await fin;
-    const lista = await leerProcesos(proyecto);
-    assert.deepEqual(lista.map(({ comando }) => comando), ["sleep 47"]);
+    // El shell que repite, no lo que está repitiendo.
+    lista = await leerProcesos(proyecto);
+    assert.deepEqual(lista.map((uno) => uno.pid), [pid]);
     assert.ok(Math.abs(Date.now() - lista[0]!.desde) < 5000);
 });
 
 test("la regla solo va al prompt si está bash", () => {
     const oyentes = new Map<string, Function>();
-    procesos({ on: (evento: string, funcion: Function) => oyentes.set(evento, funcion) } as unknown as ExtensionAPI);
+    procesos({
+        on: (evento: string, funcion: Function) => oyentes.set(evento, funcion),
+        events: { on() {} },
+        registerCommand() {},
+    } as unknown as ExtensionAPI);
     const reglas = (selectedTools: string[]) => {
         const systemPromptOptions = { selectedTools, promptGuidelines: [] as string[] };
         oyentes.get("before_agent_start")!({ systemPromptOptions });

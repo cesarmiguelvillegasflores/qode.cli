@@ -8,6 +8,7 @@ import {
     TECLA_LAZYGIT,
     TECLA_MODO,
     TECLA_PANEL_CAMBIOS,
+    TECLA_PROCESOS,
     TECLA_SESIONES,
 } from "../../comun/atajos.ts";
 import type { Elemento } from "../../comun/filas.ts";
@@ -46,6 +47,7 @@ const CONOCIDOS: [grupo: IdGrupo, comandos: Conocido[]][] = [
             { nombre: "permissions" },
             { nombre: "qode:changes", teclas: [TECLA_CAMBIOS] },
             { nombre: "qode:changes-panel", teclas: [TECLA_PANEL_CAMBIOS] },
+            { nombre: "qode:processes", teclas: [TECLA_PROCESOS] },
             { nombre: "lazygit", teclas: [TECLA_LAZYGIT] },
             { nombre: "editor" },
             { nombre: "qode:sessions", teclas: [TECLA_SESIONES] },

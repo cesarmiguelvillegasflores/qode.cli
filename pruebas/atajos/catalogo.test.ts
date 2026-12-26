@@ -42,6 +42,7 @@ test("usa las teclas del usuario y omite las acciones sin tecla", () => {
         "Learn with null", "Switch mode: plan, manual or auto",
         "Review and edit uncommitted changes",
         "Choose a change in the Changes panel",
+        "Manage the background processes",
         "Open lazygit: commits, branches and history",
         "Open or rename a session",
         "New session",

@@ -19,8 +19,15 @@ export function marcar(entorno: NodeJS.ProcessEnv, { qode, proyecto }: Marca) {
     entorno[VARIABLE] = `${qode}:${proyecto}`;
 }
 
-export function comandoDelUsuario(comando: string) {
-    return `export ${DEL_USUARIO}=1; ${comando}`;
+/**
+ * Las variables de un comando de «!». Tienen que llegarle al propio shell: puestas dentro
+ * con `export`, un bucle en segundo plano, que es ese shell, quedaba sin reconocer.
+ * `programas` es la carpeta de los que descarga Pi, que él también añade.
+ */
+export function entornoDelUsuario(entorno: NodeJS.ProcessEnv, programas: string): NodeJS.ProcessEnv {
+    const carpetas = (entorno["PATH"] ?? "").split(":").filter(Boolean);
+    const PATH = (carpetas.includes(programas) ? carpetas : [programas, ...carpetas]).join(":");
+    return { ...entorno, PATH, [DEL_USUARIO]: "1" };
 }
 
 /** La marca de un comando, según su `/proc/<pid>/environ`. */

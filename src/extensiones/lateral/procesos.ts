@@ -10,10 +10,10 @@ import { textos } from "./textos.ts";
 
 /** Cada proceso y cuánto lleva en marcha, en `alto` filas como mucho. */
 export function dibujarProcesos(procesos: readonly Proceso[], alto: number, theme: Theme): Linea[] {
-    const lineas = procesos.map(({ comando, desde }) => {
-        const tiempo = formatearTiempo(Date.now() - desde);
+    const lineas = procesos.map(({ comando, desde, pausado }) => {
+        const tiempo = pausado ? textos().enPausa : formatearTiempo(Date.now() - desde);
         const visible = recortar(escaparLinea(comando), INTERIOR - 2 - visibleWidth(tiempo) - 2, "final");
-        return aLosLados(`${theme.fg("success", "●")} ${theme.fg("text", visible)}`, theme.fg("muted", tiempo));
+        return aLosLados(`${pausado ? theme.fg("warning", "○") : theme.fg("success", "●")} ${theme.fg("text", visible)}`, theme.fg("muted", tiempo));
     });
     // Con una sola fila, cuántos hay lo dice la esquina del panel.
     if (lineas.length <= alto || alto < 2) {

@@ -1,5 +1,5 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { TECLA_PANEL_CAMBIOS, nombreDeTecla } from "../../comun/atajos.ts";
+import { TECLA_PANEL_CAMBIOS, TECLA_PROCESOS, nombreDeTecla } from "../../comun/atajos.ts";
 import type { Proceso } from "../../comun/procesos.ts";
 import type { Tarea } from "../../comun/tareas.ts";
 import type { Zona } from "../../comun/zonas.ts";
@@ -81,8 +81,8 @@ function disponer(contenido: Contenido, alto: number, theme: Theme): ReadonlyMap
     return repartir(peticiones, alto);
 }
 
-// Lo que se puede pulsar: la rama o la sesión del panel STATS, o un archivo de los cambios.
-export type Accion = { tipo: "lazygit" } | { tipo: "sesiones" } | { tipo: "cambio"; opcion: string };
+// Lo que se puede pulsar: la rama o la sesión del panel STATS, un proceso o un archivo de los cambios.
+export type Accion = { tipo: "lazygit" } | { tipo: "sesiones" } | { tipo: "procesos"; pid?: number } | { tipo: "cambio"; opcion: string };
 
 export interface Boton {
     accion: Accion;
@@ -104,6 +104,9 @@ export interface Columna {
 // Lo que abre cada fila de STATS que se puede pulsar.
 const ABRE: Record<string, Accion> = { rama: { tipo: "lazygit" }, sesion: { tipo: "sesiones" } };
 
+// La que lleva a cada panel.
+const TECLAS: Partial<Record<Panel, string>> = { cambios: TECLA_PANEL_CAMBIOS, procesos: TECLA_PROCESOS };
+
 // La zona de cada panel, para que null lo señale.
 const ZONAS: Record<Panel, string> = {
     estado: "estado",
@@ -124,9 +127,10 @@ export function dibujarColumna(
     for (const [panel, filas] of disponer(contenido, alto, theme)) {
         const { lineas, cuenta, zonas = [], botones = [] } = dibujarContenido(panel, contenido, filas - BORDES, theme);
         const titulo = theme.fg("accent", theme.bold(t.paneles[panel]));
+        const tecla = TECLAS[panel];
         // El único que toma el teclado. Mientras lo tiene, su borde lo dice.
         const esCambios = panel === "cambios";
-        const datos = [cuenta, esCambios ? nombreDeTecla(TECLA_PANEL_CAMBIOS) : undefined].filter((dato) => dato !== undefined);
+        const datos = [cuenta, tecla && nombreDeTecla(tecla)].filter((dato) => dato !== undefined);
         const esquina = datos.length > 0 ? theme.fg("muted", datos.join(" · ")) : undefined;
         const suyo = esCambios && contenido.foco ? (texto: string) => theme.fg("accent", texto) : borde;
         const fila = columna.lineas.length;
@@ -164,8 +168,18 @@ function dibujarContenido(panel: Panel, contenido: Contenido, alto: number, them
                 }),
             };
         }
-        case "procesos":
-            return { lineas: dibujarProcesos(procesos, alto, theme), cuenta: textos().enMarcha(procesos.length) };
+        case "procesos": {
+            const lineas = dibujarProcesos(procesos, alto, theme);
+            return {
+                lineas,
+                cuenta: textos().enMarcha(procesos.filter(({ pausado }) => !pausado).length),
+                // La última fila puede decir cuántos faltan: abre el panel sin elegir ninguno.
+                botones: lineas.map((_, fila) => {
+                    const pid = lineas.length < procesos.length && fila === alto - 1 ? undefined : procesos[fila]?.pid;
+                    return { accion: { tipo: "procesos", ...(pid !== undefined && { pid }) }, fila, alto: 1 };
+                }),
+            };
+        }
         case "todos":
             return { lineas: dibujarTodos(tareas, alto, theme), cuenta: cuentaDeTodos(tareas) };
         case "cambios": {
