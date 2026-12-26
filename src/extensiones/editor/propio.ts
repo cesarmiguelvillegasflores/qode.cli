@@ -17,6 +17,7 @@ import { transparentar } from "../../comun/transparencia.ts";
 import { buscarContenedor, esEditor, obtenerTui, sinPreguntas } from "../../comun/tui.ts";
 import { delSistema, esteEquipo, instalado, instalados } from "./catalogo.ts";
 import type { Editor } from "./catalogo.ts";
+import { escribirSinVolcar } from "./escribir.ts";
 import { escribirEnElElegido } from "./mensaje.ts";
 import { textos } from "./textos.ts";
 
@@ -34,6 +35,7 @@ interface Fila extends Elemento {
  */
 export function editorPropio(pi: ExtensionAPI) {
     escribirEnElElegido();
+    escribirSinVolcar();
     // Abiertos en una ventana: no se sabe cuándo se guardan.
     const vigilados = new Set<string>();
 

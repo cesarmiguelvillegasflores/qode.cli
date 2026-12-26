@@ -21,6 +21,7 @@ export const textos = crearTextos({
         ninguno: "No editor was found. Install one or set the EDITOR variable",
         noEsta: (ruta: string) => `${ruta} no longer exists`,
         enVentana: (nombre: string) => `Opened in ${nombre}. The changes update when you save`,
+        esperando: (nombre: string) => `Writing in ${nombre}. Close the file there to come back to qode.cli.`,
         fallo: (nombre: string, motivo: string) => `${nombre} closed with an error (${motivo}). Choose another with /editor`,
     },
     es: {
@@ -42,6 +43,7 @@ export const textos = crearTextos({
         ninguno: "No se encontró ningún editor. Instala uno o define la variable EDITOR",
         noEsta: (ruta) => `${ruta} ya no existe`,
         enVentana: (nombre) => `Abierto en ${nombre}. Los cambios se actualizan cuando guardes`,
+        esperando: (nombre) => `Escribiendo en ${nombre}. Cierra ahí el archivo para volver a qode.cli.`,
         fallo: (nombre, motivo) => `${nombre} se cerró con un error (${motivo}). Elige otro con /editor`,
     },
 });
