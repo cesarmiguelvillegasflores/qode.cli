@@ -1,0 +1,38 @@
+name: Versiones
+
+# Crea en GitHub la versión de cada etiqueta que aún no la tenga, con lo que dice de ella
+# el registro de cambios. Va con dev, y no con la etiqueta, porque las etiquetas están en
+# main, donde no llega esta carpeta.
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: versiones
+
+jobs:
+  versiones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Crear las que faltan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ultima=$(git tag --list 'v*' --sort=-version:refname | head -n 1)
+          for etiqueta in $(git tag --list 'v*' --sort=version:refname); do
+            if gh release view "$etiqueta" > /dev/null 2>&1; then
+              continue
+            fi
+            node .github/notas.mjs "${etiqueta#v}" > "$RUNNER_TEMP/notas.md"
+            es_ultima=false
+            if [ "$etiqueta" = "$ultima" ]; then es_ultima=true; fi
+            gh release create "$etiqueta" --verify-tag --title "qode.cli ${etiqueta#v}" \
+              --notes-file "$RUNNER_TEMP/notas.md" --latest="$es_ultima"
+          done
