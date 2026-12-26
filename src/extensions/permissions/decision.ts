@@ -17,6 +17,10 @@ export type Classroom =
     | "dangerousCommand"
     // qode's task documents: starting a work asks on its own, and updating one only writes it.
     | "work"
+    // qode's web search, which sends only the query to the search service, and reading a page,
+    // whose address can carry data to any server.
+    | "webSearch"
+    | "webFetch"
     // From an MCP server or another extension: it is not known what it does.
     | "other";
 
@@ -40,6 +44,8 @@ const TABLE: Record<Classroom, Record<Mode, Decision>> = {
     secretsCommand: { plan: "block", manual: "always-ask", auto: "review" },
     dangerousCommand: { plan: "block", manual: "always-ask", auto: "review" },
     work: { plan: "block", manual: "allow", auto: "allow" },
+    webSearch: { plan: "allow", manual: "allow", auto: "allow" },
+    webFetch: { plan: "always-ask", manual: "ask", auto: "review" },
     other: { plan: "always-ask", manual: "ask", auto: "review" },
 };
 

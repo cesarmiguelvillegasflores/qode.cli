@@ -32,7 +32,7 @@ function rememberable(classroom: Classroom, tool: string, input: unknown) {
     if (runsCommands(tool)) {
         kind = "bash";
         rules = rulesFor((input as { command: string }).command);
-    } else if (classroom === "other") {
+    } else if (classroom === "other" || classroom === "webFetch") {
         kind = "tools";
         rules = [tool];
     } else {

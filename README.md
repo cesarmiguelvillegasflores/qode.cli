@@ -114,7 +114,7 @@ A small change is just done. A large one is announced and its steps are agreed w
 | **Manual** | Asks before editing or running commands |
 | **Auto** | The default: does not ask; a second model checks what could do harm and blocks it |
 
-In manual mode, dangerous commands, files with keys and anything outside the project always ask. Neither mode is a sandbox: both can be wrong. [Modes and permissions](docs/en/guide/modes-and-permissions.md)
+In manual mode, dangerous commands, files with keys and anything outside the project always ask. Neither mode is a sandbox: both can be wrong. The agent can also search the web and read pages. [Modes and permissions](docs/en/guide/modes-and-permissions.md)
 
 ### And when you close, a summary
 

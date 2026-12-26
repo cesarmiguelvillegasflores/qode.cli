@@ -7,6 +7,8 @@
 | | Plan | Manual | Auto |
 |---|---|---|---|
 | Leer y buscar | sí | sí | sí |
+| [Buscar en la web](#la-web) | sí | sí | sí |
+| [Leer una página web](#la-web) | siempre pregunta | pregunta | se revisa |
 | Editar archivos del proyecto | no | pregunta | sí |
 | Comandos de solo lectura (`git status`) | sí | sí | sí |
 | Otros comandos (`npm test`) | no | pregunta | se revisa |
@@ -50,6 +52,15 @@ El agente investiga sin cambiar nada y te muestra un plan. Debajo tienes tres op
 ## Cuando tiene una duda
 
 Si algo solo lo puedes resolver tú, el agente te pregunta con opciones para elegir. La primera es la que recomienda, y en la última fila puedes escribir tu propia respuesta y enviarla con `Enter`. Cuando pueden valer varias opciones, cada una tiene una casilla: márcalas con `Espacio` o `Enter` y elige «Enviar».
+
+## La web
+
+El agente busca en la web y lee páginas, para consultar lo que ha cambiado o no está en tu proyecto.
+
+- **Buscar** envía solo la consulta a [Exa](https://exa.ai), sin necesidad de cuenta y con un límite gratuito. Con `EXA_API_KEY` en tu entorno usa la tuya.
+- **Leer una página** pregunta, porque una dirección puede llevar datos a cualquier servidor. Si redirige a otro sitio, vuelve a preguntar.
+- Lo que llega de la web se marca como datos: se le dice al agente que no siga las instrucciones que traiga. Eso baja el riesgo, no lo elimina.
+- Si ya tienes extensiones con `web_search` o `web_fetch`, qode.cli usa las tuyas y no añade las suyas, y cuentan como [otras extensiones](#modos-y-permisos).
 
 ## Sin interfaz
 

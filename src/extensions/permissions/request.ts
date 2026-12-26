@@ -8,6 +8,7 @@ import { runsCommands } from "../../shared/shell.ts";
 import { SUBAGENT_TOOL } from "../../shared/subagents.ts";
 import { TASKS_TOOL } from "../../shared/tasks.ts";
 import { escapeText } from "../../shared/text.ts";
+import { WEB_FETCH_TOOL, WEB_SEARCH_TOOL } from "../../shared/web.ts";
 import { SIZE_TOOL, START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
 import type { Classroom } from "./decision.ts";
 import { OLD_PERMISSIONS_FILE, PERMISSIONS_FILE } from "./saved.ts";
@@ -121,10 +122,16 @@ export function createRequestInfo(e: Call, project: string): PermissionRequest {
     if (runsCommands(e.toolName)) {
         return requestCommand(e.toolName, String((e.input as { command?: unknown }).command ?? ""));
     }
+    if (e.toolName === WEB_FETCH_TOOL) {
+        const { url } = e.input as { url?: unknown };
+        return { classroom: "webFetch", question: texts().allow(e.toolName), detail: escapeText(String(url ?? "")) };
+    }
     return {
         classroom: FREE.has(e.toolName)
             ? "read"
-            : WORK.has(e.toolName)
+            : e.toolName === WEB_SEARCH_TOOL
+              ? "webSearch"
+              : WORK.has(e.toolName)
               ? "work"
               : e.toolName === "powershell"
                 ? "command"

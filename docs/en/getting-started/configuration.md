@@ -39,6 +39,8 @@ Like pi, qode.cli loads files such as `AGENTS.md` or `CLAUDE.md` from the projec
 
 qode.cli turns on pi's `grep`, `find` and `ls`, so the agent can search without a command, and without asking you, each time. Choose them yourself with pi's `defaultTools` setting (`["-grep"]` removes one, a list of names replaces them all) or with `--tools` and `--exclude-tools`.
 
+It also adds `qode_web_search` and `qode_web_fetch`, to [search the web and read pages](../guide/modes-and-permissions.md#the-web). `--exclude-tools qode_web_search,qode_web_fetch` removes them.
+
 ---
 
 ← [First steps](first-steps.md) · [The interface](../guide/interface.md) →

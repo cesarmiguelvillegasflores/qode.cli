@@ -6,6 +6,9 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ## [Sin publicar]
 
+### Añadido
+
+- El agente busca en la web (con Exa, sin cuenta) y lee páginas. Leer una página pregunta, o se revisa en modo auto. Si ya tienes herramientas `web_search` o `web_fetch`, se usan las tuyas.
 - En `/help`, «Skills», «Servidores MCP» y «Extensiones y paquetes» abren su propia lista: qué son, cómo instalarlos o crearlos, la lección de null y los tuyos.
 - Una pantalla de skills, servidores MCP, paquetes y extensiones (`Alt+E`, `/qode:addons`): verlos, apagarlos, quitarlos o añadir nuevos.
 - La skill `skill-creator` de Anthropic viene con qode.cli (Apache 2.0): pídele una skill con tus palabras.
