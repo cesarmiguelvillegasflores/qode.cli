@@ -24,10 +24,22 @@ En [los cambios](cambios.md), null se ofrece a ayudarte a revisar lo que hizo la
 
 Usa tu modelo actual, aparte de la conversación: no interrumpe al agente ni ocupa su contexto. Mientras qode.cli está abierto recuerda lo que explicó, así que volver a verlo no gasta tokens, salvo que el archivo cambie.
 
-## Te enseña a usar qode.cli
+## Te enseña
 
-- **Ayuda** (`Ctrl+H` o `/help`): elige un tema y null te lo enseña en persona mientras sigues usando qode.cli, o haz a tu modelo una pregunta libre sobre pi y qode.cli.
-- **Bienvenida** (`/welcome`): null vuelve a explicar toda la pantalla.
+`Ctrl+H` o `/help` abre la ayuda: elige un tema y null te lo enseña en persona, sobre la pantalla, mientras sigues usando qode.cli. No hace falta saber nada de IA para empezar.
+
+<img src="../../../imagenes/capturas/ayuda.webp" alt="La ayuda de null, con los temas que enseña y el buscador" width="420">
+
+| Grupo | Qué aprendes |
+|---|---|
+| **Lo básico** | Qué es un agente, un modelo y un proveedor, los tokens y la ventana de contexto, y el nivel de razonamiento |
+| **Usar qode.cli** | Herramientas y permisos, sesiones, compactar, y comandos y atajos |
+| **Ampliar el agente** | Skills, servidores MCP, plantillas de prompt, extensiones, y `AGENTS.md` y `CLAUDE.md` |
+| **Otra cosa** | Tu propia pregunta sobre pi y qode.cli, que responde tu modelo actual |
+
+Escribe para buscar un tema. `/help tema` lo abre directamente.
+
+`/welcome` hace que null vuelva a explicar toda la pantalla, como la primera vez.
 
 ## Muestra qué hace el agente
 

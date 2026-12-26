@@ -24,10 +24,22 @@ In [the changes](changes.md), null offers to help you review what the AI did.
 
 It uses your current model, apart from the conversation: it does not interrupt the agent or fill its context. While qode.cli is open it remembers what it explained, so seeing it again uses no tokens unless the file changes.
 
-## It teaches you qode.cli
+## It teaches you
 
-- **Help** (`Ctrl+H` or `/help`): pick a topic and null teaches it in person while you keep using qode.cli, or ask your model a free question about pi and qode.cli.
-- **Welcome** (`/welcome`): null explains the whole screen again.
+`Ctrl+H` or `/help` opens the help: choose a topic and null teaches it to you in person, on the screen, while you keep using qode.cli. You don't need to know anything about AI to start.
+
+<img src="../../../imagenes/capturas/ayuda.webp" alt="null's help, with the topics it teaches and the search box" width="420">
+
+| Group | What you learn |
+|---|---|
+| **Basics** | What an agent, a model and a provider are, tokens and the context window, and the thinking level |
+| **Using qode.cli** | Tools and permissions, sessions, compacting, and commands and shortcuts |
+| **Extending the agent** | Skills, MCP servers, prompt templates, extensions, and `AGENTS.md` and `CLAUDE.md` |
+| **Something else** | Your own question about pi and qode.cli, which your current model answers |
+
+Type to search for a topic. `/help topic` opens it directly.
+
+`/welcome` makes null explain the whole screen again, as the first time.
 
 ## It shows what the agent is doing
 

@@ -78,6 +78,12 @@ Or select the lines you don't understand, and it explains just those. Then you c
 
 <img src="imagenes/capturas/null-explica.webp" alt="null explains the lines the user selected">
 
+### Learn while you use it
+
+What is an agent? And a token, a skill or an MCP server? Press `Ctrl+H`, choose a topic and null teaches it to you in person, on the screen, while you keep using qode.cli. Or ask it your own question. [The help](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/en/guide/null.md#it-teaches-you)
+
+<img src="imagenes/capturas/ayuda.webp" alt="null's help, with the topics it teaches: the basics, using qode.cli and extending the agent" width="420">
+
 ### Your editor and lazygit, one key away
 
 Open any change in Neovim, VS Code, Helix… with `Ctrl+E`, and choose which one with `/editor`. `Alt+G` opens [lazygit](https://github.com/jesseduffield/lazygit) for commits, branches and history. [Your editor and lazygit](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/en/guide/editor-and-git.md)
