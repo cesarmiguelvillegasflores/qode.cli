@@ -23,6 +23,7 @@ Escribe `/` en el chat, o pulsa `Ctrl+P` para buscarlos.
 | `/editor` | Elegir tu editor |
 | `/theme [nombre]` | Elegir el tema |
 | `/language [en\|es]` | Cambiar el idioma |
+| `/qode:voice` | [Dictar](../guia/personalizacion.md#dictado-por-voz) con la voz |
 | `/qode:sound [on\|off]` | Los [sonidos](../guia/personalizacion.md#sonidos) cuando el agente pregunta o termina |
 | `/clear` | Chat nuevo y vacío (el anterior queda guardado) |
 | `/help [tema]` | Aprender con null |

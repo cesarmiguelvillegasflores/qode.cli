@@ -20,6 +20,7 @@
 | `↑`, `↓` | Recall what you wrote before, also in the project's other sessions | |
 | `Ctrl+G` | Write the message in your editor | |
 | `Ctrl+V` | Paste a copied image | |
+| `Alt+M` | [Dictate](../guide/customization.md#voice-dictation) with your voice; again to finish | `/qode:voice` |
 | `Esc` | Stop the agent | |
 | `Ctrl+D` | Exit | `/quit` |
 

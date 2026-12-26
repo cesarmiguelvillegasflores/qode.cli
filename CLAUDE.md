@@ -35,7 +35,7 @@ Each feature is a folder in `src/extensions/` (see `docs/adr/0001-organize-by-ex
 | Working on (in `src/extensions/` unless noted) | Read |
 | --- | --- |
 | `permissions/`, `modes/` (plan, manual, auto), `questions/` (`ask_user`) | `docs/architecture/permissions.md` |
-| `chat/` (editor, footer, cover, null in miniature), `activity/`, `images/` (pasted images), `history/` (↑ across sessions), `sounds/` | `docs/architecture/chat.md` |
+| `chat/` (editor, footer, cover, null in miniature), `activity/`, `images/` (pasted images), `history/` (↑ across sessions), `sounds/`, `voice/` | `docs/architecture/chat.md` |
 | `tasks/` (`update_todos`), `processes/` | `docs/architecture/tasks.md` |
 | `changes/` (Ctrl+R, null explaining), `editor/`, `lazygit/`, `src/shared/editor/`, `src/shared/changes.ts` | `docs/architecture/changes.md` |
 | `sidebar/` (STATS, CHANGES, PROCESSES, TASKS), `sessions/`, `clear/`, `farewell/` | `docs/architecture/sidebar.md` |

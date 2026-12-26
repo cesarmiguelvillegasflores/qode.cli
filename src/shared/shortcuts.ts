@@ -45,6 +45,9 @@ export const AGENTS_KEY = "alt+w" satisfies KeyId;
 // Opens the background processes (`processes` extension). Alt+P is pi's on WSL.
 export const PROCESSES_KEY = "alt+s" satisfies KeyId;
 
+// Starts and ends the voice dictation (`voice` extension).
+export const VOICE_KEY = "alt+m" satisfies KeyId;
+
 // Opens lazygit (`lazygit` extension), from the changes too.
 export const LAZYGIT_KEY = "alt+g" satisfies KeyId;
 

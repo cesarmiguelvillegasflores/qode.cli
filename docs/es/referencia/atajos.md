@@ -20,6 +20,7 @@
 | `↑`, `↓` | Recuperar lo que escribiste antes, también en las otras sesiones del proyecto | |
 | `Ctrl+G` | Escribir el mensaje en tu editor | |
 | `Ctrl+V` | Pegar una imagen copiada | |
+| `Alt+M` | [Dictar](../guia/personalizacion.md#dictado-por-voz) con la voz; otra vez para terminar | `/qode:voice` |
 | `Esc` | Detener al agente | |
 | `Ctrl+D` | Salir | `/quit` |
 

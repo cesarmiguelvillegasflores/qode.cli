@@ -38,6 +38,16 @@
 - Questions the user opens from a command or the help do not sound, and neither does `-p` or RPC.
 - On or off is `sound` in `qode.json`, changed with `/qode:sound`.
 
+## Voice
+
+**Voice** (`src/extensions/voice/`) is Alt+M (`VOICE_KEY`) or `/qode:voice`: it records, and on the second press transcribes and writes the text at the cursor, never sending it. Everything runs on the computer.
+
+- The recorder writes raw 16 kHz mono samples to its output (`recorder.ts`), so there is no file until it ends and one WAV header (`src/shared/wav.ts`) serves every recorder. A new one must do the same.
+- The transcriber is the first ready of Voxtype, whisper.cpp (needs `voiceModel` in `qode.json`) and openai-whisper (`transcriber.ts`). Voxtype prints what it does before the text: check `voxtypeText()` when it updates.
+- A silent recording is not transcribed, because whisper makes up words from silence.
+- While recording, a widget above the chat shows the time and the keys, and Esc cancels instead of reaching the agent.
+- Windows has no recorder that works without naming the device, so it is not offered there.
+
 ## Images
 
 **Images** (`src/extensions/images/`) attaches the images pasted in the chat. Pi saves the clipboard's image in a temporary file and writes its path with the editor's `insertTextAtCursor()`; the extension wraps it and writes `[Image 1]` instead (`markers.ts`), except in a `!` command, which needs the path. On `input` it reads the files the message names and sends them with it; pi resizes them.

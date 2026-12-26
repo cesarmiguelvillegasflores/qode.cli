@@ -11,6 +11,7 @@ import {
     PROCESSES_KEY,
     SESSIONS_KEY,
     AGENTS_KEY,
+    VOICE_KEY,
 } from "../../shared/shortcuts.ts";
 import type { Item } from "../../shared/rows.ts";
 import { escapeLine } from "../../shared/text.ts";
@@ -61,6 +62,7 @@ const KNOWN: [group: GroupId, commands: Known[]][] = [
             { name: "theme" },
             { name: "language" },
             { name: "qode:sound" },
+            { name: "qode:voice", keys: [VOICE_KEY] },
             { name: "settings" },
         ],
     ],
