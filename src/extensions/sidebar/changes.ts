@@ -1,0 +1,89 @@
+import { lstatSync } from "node:fs";
+import { join, relative } from "node:path";
+import type { Theme } from "@earendil-works/pi-coding-agent";
+import { visibleWidth } from "@earendil-works/pi-tui";
+import { TECLA_CAMBIOS, nombreDeTecla } from "../../shared/shortcuts.ts";
+import { sumar } from "../../shared/changes.ts";
+import type { Archivo, Cambios } from "../../shared/changes.ts";
+import { abreviarCarpeta } from "../../shared/folder.ts";
+import { resolver } from "../../shared/edits.ts";
+import { existe } from "../../shared/paths.ts";
+import { escaparLinea, recortar } from "../../shared/text.ts";
+import { INTERIOR } from "./box.ts";
+import { aLosLados } from "./list.ts";
+import type { Lista } from "./list.ts";
+import { textos } from "./texts.ts";
+
+export interface ArchivoVisto {
+    // Absoluta y sin enlaces.
+    ruta: string;
+    visible: string;
+    // Lo editó el agente en esta sesión.
+    deLaIa: boolean;
+    // Lo que tiene sin confirmar, si hay git.
+    cambio?: Archivo;
+}
+
+// Los que enseña el panel; los demás se ven en la vista de cambios.
+const ULTIMOS = 5;
+
+// Lo que se puede elegir además de un archivo.
+export const VER_CAMBIOS = "all";
+
+// Cuándo cambió. Uno borrado ya no lo dice, y va al final.
+function momento(ruta: string) {
+    return lstatSync(ruta, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+}
+
+/**
+ * Lo que hay sin confirmar, del último cambio al primero: al confirmarlo se va. Sin
+ * git no se sabe, y son los que editó el agente.
+ */
+export function reunir(deLaIa: readonly string[], cambios: Cambios | undefined, proyecto: string): ArchivoVisto[] {
+    const real = resolver(proyecto, proyecto) ?? proyecto;
+    const suyos = new Set(deLaIa);
+    const vistos = cambios
+        ? cambios.archivos.map((cambio): ArchivoVisto => {
+              const ruta = join(cambios.raiz, cambio.ruta);
+              return { ruta, visible: relative(real, ruta), deLaIa: suyos.has(ruta), cambio };
+          })
+        : // Uno que creó y ya no está no se puede ver ni editar.
+          deLaIa.filter(existe).map((ruta): ArchivoVisto => {
+              const visible = relative(real, ruta);
+              return { ruta, visible: visible.startsWith("..") ? abreviarCarpeta(ruta) : visible, deLaIa: true };
+          });
+    const momentos = new Map(vistos.map(({ ruta }) => [ruta, momento(ruta)]));
+    return vistos.sort((a, b) => momentos.get(b.ruta)! - momentos.get(a.ruta)!);
+}
+
+export function listaDeCambios(archivos: readonly ArchivoVisto[] | undefined, theme: Theme): Lista {
+    const t = textos();
+    const sinConfirmar = (archivos ?? []).flatMap(({ cambio }) => cambio ?? []);
+    return {
+        medio: (archivos ?? []).slice(0, ULTIMOS).map(({ ruta, visible, deLaIa, cambio }) => {
+            const lineas = cambio && !cambio.opaco ? pintarLineas(cambio, theme) : "";
+            const nombre = recortar(escaparLinea(visible), INTERIOR - 2 - visibleWidth(lineas) - 2, "inicio");
+            const marca = deLaIa ? theme.fg("accent", "✦") : " ";
+            const pintado =
+                cambio?.tipo === "borrado"
+                    ? theme.fg("dim", theme.strikethrough(nombre))
+                    : theme.fg(cambio ? "text" : "muted", nombre);
+            return { id: ruta, linea: aLosLados(`${marca} ${pintado}`, lineas) };
+        }),
+        abajo: sinConfirmar.length > 0 ? [{ id: VER_CAMBIOS, linea: pintarTotal(sinConfirmar, theme) }] : [],
+        vacia: theme.fg("dim", archivos ? t.sinCambios : t.leyendo),
+    };
+}
+
+function pintarTotal(sinConfirmar: readonly Archivo[], theme: Theme) {
+    const total = pintarLineas(sumar(sinConfirmar), theme);
+    const texto = textos().verCambios(nombreDeTecla(TECLA_CAMBIOS));
+    return aLosLados(theme.fg("dim", recortar(texto, INTERIOR - visibleWidth(total) - 1, "final")), total);
+}
+
+function pintarLineas({ mas, menos }: { mas: number; menos: number }, theme: Theme) {
+    return [
+        ...(mas > 0 ? [theme.fg("toolDiffAdded", `+${mas}`)] : []),
+        ...(menos > 0 ? [theme.fg("toolDiffRemoved", `-${menos}`)] : []),
+    ].join(" ");
+}

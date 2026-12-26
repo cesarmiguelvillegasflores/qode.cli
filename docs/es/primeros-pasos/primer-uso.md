@@ -9,7 +9,7 @@ cd ~/mi-proyecto
 qode
 ```
 
-![La pantalla de inicio, con el logo, la versión, la carpeta y los atajos principales](../../../imagenes/capturas/inicio.webp)
+![La pantalla de inicio, con el logo, la versión, la carpeta y los atajos principales](../../../assets/screenshots/startup.webp)
 
 ## La primera vez
 
@@ -18,7 +18,7 @@ qode
 3. **Elige el modelo** con `/model`.
 4. **Escribe lo que necesites** y pulsa Enter.
 
-![Una sesión vacía, con el chat, null a su lado y los paneles laterales](../../../imagenes/capturas/sesion-nueva.webp)
+![Una sesión vacía, con el chat, null a su lado y los paneles laterales](../../../assets/screenshots/new-session.webp)
 
 ## Qué pasa después
 

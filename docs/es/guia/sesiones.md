@@ -20,7 +20,7 @@ Los permisos dados «durante esta sesión» y el modo no pasan a otra: cada sesi
 
 Al cerrar qode.cli con `Ctrl+D`, null se despide con lo que hiciste (tiempo, mensajes, herramientas, modelo, costo y tokens) y el comando para retomar la sesión.
 
-![La despedida de null, con el resumen de la sesión y el comando para retomarla](../../../imagenes/capturas/despedida.webp)
+![La despedida de null, con el resumen de la sesión y el comando para retomarla](../../../assets/screenshots/farewell.webp)
 
 Si prefieres que la conversación quede en tu terminal, pon en `transcript` la salida al cerrar la pantalla completa, en `/settings`.
 

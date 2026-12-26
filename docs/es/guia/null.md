@@ -8,12 +8,12 @@ null es la mascota de qode.cli. Te acompaña al lado del chat, pero sobre todo e
 
 En [los cambios](cambios.md), null se ofrece a ayudarte a revisar lo que hizo la IA.
 
-![null, en la vista de cambios, se ofrece a explicar cualquier cambio de la IA](../../../imagenes/capturas/cambios-null.webp)
+![null, en la vista de cambios, se ofrece a explicar cualquier cambio de la IA](../../../assets/screenshots/changes-null.webp)
 
 - **Un archivo entero**: elígelo y pulsa `Ctrl+N`. null recorre sus cambios, nube a nube.
 - **Solo una parte**: señala unas líneas, con `Shift` o el ratón, y pulsa `Ctrl+N`.
 
-![null explica las líneas que señaló el usuario](../../../imagenes/capturas/null-explica.webp)
+![null explica las líneas que señaló el usuario](../../../assets/screenshots/null-explains.webp)
 
 | Tecla | Qué hace |
 |---|---|
@@ -28,7 +28,7 @@ Usa tu modelo actual, aparte de la conversación: no interrumpe al agente ni ocu
 
 `Ctrl+H` o `/help` abre la ayuda: elige un tema y null te lo enseña en persona, sobre la pantalla, mientras sigues usando qode.cli. No hace falta saber nada de IA para empezar.
 
-<img src="../../../imagenes/capturas/ayuda.webp" alt="La ayuda de null, con los temas que enseña y el buscador" width="420">
+<img src="../../../assets/screenshots/help.webp" alt="La ayuda de null, con los temas que enseña y el buscador" width="420">
 
 | Grupo | Qué aprendes |
 |---|---|

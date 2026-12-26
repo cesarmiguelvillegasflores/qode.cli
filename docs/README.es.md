@@ -4,7 +4,7 @@
 
 ¿Es tu primera vez? Empieza por [Instalación](es/primeros-pasos/instalacion.md) y [Primer uso](es/primeros-pasos/primer-uso.md).
 
-![qode.cli](../imagenes/capturas/sesion.webp)
+![qode.cli](../assets/screenshots/session.webp)
 
 ## Primeros pasos
 
@@ -46,6 +46,6 @@ Cómo está hecho y sus versiones.
 ## Para contribuir
 
 - [Guía para contribuir](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CONTRIBUTING.es.md): preparar el repositorio y enviar un cambio.
-- [Notas técnicas](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/arquitectura) (en inglés): cada parte por dentro, con sus razones y límites.
+- [Notas técnicas](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/architecture) (en inglés): cada parte por dentro, con sus razones y límites.
 - [Decisiones](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/adr): por qué el proyecto está organizado así.
 - [Registro de cambios](../CHANGELOG.es.md): qué cambió en cada versión.

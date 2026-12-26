@@ -9,7 +9,7 @@ cd ~/my-project
 qode
 ```
 
-![The start screen, with the logo, the version, the folder and the main shortcuts](../../../imagenes/capturas/inicio.webp)
+![The start screen, with the logo, the version, the folder and the main shortcuts](../../../assets/screenshots/startup.webp)
 
 ## The first time
 
@@ -18,7 +18,7 @@ qode
 3. **Choose the model** with `/model`.
 4. **Type what you need** and press Enter.
 
-![An empty session, with the chat, null beside it and the side panels](../../../imagenes/capturas/sesion-nueva.webp)
+![An empty session, with the chat, null beside it and the side panels](../../../assets/screenshots/new-session.webp)
 
 ## What happens next
 

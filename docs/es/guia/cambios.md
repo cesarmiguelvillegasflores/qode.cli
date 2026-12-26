@@ -4,7 +4,7 @@
 
 `Ctrl+R` o `/qode:changes` abre, a pantalla completa, los archivos sin confirmar en git, los haya cambiado quien los haya cambiado, junto al archivo elegido entero.
 
-![La vista de cambios: la lista de archivos a la izquierda y el elegido, con lo agregado y lo eliminado, a la derecha](../../../imagenes/capturas/cambios.webp)
+![La vista de cambios: la lista de archivos a la izquierda y el elegido, con lo agregado y lo eliminado, a la derecha](../../../assets/screenshots/changes.webp)
 
 Los archivos van agrupados por worktree (rama y carpeta). Si la carpeta no tiene un repositorio de git, qode.cli te ofrece crearlo. Un archivo sale de la lista cuando se confirma en un commit.
 

@@ -2,7 +2,7 @@
 
 # Processes and tasks
 
-<img src="../../../imagenes/capturas/paneles.webp" alt="The PROCESSES and TASKS panels, below STATS and CHANGES" width="420">
+<img src="../../../assets/screenshots/panels.webp" alt="The PROCESSES and TASKS panels, below STATS and CHANGES" width="420">
 
 ## Processes
 

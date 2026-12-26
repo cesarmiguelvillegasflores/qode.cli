@@ -2,7 +2,7 @@
 
 # Procesos y tareas
 
-<img src="../../../imagenes/capturas/paneles.webp" alt="Los paneles PROCESOS y TAREAS, debajo de ESTADO y CAMBIOS" width="420">
+<img src="../../../assets/screenshots/panels.webp" alt="Los paneles PROCESOS y TAREAS, debajo de ESTADO y CAMBIOS" width="420">
 
 ## Procesos
 

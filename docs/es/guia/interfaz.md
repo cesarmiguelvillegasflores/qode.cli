@@ -2,7 +2,7 @@
 
 # La interfaz
 
-![Una sesión con mensajes, con los paneles laterales a la derecha](../../../imagenes/capturas/sesion.webp)
+![Una sesión con mensajes, con los paneles laterales a la derecha](../../../assets/screenshots/session.webp)
 
 ## Barra superior
 
@@ -10,7 +10,7 @@ A la izquierda: carpeta, rama, modelo y nivel de razonamiento. A la derecha, lo 
 
 ## Paneles laterales
 
-<img src="../../../imagenes/capturas/paneles.webp" alt="Los paneles ESTADO, CAMBIOS, PROCESOS y TAREAS" width="420">
+<img src="../../../assets/screenshots/panels.webp" alt="Los paneles ESTADO, CAMBIOS, PROCESOS y TAREAS" width="420">
 
 - **ESTADO**: proyecto, ruta, rama, modelo, modo, sesión, servidores MCP y plugins (`●` listo, `◐` conectando, `○` no disponible). Un clic en la rama abre lazygit, y en la sesión, las sesiones.
 - **CAMBIOS**: los últimos 5 archivos cambiados y sin confirmar, con `✦` en los que el agente editó en esta sesión. Consulta [Revisar los cambios](cambios.md).

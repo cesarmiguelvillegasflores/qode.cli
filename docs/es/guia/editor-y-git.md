@@ -4,7 +4,7 @@
 
 ## Tu propio editor
 
-![El panel para elegir tu editor, con los que están instalados](../../../imagenes/capturas/editor.webp)
+![El panel para elegir tu editor, con los que están instalados](../../../assets/screenshots/editor.webp)
 
 qode.cli funciona con el editor que ya usas: Neovim, LazyVim, Vim, Helix, VS Code, Zed…
 
@@ -14,7 +14,7 @@ qode.cli funciona con el editor que ya usas: Neovim, LazyVim, Vim, Helix, VS Cod
 
 ## lazygit
 
-![lazygit abierto desde qode.cli, con los archivos, las ramas, los commits y las diferencias](../../../imagenes/capturas/lazygit.webp)
+![lazygit abierto desde qode.cli, con los archivos, las ramas, los commits y las diferencias](../../../assets/screenshots/lazygit.webp)
 
 `Alt+G`, `/lazygit` o un clic en la rama del panel ESTADO abre [lazygit](https://github.com/jesseduffield/lazygit) en toda la terminal: commits, ramas, push, conflictos e historial. Con `q` vuelves a qode.cli.
 

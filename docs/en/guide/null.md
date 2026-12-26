@@ -8,12 +8,12 @@ null is qode.cli's pet. It keeps you company beside the chat, but above all it e
 
 In [the changes](changes.md), null offers to help you review what the AI did.
 
-![null, in the changes view, offers to explain any change of the AI](../../../imagenes/capturas/cambios-null.webp)
+![null, in the changes view, offers to explain any change of the AI](../../../assets/screenshots/changes-null.webp)
 
 - **A whole file**: choose it and press `Ctrl+N`. null goes through its changes, one balloon at a time.
 - **Just a part**: select some lines, with `Shift` or the mouse, and press `Ctrl+N`.
 
-![null explains the lines the user selected](../../../imagenes/capturas/null-explica.webp)
+![null explains the lines the user selected](../../../assets/screenshots/null-explains.webp)
 
 | Key | What it does |
 |---|---|
@@ -28,7 +28,7 @@ It uses your current model, apart from the conversation: it does not interrupt t
 
 `Ctrl+H` or `/help` opens the help: choose a topic and null teaches it to you in person, on the screen, while you keep using qode.cli. You don't need to know anything about AI to start.
 
-<img src="../../../imagenes/capturas/ayuda.webp" alt="null's help, with the topics it teaches and the search box" width="420">
+<img src="../../../assets/screenshots/help.webp" alt="null's help, with the topics it teaches and the search box" width="420">
 
 | Group | What you learn |
 |---|---|

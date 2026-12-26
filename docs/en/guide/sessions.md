@@ -20,7 +20,7 @@ Permissions given "for this session" and the mode do not pass to another one: ev
 
 When you close qode.cli with `Ctrl+D`, null says goodbye with what you did (time, messages, tools, model, cost and tokens) and the command to resume the session.
 
-![null's farewell, with the summary of the session and the command to resume it](../../../imagenes/capturas/despedida.webp)
+![null's farewell, with the summary of the session and the command to resume it](../../../assets/screenshots/farewell.webp)
 
 To have the conversation left in your terminal instead, set the fullscreen exit output to `transcript` in `/settings`.
 

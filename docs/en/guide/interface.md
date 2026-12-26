@@ -2,7 +2,7 @@
 
 # The interface
 
-![A session with messages, with the side panels on the right](../../../imagenes/capturas/sesion.webp)
+![A session with messages, with the side panels on the right](../../../assets/screenshots/session.webp)
 
 ## Top bar
 
@@ -10,7 +10,7 @@ On the left: folder, branch, model and thinking level. On the right, what you ha
 
 ## Side panels
 
-<img src="../../../imagenes/capturas/paneles.webp" alt="The STATS, CHANGES, PROCESSES and TASKS panels" width="420">
+<img src="../../../assets/screenshots/panels.webp" alt="The STATS, CHANGES, PROCESSES and TASKS panels" width="420">
 
 - **STATS**: project, path, branch, model, mode, session, MCP servers and plugins (`●` ready, `◐` connecting, `○` unavailable). A click on the branch opens lazygit, and on the session, the sessions.
 - **CHANGES**: the last 5 files changed and not yet committed, with `✦` on the ones the agent edited in this session. See [Review changes](changes.md).

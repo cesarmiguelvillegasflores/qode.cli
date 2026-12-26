@@ -1,11 +1,11 @@
 <div align="center">
 
-<h1><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/logo-oscuro.svg"><img alt="qode.cli" src="imagenes/logo-claro.svg" width="420"></picture></h1>
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg"><img alt="qode.cli" src="assets/logo-light.svg" width="420"></picture></h1>
 
 <p><strong>The coding agent that explains the code it writes</strong></p>
 
-<a href="README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/idioma-en-activo-oscuro.svg"><img alt="English" src="imagenes/idioma-en-activo-claro.svg"></picture></a>
-<a href="README.es.md"><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/idioma-es-oscuro.svg"><img alt="Español" src="imagenes/idioma-es-claro.svg"></picture></a>
+<a href="README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/language-en-active-dark.svg"><img alt="English" src="assets/language-en-active-light.svg"></picture></a>
+<a href="README.es.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/language-es-dark.svg"><img alt="Español" src="assets/language-es-light.svg"></picture></a>
 
 </div>
 
@@ -13,7 +13,7 @@
 
 Ask for what you need and qode.cli builds it in your project, from the terminal. Then null, its guide, walks you through the changes and explains what the AI did in each part. Some lines you don't understand? Select them and ask. You move at the speed of AI, and the code is still yours.
 
-<img src="imagenes/capturas/sesion.webp" alt="A qode.cli session: the conversation, and beside it the status, the changes and the tasks">
+<img src="assets/screenshots/session.webp" alt="A qode.cli session: the conversation, and beside it the status, the changes and the tasks">
 
 <div align="center">
 
@@ -54,7 +54,7 @@ cd ~/my-project
 qode
 ```
 
-<img src="imagenes/capturas/inicio.webp" alt="The start screen of qode.cli">
+<img src="assets/screenshots/startup.webp" alt="The start screen of qode.cli">
 
 1. Press Enter. null explains the screen to you.
 2. Connect a provider with `/login` and choose the model with `/model`.
@@ -68,23 +68,23 @@ qode
 
 `Ctrl+R` shows, full screen, everything not yet committed, with the whole file and what was added and removed. You can edit it right there. [Review changes](docs/en/guide/changes.md)
 
-<img src="imagenes/capturas/cambios.webp" alt="The changes view, with the list of files and what was added and removed">
+<img src="assets/screenshots/changes.webp" alt="The changes view, with the list of files and what was added and removed">
 
 ### Understand the code, with null
 
 null is the agent that helps you review the code the AI generates. Press `Ctrl+N` and it goes through the changes of a file, telling you what the AI did in each part.
 
-<img src="imagenes/capturas/cambios-null.webp" alt="null offers to explain the changes of the AI">
+<img src="assets/screenshots/changes-null.webp" alt="null offers to explain the changes of the AI">
 
 Or select the lines you don't understand, and it explains just those. Then you can ask it questions. [null, your guide](docs/en/guide/null.md)
 
-<img src="imagenes/capturas/null-explica.webp" alt="null explains the lines the user selected">
+<img src="assets/screenshots/null-explains.webp" alt="null explains the lines the user selected">
 
 ### Learn while you use it
 
 What is an agent? And a token, a skill or an MCP server? Press `Ctrl+H`, choose a topic and null teaches it to you in person, on the screen, while you keep using qode.cli. Or ask it your own question. [The help](docs/en/guide/null.md#it-teaches-you)
 
-<img src="imagenes/capturas/ayuda.webp" alt="null's help, with the topics it teaches: the basics, using qode.cli and extending the agent" width="420">
+<img src="assets/screenshots/help.webp" alt="null's help, with the topics it teaches: the basics, using qode.cli and extending the agent" width="420">
 
 ### Your editor and lazygit, one key away
 
@@ -92,11 +92,11 @@ Open any change in Neovim, VS Code, Helix… with `Ctrl+E`, and choose which one
 
 | Your editor | lazygit |
 |---|---|
-| <img src="imagenes/capturas/editor.webp" alt="The panel to choose your editor"> | <img src="imagenes/capturas/lazygit.webp" alt="lazygit open from qode.cli"> |
+| <img src="assets/screenshots/editor.webp" alt="The panel to choose your editor"> | <img src="assets/screenshots/lazygit.webp" alt="lazygit open from qode.cli"> |
 
 ### Processes and tasks in sight
 
-<img src="imagenes/capturas/paneles.webp" alt="The side panels: status, changes, processes and tasks" width="420">
+<img src="assets/screenshots/panels.webp" alt="The side panels: status, changes, processes and tasks" width="420">
 
 The side panels show what is running in the background, such as a local server, and the steps of the plan as they are completed. `Alt+S` pauses, resumes or ends a process. And the agent can launch something slow, carry on with something else and find out by itself when it ends. [Processes and tasks](docs/en/guide/processes-and-tasks.md)
 
@@ -118,7 +118,7 @@ Dangerous commands, files with keys and anything outside the project always ask.
 
 ### And when you close, a summary
 
-<img src="imagenes/capturas/despedida.webp" alt="The farewell of null, with the summary of the session" width="720">
+<img src="assets/screenshots/farewell.webp" alt="The farewell of null, with the summary of the session" width="720">
 
 Time, tools, cost and tokens, and the command to resume where you were. [Sessions](docs/en/guide/sessions.md)
 
