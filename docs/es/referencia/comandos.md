@@ -1,0 +1,43 @@
+[Documentación](../../README.es.md) › Referencia · [English](../../en/reference/commands.md)
+
+# Comandos
+
+Escribe `/` en el chat, o pulsa `Ctrl+P` para buscarlos.
+
+## Los de qode.cli
+
+| Comando | Qué hace |
+|---|---|
+| `/mode [nombre]` | Cambiar de modo: `plan`, `manual` o `auto` |
+| `/permissions` | Ver y quitar los permisos guardados |
+| `/qode:changes` | Revisar y editar los cambios sin confirmar |
+| `/qode:changes-panel` | Elegir un cambio en el panel CAMBIOS |
+| `/qode:processes` | Administrar los procesos en segundo plano |
+| `/qode:sessions` | Abrir o renombrar una sesión |
+| `/lazygit` | Abrir lazygit |
+| `/editor` | Elegir tu editor |
+| `/theme [nombre]` | Elegir el tema |
+| `/language [en\|es]` | Cambiar el idioma |
+| `/clear` | Chat nuevo y vacío (el anterior queda guardado) |
+| `/help [tema]` | Aprender con null |
+| `/welcome` | Volver a ver la bienvenida |
+
+## Los más útiles de pi
+
+| Comando | Qué hace |
+|---|---|
+| `/login`, `/logout` | Conectar o desconectar un proveedor |
+| `/model` | Elegir el modelo |
+| `/resume` | Volver a una sesión anterior |
+| `/tree`, `/fork` | Recorrer la sesión, o bifurcarla desde un mensaje |
+| `/compact` | Resumir la conversación para liberar contexto |
+| `/copy` | Copiar la última respuesta |
+| `/export`, `/import` | Exportar o importar una sesión |
+| `/mcp` | Servidores MCP |
+| `/settings` | Los ajustes de pi |
+
+Las extensiones, los prompts y las skills que instales añaden los suyos.
+
+---
+
+← [Atajos de teclado](atajos.md) · [Línea de comandos](linea-de-comandos.md) →

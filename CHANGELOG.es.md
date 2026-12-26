@@ -1,0 +1,100 @@
+# Registro de cambios
+
+[English](CHANGELOG.md)
+
+Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el [versionado semántico](https://semver.org/lang/es/). Las versiones anteriores a la 0.5.0 se numeraron después, a partir de cada subida a `main`.
+
+## [0.5.0] - 2026-12-25
+
+Entiende y controla lo que hace la IA: una vista de cambios a pantalla completa en la que null explica el código, tu propio editor, lazygit y los procesos en segundo plano.
+
+### Añadido
+
+- Vista de cambios a pantalla completa (`Ctrl+R`): archivos por worktree, el archivo entero con lo agregado y lo eliminado, selección y edición ahí mismo.
+- null explica los cambios de un archivo, o las líneas que señales, y responde preguntas sobre ellos (`Ctrl+N`).
+- Tu propio editor: `Ctrl+E` en los cambios, `Ctrl+G` en el chat y `/editor` para elegirlo.
+- lazygit dentro de qode.cli (`Alt+G`), con cómo instalarlo si no lo tienes.
+- Panel PROCESOS, y `Alt+S` para pausar, reanudar o terminar lo que sigue en segundo plano, en Linux, macOS y Windows.
+- Permisos por comando, que se pueden recordar para el proyecto y quitar con `/permissions`, y `--allow` para `-p`.
+- El agente pregunta con opciones cuando tiene una duda, y apunta los pasos de un trabajo largo aunque no haya plan.
+- Las imágenes pegadas salen como `[Imagen 1]` y se envían con el mensaje.
+- Ofrece crear el repositorio de git si la carpeta no lo tiene.
+- Documentación por apartados, con capturas, en inglés y español.
+
+### Cambiado
+
+- Los paneles laterales son fijos, más anchos y empiezan arriba: ESTADO, CAMBIOS, PROCESOS y TAREAS. Las sesiones se abren en el centro con `Alt+R`.
+- El panel CAMBIOS muestra solo los 5 últimos archivos sin confirmar.
+- Pregunta antes de detener al agente para cambiar de sesión.
+
+### Corregido
+
+- Las opciones de un permiso quedan siempre a la vista, aunque el comando sea largo.
+- `Ctrl+G` ya no deja la conversación en la terminal al cerrar.
+- Ya no aparece el aviso de versión nueva de pi.
+
+## [0.4.1] - 2026-12-24
+
+### Cambiado
+
+- La columna lateral se centra en la pantalla entera.
+- null, el logo y los botones de idioma, en el README.
+
+## [0.4.0] - 2026-12-24
+
+Modos, paneles laterales y un editor.
+
+### Añadido
+
+- Modos plan, manual y auto (`Shift+Tab`). Los pasos de un plan aprobado se convierten en tareas.
+- Paneles laterales: estado, tareas, sesiones y cambios.
+- Revisión de los cambios sin confirmar (`Ctrl+R`) y un editor de archivos integrado.
+- Bienvenida en la que null explica toda la pantalla, y despedida con el resumen de la sesión.
+- Qode Theme Dark y Qode Theme Light.
+- Velocidad de respuesta en la barra superior, y nivel de razonamiento con `Shift+↑` y `Shift+↓`.
+- `grep`, `find` y `ls` activados, para buscar sin pedir permiso.
+
+### Cambiado
+
+- null está siempre junto al chat y representa lo que hace el agente.
+
+## [0.3.0] - 2026-12-23
+
+qode.cli estrena su propio aspecto, y llega null. Primera versión publicada como código abierto.
+
+### Añadido
+
+- Pantalla de inicio con el logo en pixel art, y una barra superior fija con el contexto, el costo y el uso del plan.
+- null, la mascota, con un recorrido guiado y lecciones de cada tema (`Ctrl+H`).
+- Temas con `/theme`.
+- Inglés y español con `/language`.
+- Menú de comandos (`Ctrl+P`) y panel de atajos (`Ctrl+K`). Todos los menús se abren en el centro.
+- `/clear` para empezar un chat vacío.
+- README y licencia MIT.
+
+## [0.2.0] - 2026-12-22
+
+qode.cli empieza a usar la interfaz de pi, con sus propios permisos.
+
+### Añadido
+
+- La interfaz de pi, con sus sesiones, modelos y comandos.
+- El agente puede editar archivos y ejecutar comandos, siempre con tu confirmación y mostrando antes los cambios.
+- Los comandos peligrosos y todo lo que esté fuera del proyecto siempre preguntan.
+
+## [0.1.0] - 2026-12-22
+
+La primera versión: un chat con un modelo de IA en la terminal.
+
+### Añadido
+
+- Comando `qode`, con `--version`.
+- Chat interactivo conectado a un modelo de IA, con `/help` y `/tools`.
+- Herramientas para leer los archivos del proyecto.
+
+[0.5.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.1...v0.5.0
+[0.4.1]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/releases/tag/v0.1.0

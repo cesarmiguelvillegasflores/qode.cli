@@ -1,0 +1,100 @@
+# Changelog
+
+[Español](CHANGELOG.es.md)
+
+Everything notable that changed in each version of qode.cli. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [semantic versioning](https://semver.org/). The versions before 0.5.0 were numbered afterwards, from each upload to `main`.
+
+## [0.5.0] - 2026-12-25
+
+Understand and control what the AI does: a full-screen changes view with null explaining the code, your own editor, lazygit and the background processes.
+
+### Added
+
+- Full-screen changes view (`Ctrl+R`): files by worktree, the whole file with what was added and removed, selection and editing in place.
+- null explains the changes of a file, or the lines you select, and answers questions about them (`Ctrl+N`).
+- Your own editor: `Ctrl+E` in the changes, `Ctrl+G` in the chat and `/editor` to choose it.
+- lazygit inside qode.cli (`Alt+G`), with how to install it if you don't have it.
+- PROCESSES panel, and `Alt+S` to pause, resume or end what is running in the background, on Linux, macOS and Windows.
+- Permissions per command, which can be remembered for the project and removed with `/permissions`, and `--allow` for `-p`.
+- The agent asks with options when it has a doubt, and writes down the steps of long work even without a plan.
+- Pasted images show as `[Image 1]` and are sent with the message.
+- It offers to create the git repository if the folder has none.
+- Documentation by sections, with screenshots, in English and Spanish.
+
+### Changed
+
+- The side panels are fixed, wider and start at the top: STATS, CHANGES, PROCESSES and TASKS. Sessions open in the center with `Alt+R`.
+- The CHANGES panel shows only the last 5 files not yet committed.
+- It asks before stopping the agent to change sessions.
+
+### Fixed
+
+- The options of a permission are always visible, even with a long command.
+- `Ctrl+G` no longer leaves the conversation in the terminal when closing.
+- pi's new version notice no longer appears.
+
+## [0.4.1] - 2026-12-24
+
+### Changed
+
+- The side column is centered on the whole screen.
+- null, the logo and the language buttons, in the README.
+
+## [0.4.0] - 2026-12-24
+
+Modes, side panels and an editor.
+
+### Added
+
+- Plan, manual and auto modes (`Shift+Tab`). The steps of an approved plan become tasks.
+- Side panels: status, tasks, sessions and changes.
+- Review of uncommitted changes (`Ctrl+R`) and a built-in file editor.
+- Welcome in which null explains the whole screen, and a farewell with the summary of the session.
+- Qode Theme Dark and Qode Theme Light.
+- Answer speed in the top bar, and thinking level with `Shift+↑` and `Shift+↓`.
+- `grep`, `find` and `ls` turned on, to search without asking for permission.
+
+### Changed
+
+- null is always beside the chat and acts out what the agent is doing.
+
+## [0.3.0] - 2026-12-23
+
+qode.cli gets its own look, and null arrives. First version published as open source.
+
+### Added
+
+- Start screen with the pixel art logo, and a fixed top bar with context, cost and plan usage.
+- null, the pet, with a guided tour and lessons on each topic (`Ctrl+H`).
+- Themes with `/theme`.
+- English and Spanish with `/language`.
+- Command menu (`Ctrl+P`) and shortcuts panel (`Ctrl+K`). Every menu opens in the center.
+- `/clear` to start an empty chat.
+- README and MIT license.
+
+## [0.2.0] - 2026-12-22
+
+qode.cli starts using pi's interface, with its own permissions.
+
+### Added
+
+- pi's interface, with its sessions, models and commands.
+- The agent can edit files and run commands, always with your confirmation and showing the changes first.
+- Dangerous commands and anything outside the project always ask.
+
+## [0.1.0] - 2026-12-22
+
+The first version: a chat with an AI model in the terminal.
+
+### Added
+
+- `qode` command, with `--version`.
+- Interactive chat connected to an AI model, with `/help` and `/tools`.
+- Tools to read the files of the project.
+
+[0.5.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.1...v0.5.0
+[0.4.1]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/releases/tag/v0.1.0
