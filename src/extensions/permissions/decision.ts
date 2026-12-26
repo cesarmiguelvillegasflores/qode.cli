@@ -15,6 +15,8 @@ export type Classroom =
     // Names a file with secrets and is not read only.
     | "secretsCommand"
     | "dangerousCommand"
+    // qode's task documents: starting a work asks on its own, and updating one only writes it.
+    | "work"
     // From an MCP server or another extension: it is not known what it does.
     | "other";
 
@@ -35,6 +37,7 @@ const TABLE: Record<Classroom, Record<Mode, Decision>> = {
     command: { plan: "block", manual: "ask", auto: "ask" },
     secretsCommand: { plan: "block", manual: "always-ask", auto: "always-ask" },
     dangerousCommand: { plan: "block", manual: "always-ask", auto: "always-ask" },
+    work: { plan: "block", manual: "allow", auto: "allow" },
     other: { plan: "always-ask", manual: "ask", auto: "ask" },
 };
 

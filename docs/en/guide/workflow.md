@@ -25,9 +25,39 @@ The question is whether someone could finish the work with only your request and
 
 The number of files or lines does not decide it.
 
-## Turning it off
+## Large tasks
 
-`/qode:workflow` turns it off or on, and the choice is remembered.
+Before changing anything, qode.cli asks you two things:
+
+1. **Where to work.** A new branch, `feat/<name>`, in its own folder next to the project (`<project>-worktrees/<name>`), or right here. With the branch, the conversation moves to that folder by itself, and your other work is left as it was.
+2. **When to commit.** After each task, or only when you ask.
+
+Changes you have not committed stay where they are: they do not go to the new folder. Without git, or if your project's instructions say to work on one branch, it only offers to work here. In a new folder the [permissions you saved](modes-and-permissions.md) for the project are asked again, because it is another folder.
+
+It never merges the branch or removes the folder unless you ask.
+
+## The task document
+
+Each large task has a file in your project, `odd/tasks/<name>.md`, that you can read and edit:
+
+| Section | What it holds |
+|---|---|
+| Specs | What you asked for, in your words |
+| Tasks | The steps; each one done has the proof that it works |
+| Risk | What the change could break |
+| Log | Decisions and blockers, for whoever continues |
+
+It is part of your project: commit it with the code, so that the work can be continued anywhere. It follows the usual ODD layout, so other tools can read it.
+
+## Continuing another day
+
+`/qode:work` lists the documents of the project and of all its worktrees. Choose one to continue it, which takes you to its folder, or to open it. `/qode:work <name>` continues it directly.
+
+If a task is unfinished when you open qode.cli, null tells you and offers to continue it.
+
+## Settings
+
+`/qode:workflow` turns it off or on, and chooses the language of the task documents: yours, or English, which spends fewer tokens. Both choices are remembered. `/qode:workflow on`, `off`, `docs en` and `docs auto` do it directly.
 
 ## What to expect
 

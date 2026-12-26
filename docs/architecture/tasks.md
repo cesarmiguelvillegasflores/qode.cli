@@ -5,6 +5,7 @@
 **Tasks** (`src/extensions/tasks/`) are the steps of the current work: the model writes them with `update_todos` (`replace` starts another list), or they come from an approved plan. `present_plan` takes them as `steps`; on approval `modes` emits `PLAN_EVENT` and `tasks` turns them into the list, which the model updates with `update_todos` (active outside plan mode, where the steps go in the plan; `modes` tells the mode with `MODE_EVENT`) and `sidebar` draws, told by `TASKS_EVENT` (types in `src/shared/tasks.ts`).
 
 - The state lives in the `details` of the tool results, so `list.ts` rebuilds it, validating it, from the session's current branch on `session_start` and `session_tree`: `/resume`, `/fork` and `/tree` keep it.
+- While a large task's document is current (see `workflow.md`), the list is the document's: it arrives with `WORK_EVENT` and `update_todos` is refused until all its tasks are done.
 
 ## Processes
 

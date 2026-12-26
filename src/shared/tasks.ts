@@ -38,3 +38,10 @@ export function currentIndex(tasks: readonly Task[]) {
     const inProgress = tasks.findIndex(({ status }) => status === "in_progress");
     return inProgress >= 0 ? inProgress : tasks.findIndex(({ status }) => status === "pending");
 }
+
+// The list as the model reads it.
+export function describe(tasks: readonly Task[]) {
+    return tasks
+        .map(({ title, status, note }, i) => `${i + 1}. [${status}] ${title}${note ? ` (${note})` : ""}`)
+        .join("\n");
+}

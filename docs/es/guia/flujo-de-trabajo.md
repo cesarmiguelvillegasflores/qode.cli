@@ -25,9 +25,39 @@ La pregunta es si otra persona podría terminar el trabajo solo con tu petición
 
 El número de archivos o de líneas no lo decide.
 
-## Apagarlo
+## Tareas grandes
 
-`/qode:workflow` lo apaga o lo enciende, y la elección se recuerda.
+Antes de cambiar nada, qode.cli te pregunta dos cosas:
+
+1. **Dónde trabajar.** En una rama nueva, `feat/<nombre>`, con su propia carpeta junto al proyecto (`<proyecto>-worktrees/<nombre>`), o aquí mismo. Con la rama, la conversación se muda sola a esa carpeta, y lo demás que tengas queda como estaba.
+2. **Cuándo hacer commit.** Al terminar cada tarea, o solo cuando lo pidas.
+
+Los cambios sin confirmar se quedan donde están: no pasan a la carpeta nueva. Sin git, o si las instrucciones de tu proyecto dicen trabajar en una sola rama, solo ofrece trabajar aquí. En una carpeta nueva vuelve a pedir los [permisos que guardaste](modos-y-permisos.md) para el proyecto, porque es otra carpeta.
+
+No integra la rama ni borra la carpeta salvo que lo pidas.
+
+## El documento de tarea
+
+Cada tarea grande tiene un archivo en tu proyecto, `odd/tasks/<nombre>.md`, que puedes leer y editar:
+
+| Sección | Qué guarda |
+|---|---|
+| Requisitos | Lo que pediste, con tus palabras |
+| Tareas | Los pasos; cada uno hecho lleva la prueba de que funciona |
+| Riesgo | Lo que el cambio podría romper |
+| Registro | Decisiones y bloqueos, para quien lo continúe |
+
+Es parte de tu proyecto: súbelo con el código, para poder continuar el trabajo en cualquier sitio. Sigue la estructura habitual de ODD, así que otras herramientas pueden leerlo (en inglés sus secciones se llaman igual).
+
+## Continuar otro día
+
+`/qode:work` lista los documentos del proyecto y de todos sus worktrees. Elige uno para continuarlo, que te lleva a su carpeta, o para abrirlo. `/qode:work <nombre>` lo continúa directamente.
+
+Si al abrir qode.cli hay una tarea sin terminar, null te lo dice y ofrece continuarla.
+
+## Ajustes
+
+`/qode:workflow` lo apaga o lo enciende, y elige el idioma de los documentos de tarea: el tuyo, o el inglés, que gasta menos tokens. Las dos elecciones se recuerdan. `/qode:workflow on`, `off`, `docs en` y `docs auto` lo hacen directamente.
 
 ## Qué esperar
 

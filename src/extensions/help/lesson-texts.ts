@@ -161,8 +161,11 @@ export const lessonTexts = createTexts({
             what: "On every request, I follow a way of working so that the effort matches the task.",
             small: "A small task, one that could be finished from your request and git diff alone, is just done, without ceremony.",
             large: "A large one (several sessions, or things that could get lost) I tell you about, agree on the steps with you and tick them off in TASKS.",
+            branch: "For a large one I ask you: a branch in its own folder, next to the project, or here. And whether to commit after each task.",
+            document: "It gets a document, odd/tasks/name.md: what you asked in your words, the tasks with the proof of each, the risk and a log. It's yours to read and edit.",
+            resume: "/qode:work lists those documents: open one, or continue it another day. If one is unfinished, I'll tell you when you open qode.cli.",
             closing: "Before saying «done» I check it, and I close with what is pending and its risk. These are instructions to the model, so ask if something is missing.",
-            turnOff: "You can turn it off or on with /qode:workflow. Your AGENTS.md or CLAUDE.md wins over it.",
+            turnOff: "/qode:workflow turns this off or on, and writes documents in English to spend less. Your AGENTS.md or CLAUDE.md wins over it.",
         },
         compaction: {
             what:
@@ -390,8 +393,11 @@ export const lessonTexts = createTexts({
             what: "En cada petición sigo una forma de trabajar, para que el esfuerzo vaya con la tarea.",
             small: "Una tarea pequeña, que se podría terminar solo con tu petición y git diff, se hace sin ceremonia.",
             large: "Una grande (varias sesiones, o cosas que se podrían perder) te la aviso, acordamos los pasos y los voy marcando en TAREAS.",
+            branch: "En una grande te pregunto: una rama en su propia carpeta, junto al proyecto, o aquí. Y si hago commit al terminar cada tarea.",
+            document: "Lleva un documento, odd/tasks/nombre.md: lo que pediste con tus palabras, las tareas con su prueba, el riesgo y un registro. Puedes leerlo y editarlo.",
+            resume: "/qode:work lista esos documentos: ábrelos o continúalos otro día. Si queda uno a medias, te lo digo al abrir qode.cli.",
             closing: "Antes de decir «listo» lo compruebo, y cierro con lo pendiente y su riesgo. Son instrucciones al modelo: si falta algo, pídelo.",
-            turnOff: "La puedes apagar o encender con /qode:workflow. Tu AGENTS.md o CLAUDE.md manda sobre ella.",
+            turnOff: "Con /qode:workflow la apagas o enciendes, y pasas los documentos a inglés para gastar menos. Tu AGENTS.md o CLAUDE.md manda sobre ella.",
         },
         compaction: {
             what:

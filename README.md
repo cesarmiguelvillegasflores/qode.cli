@@ -102,7 +102,7 @@ The side panels show what is running in the background, such as a local server, 
 
 ### Effort that matches the task
 
-A small change is just done. A large one is announced, its steps are agreed with you and ticked off. Either way it is checked before saying it is done, and it ends with what is pending and its risk. `/qode:workflow` turns it off. [Workflow](docs/en/guide/workflow.md)
+A small change is just done. A large one is announced and its steps are agreed with you; it gets a task document with your requirements and, if you want, its own branch and folder, so you can continue it another day with `/qode:work`. Either way it is checked before saying it is done, and it ends with what is pending and its risk. `/qode:workflow` turns it off. [Workflow](docs/en/guide/workflow.md)
 
 ### Permissions and modes
 

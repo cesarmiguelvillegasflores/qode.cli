@@ -6,5 +6,19 @@
 - `skills/qode-*/SKILL.md` are pi skills, given with `resources_discover`, so pi only lists their description. That event fires at startup and on `/reload`, so turning the workflow off removes the rules at once and the skills from the next one.
 - The rules must only name tools that exist. Project context files win over them, which is how a project that works on a single branch says so.
 - `/qode:workflow` saves `workflow: false` in `qode.json`. It is on by default.
-- Nothing here is enforced by code: permissions are the only boundary.
+- The rules are guidance, not enforced by code: permissions are the only boundary.
 - `methodology.ts` finds the folders relative to itself (`../../../`), so they must be published next to `src/`.
+
+## Large tasks
+
+A large task has a task document, `odd/tasks/<name>.md`, and, if the user wants, a branch in its own worktree.
+
+- `document.ts` writes and changes it. The headings follow the language chosen when it was created and both languages are read; a change touches only its lines, so what the user or another tool wrote stays. A task is not completed without evidence: that is enforced here.
+- `documents.ts` is the only access to the files. A name is validated and a document reached through a symbolic link is refused, because `qode_update_work` writes it without asking.
+- `tools.ts` has `qode_start_work` and `qode_update_work` (names with a prefix: pi keeps the first tool registered with a name). `start_work` asks the user itself, so the permissions allow it in manual and auto; both are blocked in plan. They are registered inactive and activated only with an interface, outside plan mode and with the workflow on.
+- **The move.** Pi only switches sessions from a command, so `start_work` returns `terminate`, `agent_settled` sends `/qode:work move` and `sessions.ts` forks the session into the worktree (`SessionManager.forkFrom` + `ctx.switchSession`). The mode goes along (`carryMode()` in `src/shared/mode.ts`): any other session starts in manual. Until then a `tool_call` handler blocks every call, or a tool asked for in the same reply would change the folder being left. That is why `workflow` is registered before `permissions`. In the new folder pi may ask whether to trust the project.
+- Saved permissions are kept by folder, so a worktree starts without them.
+- `command.ts` (`/qode:work`) lists the documents of every working copy (the copy on its own branch wins), opens them with `EDIT_EVENT` and resumes them, switching to the folder's latest session.
+- The message that resumes a work (`WORK_MESSAGE`) and the results of both tools carry `details.name` and `details.tasks`: from them the session knows its current work, and `tasks` draws the panel (`WORK_EVENT`, types in `src/shared/work.ts`).
+- `reminder.ts` is what null says when qode.cli opens and a document is unfinished. Not before the welcome tour, over typed text or during a turn.
+- `worktree.ts` runs git to read with `fsmonitor` and hooks off. Creating a worktree does run the repository's hooks. Nothing merges or removes a branch or worktree.

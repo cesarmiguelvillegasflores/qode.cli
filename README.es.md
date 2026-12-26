@@ -102,7 +102,7 @@ Los paneles laterales muestran lo que sigue en segundo plano, como un servidor l
 
 ### El esfuerzo va con la tarea
 
-Un cambio pequeño se hace sin más. Uno grande se avisa, sus pasos se acuerdan contigo y se van marcando. En los dos casos se comprueba antes de decir que está listo, y termina con lo pendiente y su riesgo. `/qode:workflow` lo apaga. [Flujo de trabajo](docs/es/guia/flujo-de-trabajo.md)
+Un cambio pequeño se hace sin más. Uno grande se avisa y sus pasos se acuerdan contigo; tiene un documento de tarea con tus requisitos y, si quieres, su propia rama y carpeta, para continuarlo otro día con `/qode:work`. En los dos casos se comprueba antes de decir que está listo, y termina con lo pendiente y su riesgo. `/qode:workflow` lo apaga. [Flujo de trabajo](docs/es/guia/flujo-de-trabajo.md)
 
 ### Permisos y modos
 

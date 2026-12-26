@@ -1,0 +1,232 @@
+import { defineTool } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { Container, Text } from "@earendil-works/pi-tui";
+import type { Theme } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
+import type { Run } from "../../shared/git.ts";
+import type { Language } from "../../shared/language.ts";
+import { TASK_STATUSES, completedCount, describe } from "../../shared/tasks.ts";
+import type { TaskStatus } from "../../shared/tasks.ts";
+import { escapeLine, escapeText } from "../../shared/text.ts";
+import { START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
+import type { WorkDetails } from "../../shared/work.ts";
+import { changeDocument, newDocument, readDocument } from "./document.ts";
+import { FOLDER, documentPath, readText, writeText } from "./documents.ts";
+import { branchOf, createWorktree, readRepository, rootOf, sameFolderIn, taken, worktreePath } from "./worktree.ts";
+import { texts } from "./texts.ts";
+
+// What the model reads is in English and is not translated.
+
+export interface Move {
+    // The folder the conversation goes to.
+    folder: string;
+    branch: string;
+    title: string;
+    details: WorkDetails;
+}
+
+export interface WorkToolOptions {
+    run: Run;
+    documentLanguage: () => Language;
+    today: () => string;
+    // The name of the work of this session.
+    current: () => string | undefined;
+    // The session works on this one now, with these tasks.
+    adopt: (details: WorkDetails) => void;
+    // The conversation has to move there when the turn ends.
+    move: (move: Move) => void;
+}
+
+const reply = (text: string, details?: WorkDetails) => ({
+    content: [{ type: "text" as const, text }],
+    details,
+});
+
+const COMMITS = {
+    each: "Commit after finishing each task, without asking.",
+    asked: "Commit only when the user asks.",
+};
+
+export function startWorkTool(options: WorkToolOptions) {
+    return defineTool<ReturnType<typeof startParameters>, WorkDetails | undefined>({
+        name: START_WORK_TOOL,
+        label: "Start work",
+        description:
+            "Open a large task: asks the user whether to create a branch and worktree for it or to work here, " +
+            `and writes its task document, ${FOLDER}/<name>.md, which survives the conversation.`,
+        promptSnippet: "Open a large task with its task document, branch and worktree",
+        promptGuidelines: [
+            `Use ${START_WORK_TOOL} once, only for a large task the user authorized, after agreeing on its ` +
+                "requirements and steps and before changing any file",
+        ],
+        parameters: startParameters(),
+        defaultActive: false,
+        executionMode: "sequential",
+        async execute(_id, params, signal, _update, ctx) {
+            if (!ctx.hasUI) {
+                throw new Error("Starting a work needs the user: there is no interface.");
+            }
+            const { name, title, objective, requirements, tasks } = params;
+            const repository = await readRepository(options.run, ctx.cwd);
+            const root = repository?.root ?? (await rootOf(options.run, ctx.cwd));
+            if (readText(root, name) !== undefined) {
+                throw new Error(`${FOLDER}/${name}.md already exists: the user can resume it with /qode:work, or choose another name.`);
+            }
+            const canBranch =
+                params.worktree !== false &&
+                repository?.hasCommits === true &&
+                // Without a saved session the conversation cannot move there.
+                Boolean(ctx.sessionManager.getSessionFile());
+            if (canBranch) {
+                const reason = await taken(options.run, repository, name);
+                if (reason) {
+                    throw new Error(reason);
+                }
+            }
+
+            const t = texts().start;
+            const here = repository?.branch ? t.hereOn(escapeLine(repository.branch)) : t.here;
+            const elsewhere = canBranch ? t.branch(branchOf(name)) : undefined;
+            const question = [
+                t.question(escapeLine(title)),
+                ...(canBranch ? [t.folder(escapeLine(worktreePath(repository, name)))] : []),
+                ...(canBranch && repository.uncommitted > 0 ? [t.uncommitted(repository.uncommitted)] : []),
+            ].join("\n\n");
+            const ask = (text: string, choices: string[]) =>
+                ctx.ui.select(text, choices, { blockedKind: "question", ...(signal && { signal }) });
+            const answer = await ask(question, [...(elsewhere ? [elsewhere] : []), here, t.cancel]);
+            const commits = answer && answer !== t.cancel && repository ? await ask(t.commits, [t.eachTask, t.whenAsked]) : t.whenAsked;
+            if (!answer || answer === t.cancel || !commits) {
+                // Includes Esc. The agent stops and the user says what they want.
+                return { ...reply("The user did not start the work. Stop and wait for them."), terminate: true };
+            }
+
+            const branched = answer === elsewhere;
+            const folder = branched ? await createWorktree(options.run, repository!, name) : root;
+            const eachTask = commits === t.eachTask;
+            const branch = branched ? branchOf(name) : repository?.branch;
+            const language = options.documentLanguage();
+            const text = newDocument({ title, objective, branch, eachTask, requirements, tasks }, language, options.today());
+            const path = writeText(folder, name, text, { isNew: true });
+            const details: WorkDetails = { name, tasks: readDocument(text).tasks };
+            options.adopt(details);
+
+            const note = `Task document: ${path}. ${eachTask ? COMMITS.each : COMMITS.asked}`;
+            if (branched) {
+                options.move({ folder: sameFolderIn(root, ctx.cwd, folder), branch: branchOf(name), title, details });
+                return {
+                    ...reply(
+                        `${note}\nCreated the worktree ${folder} on the branch ${branchOf(name)}. The conversation ` +
+                            "moves there when this turn ends: stop now.",
+                        details,
+                    ),
+                    terminate: true,
+                };
+            }
+            return reply(`${note}\nStart with the first task and keep the document with ${UPDATE_WORK_TOOL}.`, details);
+        },
+        renderCall: () => new Container(),
+        renderResult: (result, _options, theme) => drawResult(result, theme),
+    });
+}
+
+export function updateWorkTool(options: WorkToolOptions) {
+    return defineTool<ReturnType<typeof updateParameters>, WorkDetails>({
+        name: UPDATE_WORK_TOOL,
+        label: "Update work",
+        description:
+            `Update the task document of the current large task, ${FOLDER}/<name>.md: task statuses with their ` +
+            "evidence, new requirements and tasks, risk and log. Call it with no changes to read the tasks.",
+        promptSnippet: "Keep the task document of a large task",
+        promptGuidelines: [
+            `While a task document is current, use ${UPDATE_WORK_TOOL} and not update_todos: mark a task ` +
+                "in_progress when you start it and completed, with its evidence, when it is really done. Add the " +
+                "user's new requirements word for word",
+        ],
+        parameters: updateParameters(),
+        defaultActive: false,
+        executionMode: "sequential",
+        async execute(_id, { name: named, ...changes }, _signal, _update, ctx: ExtensionContext) {
+            const name = named ?? options.current();
+            if (!name) {
+                throw new Error(`No current work: open one with ${START_WORK_TOOL}, or give its name.`);
+            }
+            const root = await rootOf(options.run, ctx.cwd);
+            const before = readText(root, name);
+            if (before === undefined) {
+                throw new Error(`There is no ${FOLDER}/${name}.md in ${root}. The user can resume a work with /qode:work.`);
+            }
+            const isChange = Object.values(changes).some((value) => value !== undefined);
+            const after = isChange ? changeDocument(before, changes, options.today()) : before;
+            if (after !== before) {
+                writeText(root, name, after);
+            }
+            const details: WorkDetails = { name, tasks: readDocument(after).tasks };
+            options.adopt(details);
+            return { content: [{ type: "text", text: `${documentPath(root, name)}\n${describe(details.tasks)}` }], details };
+        },
+        renderCall: () => new Container(),
+        renderResult: (result, _options, theme) => drawResult(result, theme),
+    });
+}
+
+function drawResult(result: { content: { type: string; text?: string }[]; details?: WorkDetails | undefined }, theme: Theme) {
+    const { details } = result;
+    if (!details?.tasks) {
+        // It was not started, or failed: what the model reads.
+        const text = result.content.map((part) => part.text ?? "").join("\n");
+        return new Text(theme.fg("muted", escapeText(text)), 0, 0);
+    }
+    const t = texts();
+    return new Text(
+        theme.fg("toolTitle", theme.bold(t.document)) +
+            theme.fg("muted", ` · ${FOLDER}/${escapeLine(details.name)}.md · `) +
+            theme.fg("text", t.counter(completedCount(details.tasks), details.tasks.length)),
+        0,
+        0,
+    );
+}
+
+function startParameters() {
+    return Type.Object({
+        name: Type.String({ description: "Short name for the file and the branch: lowercase words with dashes" }),
+        title: Type.String({ description: "Title of the task, in the user's language" }),
+        objective: Type.String({ description: "What it achieves, in one line" }),
+        requirements: Type.Array(Type.String(), {
+            minItems: 1,
+            description:
+                "What the user asked for and the acceptance criteria, one per item. Quote their exact words, " +
+                "strings and commands; mark your assumptions as such",
+        }),
+        tasks: Type.Array(Type.String(), { minItems: 1, description: "The steps in order, short titles" }),
+        worktree: Type.Optional(
+            Type.Boolean({
+                description: "false if the project's instructions say to work on the current branch",
+            }),
+        ),
+    });
+}
+
+function updateParameters() {
+    return Type.Object({
+        name: Type.Optional(Type.String({ description: "Only to change another work than the current one" })),
+        updates: Type.Optional(
+            Type.Array(
+                Type.Object({
+                    step: Type.Integer({ minimum: 1, description: "Number of the task, from 1" }),
+                    status: Type.Unsafe<TaskStatus>({ type: "string", enum: [...TASK_STATUSES] }),
+                    evidence: Type.Optional(
+                        Type.String({ description: "What you ran and what happened; needed to complete a task" }),
+                    ),
+                    note: Type.Optional(Type.String({ description: "A few words the user should know. Rarely needed" })),
+                }),
+            ),
+        ),
+        requirements: Type.Optional(
+            Type.Array(Type.String(), { description: "New requirements, in the user's exact words" }),
+        ),
+        add: Type.Optional(Type.Array(Type.String(), { description: "Titles of new tasks" })),
+        risk: Type.Optional(Type.String({ description: "The risk of the work: none, or what it touches and why" })),
+        log: Type.Optional(Type.String({ description: "A decision, finding or blocker worth keeping" })),
+    });
+}

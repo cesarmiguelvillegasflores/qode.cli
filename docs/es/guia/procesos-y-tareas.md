@@ -44,6 +44,8 @@ Necesita interfaz: con `-p` el agente espera sus comandos.
 
 En un trabajo de varios pasos, con o sin plan, el agente los apunta y los va tachando al avanzar. Los pasos de un plan que apruebas en [modo plan](modos-y-permisos.md#modo-plan) también van ahí.
 
+En una [tarea grande](flujo-de-trabajo.md#tareas-grandes) el panel muestra las tareas de su [documento de tarea](flujo-de-trabajo.md#el-documento-de-tarea).
+
 ---
 
 ← [Tu editor y lazygit](editor-y-git.md) · [Personalización](personalizacion.md) →

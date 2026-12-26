@@ -52,7 +52,7 @@ Each feature is a folder in `src/extensions/` (see `docs/adr/0001-organize-by-ex
 - Pass tool input, and any text from outside, through `escapeText()` or `escapeLine()` (`src/shared/text.ts`) before showing it. Never use `console.log` in an extension: it corrupts pi's interface.
 - Pi puts a question in the editor's place and focuses it, even under an overlay. Every capturing overlay must set `visible: noQuestions(tui)` (`src/shared/tui.ts`), or a key meant for it answers a question the user cannot see.
 - Pi runs each extension function again on `/new`, `/resume`, `/fork` and `/reload`. Undo on `session_shutdown` whatever was wrapped, opened or timed. Keep process state outside the function only on purpose.
-- The order in `cli.ts` matters, and its comments say why: `language` goes first, `chat` after `panels`, `sidebar` after `chat`, `shortcuts` before `commands`, `farewell` last.
+- The order in `cli.ts` matters, and its comments say why: `language` goes first, `workflow` before `permissions`, `chat` after `panels`, `sidebar` after `chat`, `shortcuts` before `commands`, `farewell` last.
 - Keys are read with `ctx.ui.onTerminalInput()`, only with the focus on pi's editor (`isEditor(focusedComponent(tui))`), and are named in `src/shared/shortcuts.ts`.
 - Text: `texts.ts` with `createTexts()`, both languages, read when drawing and never when loading the module; never use a visible text as an identifier. Register commands again on `LANGUAGE_EVENT`; do not use `ctx.reload()`, which resets the session permissions. What the model reads is in English and not translated.
 - Colors come from the active theme on every draw; the start screen, the bar and null use `paintWith()` (`src/shared/roles.ts`).

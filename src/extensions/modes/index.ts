@@ -12,6 +12,7 @@ import {
     isMode,
     currentMode,
     setMode,
+    takeCarriedMode,
 } from "../../shared/mode.ts";
 import type { Mode } from "../../shared/mode.ts";
 import { PLAN_EVENT } from "../../shared/tasks.ts";
@@ -62,8 +63,9 @@ export function modes(pi: ExtensionAPI) {
 
     pi.on("session_start", (_e, ctx) => {
         context = ctx;
-        // Like session permissions: auto is never left on by accident.
-        change(INITIAL_MODE);
+        // Like session permissions: auto is never left on by accident. Only qode's move of the
+        // conversation to a worktree keeps it.
+        change(takeCarriedMode() ?? INITIAL_MODE);
         if (ctx.mode !== "tui") {
             return;
         }

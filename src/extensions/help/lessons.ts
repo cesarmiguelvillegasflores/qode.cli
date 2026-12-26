@@ -141,6 +141,9 @@ export function createLesson(topic: TopicId, info: Info): Lesson {
                 step((t) => t.workflow.what),
                 step((t) => t.workflow.small),
                 step((t) => t.workflow.large),
+                step((t) => t.workflow.branch),
+                step((t) => t.workflow.document),
+                step((t) => t.workflow.resume, { zone: "editor" }),
                 step((t) => t.workflow.closing),
                 step((t) => t.workflow.turnOff, { zone: "editor" }),
             ]);

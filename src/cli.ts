@@ -47,6 +47,9 @@ if (args[0] === "-v" || args[0] === "--version") {
         extensionFactories: [
             // The first one: it sets the language the others register with.
             language,
+            // Before the permissions: while the conversation moves to a worktree it blocks
+            // every call, and the user must not be asked about one first.
+            workflow,
             permissions,
             search,
             questions,
@@ -61,7 +64,6 @@ if (args[0] === "-v" || args[0] === "--version") {
             sidebar,
             reasoning,
             modes,
-            workflow,
             tasks,
             processes,
             changes,

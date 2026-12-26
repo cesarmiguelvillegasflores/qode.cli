@@ -36,3 +36,17 @@ export function setMode(mode: Mode) {
 export function isMode(value: unknown): value is Mode {
     return MODES.some((mode) => mode === value);
 }
+
+// The mode the next session starts with. Only for qode's own move to a worktree: every other new
+// session starts in manual.
+let carried: Mode | undefined;
+
+export function carryMode(mode: Mode | undefined) {
+    carried = mode;
+}
+
+export function takeCarriedMode() {
+    const mode = carried;
+    carried = undefined;
+    return mode;
+}

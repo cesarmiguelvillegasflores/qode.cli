@@ -38,6 +38,7 @@ function prepare(branch: unknown[] = [], activeOnes = ["read"]) {
             handlers.get("session_tree")!({}, ctx);
         },
         mark: (params: unknown) => tool.execute("1", params),
+        fromDocument: (list: Task[]) => subscribers.get("qode:work-tasks")!({ tasks: list }),
         tool: () => tool,
     };
 }
@@ -97,17 +98,17 @@ test("the list comes from the session's current branch", () => {
 
 test("a new plan replaces the previous one and an unapproved one does not", () => {
     const plan = (steps: unknown, approved?: string) => result("present_plan", { approved, steps });
-    assert.deepEqual(restore([plan(["A"], "manual"), plan(["B"], "auto")]), createTasks(["B"]));
-    assert.deepEqual(restore([plan(["A"], "manual"), result("present_plan", {})]), createTasks(["A"]));
+    assert.deepEqual(restore([plan(["A"], "manual"), plan(["B"], "auto")]).tasks, createTasks(["B"]));
+    assert.deepEqual(restore([plan(["A"], "manual"), result("present_plan", {})]).tasks, createTasks(["A"]));
 });
 
 test("what is not understood in the session is ignored", () => {
     const oddOne = result(TASKS_TOOL, {
         tasks: [null, { title: 3, status: "pending" }, { title: "X", status: "other" }, { title: "B", status: "pending" }],
     });
-    assert.deepEqual(restore([oddOne]), createTasks(["B"]));
+    assert.deepEqual(restore([oddOne]).tasks, createTasks(["B"]));
     // From an earlier version, which did not save the steps.
-    assert.deepEqual(restore([result("present_plan", { approved: "auto" })]), []);
+    assert.deepEqual(restore([result("present_plan", { approved: "auto" })]).tasks, []);
 });
 
 test("the model writes its list without a plan and starts another with replace", async () => {
@@ -129,4 +130,17 @@ test("in plan mode it does not have the tool", () => {
     setMode("manual");
     t.changeMode();
     assert.deepEqual(t.status.activeOnes, ["read", TASKS_TOOL]);
+});
+
+test("the tasks of a document are only updated with its tool, and are recovered", async () => {
+    const work = { name: "csv", tasks: [{ title: "A", status: "pending" }] };
+    const t = prepare([result("qode_update_work", work)]);
+    assert.deepEqual(t.list(), work.tasks);
+    await assert.rejects(t.mark({ replace: true, add: ["B"] }), /qode_update_work/);
+    t.fromDocument([{ title: "A", status: "completed" }]);
+    await t.mark({ replace: true, add: ["B"] });
+    assert.deepEqual(t.list(), [{ title: "B", status: "pending" }]);
+
+    const message = { type: "custom_message", customType: "qode-work", details: work };
+    assert.deepEqual(restore([result("update_todos", { tasks: [] }), message] as any), { tasks: work.tasks, fromDocument: true });
 });

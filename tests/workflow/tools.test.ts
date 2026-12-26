@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import type { TestContext } from "node:test";
+import { startWorkTool, updateWorkTool } from "../../src/extensions/workflow/tools.ts";
+import type { Move, WorkToolOptions } from "../../src/extensions/workflow/tools.ts";
+import type { WorkDetails } from "../../src/shared/work.ts";
+import { createRepository, execute } from "../shared/repository.ts";
+
+const params = {
+    name: "csv",
+    title: "Export to CSV",
+    objective: "Download the table",
+    requirements: ["An Export button"],
+    tasks: ["Add the button", "Write the file"],
+};
+
+// Answers each question with the option that `answers` picks.
+function prepare(t: TestContext, answers: ((options: string[]) => string | undefined)[] = [], saved = true) {
+    const repository = createRepository(t);
+    const { folder, git } = repository;
+    t.after(() => rmSync(`${folder}-worktrees`, { recursive: true, force: true }));
+    writeFileSync(join(folder, "a.txt"), "a\n");
+    git("add", ".");
+    git("commit", "-qm", "x");
+
+    let current: WorkDetails | undefined;
+    const moves: Move[] = [];
+    const asked: { title: string; options: string[] }[] = [];
+    const options: WorkToolOptions = {
+        run: execute,
+        documentLanguage: () => "en",
+        today: () => "2026-01-02",
+        current: () => current?.name,
+        adopt: (details) => (current = details),
+        move: (move) => moves.push(move),
+    };
+    const ctx = {
+        cwd: folder,
+        hasUI: true,
+        sessionManager: { getSessionFile: () => (saved ? "session.jsonl" : undefined) },
+        ui: {
+            select: async (title: string, choices: string[]) => {
+                asked.push({ title, options: choices });
+                return answers[asked.length - 1]?.(choices);
+            },
+        },
+    };
+    const start = (more: object = {}) =>
+        (startWorkTool(options) as any).execute("1", { ...params, ...more }, undefined, undefined, ctx);
+    const update = (changes: object) => (updateWorkTool(options) as any).execute("2", changes, undefined, undefined, ctx);
+    return { folder, start, update, moves, asked, current: () => current };
+}
+
+const readHead = (folder: string) => readFileSync(join(folder, ".git", "HEAD"), "utf8").trim().replace("ref: refs/heads/", "");
+const first = (options: string[]) => options[0];
+const second = (options: string[]) => options[1];
+
+test("a branch and worktree are created with the document, and the conversation has to move", async (t) => {
+    const { folder, start, moves, asked, current } = prepare(t, [first, first]);
+    const result = await start();
+    assert.deepEqual(asked[0]!.options, ["Create the branch feat/csv and work there", `Work here, on ${readHead(folder)}`, "Cancel"]);
+    assert.equal(result.terminate, true);
+    const worktree = join(`${folder}-worktrees`, "csv");
+    assert.equal(moves[0]!.folder, worktree);
+    assert.match(readFileSync(join(worktree, "odd", "tasks", "csv.md"), "utf8"), /- Branch: feat\/csv\n- Commits: after each task/);
+    assert.deepEqual(current()!.tasks.map(({ title }) => title), params.tasks);
+});
+
+test("working here only writes the document, which update_work keeps", async (t) => {
+    const { folder, start, update, moves } = prepare(t, [second, second]);
+    const started = await start();
+    assert.equal(started.terminate, undefined);
+    assert.deepEqual(moves, []);
+    const path = join(folder, "odd", "tasks", "csv.md");
+    assert.match(readFileSync(path, "utf8"), /- Commits: only when asked/);
+
+    const result = await update({ updates: [{ step: 1, status: "completed", evidence: "npm test" }] });
+    assert.match(result.content[0].text, /1\. \[completed\] Add the button/);
+    assert.match(readFileSync(path, "utf8"), /- \[x\] T1 — Add the button\n  - Evidence: npm test/);
+    await assert.rejects(update({ updates: [{ step: 2, status: "completed" }] }), /without evidence/);
+    // Without changes it only reads.
+    assert.match((await update({})).content[0].text, /2\. \[pending\] Write the file/);
+
+    await assert.rejects(start(), /already exists/);
+});
+
+test("cancelling creates nothing and stops the agent", async (t) => {
+    const { folder, start, moves, current } = prepare(t, [() => undefined]);
+    const result = await start();
+    assert.equal(result.terminate, true);
+    assert.deepEqual([moves, current()], [[], undefined]);
+    assert.throws(() => readFileSync(join(folder, "odd", "tasks", "csv.md")), /ENOENT/);
+});
+
+test("without a saved conversation, or if the project says so, it only offers to work here", async (t) => {
+    const unsaved = prepare(t, [() => undefined], false);
+    await unsaved.start();
+    assert.equal(unsaved.asked[0]!.options.length, 2);
+
+    const oneBranch = prepare(t, [() => undefined]);
+    await oneBranch.start({ worktree: false });
+    assert.equal(oneBranch.asked[0]!.options.length, 2);
+});
+
+test("updating without a work says how to open one", async (t) => {
+    const { update } = prepare(t);
+    await assert.rejects(update({ log: "x" }), /No current work/);
+    await assert.rejects(update({ name: "nothing", log: "x" }), /There is no odd\/tasks\/nothing\.md/);
+});

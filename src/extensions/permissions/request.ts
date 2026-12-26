@@ -6,6 +6,7 @@ import { QUESTION_TOOL } from "../../shared/question.ts";
 import { runsCommands } from "../../shared/shell.ts";
 import { TASKS_TOOL } from "../../shared/tasks.ts";
 import { escapeText } from "../../shared/text.ts";
+import { START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
 import type { Classroom } from "./decision.ts";
 import { OLD_PERMISSIONS_FILE, PERMISSIONS_FILE } from "./saved.ts";
 import { isDangerous } from "./dangerous.ts";
@@ -26,6 +27,8 @@ type Call = Pick<ToolCallEvent, "toolName" | "input">;
 // Besides reading, these change nothing: present_plan and ask_user only ask the user and
 // update_todos only changes the list they see.
 const FREE = new Set(["find", "ls", PLAN_TOOL, QUESTION_TOOL, TASKS_TOOL]);
+
+const WORK = new Set([START_WORK_TOOL, UPDATE_WORK_TOOL]);
 
 // Project folders from which code runs without going through bash: Git's hooks and pi's
 // extensions.
@@ -117,7 +120,13 @@ export function createRequestInfo(e: Call, project: string): PermissionRequest {
         return requestCommand(e.toolName, String((e.input as { command?: unknown }).command ?? ""));
     }
     return {
-        classroom: FREE.has(e.toolName) ? "read" : e.toolName === "powershell" ? "command" : "other",
+        classroom: FREE.has(e.toolName)
+            ? "read"
+            : WORK.has(e.toolName)
+              ? "work"
+              : e.toolName === "powershell"
+                ? "command"
+                : "other",
         question: texts().allow(escapeText(e.toolName)),
         detail: escapeText(JSON.stringify(e.input, null, 2)),
     };

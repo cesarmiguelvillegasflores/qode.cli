@@ -1,10 +1,10 @@
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import { Container, Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
-import { TASK_STATUSES, TASKS_TOOL, completedCount, currentIndex } from "../../shared/tasks.ts";
+import { TASK_STATUSES, TASKS_TOOL, completedCount, currentIndex, describe } from "../../shared/tasks.ts";
 import type { TaskStatus, Task } from "../../shared/tasks.ts";
 import { escapeText, escapeLine } from "../../shared/text.ts";
-import { apply, describe } from "./list.ts";
+import { apply } from "./list.ts";
 import { texts } from "./texts.ts";
 
 interface Details {
@@ -33,7 +33,9 @@ export function tasksTool(read: () => readonly Task[], save: (tasks: Task[]) => 
         // Each call starts from the list left by the previous one.
         executionMode: "sequential",
         async execute(_id, { updates = [], add = [], replace = false }) {
-            const tasks = apply(replace ? [] : read(), updates, add);
+            // Read even to replace it: reading refuses while a task document is current.
+            const current = read();
+            const tasks = apply(replace ? [] : current, updates, add);
             save(tasks);
             return { content: [{ type: "text", text: describe(tasks) }], details: { tasks } };
         },

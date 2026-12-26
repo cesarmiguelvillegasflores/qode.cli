@@ -154,7 +154,16 @@ export const TOPICS: readonly Topic[] = [
             "A task is small when someone could finish it from the request and git diff alone: it " +
             "is just done. It is large when they could not (several sessions, waiting on something " +
             "external, requirements that could be lost): qode says so, agrees on the steps before " +
-            "changing files and keeps the TASKS panel up to date. It writes the test first when " +
+            "changing files and opens its task document, odd/tasks/<name>.md in the project, with " +
+            "the user's requirements in their words, the tasks with the evidence of each one done, " +
+            "the risk and a log; the TASKS panel follows it. When opening it, qode asks whether to " +
+            "create the branch feat/<name> in its own worktree (the folder <project>-worktrees/<name>, " +
+            "next to the project, where the conversation moves) or to work here, and whether to " +
+            "commit after each task. Uncommitted changes do not go to a new worktree. /qode:work " +
+            "lists the documents of every worktree, opens them and continues them, and null says " +
+            "so on opening qode.cli if one is unfinished. The branch is only merged and the worktree " +
+            "removed when the user asks. Documents are written in the user's language, or in English " +
+            "(fewer tokens) with /qode:workflow docs en. It writes the test first when " +
             "there are tests and the behavior is clear, verifies before saying it is done, and ends " +
             "each change with what is pending and its risk. These are instructions to the model, not " +
             "something qode.cli enforces; permissions still apply. /qode:workflow turns it off or on. " +

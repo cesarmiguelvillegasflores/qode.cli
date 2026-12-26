@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { LANGUAGE_EVENT, LANGUAGES, setLanguage } from "../../src/shared/language.ts";
-import { MODE_STATUS, PLAN_TOOL, currentMode, setMode } from "../../src/shared/mode.ts";
+import { MODE_STATUS, PLAN_TOOL, carryMode, currentMode, setMode } from "../../src/shared/mode.ts";
 import { PLAN_EVENT } from "../../src/shared/tasks.ts";
 import { modes } from "../../src/extensions/modes/index.ts";
 import { texts } from "../../src/extensions/modes/texts.ts";
@@ -102,6 +102,12 @@ test("each session starts in manual and without the plan tool", () => {
     const m = prepare({ activeOnes: ["read", PLAN_TOOL] });
     assert.deepEqual(m.status.activeOnes, ["read"]);
     setMode("auto");
+    m.start();
+    assert.equal(currentMode(), "manual");
+    // Except the one the move to a worktree carries, once.
+    carryMode("auto");
+    m.start();
+    assert.equal(currentMode(), "auto");
     m.start();
     assert.equal(currentMode(), "manual");
 });

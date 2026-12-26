@@ -44,6 +44,8 @@ It needs an interface: with `-p` the agent waits for its commands.
 
 In work with several steps, with or without a plan, the agent writes them down and ticks them off as it goes. The steps of a plan you approve in [plan mode](modes-and-permissions.md#plan-mode) go there too.
 
+In a [large task](workflow.md#large-tasks) the panel shows the tasks of its [task document](workflow.md#the-task-document).
+
 ---
 
 ← [Your editor and lazygit](editor-and-git.md) · [Customization](customization.md) →

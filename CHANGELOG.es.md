@@ -9,6 +9,8 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 ### Añadido
 
 - Un flujo de trabajo para el modelo: mide cada tarea, la comprueba y termina con lo pendiente y su riesgo. `/qode:workflow` lo apaga.
+- Las tareas grandes tienen, si quieres, rama y carpeta propias, y un documento de tarea (`odd/tasks/<nombre>.md`) con tus requisitos, las tareas y la prueba de cada una, el riesgo y un registro. El panel TAREAS lo sigue.
+- `/qode:work` muestra, abre y continúa esos documentos desde cualquier worktree, y null te avisa al abrir si hay uno sin terminar.
 - El agente puede lanzar un comando lento o un servidor, seguir con otra cosa y enterarse solo cuando termine, con los mismos permisos que cualquier comando.
 
 ### Cambiado
