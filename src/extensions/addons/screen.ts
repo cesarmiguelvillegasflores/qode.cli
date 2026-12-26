@@ -16,6 +16,8 @@ export interface Listing<T extends BrowserItem> {
     picked?: string | undefined;
     note?: string | undefined;
     tabs?: Omit<Tabs, "choose"> | undefined;
+    // Only to be looked at: Enter goes to what the chosen one says.
+    lookOnly?: boolean | undefined;
     // The list once more has arrived; the screen shows `items` meanwhile.
     later?: Promise<T[] | undefined> | undefined;
 }
@@ -24,7 +26,7 @@ export type Chosen<T> = { item: T } | { tab: number } | undefined;
 
 // The full screen of the add-ons and of what is looked at before installing. Returns the item
 // chosen with Enter, another tab, or undefined if it was closed.
-export function browse<T extends BrowserItem>(ctx: ExtensionContext, { markdown, tabs, later, ...listing }: Listing<T>) {
+export function browse<T extends BrowserItem>(ctx: ExtensionContext, { markdown, tabs, later, lookOnly, ...listing }: Listing<T>) {
     const current = getTui(ctx);
     makeTransparent(current);
     return ctx.ui.custom<Chosen<T>>(
@@ -39,7 +41,7 @@ export function browse<T extends BrowserItem>(ctx: ExtensionContext, { markdown,
                 ...listing,
                 ...(tabs && { tabs: { ...tabs, choose: (tab) => done({ tab }) } }),
                 content: (item, width) => new Markdown(markdown(item), 0, 0, getMarkdownTheme()).render(width),
-                choose: (item) => done({ item }),
+                ...(!lookOnly && { choose: (item: T) => done({ item }) }),
                 closeKeys: [ADDONS_KEY],
                 theme,
                 terminalRows: () => tui.terminal.rows,

@@ -17,6 +17,8 @@ A server is a program made to speak MCP, not any command. It runs on your comput
 
 Press `Enter` on one: it is added for all your projects, connected, and if it needs your account the browser opens. Nothing else is asked, and the agent can use it right away.
 
+`Enter` on one of yours › **See its tools** lists what it gives, with a search, what each one does and what it is given. Those that only consult are apart from those that can change things, as far as the server says so.
+
 Next to each of yours it says how many tools it gives, or why none yet: «connecting…», «not connected» (press `Enter` and sign in) or «needs /reload», when it was added from outside qode or you changed one that was there when you opened it.
 
 - **«Search the MCP registry»** looks in the [official registry](https://registry.modelcontextprotocol.io) by name. **Anyone can publish there: those results are not reviewed.** The screen only goes to the internet when you search.

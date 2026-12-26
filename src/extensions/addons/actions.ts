@@ -16,7 +16,9 @@ import { removeKey } from "./keys.ts";
 import { remove, removeArguments, removedPath, setEnabled, setServerEnabled } from "./manage.ts";
 import { runPi, runPiOrFail } from "./run.ts";
 import { addServer, addValue, askProject, connect, withGitHub } from "./servers.ts";
+import { browse } from "./screen.ts";
 import { texts } from "./texts.ts";
+import { toolRows } from "./tools.ts";
 
 // What Enter does on what the user has and on the other ways to add.
 
@@ -109,6 +111,10 @@ async function run(
         const done = entry.kind === "server" ? t.server : t.done;
         return enabled ? done.turnedOn(entry.title) : done.turnedOff(entry.title);
     }
+    if (entry.kind === "server" && action === "tools") {
+        await showTools(pi, ctx, entry.server.name);
+        return undefined;
+    }
     if (entry.kind === "server") {
         return runServer(ctx, entry, action);
     }
@@ -136,6 +142,13 @@ async function run(
         return undefined;
     }
     return t.done.moved(escapeLine(basename(remove(resource, getAgentDir(), new Date()))));
+}
+
+async function showTools(pi: ExtensionAPI, ctx: ExtensionContext, server: string) {
+    const t = texts().toolList;
+    const items = toolRows(server, pi.getAllTools(), t);
+    const title = t.title(escapeLine(server), items.length);
+    await browse(ctx, { title, items, markdown: (item) => item.markdown(), texts: t, lookOnly: true });
 }
 
 async function runServer(ctx: ExtensionContext, entry: Entry & { kind: "server" }, action: ActionId): Promise<Outcome> {

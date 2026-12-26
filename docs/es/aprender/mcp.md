@@ -17,6 +17,8 @@ Un servidor es un programa hecho para hablar MCP, no cualquier comando. Corre en
 
 Pulsa `Enter` sobre uno: se añade a todos tus proyectos, se conecta y, si necesita tu cuenta, se abre el navegador. No pregunta nada más, y el agente puede usarlo al momento.
 
+`Enter` sobre uno de los tuyos › **Ver sus herramientas** lista lo que da, con buscador, qué hace cada una y qué datos pide. Las que solo consultan van aparte de las que pueden cambiar cosas, según lo que diga el servidor.
+
 Junto a cada uno de los tuyos dice cuántas herramientas da, o por qué ninguna todavía: «conectando…», «sin conexión» (pulsa `Enter` e inicia sesión) o «falta /reload», cuando se añadió desde fuera de qode o cambiaste uno que ya estaba al abrirlo.
 
 - **«Buscar en el registro de MCP»** busca por nombre en el [registro oficial](https://registry.modelcontextprotocol.io). **Cualquiera puede publicar ahí: esos resultados no están revisados.** La pantalla solo sale a internet cuando buscas.
