@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { recommend } from "../../src/extensions/profiles/recommend.ts";
+import { nameOf, recommend } from "../../src/extensions/profiles/recommend.ts";
 import { candidates } from "../../src/shared/profiles.ts";
 
 const model = (id: string, output: number, more: object = {}) =>
@@ -91,4 +91,15 @@ test("with a single model there is nothing to recommend", () => {
     assert.equal(recommend("quality", candidates([model("only-one", 5)], current)), undefined);
     const two = recommend("quality", [model("cheap", 1), model("dear", 9)])!;
     assert.deepEqual([two.main!.model, two.writer!.model, two.explorer!.model], ["a/dear", "a/dear", "a/dear"]);
+});
+
+test("a profile is named after the recommended one it still is", () => {
+    const sorted = candidates(account, current);
+    for (const kind of ["quality", "balanced", "saving"] as const) {
+        assert.equal(nameOf(recommend(kind, sorted)!, account), kind);
+    }
+    const balanced = recommend("balanced", sorted)!;
+    assert.equal(nameOf({ ...balanced, writer: { ...balanced.writer, thinking: "max" } }, account), "custom");
+    assert.equal(nameOf({ explorer: { thinking: "low" } }, account), "custom");
+    assert.equal(nameOf({}, account), "none");
 });

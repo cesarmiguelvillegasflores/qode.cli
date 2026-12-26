@@ -24,6 +24,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Changed
 
+- The STATS panel says which profile is in use.
 - The subagents screen says which model each agent uses and how much it thinks.
 - The agent can ask you questions with several answers: mark as many as you want, add your own and send them.
 - When the agent asks you something, the first option is marked as recommended and you write your own answer directly in the last row, instead of choosing «Other answer…» first.

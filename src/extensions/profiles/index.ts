@@ -4,6 +4,8 @@ import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import { realModel } from "../../shared/model.ts";
 import type { Level } from "../../shared/model.ts";
 import {
+    KINDS,
+    PROFILE_EVENT,
     PROFILE_ENTRY,
     ROLES,
     candidates,
@@ -16,13 +18,12 @@ import {
     readProfiles,
     saveProfiles,
 } from "../../shared/profiles.ts";
-import type { Choice, Profile, Role, Saved } from "../../shared/profiles.ts";
+import type { Choice, Kind, Profile, ProfileNotice, Role, Saved } from "../../shared/profiles.ts";
 import { settingsPath } from "../../shared/settings.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { pick } from "./pick.ts";
 import type { Option } from "./pick.ts";
-import { KINDS, recommend } from "./recommend.ts";
-import type { Kind } from "./recommend.ts";
+import { nameOf, recommend } from "./recommend.ts";
 import { texts } from "./texts.ts";
 
 const COMMAND = "qode:profiles";
@@ -61,6 +62,12 @@ export function profiles(pi: ExtensionAPI) {
         if (choice?.thinking) {
             pi.setThinkingLevel(choice.thinking);
         }
+    }
+
+    async function announce(ctx: ExtensionContext) {
+        const { profile, source } = await current(ctx);
+        const name = nameOf(profile, ctx.modelRegistry.getAvailable());
+        pi.events.emit(PROFILE_EVENT, { name, source } satisfies ProfileNotice);
     }
 
     // The profile of this conversation from now on.
@@ -291,6 +298,8 @@ export function profiles(pi: ExtensionAPI) {
         }
         let selected: Action = "role:main";
         for (;;) {
+            // After each change.
+            await announce(ctx);
             const state = await current(ctx);
             const sorted = candidates(ctx.modelRegistry.getAvailable(), ctx.model!);
             const action: Action | undefined = await pick(ctx, mainItems(ctx, sorted, state), selected);
@@ -336,7 +345,10 @@ export function profiles(pi: ExtensionAPI) {
         if (isNew && !asked) {
             await applyMain(ctx, (await current(ctx)).profile.main);
         }
+        await announce(ctx);
     });
+    // Another branch of the conversation may have its own.
+    pi.on("session_tree", async (_e, ctx) => announce(ctx));
 
     // Once pi has given up retrying, the main agent moves to its backup model.
     pi.on("agent_settled", async ({ aborted }, ctx) => {

@@ -3,6 +3,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { LAZYGIT_KEY, SESSIONS_KEY, keyName } from "../../shared/shortcuts.ts";
 import { LEVEL_COLOR } from "../../shared/model.ts";
 import type { Level } from "../../shared/model.ts";
+import type { ProfileNotice } from "../../shared/profiles.ts";
 import { MODE_COLOR } from "../../shared/mode.ts";
 import type { Mode } from "../../shared/mode.ts";
 import { escapeLine, trim } from "../../shared/text.ts";
@@ -21,6 +22,8 @@ export interface Status {
     model?: string | undefined;
     // Only on models with reasoning.
     level?: Level | undefined;
+    // Which profile gives each role its model (/qode:profiles).
+    profile: ProfileNotice;
     mode: Mode;
     // The session's title, empty while it has none.
     session: string;
@@ -55,7 +58,7 @@ export function drawStatus(status: Status, detail: Detail, theme: Theme) {
     const lines: Line[] = [];
     const zones: StatusZone[] = [];
 
-    const labels = [t.project, t.path, t.branch, t.model, t.mode, t.session, "MCP", "Plugins"];
+    const labels = [t.project, t.path, t.branch, t.model, t.profile, t.mode, t.session, "MCP", "Plugins"];
     const indentation = Math.max(...labels.map(visibleWidth)) + 2;
     const isFree = INNER - indentation;
     // A datum can go on for more rows, without repeating the label.
@@ -69,7 +72,10 @@ export function drawStatus(status: Status, detail: Detail, theme: Theme) {
     };
 
     put(t.project, theme.fg("text", theme.bold(trim(escapeLine(status.project), isFree, "end"))));
-    put(t.path, theme.fg("text", trim(escapeLine(status.folder), isFree, "start")));
+    // Short of height, its row goes to the profile: the top bar already says the folder.
+    if (detail === "full") {
+        put(t.path, theme.fg("text", trim(escapeLine(status.folder), isFree, "start")));
+    }
     // With the shortcut of what it opens, on the right.
     const withShortcut = (label: string, datum: string, color: ThemeColor, key: string) => {
         const shortcut = keyName(key);
@@ -89,6 +95,15 @@ export function drawStatus(status: Status, detail: Detail, theme: Theme) {
         t.model,
         theme.fg(status.model === undefined ? "dim" : "text", model) +
             (level ? theme.fg("dim", SEPARATOR) + theme.fg(LEVEL_COLOR[level], level) : ""),
+    );
+    const { name, source } = status.profile;
+    // Where it comes from, if there is one and it fits.
+    const origin = name === "none" || source === "none" ? "" : `${SEPARATOR}${t.sources[source]}`;
+    const called = trim(t.profiles[name], isFree, "end");
+    put(
+        t.profile,
+        theme.fg(name === "none" ? "dim" : "text", called) +
+            (visibleWidth(called) + visibleWidth(origin) <= isFree ? theme.fg("dim", origin) : ""),
     );
     put(t.mode, theme.fg(MODE_COLOR[status.mode], status.mode));
     pointTo("session", () =>

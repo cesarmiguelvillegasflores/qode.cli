@@ -19,6 +19,7 @@ const theme = {
 } as any;
 
 const STATUS: Status = {
+    profile: { name: "balanced", source: "project" },
     project: "project",
     folder: "~/déjavu/project",
     branch: "main",
@@ -67,6 +68,7 @@ test("STATS shows the project, the session and the integrations", () => {
         "│ Path     ~/déjavu/project                        │",
         "│ Branch   main                              alt+g │",
         "│ Model    model-a · high                          │",
+        "│ Profile  Balanced · project                      │",
         "│ Mode     plan                                    │",
         "│ Session  Fix the login                     alt+r │",
         "│ MCP      ● docs  ○ sentry                        │",

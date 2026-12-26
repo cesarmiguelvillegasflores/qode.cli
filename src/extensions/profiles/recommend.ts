@@ -1,13 +1,10 @@
 import type { Api, Model } from "@earendil-works/pi-ai";
-import { clampLevel, modelKey } from "../../shared/profiles.ts";
-import type { Profile, Role } from "../../shared/profiles.ts";
+import { KINDS, ROLES, candidates, clampLevel, modelKey } from "../../shared/profiles.ts";
+import type { Kind, Profile, Role } from "../../shared/profiles.ts";
 import type { Level } from "../../shared/model.ts";
 
 // The recommended profiles, made from the models of the account. Price is the only measure of how
 // capable a model is that pi gives, so they are a starting point to edit.
-
-export const KINDS = ["quality", "balanced", "saving"] as const;
-export type Kind = (typeof KINDS)[number];
 
 type Tier = "best" | "strong" | "mid" | "cheap";
 
@@ -56,4 +53,28 @@ export function recommend(kind: Kind, sorted: readonly Model<Api>[]): Profile | 
             return [role, { model: modelKey(model), thinking: clampLevel(model, level) }];
         }),
     );
+}
+
+/**
+ * Which recommended profile this one still is, "custom" if the user's own, or "none". It is made
+ * again from the provider of its main model, so changing the model in use does not rename it.
+ */
+export function nameOf(profile: Profile, models: readonly Model<Api>[]): Kind | "custom" | "none" {
+    if (Object.keys(profile).length === 0) {
+        return "none";
+    }
+    const main = profile.main?.model;
+    const slash = main?.indexOf("/") ?? -1;
+    if (!main || slash < 0) {
+        return "custom";
+    }
+    const sorted = candidates(models, { provider: main.slice(0, slash), id: main.slice(slash + 1) });
+    const same = (a: Profile, b: Profile) =>
+        ROLES.every(
+            (role) =>
+                a[role]?.model === b[role]?.model &&
+                a[role]?.thinking === b[role]?.thinking &&
+                a[role]?.fallback === b[role]?.fallback,
+        );
+    return KINDS.find((kind) => same(recommend(kind, sorted) ?? {}, profile)) ?? "custom";
 }

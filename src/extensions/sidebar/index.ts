@@ -20,6 +20,8 @@ import { SHOW_SESSIONS_EVENT, firstMessageOf, sessionTitle } from "../../shared/
 import { agentArt } from "../../shared/null/icon.ts";
 import { SHOW_SUBAGENTS_EVENT, SUBAGENTS_EVENT, isUnderway } from "../../shared/subagents.ts";
 import type { Run, ShowSubagentsNotice, SubagentsNotice } from "../../shared/subagents.ts";
+import { PROFILE_EVENT } from "../../shared/profiles.ts";
+import type { ProfileNotice } from "../../shared/profiles.ts";
 import { TASKS_EVENT } from "../../shared/tasks.ts";
 import type { TasksNotice, Task } from "../../shared/tasks.ts";
 import { findContainer, focusedComponent, isEditor, getTui } from "../../shared/tui.ts";
@@ -76,6 +78,11 @@ export function sidebar(pi: ExtensionAPI) {
         // On the cover there are only the bar and the card. It comes out with the chat, so that
         // the chat already appears at its width.
         isOpen = (data as ChatNotice).status !== "cover";
+        redraw();
+    });
+    let profile: ProfileNotice = { name: "none", source: "none" };
+    pi.events.on(PROFILE_EVENT, (data) => {
+        profile = data as ProfileNotice;
         redraw();
     });
     pi.events.on(TASKS_EVENT, (data) => {
@@ -474,6 +481,7 @@ export function sidebar(pi: ExtensionAPI) {
                     branch,
                     model: model?.id,
                     level: model?.reasoning ? pi.getThinkingLevel() : undefined,
+                    profile,
                     mode: currentMode(),
                     session: sessionTitle(sessionManager.getSessionName(), firstMessageText ?? ""),
                     mcp,

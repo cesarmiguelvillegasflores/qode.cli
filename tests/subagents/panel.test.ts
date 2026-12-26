@@ -63,7 +63,7 @@ test("its place is empty while its null is on the way", () => {
 
 test("the panel fits in the lowest terminal and says how to open the screen", () => {
     const content = {
-        status: { project: "p", folder: "~/p", mode: "manual" as const, session: "s", mcp: [], plugins: [] },
+        status: { project: "p", folder: "~/p", mode: "manual" as const, profile: { name: "none", source: "none" }, session: "s", mcp: [], plugins: [] },
         tasks: [],
         processes: [],
         files: [],

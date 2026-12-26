@@ -24,6 +24,18 @@ export interface Choice {
 
 export type Profile = Partial<Record<Role, Choice>>;
 
+// The recommended ones (/qode:profiles), by what they favor.
+export const KINDS = ["quality", "balanced", "saving"] as const;
+export type Kind = (typeof KINDS)[number];
+
+// What the profile in force is: a recommended one, one of the user's or none. `profiles` tells
+// it on `pi.events` for the STATS panel.
+export const PROFILE_EVENT = "qode:profile";
+export interface ProfileNotice {
+    name: Kind | "custom" | "none";
+    source: Source;
+}
+
 // The session's own profile is kept in its conversation, so /resume brings it back.
 export const PROFILE_ENTRY = "qode-profile";
 
