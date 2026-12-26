@@ -9,62 +9,6 @@ import type { Level } from "../../shared/model.ts";
 export const KINDS = ["quality", "balanced", "saving"] as const;
 export type Kind = (typeof KINDS)[number];
 
-// The least an agent needs to work on a project.
-const MIN_CONTEXT = 128_000;
-// Dollars per million tokens of output: above it, not a model for an agent that works in a loop.
-const MAX_PRICE = 100;
-
-// An aggregator names its models "vendor/id".
-const vendorOf = (id: string) => (id.includes("/") ? id.slice(0, id.indexOf("/")).replace(/^~/, "") : "");
-
-// "claude-opus-5-6" and "claude-opus-4-8" are two versions of "claude-opus".
-const familyOf = (id: string) => id.toLowerCase().replace(/-\d{8}/g, "").replace(/[-.]?\d+(\.\d+)*/g, "");
-
-// Without the dates, which are long numbers.
-const versionOf = (id: string) => (id.match(/\d+/g) ?? []).filter((n) => n.length < 6).map(Number);
-
-function isNewer(a: string, b: string) {
-    const [x, y] = [versionOf(a), versionOf(b)];
-    for (let i = 0; i < Math.max(x.length, y.length); i++) {
-        const difference = (x[i] ?? -1) - (y[i] ?? -1);
-        if (difference !== 0) {
-            return difference > 0;
-        }
-    }
-    // The same version: the name without a date.
-    return a.length < b.length;
-}
-
-/**
- * The latest model of each family of the provider in use, from the cheapest to the most
- * expensive. Only that provider: it is the account the user chose to work with.
- */
-export function candidates(models: readonly Model<Api>[], current: Pick<Model<Api>, "provider" | "id">) {
-    const vendor = vendorOf(current.id);
-    const latest = new Map<string, Model<Api>>();
-    for (const model of models) {
-        const { id, cost } = model;
-        if (
-            model.provider !== current.provider ||
-            vendorOf(id) !== vendor ||
-            // Aliases and variants of another model.
-            id.startsWith("~") ||
-            id.includes(":") ||
-            !model.reasoning ||
-            !(cost.output > 0 && cost.output <= MAX_PRICE) ||
-            model.contextWindow < MIN_CONTEXT
-        ) {
-            continue;
-        }
-        const family = familyOf(id);
-        const other = latest.get(family);
-        if (!other || isNewer(id, other.id)) {
-            latest.set(family, model);
-        }
-    }
-    return [...latest.values()].sort((a, b) => a.cost.output - b.cost.output || a.id.localeCompare(b.id));
-}
-
 type Tier = "best" | "strong" | "mid" | "cheap";
 
 const PLANS: Record<Kind, Record<Role, [Tier, Level]>> = {
@@ -74,6 +18,7 @@ const PLANS: Record<Kind, Record<Role, [Tier, Level]>> = {
         writer: ["strong", "high"],
         verifier: ["strong", "high"],
         review: ["strong", "high"],
+        guard: ["mid", "off"],
     },
     balanced: {
         main: ["strong", "medium"],
@@ -81,6 +26,7 @@ const PLANS: Record<Kind, Record<Role, [Tier, Level]>> = {
         writer: ["mid", "medium"],
         verifier: ["mid", "medium"],
         review: ["mid", "medium"],
+        guard: ["cheap", "off"],
     },
     saving: {
         main: ["mid", "low"],
@@ -88,6 +34,7 @@ const PLANS: Record<Kind, Record<Role, [Tier, Level]>> = {
         writer: ["mid", "low"],
         verifier: ["cheap", "low"],
         review: ["cheap", "low"],
+        guard: ["cheap", "off"],
     },
 };
 

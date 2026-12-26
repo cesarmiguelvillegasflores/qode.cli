@@ -106,7 +106,7 @@ test("every known command says which screen it opens", async () => {
 
 test("the tools lesson asks for manual mode and does not promise questions in another", () => {
     const { steps } = createLesson("tools", withAll);
-    const manual = steps.find((p) => /another mode/.test(p.text(withAll, chat)))!;
+    const manual = steps.find((p) => /In this mode/.test(p.text(withAll, chat)))!;
     assert.equal(manual.done!(chat), true);
     assert.equal(manual.done!({ ...chat, mode: "auto" }), false);
     const texts = (mode: State["mode"]) => steps.map((p) => p.text(withAll, { ...chat, mode })).join("\n");

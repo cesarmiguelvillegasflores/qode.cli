@@ -112,9 +112,9 @@ Un cambio pequeño se hace sin más. Uno grande se avisa y sus pasos se acuerdan
 |---|---|
 | **Plan** | Investiga y propone, sin cambiar nada |
 | **Manual** | Pregunta antes de editar o ejecutar comandos |
-| **Auto** | Edita el proyecto sin preguntar; por los comandos sigue preguntando |
+| **Auto** | El de partida: no pregunta; un segundo modelo revisa lo que puede hacer daño y lo bloquea |
 
-Los comandos peligrosos, los archivos con claves y todo lo que esté fuera del proyecto siempre preguntan. Es una orientación, no un entorno aislado: revisa lo que apruebas. [Modos y permisos](docs/es/guia/modos-y-permisos.md)
+En el modo manual, los comandos peligrosos, los archivos con claves y todo lo que esté fuera del proyecto siempre preguntan. Ningún modo es un entorno aislado: los dos pueden equivocarse. [Modos y permisos](docs/es/guia/modos-y-permisos.md)
 
 ### Y al cerrar, un resumen
 

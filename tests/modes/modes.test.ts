@@ -74,42 +74,42 @@ function prepare({ mode = "tui", activeOnes = ["read", "edit"] } = {}) {
 
 test("shift+tab goes through the three modes and shows it below the chat", () => {
     const m = prepare();
-    assert.match(m.indicator()!, /manual.* · shift\+tab/);
+    assert.match(m.indicator()!, /auto.* · shift\+tab/);
     const seenItems = [1, 2, 3].map(() => {
         assert.deepEqual(m.press(SHIFT_TAB), { consume: true });
         assert.ok(m.indicator()!.includes(currentMode()));
         return currentMode();
     });
-    assert.deepEqual(seenItems, ["auto", "plan", "manual"]);
+    assert.deepEqual(seenItems, ["plan", "manual", "auto"]);
     // Tab, shift+↑ and shift+tab on releasing it.
     for (const another of ["\t", "\x1b[1;2A", "\x1b[9;2:3u"]) {
         assert.equal(m.press(another), undefined);
     }
-    assert.equal(currentMode(), "manual");
+    assert.equal(currentMode(), "auto");
 });
 
 test("with a menu in front the key is its own, and outside the interface it is not read", () => {
     const m = prepare();
     m.status.focus = { render: () => [] };
     assert.equal(m.press(SHIFT_TAB), undefined);
-    assert.equal(currentMode(), "manual");
+    assert.equal(currentMode(), "auto");
     const without = prepare({ mode: "print" });
     assert.equal(without.listener(), false);
     assert.equal(without.indicator(), undefined);
 });
 
-test("each session starts in manual and without the plan tool", () => {
+test("each session starts in auto and without the plan tool", () => {
     const m = prepare({ activeOnes: ["read", PLAN_TOOL] });
     assert.deepEqual(m.status.activeOnes, ["read"]);
-    setMode("auto");
-    m.start();
-    assert.equal(currentMode(), "manual");
-    // Except the one the move to a worktree carries, once.
-    carryMode("auto");
+    setMode("manual");
     m.start();
     assert.equal(currentMode(), "auto");
+    // Except the one the move to a worktree carries, once.
+    carryMode("manual");
     m.start();
     assert.equal(currentMode(), "manual");
+    m.start();
+    assert.equal(currentMode(), "auto");
 });
 
 test("the plan tool is only active in plan", async () => {
@@ -127,7 +127,7 @@ test("the plan tool is only active in plan", async () => {
 test("/mode without a name asks, and with an unknown one warns", async () => {
     const m = prepare();
     await m.mode("");
-    assert.equal(currentMode(), "manual");
+    assert.equal(currentMode(), "auto");
     m.status.reply = texts().modes.plan;
     await m.mode("");
     assert.equal(currentMode(), "plan");

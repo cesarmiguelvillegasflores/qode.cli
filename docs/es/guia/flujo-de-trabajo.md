@@ -80,6 +80,8 @@ Tienen los permisos de tu sesión y su [modo](modos-y-permisos.md), y si uno nec
 
 Todos usan el modelo de tu agente mientras no digas otra cosa. `/qode:profiles` muestra el modelo que usan el agente principal, el explorador, el escritor, el verificador y los revisores. Elige un rol para cambiar su **modelo**, cuánto **razona** y su **modelo de respaldo**, que se usa cuando el primero no está disponible o falla: un subagente repite su encargo con él (salvo que ya hubiera editado algo), y el agente principal se cambia a él y te pide que envíes el mensaje otra vez.
 
+El **revisor del modo auto** es el modelo que revisa las acciones en el [modo auto](modos-y-permisos.md#modo-auto). En **Automático**, es el modelo reciente más barato de tu proveedor.
+
 **Calidad**, **Equilibrado** y **Ahorro** rellenan todos los roles con los modelos más nuevos del proveedor que estás usando. El precio es la única medida de capacidad que qode.cli tiene de ellos, así que mira lo que eligieron y cambia lo que quieras.
 
 Un cambio vale para esta conversación. **Guardar como mi predeterminado** hace que las conversaciones nuevas empiecen con él, y **Fijar a este proyecto** lo usa en ese proyecto y sus worktrees. Los dos se guardan en tu `qode.json`, nunca en el proyecto. Se respeta el modelo que elijas con `/model` o al abrir qode.cli (`--model`).

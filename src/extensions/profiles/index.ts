@@ -6,6 +6,7 @@ import type { Level } from "../../shared/model.ts";
 import {
     PROFILE_ENTRY,
     ROLES,
+    candidates,
     clampLevel,
     effectiveProfile,
     findModel,
@@ -20,7 +21,7 @@ import { settingsPath } from "../../shared/settings.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { pick } from "./pick.ts";
 import type { Option } from "./pick.ts";
-import { KINDS, candidates, recommend } from "./recommend.ts";
+import { KINDS, recommend } from "./recommend.ts";
 import type { Kind } from "./recommend.ts";
 import { texts } from "./texts.ts";
 
@@ -81,6 +82,15 @@ export function profiles(pi: ExtensionAPI) {
         return escapeLine(key.startsWith(own) ? key.slice(own.length) : key);
     }
 
+    // What a role does without a model of its own.
+    function inherited(ctx: ExtensionContext, role: Role) {
+        if (role !== "guard") {
+            return texts().sameAsMain;
+        }
+        const model = candidates(ctx.modelRegistry.getAvailable(), ctx.model!)[0] ?? ctx.model!;
+        return `${texts().automatic} (${escapeLine(model.id)})`;
+    }
+
     function describe(ctx: ExtensionContext, role: Role, choice: Choice = {}) {
         const t = texts();
         const facts =
@@ -90,7 +100,7 @@ export function profiles(pi: ExtensionAPI) {
                       choice.model
                           ? short(ctx, choice.model) +
                             (findModel(ctx.modelRegistry, choice.model) ? "" : ` (${t.unavailable})`)
-                          : t.sameAsMain,
+                          : inherited(ctx, role),
                       choice.thinking,
                   ];
         if (choice.fallback) {
@@ -173,7 +183,7 @@ export function profiles(pi: ExtensionAPI) {
         const group = `${t.roles[role]} · ${t.thinking}`;
         const items: Option<string>[] = levelsOf(model).map((level) => ({ group, title: level, value: level }));
         if (role !== "main") {
-            items.unshift({ group, title: t.sameAsMain, value: "" });
+            items.unshift({ group, title: role === "guard" ? t.automatic : t.sameAsMain, value: "" });
         }
         const selected = role === "main" ? pi.getThinkingLevel() : (choice.thinking ?? "");
         return pick(ctx, items, selected);
@@ -191,7 +201,7 @@ export function profiles(pi: ExtensionAPI) {
                 ? escapeLine(ctx.model?.id ?? "")
                 : choice.model
                   ? short(ctx, choice.model)
-                  : t.sameAsMain;
+                  : inherited(ctx, role);
             const field = await pick(
                 ctx,
                 [
@@ -199,7 +209,9 @@ export function profiles(pi: ExtensionAPI) {
                     {
                         group,
                         title: t.thinking,
-                        detail: main ? pi.getThinkingLevel() : (choice.thinking ?? t.sameAsMain),
+                        detail: main
+                            ? pi.getThinkingLevel()
+                            : (choice.thinking ?? (role === "guard" ? t.automatic : t.sameAsMain)),
                         value: "thinking",
                     },
                     {
@@ -228,7 +240,14 @@ export function profiles(pi: ExtensionAPI) {
                 }
             } else {
                 const key = field as "model" | "fallback";
-                const none = key === "fallback" ? t.noBackup : main ? t.unchanged : t.sameAsMain;
+                const none =
+                    key === "fallback"
+                        ? t.noBackup
+                        : main
+                          ? t.unchanged
+                          : role === "guard"
+                            ? t.automatic
+                            : t.sameAsMain;
                 const chosen = await pick(
                     ctx,
                     modelItems(ctx, none),

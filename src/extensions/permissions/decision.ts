@@ -25,21 +25,26 @@ export type Decision =
     // Permission for the whole session is valid, and is offered.
     | "ask"
     | "always-ask"
+    // The auto mode reviewer (reviewer.ts) lets it run or blocks it, without asking the user.
+    | "review"
     | "block";
 
 const TABLE: Record<Classroom, Record<Mode, Decision>> = {
     read: { plan: "allow", manual: "allow", auto: "allow" },
-    secrets: { plan: "always-ask", manual: "always-ask", auto: "always-ask" },
+    secrets: { plan: "always-ask", manual: "always-ask", auto: "review" },
     edit: { plan: "block", manual: "ask", auto: "allow" },
-    editSensitive: { plan: "block", manual: "always-ask", auto: "always-ask" },
-    editOutside: { plan: "block", manual: "always-ask", auto: "always-ask" },
+    editSensitive: { plan: "block", manual: "always-ask", auto: "review" },
+    editOutside: { plan: "block", manual: "always-ask", auto: "review" },
     readCommand: { plan: "allow", manual: "allow", auto: "allow" },
-    command: { plan: "block", manual: "ask", auto: "ask" },
-    secretsCommand: { plan: "block", manual: "always-ask", auto: "always-ask" },
-    dangerousCommand: { plan: "block", manual: "always-ask", auto: "always-ask" },
+    command: { plan: "block", manual: "ask", auto: "review" },
+    secretsCommand: { plan: "block", manual: "always-ask", auto: "review" },
+    dangerousCommand: { plan: "block", manual: "always-ask", auto: "review" },
     work: { plan: "block", manual: "allow", auto: "allow" },
-    other: { plan: "always-ask", manual: "ask", auto: "ask" },
+    other: { plan: "always-ask", manual: "ask", auto: "review" },
 };
+
+/** Whether a permission or a rule can cover it: not what manual mode always asks. */
+export const isCoverable = (classroom: Classroom) => TABLE[classroom].manual !== "always-ask";
 
 export function decide(classroom: Classroom, mode: Mode): Decision {
     return TABLE[classroom][mode];

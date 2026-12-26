@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
+import { INITIAL_MODE, setMode } from "../../src/shared/mode.ts";
 import { setTimeout } from "node:timers/promises";
 import {
     ExtensionSelectorComponent,
@@ -40,6 +41,7 @@ const SETTINGS = screen(SettingsSelectorComponent);
 const SELECTOR_KIND = screen(ExtensionSelectorComponent);
 
 afterEach(() => {
+    setMode(INITIAL_MODE);
     setLanguage("en");
     // The reserve belongs to the process: a lesson left open does not count.
     reserveLeft(0);
@@ -383,6 +385,7 @@ test("/help without an interface warns and the command changes language", async 
 });
 
 test("in the tools lesson, null explains the permission and moves aside to the top", async () => {
+    setMode("manual");
     const t = prepare();
     await t.commands.get("help")!.handler("tools", t.ctx);
     await t.press(ENTER);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { candidates, recommend } from "../../src/extensions/profiles/recommend.ts";
+import { recommend } from "../../src/extensions/profiles/recommend.ts";
+import { candidates } from "../../src/shared/profiles.ts";
 
 const model = (id: string, output: number, more: object = {}) =>
     ({ provider: "a", id, reasoning: true, contextWindow: 200_000, cost: { input: output / 5, output }, ...more }) as never;
@@ -66,6 +67,7 @@ test("each recommended profile gives every role a model and a level", () => {
         writer: "opus-5-6 high",
         verifier: "opus-5-6 high",
         review: "opus-5-6 high",
+        guard: "sonnet-5-6 off",
     });
     assert.deepEqual(pick("balanced"), {
         main: "opus-5-6 medium",
@@ -73,6 +75,7 @@ test("each recommended profile gives every role a model and a level", () => {
         writer: "sonnet-5-6 medium",
         verifier: "sonnet-5-6 medium",
         review: "sonnet-5-6 medium",
+        guard: "haiku-5-5 off",
     });
     assert.deepEqual(pick("saving"), {
         main: "sonnet-5-6 low",
@@ -80,6 +83,7 @@ test("each recommended profile gives every role a model and a level", () => {
         writer: "sonnet-5-6 low",
         verifier: "haiku-5-5 low",
         review: "haiku-5-5 low",
+        guard: "haiku-5-5 off",
     });
 });
 

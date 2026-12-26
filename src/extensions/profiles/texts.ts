@@ -11,6 +11,7 @@ export const texts = createTexts({
             writer: "Writer",
             verifier: "Verifier",
             review: "Reviewers",
+            guard: "Auto mode check",
         },
         from: {
             session: "this conversation",
@@ -36,6 +37,7 @@ export const texts = createTexts({
         thinking: "Thinking",
         backup: "Backup model",
         sameAsMain: "Same as the main agent",
+        automatic: "Automatic",
         unchanged: "Whatever you choose with /model",
         noBackup: "None",
         unavailable: "not available",
@@ -57,6 +59,7 @@ export const texts = createTexts({
             writer: "Escritor",
             verifier: "Verificador",
             review: "Revisores",
+            guard: "Revisor del modo auto",
         },
         from: {
             session: "esta conversación",
@@ -82,6 +85,7 @@ export const texts = createTexts({
         thinking: "Razonamiento",
         backup: "Modelo de respaldo",
         sameAsMain: "El mismo del agente principal",
+        automatic: "Automático",
         unchanged: "El que elijas con /model",
         noBackup: "Ninguno",
         unavailable: "no disponible",

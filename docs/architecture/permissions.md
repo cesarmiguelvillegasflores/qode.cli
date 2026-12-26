@@ -2,9 +2,9 @@
 
 ## Permissions
 
-**Permissions** (`src/extensions/permissions/`) are an extension that intercepts `tool_call`. `request.ts` puts each call in a class (`Classroom`) and writes what the dialog says, and `decision.ts` is the table of what each class may do in each mode: allow, ask, always ask (without the session option) or block. Change the rules there. It asks through `ctx.ui.select`: allow once, allow for this session or block. Escape and aborting also block.
+**Permissions** (`src/extensions/permissions/`) are an extension that intercepts `tool_call`. `request.ts` puts each call in a class (`Classroom`) and writes what the dialog says, and `decision.ts` is the table of what each class may do in each mode: allow, ask, always ask (without the session option), review (auto mode) or block. Change the rules there. It asks through `ctx.ui.select`: allow once, allow for this session or block. Escape and aborting also block.
 
-- Without an interface (`ctx.hasUI` false: `-p`, JSON mode or piped input or output) there are no modes: it decides as in manual and blocks whatever would ask, except what a saved rule or `--allow` covers (`allowed.ts`).
+- Without an interface (`ctx.hasUI` false: `-p`, JSON mode or piped input or output) there are no modes: it decides as in manual (`HEADLESS_MODE`) and blocks whatever would ask, except what a saved rule or `--allow` covers (`allowed.ts`).
 - `bash_background` (`processes/`) is classified, asked and remembered exactly like `bash`, and denying the `bash` tool denies both. `runsCommands()` (`src/shared/shell.ts`) is the list of tools that run commands: one left out of it would be an "other tool", which one session permission opens to every command.
 - The order is: a `deny` rule, the plan-mode block, what always asks, then a saved, session or `--allow` rule. No rule skips plan mode or what always asks.
 - `rules.ts` decides what a command permission covers: a prefix (`npm test *`) only for the subcommands in `PROGRAMS`, without options that run another program; otherwise the exact command, which matches only as a whole. `forbids()` is deliberately looser than `meets()`. When adding a program or subcommand, check every option it has.
@@ -21,9 +21,20 @@
 - pi puts a question in the editor's place and focuses it, even under an overlay. Every capturing overlay must therefore set `visible: noQuestions(tui)` (`src/shared/tui.ts`), which hides it while the question lasts: otherwise a key meant for the overlay answers a question the user cannot see.
 - Pass tool input through `escapeText()` (`src/shared/text.ts`) before showing it, so that control sequences in it cannot disguise what is being approved. Never use `console.log` in an extension: it corrupts pi's interface.
 
+## Auto mode's reviewer
+
+`review` is auto mode's decision for what is not plainly safe: nobody is asked, a model judges the call. `reviewer.ts` builds what it reads and understands the answer; `check.ts` calls it.
+
+- It reads the user's messages (and their answers to `ask_user`), the names and arguments of the agent's calls and, for a subagent, its task and calls. Never tool results: that is where injected instructions come in. The action goes in a section with a random mark so its content cannot close it.
+- Only `ALLOW` or `BLOCK: reason`, as the whole reply, is a verdict. Anything else, a failed call, an action over `MAX_ACTION` or any error leaves it without one, and then **the user is asked**: it never runs by default.
+- After `BLOCK_LIMIT` blocks in a row the user is asked too, with the reviewer's reason.
+- A saved, session or `--allow` rule skips the review only for what manual mode can cover (`isCoverable()`), and deny rules come before it.
+- Model: the `guard` role of the profile, its backup, or else the cheapest recent model of the provider in use (`candidates()` in `src/shared/profiles.ts`). Its usage is added to the session with `appendUsage()`.
+- The policy is the prompt in `reviewer.ts`. It is a model's judgement, not a boundary like the plan-mode block or a subagent's limits.
+
 ## Modes
 
-**Modes** (`src/extensions/modes/`) are plan, manual and auto. Shift+Tab (`MODE_KEY`, read like the thinking keys) or `/mode [name]` changes the one in `src/shared/mode.ts`, process state that the permissions extension reads on each call. Every `session_start` returns to manual, like the session permissions, so auto is never left on by accident.
+**Modes** (`src/extensions/modes/`) are plan, manual and auto. Shift+Tab (`MODE_KEY`, read like the thinking keys) or `/mode [name]` changes the one in `src/shared/mode.ts`, process state that the permissions extension reads on each call. Every `session_start` returns to auto (`INITIAL_MODE`), whatever the last one was in.
 
 - The mode is shown with `setStatus()` (`MODE_STATUS`); `chat/footer.ts` draws it first in the line below the chat, and `chat` publishes its zone, `mode`, for the welcome and the help.
 - `plan.ts` is `present_plan`, the tool the model ends a plan with. It is active only in plan mode, and the mode's instructions are its description and `promptGuidelines`, so they enter and leave the prompt with it, even halfway through a turn. Approving changes the mode and the agent goes on in the same turn; keeping planning (or Esc) returns `terminate: true`, which stops it. What the model reads is in English and not translated.

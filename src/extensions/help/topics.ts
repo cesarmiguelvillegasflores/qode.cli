@@ -22,8 +22,9 @@ export const TOPICS: readonly Topic[] = [
             "a model, the model answers with text and tool calls (read files, run bash commands, " +
             "edit or write files), qode.cli runs the tools and sends the results back, turn after " +
             "turn, until the model has nothing left to do. The model can only act through its " +
-            "tools. Esc stops the agent while it is working. In qode.cli's default mode, manual, " +
-            "every tool except read, grep, find and ls asks the user for permission first.",
+            "tools. Esc stops the agent while it is working. qode.cli starts in auto mode, where a model " +
+            "checks what could do harm before it runs; in manual mode every tool except read, grep, " +
+            "find and ls asks the user for permission first.",
     },
     {
         id: "model",
@@ -87,7 +88,7 @@ export const TOPICS: readonly Topic[] = [
             "it asks for the same permission as bash, shows in the PROCESSES panel and ends when qode.cli closes. Ctrl+V in the chat pastes a copied image: it shows as [Image 1] and is sent with the message, if the model can see images. When a decision is the user's, the model can ask with ask_user: options to choose from, or a " +
             "written answer; Esc leaves it unanswered and stops it. qode.cli has three modes, shown below the chat; " +
             "Shift+Tab switches between them and /mode [plan|manual|auto] chooses one. Every session " +
-            "starts in manual. Manual: read, grep, find and ls run freely; any other tool shows what it will do (the path and diff, the " +
+            "starts in auto. Manual: read, grep, find and ls run freely; any other tool shows what it will do (the path and diff, the " +
             "command or the input) and asks: Allow once, Allow for this session, Always allow in " +
             "this project (commands and other tools, saved outside the project; /permissions removes " +
             "it), or Block. Read-only commands such as git status run without asking. Esc " +
@@ -96,12 +97,22 @@ export const TOPICS: readonly Topic[] = [
             "commands. Writing or editing outside the project folder, " +
             "and commands that look destructive (deleting files, discarding git changes, force " +
             "pushes…), always ask, without the session option; this is a safety net, not a " +
-            "sandbox. Auto: like manual, but editing files inside the project does not ask, except .git, " +
-            ".pi and files with keys. Plan: nothing can be changed; the agent reads, runs simple " +
+            "sandbox. Auto, the default: it does not ask. Reading, read-only commands and edits inside the " +
+            "project run; anything else (other commands, edits outside or of .git, .pi and files with keys, " +
+            "MCP and other tools) is read first by a second model, which lets it run or blocks it without " +
+            "asking: it blocks destroying what was there, pushing or deploying without being asked, downloading " +
+            "and running code, sending data out, changing the agent's own settings and going beyond what was " +
+            "asked. It sees the user's messages and the agent's calls, not their results. The model is told why " +
+            "it was blocked. After three blocks in a row, or if the check cannot be made, the user is asked. " +
+            "The check uses the cheapest recent model of the provider (the Auto mode check role of " +
+            "/qode:profiles changes it) and its cost counts in the top bar. Saved and session permissions and " +
+            "deny rules still apply. It can be wrong: it is not a sandbox. Without an interface there is no auto " +
+            "mode: it works as manual and blocks what would ask. " +
+            "Plan: nothing can be changed; the agent reads, runs simple " +
             "read-only commands (git status, git diff…), and presents a plan, which the user approves " +
             "to go on in manual or auto mode, or rejects to keep planning. The tasks, in a panel on the " +
             "right, are the steps of the approved plan or of any longer work, which the agent ticks off as it goes. Alt+A gives the keyboard to the Changes panel there, with the last 5 files changed and not yet committed (✦ marks the ones the agent edited in this session): choosing one shows its changes, and E opens it in qode.cli's editor (Ctrl+S saves, Esc closes). The STATS panel, above it, shows the project, model, mode, session and integrations. Both always stay open. Below them, the PROCESSES panel (PROCESOS in Spanish) appears only while commands of the project keep running in the background, such as a local server; Alt+S, /qode:processes or a click on it opens a panel to pause and resume them (Enter) or end them for good (X twice), and the TASKS panel (TAREAS), only when there are steps. They need a terminal of at least 114x21. Ctrl+R or " +
-            "/qode:changes reviews, full screen, every change not yet committed in git: the files of every git worktree on the left, under their branch and folder, with search, and the whole chosen file, with added and removed lines, on the right. Enter goes to the file, where Shift+arrows or the mouse select lines, [ and ] jump between changes and E edits it in the same place (Tab from the list; Ctrl+S saves, Esc closes the editor), Ctrl+E opens it in the user's own editor (/editor chooses which of the installed ones, by default the system's $VISUAL or $EDITOR, and can make it the one E uses too; Ctrl+G in the chat writes the message in it), and Esc goes back. Without a git repository it offers to create one (git init, no commit). Alt+G, /lazygit or a click on the branch in the STATS panel opens lazygit, a separate program for commits, branches, push and history, over the whole terminal; closing it (q) returns to qode.cli. It is not included: if it is missing, qode.cli shows the command to install it. In the review, Ctrl+N asks null to explain the file's changes, or the selected lines, in balloons (Enter next, P to ask it something, Esc ends); it uses the current model, apart from the conversation. In every mode, reading " +
+            "/qode:changes reviews, full screen, every change not yet committed in git: the files of every git worktree on the left, under their branch and folder, with search, and the whole chosen file, with added and removed lines, on the right. Enter goes to the file, where Shift+arrows or the mouse select lines, [ and ] jump between changes and E edits it in the same place (Tab from the list; Ctrl+S saves, Esc closes the editor), Ctrl+E opens it in the user's own editor (/editor chooses which of the installed ones, by default the system's $VISUAL or $EDITOR, and can make it the one E uses too; Ctrl+G in the chat writes the message in it), and Esc goes back. Without a git repository it offers to create one (git init, no commit). Alt+G, /lazygit or a click on the branch in the STATS panel opens lazygit, a separate program for commits, branches, push and history, over the whole terminal; closing it (q) returns to qode.cli. It is not included: if it is missing, qode.cli shows the command to install it. In the review, Ctrl+N asks null to explain the file's changes, or the selected lines, in balloons (Enter next, P to ask it something, Esc ends); it uses the current model, apart from the conversation. In manual and plan, reading " +
             "files that may hold keys or passwords (.env, private keys…) always asks. Session " +
             "permissions reset with /new, /resume, /fork and /reload. With -p " +
             "(print mode, no interface) only reading is allowed, plus the saved permissions and what " +

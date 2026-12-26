@@ -112,9 +112,9 @@ A small change is just done. A large one is announced and its steps are agreed w
 |---|---|
 | **Plan** | Investigates and proposes, without changing anything |
 | **Manual** | Asks before editing or running commands |
-| **Auto** | Edits the project without asking; still asks for commands |
+| **Auto** | The default: does not ask; a second model checks what could do harm and blocks it |
 
-Dangerous commands, files with keys and anything outside the project always ask. It is a guide, not a sandbox: review what you approve. [Modes and permissions](docs/en/guide/modes-and-permissions.md)
+In manual mode, dangerous commands, files with keys and anything outside the project always ask. Neither mode is a sandbox: both can be wrong. [Modes and permissions](docs/en/guide/modes-and-permissions.md)
 
 ### And when you close, a summary
 

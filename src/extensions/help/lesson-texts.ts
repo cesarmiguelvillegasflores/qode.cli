@@ -126,7 +126,7 @@ export const lessonTexts = createTexts({
             folder:
                 "qode.cli works in this folder. It reads and searches freely, but in manual mode it asks " +
                 "you before changing anything or running a command.",
-            manual: "You're in another mode now. Press Shift+Tab until it says «manual» here.",
+            manual: "In this mode I don't ask you. To see how I do, press Shift+Tab until it says «manual» here.",
             ask: (_i: Info, e: State): string =>
                 "Let's see it: type «create a file test.txt with a greeting» and press Enter." +
                 (e.mode === "manual" ? " You'll be able to say no." : ""),
@@ -145,8 +145,8 @@ export const lessonTexts = createTexts({
                         "once, for the session, or block. ") +
                 "Dangerous commands and files outside this folder always ask, even if you allowed the session.",
             modes:
-                "This is the mode. Manual asks before each change, auto edits this project without " +
-                "asking (commands still ask) and plan changes nothing until you approve its plan. " +
+                "This is the mode. Auto, the one I start in, does not ask: what could do harm is checked " +
+                "first and blocked. Manual asks before each change and plan changes nothing until you approve its plan. " +
                 "Shift+Tab switches.",
         },
         sessions: {
@@ -359,7 +359,7 @@ export const lessonTexts = createTexts({
             folder:
                 "qode.cli trabaja en esta carpeta. Lee y busca sin pedir permiso, pero en el modo manual " +
                 "te pregunta antes de cambiar algo o de ejecutar un comando.",
-            manual: "Ahora estás en otro modo. Pulsa Shift+Tab hasta que aquí diga «manual».",
+            manual: "En este modo no te pregunto. Para ver cómo lo hago, pulsa Shift+Tab hasta que aquí diga «manual».",
             ask: (_i, e) =>
                 "Veámoslo: escribe «crea un archivo prueba.txt con un saludo» y pulsa Enter." +
                 (e.mode === "manual" ? " Podrás decir que no." : ""),
@@ -379,8 +379,8 @@ export const lessonTexts = createTexts({
                 "Los comandos peligrosos y los archivos fuera de esta carpeta preguntan siempre, " +
                 "aunque hayas permitido la sesión.",
             modes:
-                "Este es el modo. Manual pregunta antes de cada cambio, auto edita este proyecto sin " +
-                "preguntar (los comandos sí preguntan) y plan no cambia nada hasta que apruebas su plan. " +
+                "Este es el modo. Auto, con el que empiezo, no pregunta: lo que puede hacer daño se revisa " +
+                "antes y se bloquea. Manual pregunta antes de cada cambio y plan no cambia nada hasta que apruebas su plan. " +
                 "Shift+Tab cambia de modo.",
         },
         sessions: {

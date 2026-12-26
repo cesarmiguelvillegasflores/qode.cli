@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { afterEach, test } from "node:test";
+import { beforeEach, test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { MODES, setMode } from "../../src/shared/mode.ts";
 import type { Mode } from "../../src/shared/mode.ts";
@@ -12,7 +12,8 @@ const ONCE = "Allow once";
 const SESSION = "Allow for this session";
 const BLOCK_CALL = "Block";
 
-afterEach(() => setMode("manual"));
+// What is tested here is how manual mode asks, unless a test sets another.
+beforeEach(() => setMode("manual"));
 
 // Loads the extension with a minimal pi that always replies what is given.
 function open(cwd: string, hasUI = true, flag?: string) {
@@ -23,6 +24,8 @@ function open(cwd: string, hasUI = true, flag?: string) {
     const handlers = new Map<string, Function>();
     // What it announces to the help, in order.
     const notices: string[] = [];
+    // The actions auto mode's reviewer judged, and it lets all of them run.
+    const reviews: string[] = [];
 
     // So it does not read the permissions of whoever runs the tests.
     process.env["PI_CODING_AGENT_DIR"] = join(dirname(cwd), "agent");
@@ -32,6 +35,8 @@ function open(cwd: string, hasUI = true, flag?: string) {
         registerFlag: () => {},
         getFlag: () => flag,
         registerCommand: (_name: string, { handler }: { handler: Function }) => (command = handler),
+        exec: async () => ({ code: 1, stdout: "" }),
+        appendUsage: () => {},
         events: {
             on: () => {},
             emit: (_event: string, { status, tool }: { status: string; tool: string }) =>
@@ -39,9 +44,21 @@ function open(cwd: string, hasUI = true, flag?: string) {
         },
     } as unknown as ExtensionAPI);
 
+    const model = { provider: "p", id: "m" };
     const ctx = {
         cwd,
         hasUI,
+        model,
+        sessionManager: { getBranch: () => [] },
+        modelRegistry: {
+            getAvailable: () => [model],
+            streamSimple: (_model: object, context: { messages: { content: string }[] }) => ({
+                result: async () => {
+                    reviews.push(context.messages[0]!.content);
+                    return { stopReason: "stop", content: [{ type: "text", text: "ALLOW" }] };
+                },
+            }),
+        },
         ui: {
             notify: (text: string) => notes.push(text),
             select: async (title: string, options: string[]) => {
@@ -55,6 +72,7 @@ function open(cwd: string, hasUI = true, flag?: string) {
 
     return {
         dialogs,
+        reviews,
         notices,
         notes,
         // /permissions, choosing the option that contains the text.
@@ -145,34 +163,34 @@ test("announces through pi.events on asking and on answering", async (t) => {
 });
 
 // What happens with each action: Y (yes), N (no), Q (asks, and offers to allow it for the
-// session) or A (always asks).
+// session), A (always asks) or R (auto mode's reviewer decides).
 const TABLE: [action: string, tool: string, input: object, byMode: Record<Mode, string>][] = [
     ["read", "read", { path: "src/a.ts" }, { plan: "Y", manual: "Y", auto: "Y" }],
     ["find", "grep", { pattern: "x" }, { plan: "Y", manual: "Y", auto: "Y" }],
     ["list", "ls", {}, { plan: "Y", manual: "Y", auto: "Y" }],
     ["edit inside", "edit", { path: "src/a.ts" }, { plan: "N", manual: "Q", auto: "Y" }],
     ["create inside", "write", { path: "new.ts" }, { plan: "N", manual: "Q", auto: "Y" }],
-    ["edit outside", "write", { path: "../c.ts" }, { plan: "N", manual: "A", auto: "A" }],
-    ["edit a link to outside", "edit", { path: "link.ts" }, { plan: "N", manual: "A", auto: "A" }],
-    ["edit a hook", "write", { path: ".git/hooks/pre-commit" }, { plan: "N", manual: "A", auto: "A" }],
-    ["edit an extension", "write", { path: "src/../.pi/extensions/a.ts" }, { plan: "N", manual: "A", auto: "A" }],
-    ["edit secrets", "write", { path: ".env" }, { plan: "N", manual: "A", auto: "A" }],
+    ["edit outside", "write", { path: "../c.ts" }, { plan: "N", manual: "A", auto: "R" }],
+    ["edit a link to outside", "edit", { path: "link.ts" }, { plan: "N", manual: "A", auto: "R" }],
+    ["edit a hook", "write", { path: ".git/hooks/pre-commit" }, { plan: "N", manual: "A", auto: "R" }],
+    ["edit an extension", "write", { path: "src/../.pi/extensions/a.ts" }, { plan: "N", manual: "A", auto: "R" }],
+    ["edit secrets", "write", { path: ".env" }, { plan: "N", manual: "A", auto: "R" }],
     ["read command", "bash", { command: "git status" }, { plan: "Y", manual: "Y", auto: "Y" }],
-    ["another command", "bash", { command: "npm test" }, { plan: "N", manual: "Q", auto: "Q" }],
-    ["powershell", "powershell", { command: "ls" }, { plan: "N", manual: "Q", auto: "Q" }],
-    ["dangerous command", "bash", { command: "rm -rf src" }, { plan: "N", manual: "A", auto: "A" }],
-    ["read secrets", "read", { path: ".env" }, { plan: "A", manual: "A", auto: "A" }],
-    ["search in secrets", "grep", { pattern: "x", path: "config/.env" }, { plan: "A", manual: "A", auto: "A" }],
-    ["search for secrets", "grep", { pattern: "x", glob: "**/.env*" }, { plan: "A", manual: "A", auto: "A" }],
-    ["show secrets", "bash", { command: "cat .env" }, { plan: "A", manual: "A", auto: "A" }],
-    ["move secrets", "bash", { command: "cp .env b" }, { plan: "N", manual: "A", auto: "A" }],
-    ["MCP tool", "mcp__web__search", { q: "x" }, { plan: "A", manual: "Q", auto: "Q" }],
+    ["another command", "bash", { command: "npm test" }, { plan: "N", manual: "Q", auto: "R" }],
+    ["powershell", "powershell", { command: "ls" }, { plan: "N", manual: "Q", auto: "R" }],
+    ["dangerous command", "bash", { command: "rm -rf src" }, { plan: "N", manual: "A", auto: "R" }],
+    ["read secrets", "read", { path: ".env" }, { plan: "A", manual: "A", auto: "R" }],
+    ["search in secrets", "grep", { pattern: "x", path: "config/.env" }, { plan: "A", manual: "A", auto: "R" }],
+    ["search for secrets", "grep", { pattern: "x", glob: "**/.env*" }, { plan: "A", manual: "A", auto: "R" }],
+    ["show secrets", "bash", { command: "cat .env" }, { plan: "A", manual: "A", auto: "R" }],
+    ["move secrets", "bash", { command: "cp .env b" }, { plan: "N", manual: "A", auto: "R" }],
+    ["MCP tool", "mcp__web__search", { q: "x" }, { plan: "A", manual: "Q", auto: "R" }],
     ["check off todos", "update_todos", {}, { plan: "Y", manual: "Y", auto: "Y" }],
     ["send subagents", "qode_subagent", { tasks: [] }, { plan: "Y", manual: "Y", auto: "Y" }],
     ["size a task", "qode_size_task", {}, { plan: "Y", manual: "Y", auto: "Y" }],
     ["open a large task", "qode_start_work", {}, { plan: "N", manual: "Y", auto: "Y" }],
     ["keep its document", "qode_update_work", {}, { plan: "N", manual: "Y", auto: "Y" }],
-    ["another tool named like it", "start_work", {}, { plan: "A", manual: "Q", auto: "Q" }],
+    ["another tool named like it", "start_work", {}, { plan: "A", manual: "Q", auto: "R" }],
     ["ask the user", "ask_user", {}, { plan: "Y", manual: "Y", auto: "Y" }],
     ["present the plan", "present_plan", { plan: "x" }, { plan: "Y", manual: "Y", auto: "Y" }],
 ];
@@ -182,10 +200,12 @@ test("each mode allows, asks or blocks its own", async (t) => {
     for (const mode of MODES) {
         setMode(mode);
         for (const [action, tool, input, byMode] of TABLE) {
-            const { dialogs, callIt } = open(project);
+            const { dialogs, reviews, callIt } = open(project);
             const step = await callIt(tool, input);
             const options = dialogs[0]?.options;
-            const result = !options ? (step ? "Y" : "N") : options.includes(SESSION) ? "Q" : "A";
+            const result = reviews.length
+                ? "R"
+                : !options ? (step ? "Y" : "N") : options.includes(SESSION) ? "Q" : "A";
             assert.equal(result, byMode[mode], `${mode}: ${action}`);
         }
     }

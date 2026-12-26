@@ -1,6 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { LANGUAGE_EVENT } from "../../shared/language.ts";
-import { INITIAL_MODE, currentMode } from "../../shared/mode.ts";
+import { HEADLESS_MODE, currentMode } from "../../shared/mode.ts";
 import { PERMISSION_EVENT } from "../../shared/permission.ts";
 import type { PermissionNotice } from "../../shared/permission.ts";
 import { runsCommands } from "../../shared/shell.ts";
@@ -8,7 +8,9 @@ import type { Guard, GuardOptions } from "../../shared/subagents.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { denies, readFlag, allows } from "./allowed.ts";
 import { manage } from "./command.ts";
-import { decide } from "./decision.ts";
+import { check } from "./check.ts";
+import type { Host } from "./check.ts";
+import { decide, isCoverable } from "./decision.ts";
 import type { Classroom } from "./decision.ts";
 import { readPermissions, allowAlways, permissionsPath } from "./saved.ts";
 import type { RuleList } from "./saved.ts";
@@ -49,9 +51,22 @@ interface Memory {
     // write and edit share theirs.
     files: boolean;
     flag: ReturnType<typeof readFlag>;
+    // Actions auto mode has blocked in a row.
+    blocked: number;
+    // Set when the session starts.
+    host?: Host;
 }
 
-const emptyMemory = (): Memory => ({ session: { bash: [], tools: [] }, files: false, flag: readFlag(undefined) });
+const emptyMemory = (): Memory => ({
+    session: { bash: [], tools: [] },
+    files: false,
+    flag: readFlag(undefined),
+    blocked: 0,
+});
+
+// After this many blocks in a row auto mode asks: the agent may be going round in circles, or
+// the reviewer be wrong.
+export const BLOCK_LIMIT = 3;
 
 // The session has no limits of its own; a subagent has those of its kind.
 type Limits = Pick<GuardOptions, "announce" | "paths"> & Partial<Pick<GuardOptions, "access">>;
@@ -89,7 +104,7 @@ function guard(pi: ExtensionAPI, memory: () => Memory, limits: Limits) {
         }
         // Without an interface neither the mode can be changed nor can it ask. What only reads
         // is decided as in plan mode, which changes nothing.
-        const decision = decide(classroom, readOnly ? "plan" : ctx.hasUI ? currentMode() : INITIAL_MODE);
+        const decision = decide(classroom, readOnly ? "plan" : ctx.hasUI ? currentMode() : HEADLESS_MODE);
 
         if (decision === "allow") {
             return;
@@ -99,7 +114,9 @@ function guard(pi: ExtensionAPI, memory: () => Memory, limits: Limits) {
         }
 
         const isEdit = e.toolName === "write" || e.toolName === "edit";
-        const always = decision === "always-ask";
+        const reviewed = decision === "review";
+        // In auto mode, what manual mode would always ask for is reviewed every time.
+        const always = reviewed ? !isCoverable(classroom) : decision === "always-ask";
 
         // No rule skips what always asks.
         if (!always) {
@@ -119,6 +136,29 @@ function guard(pi: ExtensionAPI, memory: () => Memory, limits: Limits) {
             return { block: true, reason: texts().noUi(e.toolName) };
         }
 
+        // Why the user is asked in auto mode.
+        let why = "";
+        if (reviewed) {
+            const state = memory();
+            const host = state.host ?? { pi, ctx };
+            // Only a subagent's context is not the session the user sees.
+            const subagent = limits.access === undefined ? undefined : ctx;
+            const verdict = await check(host, { tool: e.toolName, input: e.input }, ctx.signal, subagent);
+            if (ctx.signal?.aborted) {
+                return { block: true, reason: texts().rejected };
+            }
+            if (verdict?.allow) {
+                state.blocked = 0;
+                return;
+            }
+            if (verdict && ++state.blocked < BLOCK_LIMIT) {
+                const reason = escapeLine(verdict.reason);
+                host.ctx.ui.notify(texts().autoBlocked(e.toolName, reason), "warning");
+                return { block: true, reason: texts().autoReason(reason) };
+            }
+            why = verdict ? texts().autoStopped(escapeLine(verdict.reason)) : texts().autoUnchecked;
+        }
+
         // The same ones to ask and to recognize the answer.
         const { once, session: inSession, block, rejected, alwaysHere } = texts();
         const rule = always ? undefined : rememberable(classroom, e.toolName, e.input);
@@ -127,7 +167,7 @@ function guard(pi: ExtensionAPI, memory: () => Memory, limits: Limits) {
         let reply: string | undefined;
         try {
             reply = await ctx.ui.select(
-                `${question}\n\n${detail}`,
+                [why, question, detail].filter(Boolean).join("\n\n"),
                 always
                     ? [once, block]
                     : [once, inSession, ...(forever ? [forever] : []), block],
@@ -138,6 +178,9 @@ function guard(pi: ExtensionAPI, memory: () => Memory, limits: Limits) {
             );
         } finally {
             announce("answered", e.toolName);
+        }
+        if (reviewed) {
+            memory().blocked = 0;
         }
 
         const save = forever !== undefined && reply === forever;
@@ -195,6 +238,7 @@ export function createPermissions() {
             type: "string",
         });
         pi.on("session_start", (_e, ctx) => {
+            memory.host = { pi, ctx };
             memory.flag = readFlag(pi.getFlag("allow"));
             if (ctx.hasUI && !readPermissions(permissionsPath(), ctx.cwd)) {
                 ctx.ui.notify(texts().rules.damaged(permissionsPath()), "warning");

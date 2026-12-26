@@ -79,8 +79,8 @@ export const texts = createTexts({
                 "This is the chat. Ask for what you need in plain words and press Enter to send " +
                 "it. Type @ to mention a file, or ! to run a command yourself.",
             mode:
-                "How much freedom qode.cli has. Manual asks you before each change, auto edits this project " +
-                "without asking and plan changes nothing: it proposes a plan first. Shift+Tab switches.",
+                "How much freedom qode.cli has. Auto does not ask and blocks what could do harm, manual asks " +
+                "you before each change and plan changes nothing: it proposes a plan first. Shift+Tab switches.",
             hiddenShortcuts:
                 "The keys to remember here: Ctrl+P shows every command, Ctrl+K all the shortcuts, " +
                 "Ctrl+H asks me for help, Esc stops qode.cli while it works and Ctrl+D closes it.",
@@ -169,8 +169,8 @@ export const texts = createTexts({
                 "Este es el chat. Pide lo que necesites con tus palabras y pulsa Enter para " +
                 "enviarlo. Escribe @ para mencionar un archivo o ! para ejecutar tú un comando.",
             mode:
-                "Cuánta libertad tiene qode.cli. Manual te pregunta antes de cada cambio, auto edita " +
-                "este proyecto sin preguntar y plan no cambia nada: antes te propone un plan. " +
+                "Cuánta libertad tiene qode.cli. Auto no pregunta y bloquea lo que puede hacer daño, manual " +
+                "te pregunta antes de cada cambio y plan no cambia nada: antes te propone un plan. " +
                 "Shift+Tab cambia de modo.",
             hiddenShortcuts:
                 "Las teclas que conviene recordar aquí: Ctrl+P muestra todos los comandos, Ctrl+K " +

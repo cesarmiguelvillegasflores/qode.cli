@@ -80,6 +80,8 @@ They have the permissions of your session and its [mode](modes-and-permissions.m
 
 All of them use the model of your agent until you say otherwise. `/qode:profiles` shows the model in use by the main agent, the explorer, the writer, the verifier and the reviewers. Choose a role to change its **model**, how much it **thinks** and its **backup model**, used when the first one cannot be used or fails: a subagent does its task again with it (unless it had already edited something), and the main agent switches to it and asks you to send your message again.
 
+The **Auto mode check** is the model that reviews actions in [auto mode](modes-and-permissions.md#auto-mode). Left as **Automatic**, it is the cheapest recent model of your provider.
+
 **Quality**, **Balanced** and **Saving** fill every role with the latest models of the provider you are using. Price is the only measure of capability qode.cli has for them, so look at what they chose and change what you like.
 
 A change holds for this conversation. **Save as my default** makes new conversations start with it, and **Pin to this project** uses it in this project and its worktrees. Both are kept in your `qode.json`, never in the project. A model you choose with `/model`, or when starting qode.cli (`--model`), is respected.

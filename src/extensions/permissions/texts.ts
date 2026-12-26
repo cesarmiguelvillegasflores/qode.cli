@@ -20,6 +20,13 @@ export const texts = createTexts({
         noUi: (tool: string) =>
             `${tool} needs the user's permission and there is no interface to ask for it`,
         rejected: "The user did not allow it",
+        autoBlocked: (tool: string, reason: string) => `Auto mode blocked ${tool}: ${reason}`,
+        // The model reads it: always in English.
+        autoReason: (reason: string) =>
+            `Auto mode blocked this call: ${reason}. Do not try to get the same done another way: ` +
+            "do something else, or tell the user and let them decide.",
+        autoStopped: (reason: string) => `Auto mode has blocked several actions in a row. This one: ${reason}. You decide.`,
+        autoUnchecked: "Auto mode could not check this action.",
         allow: (tool: string) => `Allow ${tool}?`,
         outside: (tool: string) =>
             `Allow ${tool} outside the project? (always asks)`,
@@ -67,6 +74,12 @@ export const texts = createTexts({
         noUi: (tool) =>
             `${tool} necesita el permiso del usuario y no hay una interfaz para pedirlo`,
         rejected: "El usuario no lo permitió",
+        autoBlocked: (tool, reason) => `El modo auto bloqueó ${tool}: ${reason}`,
+        autoReason: (reason) =>
+            `Auto mode blocked this call: ${reason}. Do not try to get the same done another way: ` +
+            "do something else, or tell the user and let them decide.",
+        autoStopped: (reason) => `El modo auto bloqueó varias acciones seguidas. Esta: ${reason}. Tú decides.`,
+        autoUnchecked: "El modo auto no pudo revisar esta acción.",
         allow: (tool) => `¿Permitir ${tool}?`,
         outside: (tool) =>
             `¿Permitir ${tool} fuera del proyecto? (siempre pregunta)`,

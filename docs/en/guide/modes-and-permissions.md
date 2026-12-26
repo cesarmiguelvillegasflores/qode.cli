@@ -2,18 +2,18 @@
 
 # Modes and permissions
 
-`Shift+Tab` or `/mode` chooses how much freedom the agent has. Every session starts in manual.
+`Shift+Tab` or `/mode` chooses how much freedom the agent has. Every session starts in **auto**.
 
 | | Plan | Manual | Auto |
 |---|---|---|---|
 | Read and search | yes | yes | yes |
 | Edit files of the project | no | asks | yes |
 | Read-only commands (`git status`) | yes | yes | yes |
-| Other commands (`npm test`) | no | asks | asks |
-| Edit files outside the project | no | always asks | always asks |
-| Dangerous commands (`rm -rf`) | no | always asks | always asks |
-| Files with keys (`.env`, private keys) | read: always asks | always asks | always asks |
-| MCP servers and other extensions | always asks | asks | asks |
+| Other commands (`npm test`) | no | asks | reviewed |
+| Edit files outside the project | no | always asks | reviewed |
+| Dangerous commands (`rm -rf`) | no | always asks | reviewed |
+| Files with keys (`.env`, private keys) | read: always asks | always asks | reviewed |
+| MCP servers and other extensions | always asks | asks | reviewed |
 
 "Always asks" means it can only be allowed once, and no saved permission skips it.
 
@@ -24,11 +24,24 @@ It shows exactly what it is going to do, and you allow it once, for this session
 - **A permission covers that command, not all of bash**: allowing `npm test` does not allow `npm publish`. For known subcommands (`git commit`, `npm run build`, `cargo test`…) the prefix is remembered; otherwise, the exact command.
 - **Editing files and running commands are separate permissions**: allowing edits never allows commands.
 - **A command [in the background](processes-and-tasks.md#commands-the-agent-does-not-wait-for) asks like any other**, and a permission or a rule for a command covers both.
-- **Changes to `.git` and `.pi` always ask**, also in auto mode, because they can run code.
+- **Changes to `.git` and `.pi` always ask** in manual mode, because they can run code; in auto mode they are reviewed.
 - **Saved permissions** are listed and removed with `/permissions`. You can also [write rules that forbid](../getting-started/configuration.md#permission-rules).
 
 > [!IMPORTANT]
 > Recognizing dangerous commands and files with keys is a guide, not a sandbox: a command or script you approve can read or write anything your user can.
+
+## Auto mode
+
+It does not ask. Reading, read-only commands and edits inside the project run. Everything marked **reviewed** is read first by a second model, which lets it run or blocks it. It blocks what destroys files or changes that were there before, pushing or deploying without being asked, downloading and running code, sending your data out, changing qode.cli's own settings and permissions, and going beyond what you asked. What you ask for by name is allowed, except changing its permissions.
+
+- The reviewer sees your messages and the calls of the agent, not what they returned, so text in a file or a web page cannot talk to it.
+- The agent is told why something was blocked, and you see a notice. After three blocks in a row, or if the check cannot be made, qode.cli asks you.
+- It uses the cheapest recent model of your provider, and its cost counts in the top bar. Change it in [`/qode:profiles`](workflow.md#models-for-each-role) (**Auto mode check**).
+- Your saved permissions skip the review, and your rules to forbid still block.
+- Without an interface (`qode -p`) there is no auto mode: it works as manual and blocks what would ask.
+
+> [!WARNING]
+> The reviewer is a model and can be wrong. Keep your work in git, and use manual mode where a mistake would be costly.
 
 ## Plan mode
 

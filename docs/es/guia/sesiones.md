@@ -14,7 +14,7 @@ Cada conversación es una sesión, que se guarda sola para la carpeta en la que 
 
 En el panel, Enter abre la sesión elegida y `Tab` le cambia el nombre. Si el agente está trabajando, qode.cli pregunta antes de detenerlo para cambiar de sesión.
 
-Los permisos dados «durante esta sesión» y el modo no pasan a otra: cada sesión empieza en manual.
+Los permisos dados «durante esta sesión» y el modo no pasan a otra: cada sesión empieza en auto.
 
 ## La despedida
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { afterEach, test } from "node:test";
+import { beforeEach, test } from "node:test";
 import type { TestContext } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { setMode } from "../../src/shared/mode.ts";
@@ -9,7 +9,8 @@ import type { Access } from "../../src/shared/subagents.ts";
 import { createPermissions } from "../../src/extensions/permissions/index.ts";
 import { createFolders } from "./folders.ts";
 
-afterEach(() => setMode("manual"));
+// What is tested here is how manual mode asks, unless a test sets another.
+beforeEach(() => setMode("manual"));
 
 // The session's permissions and those they give a subagent, with the same answers.
 function open(t: TestContext) {

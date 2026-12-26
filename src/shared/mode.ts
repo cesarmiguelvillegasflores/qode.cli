@@ -12,7 +12,9 @@ export type Mode = (typeof MODES)[number];
 export const MODE_COLOR: Record<Mode, ThemeColor> = { plan: "mdLink", manual: "muted", auto: "warning" };
 
 // That of each new session.
-export const INITIAL_MODE: Mode = "manual";
+export const INITIAL_MODE: Mode = "auto";
+// Without an interface the mode cannot be seen or changed: nothing changes without a permission.
+export const HEADLESS_MODE: Mode = "manual";
 
 // With it the model presents its plan; it only exists for the model in plan mode.
 export const PLAN_TOOL = "present_plan";

@@ -14,7 +14,7 @@ Each conversation is a session, saved automatically for the folder you opened qo
 
 In the panel, Enter opens the chosen session and `Tab` renames it. If the agent is working, qode.cli asks before stopping it to change sessions.
 
-Permissions given "for this session" and the mode do not pass to another one: every session starts in manual.
+Permissions given "for this session" and the mode do not pass to another one: every session starts in auto.
 
 ## The farewell
 
