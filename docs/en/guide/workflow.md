@@ -16,14 +16,16 @@ qode.cli gives the model a way of working, so that the effort matches the task. 
 
 ## Small and large tasks
 
-The question is whether someone could finish the work with only your request and `git diff`.
+There are two sizes, and no medium one.
 
 | | When | What happens |
 |---|---|---|
-| Small | They could | It is just done, with no plan or commit unless you ask |
-| Large | They could not: several sessions, waiting on something external, or requirements that could be lost | It says so, agrees on the steps with you before changing files and ticks them off in [TASKS](processes-and-tasks.md#tasks) |
+| Small | One bounded change with a clear outcome: a fix, a text, a style, one element or one function | It is just done, with no plan or commit unless you ask |
+| Large | A new feature (user management, a cart, a search…), a migration or redesign, several parts that could be checked on their own, or requirements that could be lost | It says so, lists the requirements and steps, and opens a task document before changing files |
 
-The number of files or lines does not decide it.
+In doubt it treats the task as large: you can still work without a branch, or cancel. The number of files or lines does not decide it. If it starts a feature without doing this, tell it that it is a large task.
+
+The method is Organic Driven Development (ODD). What the model is told is in the [`odd/`](../../../odd/README.md) folder of qode.cli.
 
 ## Large tasks
 

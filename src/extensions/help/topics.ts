@@ -151,9 +151,13 @@ export const TOPICS: readonly Topic[] = [
         data:
             "qode.cli has a workflow the model follows on every request: it changes files only when " +
             "asked, explores first, asks the user only what only they can decide, and sizes the task. " +
-            "A task is small when someone could finish it from the request and git diff alone: it " +
-            "is just done. It is large when they could not (several sessions, waiting on something " +
-            "external, requirements that could be lost): qode says so, agrees on the steps before " +
+            "It is the ODD method (Organic Driven Development), explained to the model " +
+            "in the odd/ folder of qode.cli. A task is small when it is one bounded change with a clear " +
+            "outcome (a fix, a text, a style, one function): it is just done. It is large when it adds a " +
+            "feature (user management, a cart, a search), is a migration or redesign, has several parts " +
+            "that could be checked on their own or requirements that could be lost; there is no medium " +
+            "size, and in doubt it is large. If qode starts a feature without saying so, the user can " +
+            "tell it that it is a large task. For a large one qode lists the requirements and steps before " +
             "changing files and opens its task document, odd/tasks/<name>.md in the project, with " +
             "the user's requirements in their words, the tasks with the evidence of each one done, " +
             "the risk and a log; the TASKS panel follows it. When opening it, qode asks whether to " +

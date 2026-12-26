@@ -4,4 +4,4 @@ node_modules/
 .claude/settings.local.json
 *.log
 # qode's task documents: in this repository they stay local.
-odd/
+odd/tasks/

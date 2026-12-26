@@ -16,14 +16,16 @@ qode.cli le da al modelo una forma de trabajar, para que el esfuerzo vaya con la
 
 ## Tareas pequeñas y grandes
 
-La pregunta es si otra persona podría terminar el trabajo solo con tu petición y `git diff`.
+Hay dos tamaños, sin término medio.
 
 | | Cuándo | Qué pasa |
 |---|---|---|
-| Pequeña | Podría | Se hace sin más, sin plan ni commit salvo que lo pidas |
-| Grande | No podría: varias sesiones, esperar algo externo o requisitos que se podrían perder | Lo avisa, acuerda contigo los pasos antes de cambiar archivos y los va marcando en [TAREAS](procesos-y-tareas.md#tareas) |
+| Pequeña | Un cambio acotado con un resultado claro: un arreglo, un texto, un estilo, un elemento o una función | Se hace sin más, sin plan ni commit salvo que lo pidas |
+| Grande | Una funcionalidad nueva (gestionar usuarios, un carrito, un buscador…), una migración o rediseño, varias partes que se pueden comprobar por separado o requisitos que se podrían perder | Lo avisa, enumera los requisitos y los pasos, y abre un documento de tarea antes de cambiar archivos |
 
-El número de archivos o de líneas no lo decide.
+Ante la duda la trata como grande: puedes seguir trabajando sin rama, o cancelar. El número de archivos o de líneas no lo decide. Si empieza una funcionalidad sin hacer esto, dile que es una tarea grande.
+
+El método es Organic Driven Development (ODD). Lo que se le explica al modelo está en la carpeta [`odd/`](../../../odd/README.md) de qode.cli.
 
 ## Tareas grandes
 

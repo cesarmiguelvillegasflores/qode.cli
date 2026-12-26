@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 // What is only in dev goes with its full address: it does not reach main.
 const IN_DEV = /^https:\/\/github\.com\/cesarmiguelvillegasflores\/qode\.cli\/(?:blob|tree)\/dev\//;
-const IN_MAIN = /^(?:(?:docs\/)?README(?:\.es)?\.md|CHANGELOG(?:\.es)?\.md|LICENSE|(?:assets|rules|skills|docs\/en|docs\/es)\/.+)$/;
+const IN_MAIN = /^(?:(?:docs\/)?README(?:\.es)?\.md|CHANGELOG(?:\.es)?\.md|LICENSE|(?:assets|odd|docs\/en|docs\/es)\/.+)$/;
 
 const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
 const pages = (folder: string) =>

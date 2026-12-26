@@ -56,8 +56,9 @@ export function startWorkTool(options: WorkToolOptions) {
             `and writes its task document, ${FOLDER}/<name>.md, which survives the conversation.`,
         promptSnippet: "Open a large task with its task document, branch and worktree",
         promptGuidelines: [
-            `Use ${START_WORK_TOOL} once, only for a large task the user authorized, after agreeing on its ` +
-                "requirements and steps and before changing any file",
+            `Use ${START_WORK_TOOL} once for every large task the user authorized, before changing any file. A ` +
+                "new feature, such as user management or a cart, is a large task even if you could write it " +
+                "in one go",
         ],
         parameters: startParameters(),
         defaultActive: false,

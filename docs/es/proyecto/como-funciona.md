@@ -31,7 +31,7 @@ flowchart TD
 | `src/cli.ts` | Lee los argumentos y abre pi con las extensiones |
 | `src/extensions/` | Una carpeta por función, que no importa a las demás |
 | `src/shared/` | Lo que comparten varias extensiones |
-| `rules/`, `skills/` | Cómo se le dice al modelo que trabaje, en Markdown ([flujo de trabajo](../guia/flujo-de-trabajo.md)) |
+| `odd/` | Cómo se le dice al modelo que trabaje, en Markdown ([flujo de trabajo](../guia/flujo-de-trabajo.md)) |
 | `tests/` | Las pruebas, con las mismas carpetas |
 
 Node ejecuta el TypeScript directamente, sin paso de compilación.

@@ -159,8 +159,8 @@ export const lessonTexts = createTexts({
         },
         workflow: {
             what: "On every request, I follow a way of working so that the effort matches the task.",
-            small: "A small task, one that could be finished from your request and git diff alone, is just done, without ceremony.",
-            large: "A large one (several sessions, or things that could get lost) I tell you about, agree on the steps with you and tick them off in TASKS.",
+            small: "A small task, a fix or a detail with a clear outcome, is just done, without ceremony.",
+            large: "A large one (a new feature, several parts, things that could get lost) I tell you about, list its steps and tick them off in TASKS.",
             branch: "For a large one I ask you: a branch in its own folder, next to the project, or here. And whether to commit after each task.",
             document: "It gets a document, odd/tasks/name.md: what you asked in your words, the tasks with the proof of each, the risk and a log. It's yours to read and edit.",
             resume: "/qode:work lists those documents: open one, or continue it another day. If one is unfinished, I'll tell you when you open qode.cli.",
@@ -391,8 +391,8 @@ export const lessonTexts = createTexts({
         },
         workflow: {
             what: "En cada petición sigo una forma de trabajar, para que el esfuerzo vaya con la tarea.",
-            small: "Una tarea pequeña, que se podría terminar solo con tu petición y git diff, se hace sin ceremonia.",
-            large: "Una grande (varias sesiones, o cosas que se podrían perder) te la aviso, acordamos los pasos y los voy marcando en TAREAS.",
+            small: "Una tarea pequeña, un arreglo o un detalle con un resultado claro, se hace sin ceremonia.",
+            large: "Una grande (una función nueva, varias partes, cosas que se podrían perder) te la aviso, listo sus pasos y los marco en TAREAS.",
             branch: "En una grande te pregunto: una rama en su propia carpeta, junto al proyecto, o aquí. Y si hago commit al terminar cada tarea.",
             document: "Lleva un documento, odd/tasks/nombre.md: lo que pediste con tus palabras, las tareas con su prueba, el riesgo y un registro. Puedes leerlo y editarlo.",
             resume: "/qode:work lista esos documentos: ábrelos o continúalos otro día. Si queda uno a medias, te lo digo al abrir qode.cli.",

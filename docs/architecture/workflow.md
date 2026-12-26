@@ -2,8 +2,9 @@
 
 **Workflow** (`src/extensions/workflow/`) is how qode tells the model to work: size the task, verify it and close with its risk. The texts are not in the code (see `docs/adr/0002-methodology-in-markdown.md`).
 
-- `rules/workflow.md` goes in the system prompt of every request, as `systemPromptOptions.sections["workflow"]`. It costs tokens in every request: a test keeps it under 600 words, and what is only needed sometimes goes in a skill.
-- `skills/qode-*/SKILL.md` are pi skills, given with `resources_discover`, so pi only lists their description. That event fires at startup and on `/reload`, so turning the workflow off removes the rules at once and the skills from the next one.
+- `odd/rules.md` goes in the system prompt of every request, as `systemPromptOptions.sections["workflow"]`. It costs tokens in every request: a test keeps it under 600 words, and what is only needed sometimes goes in a skill.
+- `odd/skills/qode-*/SKILL.md` are pi skills, given with `resources_discover`, so pi only lists their description. That event fires at startup and on `/reload`, so turning the workflow off removes the rules at once and the skills from the next one.
+- The size of a task is the model's judgement, from the rules: two sizes, a new feature is large, and in doubt it is large. When the rule asked whether someone could finish it from `git diff`, a sign-in with a user administration page was judged "moderate" and done without a document.
 - The rules must only name tools that exist. Project context files win over them, which is how a project that works on a single branch says so.
 - `/qode:workflow` saves `workflow: false` in `qode.json`. It is on by default.
 - The rules are guidance, not enforced by code: permissions are the only boundary.

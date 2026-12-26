@@ -44,7 +44,7 @@ Each feature is a folder in `src/extensions/` (see `docs/adr/0001-organize-by-ex
 | `welcome/`, `help/` (lessons, questions), `src/shared/null/`, zones, `src/shared/transparency.ts` | `docs/architecture/null.md` |
 | `panels/` (pi's menus, long questions), `commands/`, `shortcuts/`, `reasoning/`, `src/shared/frame.ts` | `docs/architecture/menus.md` |
 | `language/`, `search/` | `docs/architecture/language.md` |
-| `workflow/`, `rules/`, `skills/` (the workflow the model follows) | `docs/architecture/workflow.md` |
+| `workflow/`, `odd/` (the workflow the model follows) | `docs/architecture/workflow.md` |
 
 ### Rules for every extension
 
@@ -74,6 +74,6 @@ The user documentation is in `docs/en/` and `docs/es/`, one page per topic with 
 
 Versions are in `package.json`, and what changed in each one, in `CHANGELOG.md` and `CHANGELOG.es.md` (same versions, checked by the same test). `.github/workflows/tests.yml` runs the tests on Linux, macOS and Windows, and `releases.yml` creates the GitHub release of each `v*` tag from both changelogs.
 
-`main` is what users install and only holds `src/`, `rules/`, `skills/`, `assets/`, `package.json`, `package-lock.json`, `LICENSE`, `.gitignore`, the two README files, the user documentation (`docs/README*.md`, `docs/en/`, `docs/es/`) and the changelogs, identical to those in `dev`. Everything else (this file, `.github/`, `.claude/`, `docs/architecture/`, `docs/adr/`, `tests/`, `tsconfig.json`, the contributing guides) is for developing qode and exists only in `dev`, so the pages in `main` link to it with absolute URLs to `dev` (a test checks it), and `src/` must not need it at runtime. Publish with the skill's "Publish to main" and never merge `main` into `dev`: it would delete those files.
+`main` is what users install and only holds `src/`, `odd/`, `assets/`, `package.json`, `package-lock.json`, `LICENSE`, `.gitignore`, the two README files, the user documentation (`docs/README*.md`, `docs/en/`, `docs/es/`) and the changelogs, identical to those in `dev`. Everything else (this file, `.github/`, `.claude/`, `docs/architecture/`, `docs/adr/`, `tests/`, `tsconfig.json`, the contributing guides) is for developing qode and exists only in `dev`, so the pages in `main` link to it with absolute URLs to `dev` (a test checks it), and `src/` must not need it at runtime. Publish with the skill's "Publish to main" and never merge `main` into `dev`: it would delete those files.
 
 All work is done and committed directly on `dev`, in `~/Projects/qode_cli-dev`, without feature branches or worktrees. Commit each notable change (a finished, verified feature or user-visible change, not every edit) without being asked, and undo or restore through git rather than by hand. All of this follows `.claude/skills/change-history/SKILL.md`.
