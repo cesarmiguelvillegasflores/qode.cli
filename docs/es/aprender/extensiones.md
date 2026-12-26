@@ -21,7 +21,7 @@ Una extensión corre con acceso total a tu equipo, fuera de los modos y permisos
 
 Se encuentran en la [galería de paquetes de pi](https://pi.dev/packages) o en npm, buscando `pi-package`.
 
-- **Desde la pantalla:** `Alt+E` o `/qode:addons` › «Instalar desde npm, git o una carpeta».
+- **Desde la pantalla:** `Alt+E` o `/qode:addons` › «Instalar un paquete».
 - **Desde una terminal:**
 
 ```bash

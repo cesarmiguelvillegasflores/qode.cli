@@ -21,7 +21,7 @@ An extension runs with full access to your computer, outside the modes and permi
 
 Find them in the [gallery of pi packages](https://pi.dev/packages) or on npm, searching for `pi-package`.
 
-- **From the screen:** `Alt+E` or `/qode:addons` › «Install from npm, git or a folder».
+- **From the screen:** `Alt+E` or `/qode:addons` › «Install a package».
 - **From a terminal:**
 
 ```bash
