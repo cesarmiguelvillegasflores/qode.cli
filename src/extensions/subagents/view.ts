@@ -369,7 +369,7 @@ export class View implements Component {
             ? [
                   paintRgb(theme, agentRgb(run.agent, theme), theme.bold(nameOf(run))),
                   theme.fg("text", subagentTexts()[run.status === "running" ? "running" : run.status]),
-                  ...[run.model && escapeLine(run.model), ...factsOf(run, now())].flatMap((fact) =>
+                  ...[run.model && escapeLine(run.model), run.thinking, ...factsOf(run, now())].flatMap((fact) =>
                       fact ? [theme.fg("muted", fact)] : [],
                   ),
               ].join(dot)

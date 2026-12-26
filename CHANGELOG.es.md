@@ -15,6 +15,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 - `/qode:review`: cuatro subagentes que solo leen buscan en tus cambios riesgos y problemas de fiabilidad, resiliencia y legibilidad.
 - Una tarea grande de riesgo alto no se cierra hasta que un verificador la haya revisado, salvo que tú lo decidas.
 - Subagentes escritores, que solo editan los archivos y carpetas que se les dan, y un subagente verificador, que comprueba un cambio y no edita nada.
+- `/qode:profiles`: elige el modelo, cuánto razona y un modelo de respaldo para el agente principal y cada tipo de subagente, con perfiles Calidad, Equilibrado y Ahorro hechos con los modelos de tu cuenta, para la conversación, como predeterminado o para un proyecto.
 - Cada tipo de subagente tiene un null de su color (una imagen pequeña en kitty) que sale del chat hacia el nuevo panel SUBAGENTES, y una pantalla (`Alt+W`, `/qode:agents`) para seguir lo que hacen tu agente y sus subagentes, en esta sesión o en todas las del proyecto.
 - El agente puede lanzar un comando lento o un servidor, seguir con otra cosa y enterarse solo cuando termine, con los mismos permisos que cualquier comando.
 

@@ -14,6 +14,8 @@ export interface Child {
     // Its conversation so far, with the reply being written, and the file that keeps it.
     messages?(): readonly AgentMessage[];
     file?: string | undefined;
+    // How much its model thinks.
+    thinking?: string | undefined;
 }
 
 export interface Reply {
@@ -43,8 +45,16 @@ function describeCall(tool: string, args: unknown) {
     return what ? `${tool} ${what}` : tool;
 }
 
-// Runs it to the end and returns its report. It never throws: how it went is in the run.
-export async function runTask(create: () => Promise<Child>, run: Run, task: string, watch: Watch) {
+// Runs it to the end and returns its report. It never throws: how it went is in the run. If it
+// fails without having edited anything, `backup` creates another one, with the backup model, to
+// do the task again.
+export async function runTask(
+    create: () => Promise<Child>,
+    run: Run,
+    task: string,
+    watch: Watch,
+    backup?: () => Promise<Child>,
+) {
     const stopped = () => watch.signal?.aborted === true;
     let child: Child | undefined;
     let unsubscribe = () => {};
@@ -59,46 +69,59 @@ export async function runTask(create: () => Promise<Child>, run: Run, task: stri
     // The paths of the edits underway.
     const editing = new Map<string, string>();
 
-    try {
-        if (!stopped()) {
-            set({ status: "running", startedAt: watch.now() });
-            child = await create();
-        }
-        if (child && !stopped()) {
-            watch.signal?.addEventListener("abort", abort, { once: true });
-            unsubscribe = child.subscribe((event) => {
-                if (event.type === "tool_execution_start") {
-                    const activity = describeCall(event.toolName, event.args);
-                    const path = (event.args as { path?: unknown } | undefined)?.path;
-                    if ((event.toolName === "edit" || event.toolName === "write") && typeof path === "string") {
-                        editing.set(event.toolCallId, path);
+    async function attempt(make: () => Promise<Child>) {
+        failure = undefined;
+        report = "";
+        child = undefined;
+        unsubscribe = () => {};
+        try {
+            if (!stopped()) {
+                set({ status: "running", startedAt: run.startedAt ?? watch.now() });
+                child = await make();
+                set({ thinking: child.thinking });
+            }
+            if (child && !stopped()) {
+                watch.signal?.addEventListener("abort", abort, { once: true });
+                unsubscribe = child.subscribe((event) => {
+                    if (event.type === "tool_execution_start") {
+                        const activity = describeCall(event.toolName, event.args);
+                        const path = (event.args as { path?: unknown } | undefined)?.path;
+                        if ((event.toolName === "edit" || event.toolName === "write") && typeof path === "string") {
+                            editing.set(event.toolCallId, path);
+                        }
+                        set({ activity, tool: event.toolName, toolCalls: run.toolCalls + 1 });
+                    } else if (event.type === "tool_execution_end") {
+                        const path = event.isError ? undefined : editing.get(event.toolCallId);
+                        const edited = path === undefined ? run.edited : [...new Set([...(run.edited ?? []), path])];
+                        set({ tool: undefined, edited });
+                    } else if (event.type === "message_end" && event.message.role === "assistant") {
+                        const { usage, provider, model, stopReason, errorMessage } = event.message as AssistantMessage;
+                        // A later reply that goes well, after a retry, clears it.
+                        failure = stopReason === "error" ? (errorMessage ?? "The model failed.") : undefined;
+                        watch.onUsage({ provider, model, usage });
+                        set({
+                            model,
+                            tokens: run.tokens + usage.input + usage.output + usage.cacheRead + usage.cacheWrite,
+                            cost: run.cost + usage.cost.total,
+                        });
                     }
-                    set({ activity, tool: event.toolName, toolCalls: run.toolCalls + 1 });
-                } else if (event.type === "tool_execution_end") {
-                    const path = event.isError ? undefined : editing.get(event.toolCallId);
-                    const edited = path === undefined ? run.edited : [...new Set([...(run.edited ?? []), path])];
-                    set({ tool: undefined, edited });
-                } else if (event.type === "message_end" && event.message.role === "assistant") {
-                    const { usage, provider, model, stopReason, errorMessage } = event.message as AssistantMessage;
-                    // A later reply that goes well, after a retry, clears it.
-                    failure = stopReason === "error" ? (errorMessage ?? "The model failed.") : undefined;
-                    watch.onUsage({ provider, model, usage });
-                    set({
-                        model,
-                        tokens: run.tokens + usage.input + usage.output + usage.cacheRead + usage.cacheWrite,
-                        cost: run.cost + usage.cost.total,
-                    });
-                }
-            });
-            await child.prompt(task);
-            report = child.getLastAssistantText() ?? "";
+                });
+                await child.prompt(task);
+                report = child.getLastAssistantText() ?? "";
+            }
+        } catch (error) {
+            failure = error instanceof Error ? error.message : String(error);
+        } finally {
+            watch.signal?.removeEventListener("abort", abort);
+            unsubscribe();
+            child?.dispose();
         }
-    } catch (error) {
-        failure = error instanceof Error ? error.message : String(error);
-    } finally {
-        watch.signal?.removeEventListener("abort", abort);
-        unsubscribe();
-        child?.dispose();
+    }
+
+    await attempt(create);
+    // Not after an edit: doing the task again could apply a change twice.
+    if (backup && failure !== undefined && !stopped() && !run.edited?.length) {
+        await attempt(backup);
     }
 
     if (report.length > MAX_REPORT) {

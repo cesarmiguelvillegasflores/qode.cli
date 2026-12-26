@@ -74,7 +74,15 @@ Each one has its own null, in the color of its kind: it comes out of the one bes
 
 A large task of **high risk** is not closed until a verifier has checked it since its last change. It counts as high risk when qode.cli says so in the document or when it edited permissions or passwords, stored data or what gets installed and published. qode.cli asks you, and you can close it without verifying.
 
-They have the permissions of your session and its [mode](modes-and-permissions.md), and if one needs permission the question says which one asks. No permission lets an explorer change anything, a verifier edit a file, or a writer leave its paths. The writer and the verifier load your extensions, so what these forbid applies to them too. All of them use your model. What a writer edits shows in the changes, like any other edit.
+They have the permissions of your session and its [mode](modes-and-permissions.md), and if one needs permission the question says which one asks. No permission lets an explorer change anything, a verifier edit a file, or a writer leave its paths. The writer and the verifier load your extensions, so what these forbid applies to them too. What a writer edits shows in the changes, like any other edit.
+
+## Models for each role
+
+All of them use the model of your agent until you say otherwise. `/qode:profiles` shows the model in use by the main agent, the explorer, the writer, the verifier and the reviewers. Choose a role to change its **model**, how much it **thinks** and its **backup model**, used when the first one cannot be used or fails: a subagent does its task again with it (unless it had already edited something), and the main agent switches to it and asks you to send your message again.
+
+**Quality**, **Balanced** and **Saving** fill every role with the latest models of the provider you are using. Price is the only measure of capability qode.cli has for them, so look at what they chose and change what you like.
+
+A change holds for this conversation. **Save as my default** makes new conversations start with it, and **Pin to this project** uses it in this project and its worktrees. Both are kept in your `qode.json`, never in the project. A model you choose with `/model`, or when starting qode.cli (`--model`), is respected.
 
 ## Continuing another day
 

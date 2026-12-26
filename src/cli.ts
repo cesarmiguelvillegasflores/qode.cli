@@ -24,6 +24,7 @@ import { panels } from "./extensions/panels/index.ts";
 import { createPermissions } from "./extensions/permissions/index.ts";
 import { questions } from "./extensions/questions/index.ts";
 import { processes } from "./extensions/processes/index.ts";
+import { profiles } from "./extensions/profiles/index.ts";
 import { reasoning } from "./extensions/reasoning/index.ts";
 import { sessions } from "./extensions/sessions/index.ts";
 import { subagents } from "./extensions/subagents/index.ts";
@@ -70,6 +71,7 @@ if (args[0] === "-v" || args[0] === "--version") {
             modes,
             tasks,
             subagents(permissions.forSubagent),
+            profiles,
             processes,
             changes,
             lazygit,

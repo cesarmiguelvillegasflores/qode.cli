@@ -50,6 +50,7 @@ const KNOWN: [group: GroupId, commands: Known[]][] = [
             { name: "qode:work" },
             { name: "qode:agents", keys: [AGENTS_KEY] },
             { name: "qode:review" },
+            { name: "qode:profiles" },
             { name: "qode:changes", keys: [CHANGES_KEY] },
             { name: "qode:changes-panel", keys: [CHANGES_PANEL_KEY] },
             { name: "qode:processes", keys: [PROCESSES_KEY] },

@@ -160,6 +160,7 @@ export const lessonTexts = createTexts({
         workflow: {
             what: "On every request, I follow a way of working (ODD) so that the effort matches the task. Before changing anything, I size it and you see the result.",
             explorers: "I can send subagents: explorers that only read, writers for separate parts of a large task and a verifier for risky changes; /qode:review sends four reviewers. You see each one in the panel on the right. Alt+W shows their work; Esc stops them.",
+            profiles: "/qode:profiles chooses the model of each one, mine included, with recommended ones made from your models. You can keep it as your default or for one project.",
             small: "A small task, a fix or a detail with a clear outcome, is just done, without ceremony.",
             large: "A large one (a new feature, several parts, things that could get lost) I tell you about, list its steps and tick them off in TASKS.",
             branch: "For a large one I ask you: a branch in its own folder, next to the project, or here. And whether to commit after each task.",
@@ -393,6 +394,7 @@ export const lessonTexts = createTexts({
         workflow: {
             what: "En cada petición sigo una forma de trabajar (ODD): antes de cambiar nada la mido, y ves el resultado. Así el esfuerzo va con la tarea.",
             explorers: "Puedo enviar subagentes: exploradores que solo leen, escritores para partes separadas de una tarea grande y un verificador para cambios delicados; /qode:review envía cuatro revisores. Ves cada uno en el panel de la derecha. Alt+W muestra su trabajo; Esc los detiene.",
+            profiles: "/qode:profiles elige el modelo de cada uno, también el mío, con recomendados hechos con tus modelos. Puedes guardarlo como predeterminado o para un proyecto.",
             small: "Una tarea pequeña, un arreglo o un detalle con un resultado claro, se hace sin ceremonia.",
             large: "Una grande (una función nueva, varias partes, cosas que se podrían perder) te la aviso, listo sus pasos y los marco en TAREAS.",
             branch: "En una grande te pregunto: una rama en su propia carpeta, junto al proyecto, o aquí. Y si hago commit al terminar cada tarea.",

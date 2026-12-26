@@ -102,7 +102,7 @@ Los paneles laterales muestran lo que sigue en segundo plano, como un servidor l
 
 ### El esfuerzo va con la tarea
 
-Un cambio pequeño se hace sin más. Uno grande se avisa y sus pasos se acuerdan contigo; tiene un documento de tarea con tus requisitos y, si quieres, su propia rama y carpeta, para continuarlo otro día con `/qode:work`. En los dos casos se comprueba antes de decir que está listo, y termina con lo pendiente y su riesgo. Puede enviar subagentes: exploradores que leen, escritores para partes separadas, un verificador para cambios delicados y, con `/qode:review`, cuatro revisores. `/qode:workflow` lo apaga. [Flujo de trabajo](docs/es/guia/flujo-de-trabajo.md)
+Un cambio pequeño se hace sin más. Uno grande se avisa y sus pasos se acuerdan contigo; tiene un documento de tarea con tus requisitos y, si quieres, su propia rama y carpeta, para continuarlo otro día con `/qode:work`. En los dos casos se comprueba antes de decir que está listo, y termina con lo pendiente y su riesgo. Puede enviar subagentes: exploradores que leen, escritores para partes separadas, un verificador para cambios delicados y, con `/qode:review`, cuatro revisores. Con `/qode:profiles` cada uno, y tu agente, puede usar su propio modelo. `/qode:workflow` lo apaga. [Flujo de trabajo](docs/es/guia/flujo-de-trabajo.md)
 
 ### Permisos y modos
 
@@ -150,7 +150,7 @@ Tiempo, herramientas, costo y tokens, y el comando para seguir donde estabas. [S
 ## Hoja de ruta
 
 - Publicar qode.cli como paquete de npm (`npm install -g`).
-- Más funciones como extensiones de pi, por ejemplo perfiles de modelos para cada subagente.
+- Más funciones como extensiones de pi.
 
 ## Contribuir
 

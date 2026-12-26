@@ -103,3 +103,25 @@ test("runs at most the limit at once and keeps the order", async () => {
     );
     assert.deepEqual([results, most], [[0, 1, 2, 3], 2]);
 });
+
+test("one that fails without editing is done again with the backup model", async () => {
+    const failing = child([reply("error", "quota")], undefined);
+    const working = child([reply("stop")], "Done");
+    const run = newRun("explorer", 1, "t");
+    const report = await runTask(async () => failing.session, run, "task", watch(), async () => working.session);
+    assert.deepEqual([report, run.status, run.tokens], ["Done", "done", 40]);
+    assert.ok(failing.done.disposed && working.done.disposed);
+});
+
+test("but not after it has edited, or if it goes well", async () => {
+    const edit = [
+        { type: "tool_execution_start", toolCallId: "1", toolName: "edit", args: { path: "a.ts" } },
+        { type: "tool_execution_end", toolCallId: "1" },
+        reply("error", "quota"),
+    ];
+    const never = async (): Promise<Child> => assert.fail("the backup was used");
+    const failed = newRun("writer", 1, "t");
+    assert.match(await runTask(async () => child(edit, undefined).session, failed, "task", watch(), never), /quota/);
+    const done = newRun("explorer", 2, "t");
+    assert.equal(await runTask(async () => child([], "ok").session, done, "task", watch(), never), "ok");
+});

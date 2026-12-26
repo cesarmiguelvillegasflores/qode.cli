@@ -8,7 +8,7 @@ qode.cli usa la carpeta del agente de pi, `~/.pi/agent`, o la que indique `PI_CO
 
 | Archivo | Qué guarda |
 |---|---|
-| `qode.json` | El idioma (`/language`), el editor (`/editor`) y si ya viste la bienvenida |
+| `qode.json` | El idioma (`/language`), el editor (`/editor`), tus [perfiles de modelos](../guia/flujo-de-trabajo.md#un-modelo-para-cada-rol) y si ya viste la bienvenida |
 | `qode-usage.json` | El último uso conocido de tus planes, para que la barra superior lo muestre en cuanto se abre qode.cli |
 | `qode-permissions.json` | Los permisos que guardaste, por proyecto, y las reglas para prohibir |
 

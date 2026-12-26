@@ -74,7 +74,15 @@ Cada uno tiene su propio null, del color de su tipo: sale del que está junto al
 
 Una tarea grande de **riesgo alto** no se cierra hasta que un verificador la haya revisado desde su último cambio. Es de riesgo alto si qode.cli lo anota en el documento o si editó permisos o contraseñas, datos guardados o lo que se instala y publica. qode.cli te pregunta, y puedes cerrarla sin verificar.
 
-Tienen los permisos de tu sesión y su [modo](modos-y-permisos.md), y si uno necesita permiso la pregunta dice cuál pregunta. Ningún permiso deja que un explorador cambie algo, que un verificador edite un archivo ni que un escritor salga de sus rutas. El escritor y el verificador cargan tus extensiones, así que lo que ellas prohíben también les aplica. Todos usan tu modelo. Lo que edita un escritor aparece en los cambios, como cualquier otra edición.
+Tienen los permisos de tu sesión y su [modo](modos-y-permisos.md), y si uno necesita permiso la pregunta dice cuál pregunta. Ningún permiso deja que un explorador cambie algo, que un verificador edite un archivo ni que un escritor salga de sus rutas. El escritor y el verificador cargan tus extensiones, así que lo que ellas prohíben también les aplica. Lo que edita un escritor aparece en los cambios, como cualquier otra edición.
+
+## Un modelo para cada rol
+
+Todos usan el modelo de tu agente mientras no digas otra cosa. `/qode:profiles` muestra el modelo que usan el agente principal, el explorador, el escritor, el verificador y los revisores. Elige un rol para cambiar su **modelo**, cuánto **razona** y su **modelo de respaldo**, que se usa cuando el primero no está disponible o falla: un subagente repite su encargo con él (salvo que ya hubiera editado algo), y el agente principal se cambia a él y te pide que envíes el mensaje otra vez.
+
+**Calidad**, **Equilibrado** y **Ahorro** rellenan todos los roles con los modelos más nuevos del proveedor que estás usando. El precio es la única medida de capacidad que qode.cli tiene de ellos, así que mira lo que eligieron y cambia lo que quieras.
+
+Un cambio vale para esta conversación. **Guardar como mi predeterminado** hace que las conversaciones nuevas empiecen con él, y **Fijar a este proyecto** lo usa en ese proyecto y sus worktrees. Los dos se guardan en tu `qode.json`, nunca en el proyecto. Se respeta el modelo que elijas con `/model` o al abrir qode.cli (`--model`).
 
 ## Continuar otro día
 

@@ -164,8 +164,13 @@ export const TOPICS: readonly Topic[] = [
             "with big parts that share no file it can send writer subagents, which edit only the paths " +
             "they are given and run nothing, and after a high risk change a verifier subagent, which runs " +
             "the checks and edits nothing. /qode:review [what] (only when the user asks) sends four reviewers that " +
-            "only read (risk, reliability, resilience, readability) over the uncommitted changes or what is named. They have the session's model, permissions and mode; the writer " +
-            "and the verifier also load the user's extensions. The chat shows what each does and spends, " +
+            "only read (risk, reliability, resilience, readability) over the uncommitted changes or what is named. They have the session's permissions and mode; the writer " +
+            "and the verifier also load the user's extensions. They use the main agent's model unless /qode:profiles gives " +
+            "their role another one: that screen sets the model, how much it thinks and a backup model (used when it " +
+            "fails) of the main agent, the explorer, the writer, the verifier and the reviewers, and offers Quality, " +
+            "Balanced and Saving profiles made from the latest models of the provider in use, chosen by price. A " +
+            "change holds for the conversation; it can be saved as the default or pinned to the project (both in " +
+            "qode.json). The chat shows what each does and spends, " +
             "Ctrl+O shows their reports and Esc stops them. Each kind has a null of its own color that goes from the chat " +
             "to the SUBAGENTS panel on the right. Alt+W, /qode:agents or a click on that panel opens the " +
             "subagents screen: the agent and its subagents on the left, what the chosen one does on the " +

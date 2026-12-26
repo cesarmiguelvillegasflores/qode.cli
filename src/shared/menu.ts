@@ -51,6 +51,8 @@ export interface Options<T extends Item> {
     border: (text: string) => string;
     onChoose: (item: T, action: Action) => void;
     close: () => void;
+    // The item the cursor starts on.
+    picked?: number;
     // After each drawing, the row of each visible item, counting from the top border (row 0):
     // so the help can point at them.
     onDraw?: (rows: { row: number; item: T; picked: boolean }[]) => void;
@@ -82,6 +84,7 @@ export class Menu<T extends Item = Item> implements Component, Focusable {
         this.allItems = options.items;
         this.items = this.allItems;
         this.rows = createRows(this.items, true);
+        this.choose(options.picked ?? 0);
     }
 
     // The cursor is drawn in the search.

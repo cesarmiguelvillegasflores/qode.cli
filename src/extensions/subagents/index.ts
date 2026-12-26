@@ -2,6 +2,8 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import { PERMISSION_EVENT } from "../../shared/permission.ts";
+import { effectiveProfile, findModel, modelKey, projectOf, readProfiles, roleOf } from "../../shared/profiles.ts";
+import { settingsPath } from "../../shared/settings.ts";
 import type { PermissionNotice } from "../../shared/permission.ts";
 import { AGENTS_KEY } from "../../shared/shortcuts.ts";
 import { SHOW_SUBAGENTS_EVENT, SUBAGENTS_EVENT, SUBAGENT_TOOL } from "../../shared/subagents.ts";
@@ -40,23 +42,54 @@ export function subagents(guard: Guard) {
             return definition.tools.filter((tool) => active.has(tool) && own.has(tool));
         }
 
+        // What /qode:profiles gives the role of a definition.
+        async function choiceFor(definition: Definition, ctx: ExtensionContext) {
+            const role = roleOf(definition.name);
+            if (!role) {
+                return undefined;
+            }
+            const project = await projectOf((command, args, o) => pi.exec(command, args, o), ctx.cwd);
+            const saved = readProfiles(settingsPath());
+            return effectiveProfile(ctx.sessionManager.getBranch(), saved, project).profile[role];
+        }
+
+        // The models already said not to be available, so it is said once.
+        const warned = new Set<string>();
+
         pi.registerTool(
             subagentTool({
                 definitions,
                 toolsFor,
                 runs: store,
-                create: (definition, tools, paths, ui, ctx) =>
-                    createChild({
+                backup: async (definition, ctx) => {
+                    const key = (await choiceFor(definition, ctx))?.fallback;
+                    return key && findModel(ctx.modelRegistry, key) ? key : undefined;
+                },
+                create: async (definition, tools, paths, ui, ctx, backup) => {
+                    const choice = await choiceFor(definition, ctx);
+                    const wanted = backup ?? choice?.model;
+                    let model = wanted === undefined ? undefined : findModel(ctx.modelRegistry, wanted);
+                    if (wanted !== undefined && !model) {
+                        model = choice?.fallback ? findModel(ctx.modelRegistry, choice.fallback) : undefined;
+                        if (!warned.has(wanted)) {
+                            warned.add(wanted);
+                            const instead = model ? modelKey(model) : (ctx.model?.id ?? "");
+                            ctx.ui.notify(texts().missing(escapeLine(wanted), escapeLine(instead)), "warning");
+                        }
+                    }
+                    return createChild({
                         ctx,
                         definition,
                         tools,
                         paths,
-                        thinkingLevel: pi.getThinkingLevel(),
+                        model: model ?? ctx.model,
+                        thinkingLevel: choice?.thinking ?? pi.getThinkingLevel(),
                         guard,
                         ui,
                         announce: (status, tool) =>
                             pi.events.emit(PERMISSION_EVENT, { status, tool } satisfies PermissionNotice),
-                    }),
+                    });
+                },
                 onUsage: (run, { provider, model, usage }) =>
                     pi.appendUsage({ kind: "subagent", provider, model, usage, note: `${run.agent} ${run.number}` }),
                 now: Date.now,

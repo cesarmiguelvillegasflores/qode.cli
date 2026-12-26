@@ -26,6 +26,7 @@ export interface Run {
     // The files it edited, as it wrote their paths.
     edited?: string[] | undefined;
     model?: string | undefined;
+    thinking?: string | undefined;
     toolCalls: number;
     tokens: number;
     cost: number;

@@ -140,6 +140,7 @@ export function createLesson(topic: TopicId, info: Info): Lesson {
             return without([
                 step((t) => t.workflow.what),
                 step((t) => t.workflow.explorers),
+                step((t) => t.workflow.profiles),
                 step((t) => t.workflow.small),
                 step((t) => t.workflow.large),
                 step((t) => t.workflow.branch),

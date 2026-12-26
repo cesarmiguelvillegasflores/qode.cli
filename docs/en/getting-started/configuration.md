@@ -8,7 +8,7 @@ qode.cli uses pi's agent directory, `~/.pi/agent`, or the one in `PI_CODING_AGEN
 
 | File | What it holds |
 |---|---|
-| `qode.json` | The language (`/language`), the editor (`/editor`) and whether you have seen the welcome |
+| `qode.json` | The language (`/language`), the editor (`/editor`), your [model profiles](../guide/workflow.md#models-for-each-role) and whether you have seen the welcome |
 | `qode-usage.json` | The last known usage of your plans, so the top bar shows it as soon as qode.cli opens |
 | `qode-permissions.json` | The permissions you saved, per project, and the rules that forbid |
 

@@ -17,6 +17,8 @@ export interface ChildOptions {
     tools: string[];
     // The files and folders one that writes may edit.
     paths?: readonly string[] | undefined;
+    // Its role's model and level (/qode:profiles), or the main agent's.
+    model: ExtensionContext["model"];
     thinkingLevel: ReturnType<ExtensionAPI["getThinkingLevel"]>;
     guard: Guard;
     // The session the user sees, where the subagent's questions are asked.
@@ -33,7 +35,7 @@ export function sessionsFolder(session: string) {
 // permissions, and none of the user's skills or prompt templates. One that can change something
 // also loads the user's extensions, so that what they forbid applies to it too.
 export async function createChild(options: ChildOptions): Promise<Child> {
-    const { ctx, definition, tools, paths, thinkingLevel, guard, ui, announce } = options;
+    const { ctx, definition, tools, paths, model, thinkingLevel, guard, ui, announce } = options;
     const agentDir = getAgentDir();
     const settingsManager = SettingsManager.create(ctx.cwd, agentDir, { projectTrusted: ctx.isProjectTrusted() });
     const resourceLoader = new DefaultResourceLoader({
@@ -57,7 +59,7 @@ export async function createChild(options: ChildOptions): Promise<Child> {
         resourceLoader,
         settingsManager,
         ...(runtime && { modelRuntime: runtime }),
-        ...(ctx.model && { model: ctx.model }),
+        ...(model && { model }),
         thinkingLevel,
         tools,
         sessionManager: SessionManager.create(ctx.cwd, sessionsFolder(ctx.sessionManager.getSessionId())),
@@ -80,5 +82,7 @@ export async function createChild(options: ChildOptions): Promise<Child> {
             return streamingMessage ? [...session.messages, streamingMessage] : session.messages;
         },
         file: session.sessionFile,
+        // The level the model supports, which may not be the one asked for.
+        thinking: session.thinkingLevel,
     };
 }

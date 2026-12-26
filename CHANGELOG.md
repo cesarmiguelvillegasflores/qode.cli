@@ -15,6 +15,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 - `/qode:review`: four subagents that only read look for risks, reliability, resilience and readability problems in your changes.
 - A large task of high risk is not closed until a verifier has checked it, unless you say so.
 - Writer subagents, which edit only the files and folders they are given, and a verifier subagent, which checks a change and edits nothing.
+- `/qode:profiles`: choose the model, how much it thinks and a backup model for the main agent and each kind of subagent, with Quality, Balanced and Saving profiles made from your account's models, kept for the conversation, as your default or for one project.
 - Each kind of subagent has a null of its own color (a small image on kitty) that leaves the chat for the new SUBAGENTS panel, and a screen (`Alt+W`, `/qode:agents`) to follow what your agent and its subagents do, in this session or in all those of the project.
 - The agent can launch a slow command or a server, carry on with something else and be told by itself when it ends, with the same permissions as any command.
 

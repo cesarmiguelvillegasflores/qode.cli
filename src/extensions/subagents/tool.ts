@@ -25,7 +25,11 @@ export interface SubagentToolOptions {
         paths: string[] | undefined,
         ui: ExtensionUIContext,
         ctx: ExtensionContext,
+        // The backup model, after its own has failed.
+        model?: string,
     ) => Promise<Child>;
+    // The backup model of a definition's role, if it has one that can be used.
+    backup?: (definition: Definition, ctx: ExtensionContext) => Promise<string | undefined>;
     // Where the session's runs are kept (store.ts).
     runs: {
         add(agent: string, title: string, task: string, now: number): Run;
@@ -151,26 +155,32 @@ export function subagentTool(options: SubagentToolOptions) {
                 update();
                 const reports = await inParallel(
                     PARALLEL,
-                    jobs.map(({ definition, tools, paths, task }, i) => () => {
+                    jobs.map(({ definition, tools, paths, task }, i) => async () => {
                         const run = runs[i]!;
                         const ui = to(() => nameOf(run));
-                        const create = async () => {
-                            const child = await options.create(definition, tools, paths, ui, ctx);
+                        const create = async (model?: string) => {
+                            const child = await options.create(definition, tools, paths, ui, ctx, model);
                             options.runs.attach(run, child);
                             return child;
                         };
-                        return runTask(create, run, task, {
-                            signal,
-                            now: options.now,
-                            onChange: () => {
-                                options.runs.changed(run);
-                                update();
+                        const backup = await options.backup?.(definition, ctx);
+                        const report = await runTask(
+                            () => create(),
+                            run,
+                            task,
+                            {
+                                signal,
+                                now: options.now,
+                                onChange: () => {
+                                    options.runs.changed(run);
+                                    update();
+                                },
+                                onUsage: (reply) => options.onUsage(run, reply),
                             },
-                            onUsage: (reply) => options.onUsage(run, reply),
-                        }).then((report) => {
-                            options.runs.finish(run, report);
-                            return report;
-                        });
+                            backup === undefined ? undefined : () => create(backup),
+                        );
+                        options.runs.finish(run, report);
+                        return report;
                     }),
                 );
                 const text = runs

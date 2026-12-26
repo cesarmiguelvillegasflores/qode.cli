@@ -45,7 +45,7 @@ Each feature is a folder in `src/extensions/` (see `docs/adr/0001-organize-by-ex
 | `panels/` (pi's menus, long questions), `commands/`, `shortcuts/`, `reasoning/`, `src/shared/frame.ts` | `docs/architecture/menus.md` |
 | `language/`, `search/` | `docs/architecture/language.md` |
 | `workflow/`, `odd/` (the workflow the model follows) | `docs/architecture/workflow.md` |
-| `subagents/`, `odd/agents/` (`qode_subagent`, the kinds of subagent and `/qode:review`, their screen, panel and nulls) | `docs/architecture/subagents.md` |
+| `subagents/`, `odd/agents/` (`qode_subagent`, the kinds of subagent and `/qode:review`, their screen, panel and nulls), `profiles/` (`/qode:profiles`), `src/shared/profiles.ts` | `docs/architecture/subagents.md` |
 
 ### Rules for every extension
 
