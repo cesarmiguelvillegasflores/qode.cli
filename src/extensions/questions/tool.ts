@@ -6,6 +6,7 @@ import { fromOldSession } from "../../shared/legacy.ts";
 import { QUESTION_TOOL } from "../../shared/question.ts";
 import { escapeText, escapeLine } from "../../shared/text.ts";
 import { texts } from "./texts.ts";
+import { QuestionView, shownLabel } from "./view.ts";
 
 export interface Option {
     label: string;
@@ -17,7 +18,46 @@ interface Details {
     reply?: string;
 }
 
-// What the user answered, or undefined if they closed the question.
+// The question in pi's interface: the options and, last, a row to write in.
+export async function showQuestion(
+    ui: Pick<ExtensionContext["ui"], "custom" | "theme" | "getToolsExpanded" | "setToolsExpanded">,
+    question: string,
+    options: readonly Option[],
+    signal?: AbortSignal,
+): Promise<string | undefined> {
+    if (signal?.aborted) {
+        return undefined;
+    }
+    let abort = () => {};
+    const reply = await ui.custom<string | undefined>(
+        (tui, _theme, keys, done) => {
+            abort = () => done(undefined);
+            signal?.addEventListener("abort", abort, { once: true });
+            const view = new QuestionView({
+                question,
+                options,
+                theme: () => ui.theme,
+                keys,
+                done,
+                expandTools: () => ui.setToolsExpanded(!ui.getToolsExpanded()),
+            });
+            // Pi does not redraw by itself after a key that the view handles.
+            const handle = view.handleInput.bind(view);
+            view.handleInput = (data) => {
+                handle(data);
+                tui.requestRender();
+            };
+            return view;
+        },
+        // The terminal can tell the user that an answer is awaited.
+        { blocked: { kind: "question", message: escapeLine(question) } },
+    );
+    signal?.removeEventListener("abort", abort);
+    return reply;
+}
+
+// The same without qode's view, for interfaces that cannot draw it (RPC): writing is a second
+// box. Undefined if the user closed the question.
 export async function askQuestion(
     ui: Pick<ExtensionContext["ui"], "select" | "input">,
     question: string,
@@ -27,9 +67,10 @@ export async function askQuestion(
     const { other, writing } = texts();
     const settings = signal ? { signal } : {};
     // Numbered: that way none is confused with another or with the typing one.
-    const lines = options.map(({ label, description }, i) => {
-        const detail = description ? ` · ${escapeLine(description)}` : "";
-        return `${i + 1}. ${escapeLine(label)}${detail}`;
+    const lines = options.map((option, i) => {
+        const { label, tag } = shownLabel(option, i);
+        const detail = option.description ? ` · ${escapeLine(option.description)}` : "";
+        return `${i + 1}. ${label}${tag}${detail}`;
     });
     const chosen = await ui.select(escapeText(question), [...lines, other], {
         blockedKind: "question",
@@ -47,19 +88,22 @@ export const questionTool = defineTool<ReturnType<typeof createParameters>, Deta
     label: "Question",
     description:
         "Ask the user one question and let them pick an option or write their own answer. Use it when a " +
-        "decision is theirs and the request and the project do not settle it.",
+        "decision is theirs and the request and the project do not settle it. The first option is shown to " +
+        "them as the recommended one, and a row to write is added after the options.",
     promptSnippet: "Ask the user a question with options to choose from",
     promptGuidelines: [
         `Use ${QUESTION_TOOL} only for what you cannot find out yourself and that changes what you ` +
-            "do next. Put the option you recommend first. Do not use it to ask for permission: that is " +
-            "asked automatically",
+            "do next. Put the option you recommend first, without writing that it is: the user sees it " +
+            "marked. Do not add an option to write something else. Do not use it to ask for permission: " +
+            "that is asked automatically",
     ],
     parameters: createParameters(),
     // Only the model calls it, and not at the same time as others.
     exposure: "model-only",
     executionMode: "sequential",
     async execute(_id, { question, options }, signal, _progress, ctx) {
-        const reply = await askQuestion(ctx.ui, question, options, signal);
+        const ask = ctx.mode === "tui" ? showQuestion : askQuestion;
+        const reply = await ask(ctx.ui, question, options, signal);
         if (reply === undefined) {
             // The agent stops and the user writes whatever they want.
             return {
