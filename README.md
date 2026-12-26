@@ -2,14 +2,16 @@
 
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/logo-oscuro.svg"><img alt="qode.cli" src="imagenes/logo-claro.svg" width="420"></picture></h1>
 
-<p><strong>A coding agent that lives in your terminal</strong></p>
+<p><strong>The coding agent that explains the code it writes</strong></p>
 
 <a href="README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/idioma-en-activo-oscuro.svg"><img alt="English" src="imagenes/idioma-en-activo-claro.svg"></picture></a>
 <a href="README.es.md"><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/idioma-es-oscuro.svg"><img alt="Español" src="imagenes/idioma-es-claro.svg"></picture></a>
 
 </div>
 
-You ask, and it reads, runs and edits the code of your project, asking you before it touches anything unless you give it more freedom.
+**AI writes code faster than you can understand it. With qode.cli, you don't fall behind.**
+
+Ask for what you need and qode.cli builds it in your project, from the terminal. Then null, its guide, walks you through the changes and explains what the AI did in each part. Some lines you don't understand? Select them and ask. You move at the speed of AI, and the code is still yours.
 
 <img src="imagenes/capturas/sesion.webp" alt="A qode.cli session: the conversation, and beside it the status, the changes and the tasks">
 
@@ -24,8 +26,8 @@ You ask, and it reads, runs and edits the code of your project, asking you befor
 
 ## Why qode.cli?
 
-- **You are in control**: it shows exactly what it is going to do before doing it, and you decide how much freedom to give it.
 - **You understand what the AI writes**: null, its guide, explains the changes line by line, inside the terminal.
+- **You are in control**: it shows exactly what it is going to do before doing it, and you decide how much freedom to give it.
 - **You don't leave the terminal**: changes, editor, git, processes and tasks, in one place.
 - **You choose the model**: Claude, ChatGPT, Gemini, OpenRouter or a local one.
 - **In English and Spanish**.

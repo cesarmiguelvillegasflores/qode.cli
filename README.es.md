@@ -2,14 +2,16 @@
 
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/logo-oscuro.svg"><img alt="qode.cli" src="imagenes/logo-claro.svg" width="420"></picture></h1>
 
-<p><strong>Un agente de programación que vive en tu terminal</strong></p>
+<p><strong>El agente de programación que te explica el código que escribe</strong></p>
 
 <a href="README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/idioma-en-oscuro.svg"><img alt="English" src="imagenes/idioma-en-claro.svg"></picture></a>
 <a href="README.es.md"><picture><source media="(prefers-color-scheme: dark)" srcset="imagenes/idioma-es-activo-oscuro.svg"><img alt="Español" src="imagenes/idioma-es-activo-claro.svg"></picture></a>
 
 </div>
 
-Tú pides y él lee, ejecuta y edita el código de tu proyecto, y te pregunta antes de tocar nada, salvo que le des más libertad.
+**La IA escribe código más rápido de lo que puedes entenderlo. Con qode.cli no te quedas atrás.**
+
+Pídele lo que necesitas y qode.cli lo programa en tu proyecto, desde la terminal. Después, null, su guía, recorre los cambios contigo y te explica qué hizo la IA en cada parte. ¿Hay unas líneas que no entiendes? Señálalas y pregúntale. Así avanzas al ritmo de la IA y el código sigue siendo tuyo.
 
 <img src="imagenes/capturas/sesion.webp" alt="Una sesión de qode.cli: la conversación y, al lado, el estado, los cambios y las tareas">
 
@@ -24,8 +26,8 @@ Tú pides y él lee, ejecuta y edita el código de tu proyecto, y te pregunta an
 
 ## ¿Por qué qode.cli?
 
-- **Tú tienes el control**: te muestra exactamente lo que va a hacer antes de hacerlo, y decides cuánta libertad darle.
 - **Entiendes lo que escribe la IA**: null, su guía, te explica los cambios línea a línea, dentro de la terminal.
+- **Tú tienes el control**: te muestra exactamente lo que va a hacer antes de hacerlo, y decides cuánta libertad darle.
 - **No sales de la terminal**: cambios, editor, git, procesos y tareas, en un mismo sitio.
 - **Tú eliges el modelo**: Claude, ChatGPT, Gemini, OpenRouter o uno local.
 - **En español y en inglés**.
