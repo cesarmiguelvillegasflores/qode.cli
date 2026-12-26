@@ -11,25 +11,30 @@
 
 Tú pides y él lee, ejecuta y edita el código de tu proyecto, y te pregunta antes de tocar nada, salvo que le des más libertad.
 
+<img src="imagenes/capturas/sesion.webp" alt="Una sesión de qode.cli: la conversación y, al lado, el estado, los cambios y las tareas">
+
+<div align="center">
+
+[Instalación](#instalación) · [Funciones](#funciones) · [Documentación](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/README.es.md) · [Versiones](https://github.com/cesarmiguelvillegasflores/qode.cli/releases) · [Contribuir](#contribuir)
+
+</div>
+
 > [!WARNING]
-> **qode.cli está en desarrollo activo.** Funciona y se usa a diario, pero los comandos, los atajos, los textos y la configuración pueden cambiar sin aviso. Todavía no hay versiones publicadas ni paquete de npm: por ahora se ejecuta desde un clon de este repositorio.
+> **qode.cli está en desarrollo activo.** Funciona y se usa a diario, pero los comandos, los atajos, los textos y la configuración pueden cambiar entre versiones. Todavía no hay paquete de npm: por ahora se instala desde este repositorio.
 
-## ¿Agente o harness?
+## ¿Por qué qode.cli?
 
-Las dos cosas, según desde dónde se mire:
+- **Tú tienes el control**: te muestra exactamente lo que va a hacer antes de hacerlo, y decides cuánta libertad darle.
+- **Entiendes lo que escribe la IA**: null, su guía, te explica los cambios línea a línea, dentro de la terminal.
+- **No sales de la terminal**: cambios, editor, git, procesos y tareas, en un mismo sitio.
+- **Tú eliges el modelo**: Claude, ChatGPT, Gemini, OpenRouter o uno local.
+- **En español y en inglés**.
 
-- **Para quien lo usa, es un agente de programación**: describes lo que necesitas, y él investiga, propone y cambia tu código.
-- **Por dentro, es un harness**: el programa que rodea a un modelo de IA y le da herramientas, permisos, modos, sesiones y una interfaz. El modelo lo pones tú, del proveedor que prefieras.
-
-qode.cli está construido sobre [pi](https://github.com/earendil-works/pi), que aporta el bucle del agente, el acceso a los modelos, las herramientas, las sesiones y la base de la interfaz. No es un fork: abre pi con su propio conjunto de extensiones encima, así que las opciones, los subcomandos y los comandos con `/` de pi también funcionan en qode.cli.
-
-## Requisitos
-
-- [Node.js](https://nodejs.org/) **22.19 o posterior** (se recomienda 24 LTS o posterior). Node ejecuta directamente el TypeScript de qode.cli: no hay nada que compilar.
-- [git](https://git-scm.com/).
-- Una cuenta con un proveedor de modelos compatible con pi: una suscripción de Anthropic (Claude) o ChatGPT, una clave de API (Anthropic, OpenAI, Gemini, OpenRouter…), o un servidor local o compatible con OpenAI.
+Para quien lo usa, es un agente de programación. Por dentro, es un *harness*: el programa que le da a un modelo de IA sus herramientas, sus permisos y su interfaz. Está construido sobre [pi](https://github.com/earendil-works/pi), y las opciones y los comandos de pi también funcionan. [Cómo funciona](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/es/proyecto/como-funciona.md).
 
 ## Instalación
+
+Necesitas [Node.js](https://nodejs.org/) 22.19 o posterior, [git](https://git-scm.com/), y una cuenta con un proveedor de modelos o un modelo local. En Windows, también [Git for Windows](https://git-scm.com/download/win).
 
 ```bash
 git clone https://github.com/cesarmiguelvillegasflores/qode.cli.git
@@ -38,162 +43,97 @@ npm install --omit=dev
 npm link
 ```
 
-`npm link` deja el comando `qode` disponible en cualquier carpeta. Si prefieres no enlazarlo, ejecuta `node src/cli.ts` desde esa carpeta.
-
-Es posible que npm avise de que `protobufjs` tiene un script de instalación que no se ejecutó; qode.cli no lo necesita.
+Para actualizarlo, ejecuta `git pull` y `npm install --omit=dev` en esa carpeta. [Más sobre la instalación](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/es/primeros-pasos/instalacion.md).
 
 ## Primeros pasos
-
-Abre qode.cli en la carpeta del proyecto en el que quieras trabajar:
 
 ```bash
 cd ~/mi-proyecto
 qode
 ```
 
-La primera vez:
+<img src="imagenes/capturas/inicio.webp" alt="La pantalla de inicio de qode.cli">
 
-1. Pulsa Enter para abrir el chat. null, la mascota de qode.cli, te explica la pantalla: Enter sigue y `Esc` lo salta.
-2. Ejecuta `/login` para entrar con una suscripción o añadir una clave de API (o define `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`… antes de empezar).
-3. Ejecuta `/model` para elegir el modelo.
-4. Escribe lo que necesites y pulsa Enter.
+1. Pulsa Enter. null te explica la pantalla.
+2. Conecta un proveedor con `/login` y elige el modelo con `/model`.
+3. Escribe lo que necesites.
 
-Otras formas de abrirlo:
-
-```bash
-qode "explica la estructura de este proyecto"  # abrir con un mensaje ya enviado
-qode -p "¿qué hace src/cli.ts?"                # mostrar la respuesta y salir (solo lectura)
-qode -c                                        # continuar la última sesión de esta carpeta
-qode -v                                        # la versión de qode.cli
-qode --help                                    # todas las opciones (las de pi)
-```
-
-## Modos y permisos
-
-`Shift+Tab` o `/mode` eligen cuánta libertad tiene el agente. Cada sesión empieza en manual.
-
-| | Plan | Manual | Auto |
-|---|---|---|---|
-| Leer y buscar | sí | sí | sí |
-| Editar archivos del proyecto | no | pregunta | sí |
-| Comandos de solo lectura (`git status`) | sí | sí | sí |
-| Otros comandos (`npm test`) | no | pregunta | pregunta |
-| Editar archivos fuera del proyecto | no | siempre pregunta | siempre pregunta |
-| Comandos peligrosos (`rm -rf`) | no | siempre pregunta | siempre pregunta |
-| Archivos con claves (`.env`, claves privadas) | leer: siempre pregunta | siempre pregunta | siempre pregunta |
-| Servidores MCP y otras extensiones | siempre pregunta | pregunta | pregunta |
-
-- **Cuando pregunta**, muestra exactamente lo que va a hacer, y tú lo permites una vez, durante esta sesión, siempre en este proyecto (comandos y otras herramientas) o lo bloqueas. «Siempre pregunta» significa que solo se puede permitir una vez, y ningún permiso guardado lo salta.
-- **El permiso es del comando, no de todo bash**: permitir `npm test` no permite `npm publish`. De subórdenes conocidas (`git commit`, `npm run build`, `cargo test`…) se recuerda el prefijo; de lo demás, el comando exacto.
-- **Los permisos guardados** se ven y se quitan con `/permissions`. También puedes escribir reglas para prohibir en `qode-permisos.json`.
-- **Editar archivos y ejecutar comandos son permisos separados**: permitir ediciones nunca permite comandos.
-- **Los cambios en `.git` y `.pi` siempre preguntan**, también en modo auto, porque pueden ejecutar código.
-- **Cuando tiene una duda** que solo tú puedes resolver, te pregunta con opciones para elegir, o escribes tu respuesta.
-- **En modo plan** el agente investiga y te muestra un plan. Apruébalo para seguir en modo manual o auto, o sigue planeando. Sus pasos se convierten en los todos.
-- **Tareas**: en un trabajo de varios pasos, con o sin plan, el agente los apunta y los va tachando al avanzar.
-- **Sin interfaz** (`-p`, modo JSON, entrada o salida redirigidas), todo lo que necesita permiso se bloquea, así que esos modos son de solo lectura, salvo los permisos guardados y lo que indique `--allow`: `qode -p --allow "edit,npm test" "arregla las pruebas"` (`edit` es editar dentro del proyecto; `npm test *` admite más argumentos).
-
-> [!IMPORTANT]
-> Reconocer comandos peligrosos y archivos con claves es una orientación, no un entorno aislado: un comando o script que apruebes puede leer o escribir todo lo que pueda tu usuario.
+[El primer uso, en detalle](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/es/primeros-pasos/primer-uso.md).
 
 ## Funciones
 
-### Interfaz
+### Revisa lo que cambió la IA
 
-- **Barra superior**: carpeta, rama, modelo y nivel de razonamiento, además de lo que llevas consumido: contexto, costo, velocidad de respuesta (tokens por segundo) y el uso de tu plan con cuándo se reinicia (Anthropic, ChatGPT/Codex y OpenRouter).
-- **Paneles laterales**, en terminales de al menos 114 columnas y 21 filas.
-  - **ESTADO**: proyecto, ruta, rama, modelo, modo, la sesión actual (haz clic en ella para abrir las sesiones), y tus servidores MCP y plugins (`●` listo, `◐` conectando, `○` no disponible).
-  - **CAMBIOS**: los últimos 5 archivos cambiados y sin confirmar, con `✦` en los que el agente editó en esta sesión. `Ctrl+R` los muestra todos.
-  - **PROCESOS**: los comandos de este proyecto que siguen en segundo plano, como un servidor local, y cuánto llevan en marcha. Solo aparece cuando hay alguno. Con `Alt+S`, o con un clic, puedes pausarlos, reanudarlos o terminarlos.
-  - **TAREAS**: los pasos del trabajo en curso o del plan aprobado. Solo aparece cuando hay pasos.
-- **Sesiones** (`Alt+R`): tus conversaciones en este proyecto, en un panel centrado. Enter abre la elegida y `Tab` le cambia el nombre.
-- **Menú de comandos** (`Ctrl+P`) y **panel de atajos** (`Ctrl+K`): todo lo que puedes hacer, con búsqueda y ejecutable desde la lista.
-- **Menús centrados**: `/settings`, `/model`, `/resume`, `/mcp`… se abren sobre la conversación en vez de ocupar el lugar del chat.
+`Ctrl+R` muestra, a pantalla completa, todo lo que está sin confirmar, con el archivo entero y lo agregado y lo eliminado. Puedes editarlo ahí mismo. [Revisar los cambios](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/es/guia/cambios.md)
 
-### null y la ayuda
+<img src="imagenes/capturas/cambios.webp" alt="La vista de cambios, con la lista de archivos y lo agregado y lo eliminado">
 
-- **null trabaja con el agente**: el borde del chat dice si está pensando, explorando, construyendo, ejecutando o conectando, y null lo representa a su lado.
-- **Ayuda** (`Ctrl+H` o `/help`): elige un tema y null te lo enseña en persona mientras sigues usando qode.cli, o haz a tu modelo una pregunta libre sobre pi y qode.cli.
-- **Bienvenida** (`/welcome`): null vuelve a explicar toda la pantalla.
-- **Resumen de la sesión**: al cerrar qode.cli, null se despide con lo que hiciste (tiempo, mensajes, herramientas, modelo, costo y tokens) y el comando para reanudar la sesión. Si prefieres que la conversación quede en tu terminal, pon en `transcript` la salida al cerrar la pantalla completa, en `/settings`.
+### Entiende el código, con null
 
-### Cambios y editor
+null es el agente que te ayuda a revisar el código que genera la IA. Pulsa `Ctrl+N` y recorre los cambios de un archivo, contándote lo que hizo la IA en cada parte.
 
-- **Revisar los cambios** (`Ctrl+R` o `/qode:changes`): a pantalla completa, los archivos sin confirmar en git, los haya cambiado quien los haya cambiado, por worktree (rama y carpeta), junto al archivo elegido entero, con lo agregado y lo eliminado. `Enter` pasa al archivo, para moverte por él, señalar con `Shift` o el ratón, saltar entre cambios con `[` `]` y editarlo ahí mismo con `E`; en la lista, edita `Tab`. Si la carpeta no tiene un repositorio de git, te ofrece crearlo.
-- **null explica los cambios**: pulsa `Ctrl+N` en un archivo, o tras señalar en él unas líneas, y null va hasta ellas y te cuenta lo que la IA hizo ahí, nube a nube. Después puedes preguntarle con `P`. Usa tu modelo actual, aparte de la conversación.
-- **Tu propio editor** (`Ctrl+E` en los cambios): abre el archivo, en la línea donde estás, en Neovim, LazyVim, Vim, Helix, VS Code, Zed… y al volver los cambios están al día. Por defecto es el de tu sistema (`$VISUAL` o `$EDITOR`); `/editor` muestra los que tienes instalados, y permite usar siempre el tuyo en vez del de qode.cli. Con `Ctrl+G`, en el chat, también escribes en él tu mensaje.
-- **lazygit** (`Alt+G`, `/lazygit` o clic en la rama del panel ESTADO): commits, ramas, push, conflictos e historial con [lazygit](https://github.com/jesseduffield/lazygit), en toda la terminal; con `q` vuelves a qode.cli. Es un programa aparte: si no lo tienes, qode.cli te muestra el comando para instalarlo en tu sistema.
-- **Editor integrado**: colores de sintaxis, selección con el teclado o el ratón, copiar y pegar, y deshacer. `Ctrl+S` guarda y `Esc` cierra, y pregunta antes si queda algo sin guardar.
-  - Si el agente u otro programa cambió el archivo mientras tanto, pregunta antes de sobrescribirlo.
-  - Tu siguiente mensaje le dice al agente qué archivos editaste.
-  - No abre archivos binarios, archivos que no son UTF-8 ni archivos de más de 1 MB.
-- **Búsquedas sin interrupciones**: qode.cli activa las herramientas `grep`, `find` y `ls` de pi, así que el agente no necesita un comando, ni tu permiso, para cada búsqueda. Elige tú las herramientas con el ajuste `defaultTools` de pi (`["-grep"]` quita una, una lista de nombres las reemplaza todas) o con `--tools` y `--exclude-tools`.
+<img src="imagenes/capturas/cambios-null.webp" alt="null se ofrece a explicar los cambios de la IA">
 
-### Personalización
+O señala las líneas que no entiendes, y te explica solo esas. Después puedes hacerle preguntas. [null, tu guía](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/es/guia/null.md)
 
-- **Temas** (`/theme`), con vista previa al momento: Qode Theme Dark y Light, Catppuccin (Latte, Frappé, Macchiato, Mocha), Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine y Tokyo Night, además de `system`, que sigue a tu terminal.
-- **Idioma** (`/language en|es`): los textos propios de qode.cli en inglés o español. Por defecto usa el idioma de tu sistema. Los menús y avisos de pi siguen en inglés.
-- **Nivel de razonamiento** (`Shift+↑` y `Shift+↓`): cuánto piensa el modelo antes de responder, entre los niveles que admite.
+<img src="imagenes/capturas/null-explica.webp" alt="null explica las líneas que señaló el usuario">
 
-## Teclas y comandos
+### Tu editor y lazygit, a una tecla
 
-| Tecla / comando | Qué hace |
+Abre cualquier cambio en Neovim, VS Code, Helix… con `Ctrl+E`, y elige cuál con `/editor`. `Alt+G` abre [lazygit](https://github.com/jesseduffield/lazygit) para los commits, las ramas y el historial. [Tu editor y lazygit](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/es/guia/editor-y-git.md)
+
+| Tu editor | lazygit |
 |---|---|
-| `Ctrl+P` | Menú de comandos |
-| `Ctrl+K`, `F1` | Panel de atajos (también `/hotkeys`) |
-| `Ctrl+H` | Ayuda con null (también `/help [tema]`) |
-| `Shift+Tab` | Cambiar de modo: manual, auto o plan (también `/mode`) |
-| `Shift+↑`, `Shift+↓` | Subir o bajar el nivel de razonamiento |
-| `Ctrl+R` | Revisar y editar los cambios sin confirmar (también `/qode:changes`) |
-| `Ctrl+N` | En los cambios, pedir a null que explique el archivo o las líneas señaladas |
-| `Ctrl+E` | En los cambios, abrir el archivo en tu editor |
-| `Alt+G` | Abrir lazygit (también `/lazygit`) |
-| `Alt+A` | Elegir un cambio en el panel Cambios (también `/qode:changes-panel`) |
-| `Ctrl+V` | Pegar una imagen copiada: sale como `[Imagen 1]` y se envía con tu mensaje |
-| `Alt+S` | Pausar, reanudar o terminar los procesos en segundo plano (también `/qode:processes`) |
-| `Alt+R` | Abrir o renombrar una sesión (también `/qode:sessions`) |
+| <img src="imagenes/capturas/editor.webp" alt="El panel para elegir tu editor"> | <img src="imagenes/capturas/lazygit.webp" alt="lazygit abierto desde qode.cli"> |
+
+### Procesos y tareas a la vista
+
+<img src="imagenes/capturas/paneles.webp" alt="Los paneles laterales: estado, cambios, procesos y tareas" width="420">
+
+Los paneles laterales muestran lo que sigue en segundo plano, como un servidor local, y los pasos del plan a medida que se completan. `Alt+S` pausa, reanuda o termina un proceso. [Procesos y tareas](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/es/guia/procesos-y-tareas.md)
+
+### Permisos y modos
+
+`Shift+Tab` cambia cuánta libertad tiene el agente:
+
+| Modo | Qué hace |
+|---|---|
+| **Plan** | Investiga y propone, sin cambiar nada |
+| **Manual** | Pregunta antes de editar o ejecutar comandos |
+| **Auto** | Edita el proyecto sin preguntar; por los comandos sigue preguntando |
+
+Los comandos peligrosos, los archivos con claves y todo lo que esté fuera del proyecto siempre preguntan. Es una orientación, no un entorno aislado: revisa lo que apruebas. [Modos y permisos](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/es/guia/modos-y-permisos.md)
+
+### Y al cerrar, un resumen
+
+<img src="imagenes/capturas/despedida.webp" alt="La despedida de null, con el resumen de la sesión" width="720">
+
+Tiempo, herramientas, costo y tokens, y el comando para seguir donde estabas. [Sesiones](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/es/guia/sesiones.md)
+
+## Atajos esenciales
+
+| Tecla | Qué hace |
+|---|---|
+| `Ctrl+P` | Todos los comandos |
+| `Ctrl+K` | Todos los atajos |
+| `Ctrl+H` | Ayuda con null |
+| `Shift+Tab` | Cambiar de modo |
+| `Ctrl+R` | Revisar los cambios |
+| `Alt+R` | Sesiones |
 | `Esc` | Detener al agente |
 | `Ctrl+D` | Salir |
-| `/login` | Conectar un proveedor de modelos |
-| `/model` | Elegir el modelo |
-| `/permissions` | Ver y quitar los permisos guardados |
-| `Ctrl+G` | Escribir el mensaje en tu editor |
-| `/editor` | Elegir tu editor |
-| `/theme [nombre]` | Elegir el tema |
-| `/language [en\|es]` | Cambiar el idioma de qode.cli |
-| `/clear` | Chat nuevo y vacío (el anterior queda guardado) |
-| `/resume` | Volver a una sesión anterior |
-| `/welcome` | Volver a ver la bienvenida |
-| `/settings` | Los ajustes de pi |
 
-Los atajos y comandos propios de pi también funcionan; el panel de atajos y el menú de comandos los muestran.
+[Todos los atajos](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/es/referencia/atajos.md) · [Todos los comandos](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/es/referencia/comandos.md)
 
-## Configuración y datos
+## Documentación
 
-qode.cli usa la carpeta del agente de pi, `~/.pi/agent` (o la que indique `PI_CODING_AGENT_DIR`). Si ya usas pi, qode.cli comparte sus credenciales, modelos, ajustes, extensiones y sesiones. qode.cli añade ahí tres archivos:
-
-- `qode.json`: el idioma elegido con `/language`, el editor elegido con `/editor` y si ya viste la bienvenida.
-- `qode-uso.json`: el último uso conocido de tus planes, para que la barra superior lo muestre en cuanto se abre qode.cli.
-- `qode-permisos.json`: los permisos que guardaste, por proyecto, y las reglas para prohibir. Nunca se leen del propio proyecto. Admite `allow` y `deny`, cada uno con `bash` (comandos) y `tools` (herramientas), arriba para todos los proyectos o dentro de `projects`.
-
-Las sesiones también se guardan ahí, salvo que lo abras con `--no-session`. Igual que pi, qode.cli carga archivos de contexto como `AGENTS.md` o `CLAUDE.md` del proyecto en el que lo abres.
-
-## Actualizar y desinstalar
-
-Para actualizarlo, desde la carpeta en la que lo clonaste:
-
-```bash
-git pull
-npm install --omit=dev
-```
-
-Para desinstalarlo, quita el comando y después borra esa carpeta:
-
-```bash
-npm unlink -g qode.cli
-```
-
-Tus sesiones y tu configuración se quedan en la carpeta del agente de pi.
+| | |
+|---|---|
+| [**Primeros pasos**](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/README.es.md#primeros-pasos) | Instalación, primer uso y configuración |
+| [**Guía**](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/README.es.md#guía) | Cada parte de qode.cli, con capturas |
+| [**Referencia**](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/README.es.md#referencia) | Atajos, comandos y línea de comandos |
+| [**El proyecto**](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/docs/README.es.md#el-proyecto) | Cómo funciona y cómo se numeran sus versiones |
+| [**Registro de cambios**](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CHANGELOG.es.md) | Qué cambió en cada versión |
 
 ## Hoja de ruta
 
@@ -202,12 +142,12 @@ Tus sesiones y tu configuración se quedan en la carpeta del agente de pi.
 
 ## Contribuir
 
-Los avisos de errores y las sugerencias son bienvenidos [en GitHub](https://github.com/cesarmiguelvillegasflores/qode.cli/issues). La rama `main` solo contiene lo necesario para usar qode.cli; el desarrollo, con las pruebas y la documentación técnica, está en `dev`. Consulta la [guía para contribuir](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CONTRIBUTING.es.md).
+Los avisos de errores y las sugerencias son bienvenidos [en GitHub](https://github.com/cesarmiguelvillegasflores/qode.cli/issues). La rama `main` solo contiene lo necesario para usar qode.cli; el desarrollo está en `dev`. Consulta la [guía para contribuir](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CONTRIBUTING.es.md).
 
 ## Créditos
 
 - [pi](https://github.com/earendil-works/pi), de Earendil Works (MIT), sobre el que está construido qode.cli.
-- Salvo los dos propios, los temas son adaptaciones de qode.cli de las paletas de Catppuccin, Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine y Tokyo Night; todo el mérito es de sus autores.
+- Salvo los dos propios, los temas son adaptaciones de las paletas de Catppuccin, Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine y Tokyo Night; todo el mérito es de sus autores.
 
 ## Licencia
 

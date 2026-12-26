@@ -31,7 +31,7 @@ node --test pruebas/permisos/rutas.test.ts   # a single test file
 node src/cli.ts                              # run qode.cli from the repository
 ```
 
-There is no build step or linter. Before sending a change, make sure that the typecheck and the tests pass.
+There is no build step or linter. Before sending a change, make sure that the typecheck and the tests pass. GitHub also runs them on Linux, macOS and Windows for each pull request.
 
 ## Architecture
 
@@ -44,4 +44,5 @@ There is no build step or linter. Before sending a change, make sure that the ty
 - Node runs the `.ts` files directly, so relative imports include the `.ts` extension, only erasable TypeScript syntax is allowed (no `enum`, no parameter properties) and type-only imports use `import type`.
 - Identifiers and commit messages are in Spanish.
 - User-facing text lives in each extension's `textos.ts`, in English and Spanish.
-- When a change is visible to the user, update `README.md` and `README.es.md` together: they have the same content.
+- When a change is visible to the user, update its page in `docs/en/` and `docs/es/`, and the changelog (`CHANGELOG.md` and `CHANGELOG.es.md`). The README files only hold the essentials.
+- Everything is written in English and Spanish, with the same content. A test checks that no page is missing and no link is broken.

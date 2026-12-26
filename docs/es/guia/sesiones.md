@@ -1,0 +1,29 @@
+[Documentación](../../README.es.md) › Guía · [English](../../en/guide/sessions.md)
+
+# Sesiones
+
+Cada conversación es una sesión, que se guarda sola para la carpeta en la que abriste qode.cli.
+
+| Para | Usa |
+|---|---|
+| Ver, abrir o renombrar las sesiones de este proyecto | `Alt+R`, `/qode:sessions` o un clic en la sesión del panel ESTADO |
+| Empezar un chat vacío (el anterior queda guardado) | `/clear` |
+| Volver a una sesión anterior | `/resume` |
+| Continuar la última al abrir | `qode -c` |
+| Abrir una concreta | `qode --session <id>` |
+
+En el panel, Enter abre la sesión elegida y `Tab` le cambia el nombre. Si el agente está trabajando, qode.cli pregunta antes de detenerlo para cambiar de sesión.
+
+Los permisos dados «durante esta sesión» y el modo no pasan a otra: cada sesión empieza en manual.
+
+## La despedida
+
+Al cerrar qode.cli con `Ctrl+D`, null se despide con lo que hiciste (tiempo, mensajes, herramientas, modelo, costo y tokens) y el comando para retomar la sesión.
+
+![La despedida de null, con el resumen de la sesión y el comando para retomarla](../../../imagenes/capturas/despedida.webp)
+
+Si prefieres que la conversación quede en tu terminal, pon en `transcript` la salida al cerrar la pantalla completa, en `/settings`.
+
+---
+
+← [La interfaz](interfaz.md) · [Modos y permisos](modos-y-permisos.md) →

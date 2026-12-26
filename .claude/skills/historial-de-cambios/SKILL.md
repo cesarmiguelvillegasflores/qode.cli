@@ -32,8 +32,11 @@ lleva lo necesario para usar la app, sin pruebas, skills ni documentación
 técnica. Se publica con la lista de lo que entra, no de lo que se quita, para
 que un archivo nuevo de desarrollo no llegue por descuido.
 
-1. Comprueba que `dev` pasa typecheck y pruebas, y que `README.md` y
-   `README.es.md` están al día y dicen lo mismo.
+1. Comprueba que `dev` pasa typecheck y pruebas, y que los README y `docs/`
+   están al día en los dos idiomas. Cada publicación es una versión: súbela con
+   `npm version X.Y.Z --no-git-tag-version` y escribe su apartado en
+   `CHANGELOG.md` y `CHANGELOG.es.md` (`0.X.0` con funciones nuevas, `0.X.Y` si
+   solo hay arreglos), en un commit de `dev`.
 2. En la carpeta de `main` (`~/Projects/qode_cli`), estas dos órdenes no deben
    mostrar nada. Si la segunda muestra un arreglo hecho solo en `main`, para:
    publicar lo borraría; llévalo antes a `dev` con `git cherry-pick`, sin
@@ -57,7 +60,11 @@ que un archivo nuevo de desarrollo no llegue por descuido.
    usuario. Si la app necesita un archivo nuevo fuera de `src/`, añádelo a esta
    lista y a la de `CLAUDE.md`.
 4. Prueba `main` como un usuario: clónala en una carpeta temporal, `npm install
-   --omit=dev` y ábrela en tmux. Haz push solo si te lo pide.
+   --omit=dev` y ábrela en tmux.
+5. Pon la etiqueta en ese commit de `main`: `git tag -a vX.Y.Z -m "qode.cli X.Y.Z"`.
+6. Haz push solo si te lo pide, y en este orden: `main`, la etiqueta y `dev`. El
+   push de `dev` ejecuta `.github/workflows/versiones.yml`, que crea la versión en
+   GitHub de cada etiqueta que no la tenga.
 
 Nunca integres `main` en `dev`: borraría allí las pruebas, las skills y la
 documentación técnica.

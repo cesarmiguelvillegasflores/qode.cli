@@ -31,7 +31,7 @@ node --test pruebas/permisos/rutas.test.ts   # un solo archivo de pruebas
 node src/cli.ts                              # ejecutar qode.cli desde el repositorio
 ```
 
-No hay paso de compilación ni linter. Antes de enviar un cambio, comprueba que pasan la revisión de tipos y las pruebas.
+No hay paso de compilación ni linter. Antes de enviar un cambio, comprueba que pasan la revisión de tipos y las pruebas. GitHub también las ejecuta en Linux, macOS y Windows en cada pull request.
 
 ## Arquitectura
 
@@ -44,4 +44,5 @@ No hay paso de compilación ni linter. Antes de enviar un cambio, comprueba que 
 - Node ejecuta directamente los archivos `.ts`, así que las importaciones relativas llevan la extensión `.ts`, solo se admite sintaxis de TypeScript que se pueda borrar (sin `enum` ni propiedades en los parámetros) y las importaciones de tipos usan `import type`.
 - Los identificadores y los mensajes de commit están en español.
 - Los textos visibles están en el `textos.ts` de cada extensión, en inglés y español.
-- Cuando un cambio sea visible para el usuario, actualiza a la vez `README.md` y `README.es.md`: tienen el mismo contenido.
+- Cuando un cambio sea visible para el usuario, actualiza su página en `docs/es/` y `docs/en/`, y el registro de cambios (`CHANGELOG.es.md` y `CHANGELOG.md`). Los README solo llevan lo esencial.
+- Todo se escribe en inglés y español, con el mismo contenido. Una prueba comprueba que no falte ninguna página ni haya enlaces rotos.
