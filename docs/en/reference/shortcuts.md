@@ -21,6 +21,7 @@
 | `Ctrl+G` | Write the message in your editor | |
 | `Ctrl+V` | Paste a copied image | |
 | `Alt+M` | [Dictate](../guide/customization.md#voice-dictation) with your voice; again to finish | `/qode:voice` |
+| `Alt+H` | Read the [documentation](../../README.md) inside qode.cli | `/qode:docs` |
 | `Esc` | Stop the agent | |
 | `Ctrl+D` | Exit | `/quit` |
 

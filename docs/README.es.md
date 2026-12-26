@@ -14,6 +14,15 @@ Instalarlo, abrirlo por primera vez y configurarlo.
 - [Primer uso](es/primeros-pasos/primer-uso.md): desde abrirlo hasta tu primera petición.
 - [Configuración y datos](es/primeros-pasos/configuracion.md): archivos, reglas de permisos y herramientas.
 
+## Aprende
+
+Las ideas detrás de qode.cli y lo que puedes añadirle. En qode.cli, `Alt+H` muestra todas estas páginas.
+
+- [Qué es ODD](es/aprender/odd.md): la forma de trabajar, y tu parte en ella.
+- [Skills](es/aprender/skills.md): qué son, cómo instalarlas y crearlas.
+- [Servidores MCP](es/aprender/mcp.md): herramientas nuevas para el agente, y cómo añadirlas.
+- [Extensiones y paquetes](es/aprender/extensiones.md): lo que pi permite añadir, y cómo.
+
 ## Guía
 
 Cómo se usa cada parte.

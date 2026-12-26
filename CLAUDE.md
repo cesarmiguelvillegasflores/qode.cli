@@ -44,6 +44,7 @@ Each feature is a folder in `src/extensions/` (see `docs/adr/0001-organize-by-ex
 | `welcome/`, `help/` (lessons, questions), `src/shared/null/`, zones, `src/shared/transparency.ts` | `docs/architecture/null.md` |
 | `panels/` (pi's menus, long questions), `commands/`, `shortcuts/`, `reasoning/`, `src/shared/frame.ts` | `docs/architecture/menus.md` |
 | `language/`, `search/` | `docs/architecture/language.md` |
+| `handbook/` (the documentation screen), `addons/` (skills, MCP servers and extensions), `src/shared/browser.ts` | `docs/architecture/screens.md` |
 | `workflow/`, `odd/` (the workflow the model follows) | `docs/architecture/workflow.md` |
 | `subagents/`, `odd/agents/` (`qode_subagent`, the kinds of subagent and `/qode:review`, their screen, panel and nulls), `profiles/` (`/qode:profiles`), `src/shared/profiles.ts` | `docs/architecture/subagents.md` |
 

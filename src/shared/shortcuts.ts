@@ -48,6 +48,12 @@ export const PROCESSES_KEY = "alt+s" satisfies KeyId;
 // Starts and ends the voice dictation (`voice` extension).
 export const VOICE_KEY = "alt+m" satisfies KeyId;
 
+// Opens the documentation (`handbook` extension).
+export const DOCS_KEY = "alt+h" satisfies KeyId;
+
+// Opens the skills, MCP servers and extensions (`addons` extension).
+export const ADDONS_KEY = "alt+e" satisfies KeyId;
+
 // Opens lazygit (`lazygit` extension), from the changes too.
 export const LAZYGIT_KEY = "alt+g" satisfies KeyId;
 

@@ -24,6 +24,7 @@ Type `/` in the chat, or press `Ctrl+P` to search them.
 | `/theme [name]` | Choose the theme |
 | `/language [en\|es]` | Change the language |
 | `/qode:voice` | [Dictate](../guide/customization.md#voice-dictation) with your voice |
+| `/qode:docs [page]` | The [documentation](../../README.md), full screen: `/qode:docs learn/mcp` opens a page |
 | `/qode:sound [on\|off]` | The [sounds](../guide/customization.md#sounds) when the agent asks or finishes |
 | `/clear` | New, empty chat (the previous one stays saved) |
 | `/help [topic]` | Learn with null |
