@@ -44,7 +44,9 @@ que un archivo nuevo de desarrollo no llegue por descuido.
 
    ```bash
    git status --short
-   git log --oneline --no-merges --right-only --cherry-pick dev...main
+   # Solo desde la última publicación: lo anterior ya no lo sabe comparar con dev.
+   ultima=$(git log -1 --merges --first-parent --format=%H main)
+   git log --oneline --no-merges --right-only --cherry-pick dev...main "^$ultima"
    ```
 
 3. Publica:
