@@ -65,11 +65,12 @@ test("without an interface it is not among the tools", () => {
 const [UP, DOWN, ENTER, ESC] = ["\x1b[A", "\x1b[B", "\r", "\x1b"];
 const plainTheme = { fg: (_color: string, text: string) => text, bold: (text: string) => text };
 
-function view(options = OPTIONS) {
+function view(options = OPTIONS, multiple = false) {
     const replies: (string | undefined)[] = [];
     const component = new QuestionView({
         question: "Which one?",
         options,
+        multiple,
         theme: () => plainTheme as never,
         keys: getKeybindings(),
         done: (reply) => replies.push(reply),
@@ -139,4 +140,29 @@ test("in pi's interface the tool shows the view, and stopping the agent closes i
     );
     assert.equal(result.terminate, true);
     assert.deepEqual(settings, { blocked: { kind: "question", message: "Which one?" } });
+});
+
+test("with several answers, rows are marked and sent from the last one", () => {
+    const v = view(OPTIONS, true);
+    assert.match(v.screen(), /→ 1\. \[ \] npm \(recommended\)[^]*3\. \[ \] Write your own answer…\n.*Send/);
+    // Nothing marked is not an answer.
+    v.press(DOWN, DOWN, DOWN, ENTER);
+    assert.deepEqual(v.replies, []);
+    v.press(UP, UP, UP, ENTER, DOWN, " ");
+    assert.match(v.screen(), /1\. \[✓\] npm[^]*→ 2\. \[✓\] pnpm/);
+    // Marked again, it is unmarked.
+    v.press(" ", ENTER);
+    // In the field, space is a letter and enter goes on to sending.
+    v.press(DOWN, "a", " ", "b", ENTER);
+    assert.match(v.screen(), /3\. \[✓\] a b\n.*→ Send/);
+    v.press(ENTER);
+    assert.deepEqual(v.replies, ["npm; pnpm; a b"]);
+});
+
+test("without an interface of its own, each pick marks until sending", async () => {
+    const picks = [0, 1, 0, -1];
+    const { ui, views } = fakeUi((options) => options.at(picks.shift()!));
+    assert.equal(await askQuestion(ui, "Which ones?", OPTIONS, undefined, true), "pnpm");
+    assert.match(views[1]![0]!, /^\[✓\] 1\. npm/);
+    assert.match(views[3]![0]!, /^\[ \] 1\. npm/);
 });

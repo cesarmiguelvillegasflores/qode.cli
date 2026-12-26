@@ -49,7 +49,7 @@ The agent investigates without changing anything and shows you a plan. Approve i
 
 ## When it has a doubt
 
-If only you can settle something, the agent asks you with options to choose from. The first is the one it recommends, and in the last row you can type your own answer and send it with `Enter`.
+If only you can settle something, the agent asks you with options to choose from. The first is the one it recommends, and in the last row you can type your own answer and send it with `Enter`. When several options can apply, each one has a box: mark them with `Space` or `Enter` and choose «Send».
 
 ## Without an interface
 

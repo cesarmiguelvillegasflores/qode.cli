@@ -26,6 +26,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 - Cuando el agente te pregunta algo, la primera opción sale como recomendada y escribes tu propia respuesta directamente en la última fila, sin elegir antes «Otra respuesta…».
 - qode.cli ahora abre en modo auto, y el modo auto ya no pregunta: además de editar el proyecto, ejecuta los comandos y todo lo demás después de que un segundo modelo los revise, y bloquea lo que puede hacer daño. El modo manual pregunta como antes (Shift+Tab). Sin interfaz no cambia nada.
+- El agente puede hacerte preguntas de opción múltiple: marcas las que quieras, añades la tuya y las envías.
 - El recorrido de bienvenida explica ahora el panel SUBAGENTES, y la ayuda y la documentación hablan de `AGENTS.md`, las notas del proyecto para cualquier modelo.
 - Los nombres que estaban en español para todos ahora están en inglés: los temas de `/help` (`/help context`) y los archivos de permisos guardados y de uso del plan (`qode-permissions.json`, `qode-usage.json`). Un `qode-permisos.json` que ya tengas sigue funcionando.
 

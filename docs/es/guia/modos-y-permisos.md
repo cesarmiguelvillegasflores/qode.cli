@@ -49,7 +49,7 @@ El agente investiga sin cambiar nada y te muestra un plan. Apruébalo para segui
 
 ## Cuando tiene una duda
 
-Si algo solo lo puedes resolver tú, el agente te pregunta con opciones para elegir. La primera es la que recomienda, y en la última fila puedes escribir tu propia respuesta y enviarla con `Enter`.
+Si algo solo lo puedes resolver tú, el agente te pregunta con opciones para elegir. La primera es la que recomienda, y en la última fila puedes escribir tu propia respuesta y enviarla con `Enter`. Cuando pueden valer varias opciones, cada una tiene una casilla: márcalas con `Espacio` o `Enter` y elige «Enviar».
 
 ## Sin interfaz
 

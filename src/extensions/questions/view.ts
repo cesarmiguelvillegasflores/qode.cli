@@ -13,9 +13,17 @@ export function shownLabel({ label }: Option, index: number) {
     return { label: escapeLine(label), tag };
 }
 
+// The answer when several options can be marked: those, and what was written, in one line.
+export function joinAnswers(options: readonly Option[], marked: ReadonlySet<number>, written: string) {
+    const chosen = options.filter((_, i) => marked.has(i)).map(({ label }) => label);
+    return [...chosen, ...(written ? [written] : [])].join("; ");
+}
+
 export interface QuestionViewSettings {
     question: string;
     options: readonly Option[];
+    // Several can be marked, and they are sent from a last row.
+    multiple?: boolean | undefined;
     theme: () => Theme;
     keys: Pick<KeybindingsManager, "matches">;
     done: (reply: string | undefined) => void;
@@ -23,12 +31,14 @@ export interface QuestionViewSettings {
     expandTools?: () => void;
 }
 
-// The question in the editor's place, like pi's selector, but the last row is written in
-// directly: pi's can only open a second box for that.
+// The question in the editor's place, like pi's selector, but the row after the options is
+// written in directly: pi's can only open a second box for that. With several answers each row
+// has a box to mark and one more row sends them.
 export class QuestionView extends Container implements Focusable {
     readonly [QUESTION_VIEW] = true;
     focused = false;
     #selected = 0;
+    readonly #marked = new Set<number>();
     readonly #settings: QuestionViewSettings;
     readonly #input: Input;
 
@@ -48,9 +58,18 @@ export class QuestionView extends Container implements Focusable {
         this.addChild(new Spacer(1));
         this.addChild({ render: (width) => this.#rows(width), invalidate() {} });
         this.addChild(new Spacer(1));
-        this.addChild(new Text(theme().fg("dim", texts().keys), 1, 0));
+        this.addChild(new Text(theme().fg("dim", settings.multiple ? texts().keysMultiple : texts().keys), 1, 0));
         this.addChild(new Spacer(1));
         this.addChild(border());
+    }
+
+    // With several answers, the row after the written one.
+    get #sending() {
+        return this.#selected === this.#settings.options.length + 1;
+    }
+
+    get #written() {
+        return this.#input.getValue().trim();
     }
 
     // The row after the options.
@@ -59,32 +78,38 @@ export class QuestionView extends Container implements Focusable {
     }
 
     #rows(width: number) {
-        const { options, theme } = this.#settings;
+        const { options, theme, multiple } = this.#settings;
         const marker = (index: number) => (index === this.#selected ? "→ " : "  ");
         const color = (index: number) => (index === this.#selected ? "accent" : "text");
+        const box = (on: boolean) => (multiple ? `[${on ? "✓" : " "}] ` : "");
         const rows = options.flatMap((option, i) => {
             const { label, tag } = shownLabel(option, i);
             const detail = option.description ? ` · ${escapeLine(option.description)}` : "";
             const line =
-                theme().fg(color(i), `${marker(i)}${i + 1}. ${label}`) +
+                theme().fg(color(i), `${marker(i)}${i + 1}. ${box(this.#marked.has(i))}${label}`) +
                 theme().fg("success", tag) +
                 theme().fg(color(i), detail);
             return new Text(line, 1, 0).render(width);
         });
 
         const last = options.length;
-        const start = ` ${marker(last)}${last + 1}. `;
+        const start = ` ${marker(last)}${last + 1}. ${box(this.#written !== "")}`;
         const room = Math.max(1, width - visibleWidth(start) - 1);
         this.#input.focused = this.focused && this.#writing;
         const written = escapeLine(this.#input.getValue());
         const field = this.#writing
             ? this.#input.render(room)[0]!
             : new Text(theme().fg(written ? "text" : "muted", written || texts().own), 0, 0).render(room)[0]!;
-        return [...rows, theme().fg(color(last), start) + field];
+        rows.push(theme().fg(color(last), start) + field);
+        if (multiple) {
+            const send = theme().bold(`${marker(last + 1)}${texts().send}`);
+            rows.push(...new Text(theme().fg(color(last + 1), send), 1, 0).render(width));
+        }
+        return rows;
     }
 
     handleInput(data: string) {
-        const { keys, options, done, expandTools } = this.#settings;
+        const { keys, options, multiple, done, expandTools } = this.#settings;
         const confirms = keys.matches(data, "tui.select.confirm") || data === "\n";
         // In the field, the letters that move pi's lists are only letters.
         const up = keys.matches(data, "tui.select.up") || (!this.#writing && data === "k");
@@ -97,16 +122,28 @@ export class QuestionView extends Container implements Focusable {
         } else if (up) {
             this.#selected = Math.max(0, this.#selected - 1);
         } else if (down) {
-            this.#selected = Math.min(options.length, this.#selected + 1);
+            this.#selected = Math.min(options.length + (multiple ? 1 : 0), this.#selected + 1);
         } else if (this.#writing) {
-            const written = this.#input.getValue().trim();
             if (!confirms) {
                 this.#input.handleInput(data);
-            } else if (written) {
-                done(written);
+            } else if (multiple) {
+                // On to sending, or to marking more.
+                this.#selected++;
+            } else if (this.#written) {
+                done(this.#written);
             }
-        } else if (confirms) {
+        } else if (!confirms && !(multiple && data === " ")) {
+            return;
+        } else if (!multiple) {
             done(options[this.#selected]!.label);
+        } else if (this.#sending) {
+            // With nothing marked or written it is not an answer.
+            const reply = joinAnswers(options, this.#marked, this.#written);
+            if (reply) {
+                done(reply);
+            }
+        } else if (!this.#marked.delete(this.#selected)) {
+            this.#marked.add(this.#selected);
         }
     }
 }
