@@ -2,50 +2,50 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { EditorComponent } from "@earendil-works/pi-tui";
-import { vestirBorde } from "../../src/extensions/chat/border.ts";
+import { dressBorder } from "../../src/extensions/chat/border.ts";
 
-const sgr = (codigo: number) => (t: string) => `\x1b[${codigo}m${t}\x1b[39m`;
-const tenue = (t: string) => `\x1b[2m${t}\x1b[22m`;
-const NIVELES: Record<string, (t: string) => string> = {
+const sgr = (code: number) => (t: string) => `\x1b[${code}m${t}\x1b[39m`;
+const faint = (t: string) => `\x1b[2m${t}\x1b[22m`;
+const LEVELS: Record<string, (t: string) => string> = {
     off: sgr(90),
     minimal: sgr(37),
     medium: sgr(34),
     high: sgr(31),
 };
-const tema = {
-    getThinkingBorderColor: (nivel: string) => NIVELES[nivel],
+const topic = {
+    getThinkingBorderColor: (level: string) => LEVELS[level],
     // El mismo que el de un nivel, como puede pasar en un tema.
-    getBashModeBorderColor: () => NIVELES.high,
+    getBashModeBorderColor: () => LEVELS.high,
 };
-const conTema = (cambios: object = {}) => () => ({ ...tema, ...cambios }) as unknown as Theme;
-const editorCon = (texto = "") => {
+const withTheme = (changes: object = {}) => () => ({ ...topic, ...changes }) as unknown as Theme;
+const editorWith = (text = "") => {
     const editor = {
-        texto,
+        text,
         borderColor: sgr(34),
-        getText: () => editor.texto,
+        getText: () => editor.text,
     };
     return editor as typeof editor & EditorComponent;
 };
 
 test("el borde no cambia con el nivel de razonamiento, solo con el modo bash", () => {
-    const editor = editorCon("hola");
-    const deshacer = vestirBorde(editor, conTema());
-    for (const nivel of ["high", "off", "medium", "high"]) {
-        editor.borderColor = NIVELES[nivel]!;
-        assert.equal(editor.borderColor("─"), tenue(sgr(34)("─")), nivel);
+    const editor = editorWith("hola");
+    const undo = dressBorder(editor, withTheme());
+    for (const level of ["high", "off", "medium", "high"]) {
+        editor.borderColor = LEVELS[level]!;
+        assert.equal(editor.borderColor("─"), faint(sgr(34)("─")), level);
     }
-    editor.texto = " !ls";
-    assert.equal(editor.borderColor("─"), tenue(sgr(31)("─")));
+    editor.text = " !ls";
+    assert.equal(editor.borderColor("─"), faint(sgr(31)("─")));
     // Al soltarlo vuelve a tener el que puso Pi.
-    deshacer();
+    undo();
     assert.equal(editor.borderColor("─"), sgr(31)("─"));
 });
 
 test("no atenúa un color ya suave ni el del tema claro de qode", () => {
-    const suave = editorCon();
-    vestirBorde(suave, conTema({ getThinkingBorderColor: () => sgr(90) }));
-    assert.equal(suave.borderColor("─"), sgr(90)("─"));
-    const claro = editorCon();
-    vestirBorde(claro, conTema({ name: "qode-theme-light" }));
-    assert.equal(claro.borderColor("─"), sgr(34)("─"));
+    const soft = editorWith();
+    dressBorder(soft, withTheme({ getThinkingBorderColor: () => sgr(90) }));
+    assert.equal(soft.borderColor("─"), sgr(90)("─"));
+    const light = editorWith();
+    dressBorder(light, withTheme({ name: "qode-theme-light" }));
+    assert.equal(light.borderColor("─"), sgr(34)("─"));
 });

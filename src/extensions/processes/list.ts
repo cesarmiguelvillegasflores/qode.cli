@@ -1,13 +1,13 @@
 import { basename, win32 } from "node:path";
-import type { Proceso } from "../../shared/processes.ts";
-import type { Marca } from "./marker.ts";
+import type { ProcessInfo } from "../../shared/processes.ts";
+import type { Marker } from "./marker.ts";
 import { SHELLS } from "./platforms/shells.ts";
-import type { Estado, Estados, Sistema } from "./platforms/types.ts";
+import type { Status, Statuses, System } from "./platforms/types.ts";
 
-interface Datos extends Estado {
+interface Data extends Status {
     pid: number;
-    argumentos: string[];
-    trabajo?: number;
+    args: string[];
+    job?: number;
 }
 
 /**
@@ -15,106 +15,106 @@ interface Datos extends Estado {
  * De los que lanzan otros, como npm, solo el de arriba. También los que dejó un qode
  * ya cerrado.
  */
-export async function leerProcesos(proyecto: string, sistema: Sistema): Promise<Proceso[]> {
-    const { estados, marcas } = await sistema.marcados();
-    const nuestros = [...extender(estados, marcas)].filter(
-        ([pid, marca]) =>
-            marca.proyecto === proyecto &&
-            !estados.get(pid)!.acabado &&
-            (marca.trabajo !== undefined || !enPrimerPlano(pid, marca, estados)),
+export async function readProcesses(project: string, system: System): Promise<ProcessInfo[]> {
+    const { statuses, markers } = await system.marked();
+    const ours = [...extend(statuses, markers)].filter(
+        ([pid, marker]) =>
+            marker.project === project &&
+            !statuses.get(pid)!.finished &&
+            (marker.job !== undefined || !inForeground(pid, marker, statuses)),
     );
-    const ordenes = await sistema.ordenes(nuestros.map(([pid]) => pid));
-    const suyos = nuestros.flatMap(([pid, marca]): Datos[] => {
-        const argumentos = ordenes.get(pid);
+    const orderList = await system.orderList(ours.map(([pid]) => pid));
+    const theirItems = ours.flatMap(([pid, marker]): Data[] => {
+        const args = orderList.get(pid);
         // El número de un trabajo solo significa algo en el qode que lo lanzó.
-        const trabajo = marca.qode === process.pid ? marca.trabajo : undefined;
-        return argumentos ? [{ pid, ...estados.get(pid)!, argumentos, ...(trabajo && { trabajo }) }] : [];
+        const job = marker.qode === process.pid ? marker.job : undefined;
+        return args ? [{ pid, ...statuses.get(pid)!, args, ...(job && { job }) }] : [];
     });
-    const hijosDe = (pid: number) => suyos.filter(({ padre }) => padre === pid);
-    return suyos
-        .filter(({ padre }) => !suyos.some(({ pid }) => pid === padre))
-        .sort((a, b) => a.inicio - b.inicio || a.pid - b.pid)
-        .map((datos) => ({
-            pid: datos.pid,
-            inicio: datos.inicio,
-            comando: describir(datos, hijosDe, proyecto),
-            desde: datos.desde,
-            pausado: datos.pausado,
-            ...(datos.trabajo && { trabajo: datos.trabajo }),
+    const childrenOf = (pid: number) => theirItems.filter(({ parent }) => parent === pid);
+    return theirItems
+        .filter(({ parent }) => !theirItems.some(({ pid }) => pid === parent))
+        .sort((a, b) => a.start - b.start || a.pid - b.pid)
+        .map((data) => ({
+            pid: data.pid,
+            start: data.start,
+            command: describe(data, childrenOf, project),
+            from: data.from,
+            isPaused: data.isPaused,
+            ...(data.job && { job: data.job }),
         }));
 }
 
 // Es de un comando también lo que lanzó y lo de su grupo, aunque no se les vea la marca.
-function extender(estados: Estados, marcas: ReadonlyMap<number, Marca>) {
-    const todas = new Map([...marcas].filter(([pid]) => estados.has(pid)));
-    const grupos = new Map<number, Marca>();
-    const suyo = estados.get(process.pid)?.grupo;
-    for (const [pid, marca] of todas) {
-        const grupo = estados.get(pid)!.grupo;
+function extend(statuses: Statuses, markers: ReadonlyMap<number, Marker>) {
+    const all = new Map([...markers].filter(([pid]) => statuses.has(pid)));
+    const groups = new Map<number, Marker>();
+    const theirs = statuses.get(process.pid)?.group;
+    for (const [pid, marker] of all) {
+        const group = statuses.get(pid)!.group;
         // Nunca el del propio qode: metería lo que no es de un comando.
-        if (grupo !== undefined && grupo !== suyo) {
-            grupos.set(grupo, marca);
+        if (group !== undefined && group !== theirs) {
+            groups.set(group, marker);
         }
     }
-    const hijos = new Map<number, number[]>();
-    for (const [pid, { padre, grupo }] of estados) {
-        hijos.set(padre, [...(hijos.get(padre) ?? []), pid]);
-        const marca = grupo === undefined ? undefined : grupos.get(grupo);
-        if (marca && !todas.has(pid)) {
-            todas.set(pid, marca);
+    const childList = new Map<number, number[]>();
+    for (const [pid, { parent, group }] of statuses) {
+        childList.set(parent, [...(childList.get(parent) ?? []), pid]);
+        const marker = group === undefined ? undefined : groups.get(group);
+        if (marker && !all.has(pid)) {
+            all.set(pid, marker);
         }
     }
     // Crece mientras se recorre.
-    for (const [pid, marca] of todas) {
-        for (const hijo of hijos.get(pid) ?? []) {
-            if (!todas.has(hijo)) {
-                todas.set(hijo, marca);
+    for (const [pid, marker] of all) {
+        for (const child of childList.get(pid) ?? []) {
+            if (!all.has(child)) {
+                all.set(child, marker);
             }
         }
     }
-    return todas;
+    return all;
 }
 
 // Si cuelga del qode que lo lanzó, su comando aún no ha acabado.
-function enPrimerPlano(pid: number, { qode }: Marca, estados: Estados) {
-    const vistos = new Set<number>();
-    for (let actual = pid; actual > 1 && !vistos.has(actual); ) {
-        if (actual === qode) {
+function inForeground(pid: number, { qode }: Marker, statuses: Statuses) {
+    const seenItems = new Set<number>();
+    for (let current = pid; current > 1 && !seenItems.has(current); ) {
+        if (current === qode) {
             return true;
         }
-        vistos.add(actual);
-        const estado = estados.get(actual);
-        if (!estado) {
+        seenItems.add(current);
+        const status = statuses.get(current);
+        if (!status) {
             // Acaba de terminar: se sabrá en la próxima lectura.
             return true;
         }
-        actual = estado.padre;
+        current = status.parent;
     }
     return false;
 }
 
 // Con «cd web && npm run dev &» queda un shell esperando a npm: interesa npm.
-function describir(datos: Datos, hijosDe: (pid: number) => Datos[], proyecto: string): string {
-    const [programa = "", ...resto] = datos.argumentos;
-    const orden = resto[0] === "-c" && SHELLS.test(programa) ? resto[1] : undefined;
-    if (orden !== undefined) {
-        const [hijo, ...otros] = hijosDe(datos.pid);
-        return hijo && otros.length === 0 ? describir(hijo, hijosDe, proyecto) : orden.trim();
+function describe(data: Data, childrenOf: (pid: number) => Data[], project: string): string {
+    const [program = "", ...rest] = data.args;
+    const shellCommand = rest[0] === "-c" && SHELLS.test(program) ? rest[1] : undefined;
+    if (shellCommand !== undefined) {
+        const [child, ...others] = childrenOf(data.pid);
+        return child && others.length === 0 ? describe(child, childrenOf, project) : shellCommand.trim();
     }
     // Un programa puede cambiar su línea por un título, como «npm run dev».
-    const visible = [nombrar(programa), ...resto];
+    const visible = [nameIt(program), ...rest];
     // En Windows no puede, y npm se ve como «node …\npm-cli.js run dev».
-    const [, npm] = visible[0] === "node" ? (/[\\/](npm|npx)-cli\.js$/.exec(resto[0] ?? "") ?? []) : [];
-    return (npm ? [npm, ...resto.slice(1)] : visible)
+    const [, npm] = visible[0] === "node" ? (/[\\/](npm|npx)-cli\.js$/.exec(rest[0] ?? "") ?? []) : [];
+    return (npm ? [npm, ...rest.slice(1)] : visible)
         .join(" ")
-        .replaceAll(`${proyecto}/`, "")
-        .replaceAll(`${proyecto}\\`, "")
+        .replaceAll(`${project}/`, "")
+        .replaceAll(`${project}\\`, "")
         .trim();
 }
 
-function nombrar(programa: string) {
-    if (/^[a-z]:[\\/]|\.exe$/i.test(programa)) {
-        return win32.basename(programa).replace(/\.exe$/i, "");
+function nameIt(program: string) {
+    if (/^[a-z]:[\\/]|\.exe$/i.test(program)) {
+        return win32.basename(program).replace(/\.exe$/i, "");
     }
-    return programa.startsWith("/") ? basename(programa) : programa;
+    return program.startsWith("/") ? basename(program) : program;
 }

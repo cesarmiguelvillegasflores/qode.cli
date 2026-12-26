@@ -1,28 +1,28 @@
 // Qué comandos cubre un permiso. Una regla es un comando completo, que solo
 // vale tal cual, o un prefijo («npm test *»), que vale con más argumentos.
 
-import { separar } from "./segments.ts";
-import { ordenSoloLectura } from "./readOnly.ts";
+import { separate } from "./segments.ts";
+import { readOnlySegment } from "./readOnly.ts";
 
-interface Programa {
+interface Program {
     // Las subórdenes de las que se puede permitir un prefijo. «run» lleva además
     // el nombre del guion.
-    subordenes: readonly string[];
+    subcommands: readonly string[];
     // Los argumentos con los que el prefijo no vale: ejecutan otro programa o
     // cambian de dónde sale lo que se ejecuta.
-    prohibido: RegExp;
+    forbidden: RegExp;
 }
 
 // Antes de «--», cualquier opción de npm puede cambiar el shell o el proyecto.
-const NODE: Programa = { subordenes: ["test", "run"], prohibido: /^-/ };
+const NODE: Program = { subcommands: ["test", "run"], forbidden: /^-/ };
 
-const PROGRAMAS = new Map<string, Programa>([
+const PROGRAMS = new Map<string, Program>([
     // Sin las que leen (ya son libres) ni las que ejecutan comandos, como rebase.
     [
         "git",
         {
-            subordenes: ["add", "commit", "switch", "merge", "push", "pull", "fetch"],
-            prohibido: /^--(up|rece|exe|out)/,
+            subcommands: ["add", "commit", "switch", "merge", "push", "pull", "fetch"],
+            forbidden: /^--(up|rece|exe|out)/,
         },
     ],
     ["npm", NODE],
@@ -32,95 +32,95 @@ const PROGRAMAS = new Map<string, Programa>([
     [
         "cargo",
         {
-            subordenes: ["test", "build", "check", "clippy", "fmt"],
-            prohibido: /^(--(config|manifest-path|target-dir)|-Z|-C)/,
+            subcommands: ["test", "build", "check", "clippy", "fmt"],
+            forbidden: /^(--(config|manifest-path|target-dir)|-Z|-C)/,
         },
     ],
-    ["go", { subordenes: ["test", "build", "vet"], prohibido: /^--?(exec|toolexec|modfile|overlay|o|C)(=|$)/ }],
+    ["go", { subcommands: ["test", "build", "vet"], forbidden: /^--?(exec|toolexec|modfile|overlay|o|C)(=|$)/ }],
 ]);
 
-const PALABRA = /^[\w@][\w:.@/-]*$/;
-const COMODIN = " *";
+const WORD = /^[\w@][\w:.@/-]*$/;
+const WILDCARD = " *";
 
 // Las palabras del prefijo de una orden, si se puede permitir por prefijo.
-function prefijoDe([nombre, suborden, guion]: readonly string[]): string[] | undefined {
-    if (!PROGRAMAS.get(nombre ?? "")?.subordenes.includes(suborden ?? "")) {
+function prefixOf([name, subcommand, script]: readonly string[]): string[] | undefined {
+    if (!PROGRAMS.get(name ?? "")?.subcommands.includes(subcommand ?? "")) {
         return undefined;
     }
-    if (suborden !== "run") {
-        return [nombre!, suborden!];
+    if (subcommand !== "run") {
+        return [name!, subcommand!];
     }
-    return guion !== undefined && PALABRA.test(guion) ? [nombre!, suborden, guion] : undefined;
+    return script !== undefined && WORD.test(script) ? [name!, subcommand, script] : undefined;
 }
 
 // Las palabras de una regla que es un prefijo; undefined si es un comando exacto.
-function comoPrefijo(regla: string): string[] | undefined {
-    if (!regla.endsWith(COMODIN)) {
+function asPrefix(rule: string): string[] | undefined {
+    if (!rule.endsWith(WILDCARD)) {
         return undefined;
     }
-    const palabras = regla.slice(0, -COMODIN.length).split(" ");
-    return prefijoDe(palabras)?.length === palabras.length ? palabras : undefined;
+    const words = rule.slice(0, -WILDCARD.length).split(" ");
+    return prefixOf(words)?.length === words.length ? words : undefined;
 }
 
-const empiezaPor = (orden: readonly string[], prefijo: readonly string[]) =>
-    prefijo.every((palabra, i) => orden[i] === palabra);
+const startsWithPrefix = (segment: readonly string[], prefix: readonly string[]) =>
+    prefix.every((word, i) => segment[i] === word);
 
-function cubre(prefijo: readonly string[], orden: readonly string[]) {
-    if (!empiezaPor(orden, prefijo)) {
+function covers(prefix: readonly string[], segment: readonly string[]) {
+    if (!startsWithPrefix(segment, prefix)) {
         return false;
     }
-    const resto = orden.slice(prefijo.length);
-    const fin = resto.indexOf("--");
-    const { prohibido } = PROGRAMAS.get(prefijo[0]!)!;
-    return !(fin === -1 ? resto : resto.slice(0, fin)).some((arg) => prohibido.test(arg));
+    const rest = segment.slice(prefix.length);
+    const end = rest.indexOf("--");
+    const { forbidden } = PROGRAMS.get(prefix[0]!)!;
+    return !(end === -1 ? rest : rest.slice(0, end)).some((arg) => forbidden.test(arg));
 }
 
 /**
  * Las reglas con las que se recordaría un comando: los prefijos de sus órdenes
  * que no son de solo lectura o, si alguna no admite prefijo, el comando exacto.
  */
-export function reglasPara(comando: string): string[] {
-    const exacto = comando.trim();
-    const ordenes = separar(exacto)?.filter((orden) => !ordenSoloLectura(orden));
-    const prefijos = ordenes?.map((orden) => {
-        const prefijo = prefijoDe(orden);
-        return prefijo && cubre(prefijo, orden) ? prefijo.join(" ") + COMODIN : undefined;
+export function rulesFor(command: string): string[] {
+    const exact = command.trim();
+    const segmentList = separate(exact)?.filter((segment) => !readOnlySegment(segment));
+    const prefixes = segmentList?.map((segment) => {
+        const prefix = prefixOf(segment);
+        return prefix && covers(prefix, segment) ? prefix.join(" ") + WILDCARD : undefined;
     });
-    return prefijos?.length && prefijos.every((regla) => regla !== undefined)
-        ? [...new Set(prefijos)]
-        : [exacto];
+    return prefixes?.length && prefixes.every((rule) => rule !== undefined)
+        ? [...new Set(prefixes)]
+        : [exact];
 }
 
 // Si las reglas permiten el comando: cada orden debe cumplir un prefijo o ser de
 // solo lectura.
-export function cumple(comando: string, reglas: readonly string[]) {
-    const exacto = comando.trim();
-    if (reglas.includes(exacto)) {
+export function meets(command: string, rules: readonly string[]) {
+    const exact = command.trim();
+    if (rules.includes(exact)) {
         return true;
     }
-    const prefijos = reglas.map(comoPrefijo).filter((prefijo) => prefijo !== undefined);
+    const prefixes = rules.map(asPrefix).filter((prefix) => prefix !== undefined);
     return (
-        separar(exacto)?.every(
-            (orden) => ordenSoloLectura(orden) || prefijos.some((prefijo) => cubre(prefijo, orden)),
+        separate(exact)?.every(
+            (segment) => readOnlySegment(segment) || prefixes.some((prefix) => covers(prefix, segment)),
         ) ?? false
     );
 }
 
 // Para prohibir se mira de más: basta con que una orden empiece por la regla,
 // aunque el comando tenga sintaxis que separar() no entiende.
-export function prohibe(comando: string, reglas: readonly string[]) {
-    const palabras = (texto: string) => texto.replace(/["'\\]/g, "").split(/\s+/).filter(Boolean);
-    const ordenes = comando.split(/[;&|\n()`]+/).map(palabras);
-    return reglas.some((regla) => {
-        if (regla === comando.trim()) {
+export function forbids(command: string, rules: readonly string[]) {
+    const words = (text: string) => text.replace(/["'\\]/g, "").split(/\s+/).filter(Boolean);
+    const segmentList = command.split(/[;&|\n()`]+/).map(words);
+    return rules.some((rule) => {
+        if (rule === command.trim()) {
             return true;
         }
-        const comodin = regla.endsWith(COMODIN);
-        const buscadas = palabras(comodin ? regla.slice(0, -COMODIN.length) : regla);
+        const wildcard = rule.endsWith(WILDCARD);
+        const searched = words(wildcard ? rule.slice(0, -WILDCARD.length) : rule);
         return (
-            buscadas.length > 0 &&
-            ordenes.some(
-                (orden) => empiezaPor(orden, buscadas) && (comodin || orden.length === buscadas.length),
+            searched.length > 0 &&
+            segmentList.some(
+                (segment) => startsWithPrefix(segment, searched) && (wildcard || segment.length === searched.length),
             )
         );
     });

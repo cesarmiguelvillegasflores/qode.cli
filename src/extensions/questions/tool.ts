@@ -2,64 +2,65 @@ import { defineTool } from "@earendil-works/pi-coding-agent";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
-import { HERRAMIENTA_PREGUNTA } from "../../shared/question.ts";
-import { escapar, escaparLinea } from "../../shared/text.ts";
-import { textos } from "./texts.ts";
+import { fromOldSession } from "../../shared/legacy.ts";
+import { QUESTION_TOOL } from "../../shared/question.ts";
+import { escapeText, escapeLine } from "../../shared/text.ts";
+import { texts } from "./texts.ts";
 
-export interface Opcion {
+export interface Option {
     label: string;
     description?: string;
 }
 
-interface Detalles {
+interface Details {
     // Sin ella, el usuario no respondió.
-    respuesta?: string;
+    reply?: string;
 }
 
 // Lo que contestó el usuario, o undefined si cerró la pregunta.
-export async function preguntar(
+export async function askQuestion(
     ui: Pick<ExtensionContext["ui"], "select" | "input">,
-    pregunta: string,
-    opciones: readonly Opcion[],
+    question: string,
+    options: readonly Option[],
     signal?: AbortSignal,
 ): Promise<string | undefined> {
-    const { otra, escribe } = textos();
-    const ajustes = signal ? { signal } : {};
+    const { other, writing } = texts();
+    const settings = signal ? { signal } : {};
     // Numeradas: así ninguna se confunde con otra ni con la de escribir.
-    const lineas = opciones.map(({ label, description }, i) => {
-        const detalle = description ? ` · ${escaparLinea(description)}` : "";
-        return `${i + 1}. ${escaparLinea(label)}${detalle}`;
+    const lines = options.map(({ label, description }, i) => {
+        const detail = description ? ` · ${escapeLine(description)}` : "";
+        return `${i + 1}. ${escapeLine(label)}${detail}`;
     });
-    const elegida = await ui.select(escapar(pregunta), [...lineas, otra], {
+    const chosen = await ui.select(escapeText(question), [...lines, other], {
         blockedKind: "question",
-        ...ajustes,
+        ...settings,
     });
-    if (elegida === otra) {
-        return (await ui.input(escapar(pregunta), escribe, ajustes))?.trim() || undefined;
+    if (chosen === other) {
+        return (await ui.input(escapeText(question), writing, settings))?.trim() || undefined;
     }
-    return opciones[lineas.indexOf(elegida ?? "")]?.label;
+    return options[lines.indexOf(chosen ?? "")]?.label;
 }
 
 // Lo que lee el modelo va en inglés y no se traduce.
-export const herramientaPregunta = defineTool<ReturnType<typeof crearParametros>, Detalles>({
-    name: HERRAMIENTA_PREGUNTA,
+export const questionTool = defineTool<ReturnType<typeof createParameters>, Details>({
+    name: QUESTION_TOOL,
     label: "Question",
     description:
         "Ask the user one question and let them pick an option or write their own answer. Use it when a " +
         "decision is theirs and the request and the project do not settle it.",
     promptSnippet: "Ask the user a question with options to choose from",
     promptGuidelines: [
-        `Use ${HERRAMIENTA_PREGUNTA} only for what you cannot find out yourself and that changes what you ` +
+        `Use ${QUESTION_TOOL} only for what you cannot find out yourself and that changes what you ` +
             "do next. Put the option you recommend first. Do not use it to ask for permission: that is " +
             "asked automatically",
     ],
-    parameters: crearParametros(),
+    parameters: createParameters(),
     // Solo la llama el modelo, y no a la vez que otras.
     exposure: "model-only",
     executionMode: "sequential",
-    async execute(_id, { question, options }, signal, _avance, ctx) {
-        const respuesta = await preguntar(ctx.ui, question, options, signal);
-        if (respuesta === undefined) {
+    async execute(_id, { question, options }, signal, _progress, ctx) {
+        const reply = await askQuestion(ctx.ui, question, options, signal);
+        if (reply === undefined) {
             // El agente se detiene y el usuario escribe lo que quiera.
             return {
                 content: [{ type: "text", text: "The user did not answer. Wait for what they tell you." }],
@@ -67,26 +68,26 @@ export const herramientaPregunta = defineTool<ReturnType<typeof crearParametros>
                 terminate: true,
             };
         }
-        return { content: [{ type: "text", text: `The user answered: ${respuesta}` }], details: { respuesta } };
+        return { content: [{ type: "text", text: `The user answered: ${reply}` }], details: { reply } };
     },
     renderCall({ question }, theme) {
         // Aún no está mientras el modelo empieza a escribirla.
-        return new Text(theme.fg("toolTitle", theme.bold(escapar(question ?? ""))), 0, 0);
+        return new Text(theme.fg("toolTitle", theme.bold(escapeText(question ?? ""))), 0, 0);
     },
-    renderResult(resultado, _opciones, theme) {
-        const t = textos();
-        const respuesta = resultado.details?.respuesta;
+    renderResult(result, _options, theme) {
+        const t = texts();
+        const reply = fromOldSession(result.details)?.reply;
         return new Text(
-            respuesta === undefined
-                ? theme.fg("muted", t.sinRespuesta)
-                : theme.fg("success", t.respuesta(escaparLinea(respuesta))),
+            reply === undefined
+                ? theme.fg("muted", t.noReply)
+                : theme.fg("success", t.reply(escapeLine(reply))),
             0,
             0,
         );
     },
 });
 
-function crearParametros() {
+function createParameters() {
     return Type.Object({
         question: Type.String({ description: "The question, in the user's language" }),
         options: Type.Array(

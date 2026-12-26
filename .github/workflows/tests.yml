@@ -1,4 +1,4 @@
-name: Pruebas
+name: Tests
 
 on:
   push:
@@ -10,23 +10,23 @@ permissions:
   contents: read
 
 concurrency:
-  group: pruebas-${{ github.ref }}
+  group: tests-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  pruebas:
-    name: ${{ matrix.sistema }} · Node ${{ matrix.node }}
-    runs-on: ${{ matrix.sistema }}
+  tests:
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
-      # Que un sistema falle no impide ver los demás.
+      # One system failing does not hide the others.
       fail-fast: false
       matrix:
-        sistema: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
         node: ["24"]
         include:
-          # La mínima que admite package.json.
-          - sistema: ubuntu-latest
+          # The oldest package.json accepts.
+          - os: ubuntu-latest
             node: "22.19.0"
     steps:
       - uses: actions/checkout@v6

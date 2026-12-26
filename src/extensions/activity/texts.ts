@@ -1,19 +1,19 @@
-import type { Actividad } from "../../shared/activity.ts";
-import { crearTextos } from "../../shared/language.ts";
+import type { Activity } from "../../shared/activity.ts";
+import { createTexts } from "../../shared/language.ts";
 
-export const textos = crearTextos<Record<Actividad, string>>({
+export const texts = createTexts<Record<Activity, string>>({
     en: {
-        pensando: "Thinking",
-        explorando: "Exploring",
-        construyendo: "Building",
-        ejecutando: "Running",
-        conectando: "Connecting",
+        thinking: "Thinking",
+        exploring: "Exploring",
+        building: "Building",
+        running: "Running",
+        connecting: "Connecting",
     },
     es: {
-        pensando: "Pensando",
-        explorando: "Explorando",
-        construyendo: "Construyendo",
-        ejecutando: "Ejecutando",
-        conectando: "Conectando",
+        thinking: "Pensando",
+        exploring: "Explorando",
+        building: "Construyendo",
+        running: "Ejecutando",
+        connecting: "Conectando",
     },
 });

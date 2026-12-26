@@ -1,18 +1,18 @@
-import { crearTextos } from "../../shared/language.ts";
+import { createTexts } from "../../shared/language.ts";
 
-export const textos = crearTextos({
+export const texts = createTexts({
     en: {
-        ajustes: "Settings",
-        cambiarModelo: "Switch model",
-        mas: (filas: number) => `${filas} more`,
-        parte: (desde: number, hasta: number, total: number) =>
-            `↕ Lines ${desde}-${hasta} of ${total} · pgup/pgdn or the wheel to read it all`,
+        settings: "Settings",
+        changeModel: "Switch model",
+        more: (rows: number) => `${rows} more`,
+        part: (from: number, upTo: number, total: number) =>
+            `↕ Lines ${from}-${upTo} of ${total} · pgup/pgdn or the wheel to read it all`,
     },
     es: {
-        ajustes: "Ajustes",
-        cambiarModelo: "Cambiar modelo",
-        mas: (filas) => `${filas} más`,
-        parte: (desde, hasta, total) =>
-            `↕ Líneas ${desde}-${hasta} de ${total} · re pág/av pág o la rueda para leerlo todo`,
+        settings: "Ajustes",
+        changeModel: "Cambiar modelo",
+        more: (rows) => `${rows} más`,
+        part: (from, upTo, total) =>
+            `↕ Líneas ${from}-${upTo} de ${total} · re pág/av pág o la rueda para leerlo todo`,
     },
 });

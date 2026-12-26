@@ -1,11 +1,11 @@
 // Caracteres de 2 × 4 puntos cuadrados. `puntos` lleva un bit por punto lleno:
 // de izquierda a derecha y de arriba abajo, el primero es el bit 0.
-export type Trazo = (puntos: number) => string;
+export type Stroke = (dots: number) => string;
 
 // Los octantes (Unicode 16) van seguidos desde U+1CD00, en el orden de sus
 // bits, saltando los que ya existían con otro código.
-const PRIMER_OCTANTE = 0x1cd00;
-const YA_EXISTIAN: Record<number, string> = {
+const FIRST_OCTANT = 0x1cd00;
+const ALREADY_EXISTED: Record<number, string> = {
     0b00000000: " ",
     0b00000001: "\u{1CEA8}",
     0b00000010: "\u{1CEAB}",
@@ -34,36 +34,36 @@ const YA_EXISTIAN: Record<number, string> = {
     0b11111111: "█",
 };
 
-const OCTANTES: string[] = [];
-for (let puntos = 0, codigo = PRIMER_OCTANTE; puntos < 256; puntos++) {
-    OCTANTES.push(YA_EXISTIAN[puntos] ?? String.fromCodePoint(codigo++));
+const OCTANTS: string[] = [];
+for (let dots = 0, code = FIRST_OCTANT; dots < 256; dots++) {
+    OCTANTS.push(ALREADY_EXISTED[dots] ?? String.fromCodePoint(code++));
 }
 
-export const octante: Trazo = (puntos) => OCTANTES[puntos]!;
+export const octant: Stroke = (dots) => OCTANTS[dots]!;
 
 // El bit de cada punto en braille, que los cuenta por columnas.
-const BITS_BRAILLE = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80];
+const BRAILLE_BITS = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80];
 
-export const braille: Trazo = (puntos) =>
-    puntos === 0
+export const braille: Stroke = (dots) =>
+    dots === 0
         ? " "
         : String.fromCodePoint(
-              BITS_BRAILLE.reduce((codigo, bit, i) => codigo + (puntos & (1 << i) ? bit : 0), 0x2800),
+              BRAILLE_BITS.reduce((code, bit, i) => code + (dots & (1 << i) ? bit : 0), 0x2800),
           );
 
 // Un mapa de puntos en líneas de texto, corrido dentro de la primera celda:
 // hasta 1 punto a la derecha y hasta 3 abajo.
-export function dibujarPuntos(puntos: readonly boolean[][], trazo: Trazo, derecha = 0, abajo = 0): string[] {
-    const ancho = puntos[0]?.length ?? 0;
-    return Array.from({ length: Math.ceil((abajo + puntos.length) / 4) }, (_, fila) =>
-        Array.from({ length: Math.ceil((derecha + ancho) / 2) }, (_, col) => {
+export function drawDots(dots: readonly boolean[][], stroke: Stroke, right = 0, down = 0): string[] {
+    const width = dots[0]?.length ?? 0;
+    return Array.from({ length: Math.ceil((down + dots.length) / 4) }, (_, row) =>
+        Array.from({ length: Math.ceil((right + width) / 2) }, (_, col) => {
             let bits = 0;
             for (let i = 0; i < 8; i++) {
-                const y = fila * 4 + (i >> 1) - abajo;
-                const x = col * 2 + (i & 1) - derecha;
-                bits |= puntos[y]?.[x] ? 1 << i : 0;
+                const y = row * 4 + (i >> 1) - down;
+                const x = col * 2 + (i & 1) - right;
+                bits |= dots[y]?.[x] ? 1 << i : 0;
             }
-            return trazo(bits);
+            return stroke(bits);
         }).join(""),
     );
 }

@@ -1,23 +1,23 @@
-import { crearTextos } from "../../shared/language.ts";
+import { createTexts } from "../../shared/language.ts";
 
-export const textos = crearTextos({
+export const texts = createTexts({
     en: {
-        buscar: "Search commands",
-        sinResultados: "No matching commands",
-        ayuda: "enter run · tab add arguments",
-        fallo: (error: string) => `Command menu failed: ${error}`,
-        grupos: {
-            sugeridos: "Suggested",
-            sesion: "Session",
-            modelo: "Model",
-            sistema: "System",
-            otros: "Other",
+        find: "Search commands",
+        noResults: "No matching commands",
+        help: "enter run · tab add arguments",
+        failure: (error: string) => `Command menu failed: ${error}`,
+        groups: {
+            suggested: "Suggested",
+            session: "Session",
+            model: "Model",
+            system: "System",
+            others: "Other",
             extension: "Extensions",
             prompt: "Prompts",
             skill: "Skills",
         },
         // Por el nombre del comando.
-        titulos: {
+        titles: {
             model: "Switch model",
             new: "New session",
             clear: "Clear chat",
@@ -59,21 +59,21 @@ export const textos = crearTextos({
         },
     },
     es: {
-        buscar: "Buscar comandos",
-        sinResultados: "Ningún comando coincide",
-        ayuda: "enter ejecutar · tab añadir argumentos",
-        fallo: (error) => `Error en el menú de comandos: ${error}`,
-        grupos: {
-            sugeridos: "Sugeridos",
-            sesion: "Sesión",
-            modelo: "Modelo",
-            sistema: "Sistema",
-            otros: "Otros",
+        find: "Buscar comandos",
+        noResults: "Ningún comando coincide",
+        help: "enter ejecutar · tab añadir argumentos",
+        failure: (error) => `Error en el menú de comandos: ${error}`,
+        groups: {
+            suggested: "Sugeridos",
+            session: "Sesión",
+            model: "Modelo",
+            system: "Sistema",
+            others: "Otros",
             extension: "Extensiones",
             prompt: "Prompts",
             skill: "Skills",
         },
-        titulos: {
+        titles: {
             model: "Cambiar modelo",
             new: "Nueva sesión",
             clear: "Limpiar el chat",
@@ -116,5 +116,5 @@ export const textos = crearTextos({
     },
 });
 
-export type IdGrupo = keyof ReturnType<typeof textos>["grupos"];
-export type ComandoConocido = keyof ReturnType<typeof textos>["titulos"];
+export type GroupId = keyof ReturnType<typeof texts>["groups"];
+export type KnownCommand = keyof ReturnType<typeof texts>["titles"];

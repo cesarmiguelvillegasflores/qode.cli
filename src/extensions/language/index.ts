@@ -1,51 +1,51 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { rutaDeAjustes } from "../../shared/settings.ts";
-import { EVENTO_IDIOMA, IDIOMAS, esIdioma, ponerIdioma } from "../../shared/language.ts";
-import type { Idioma } from "../../shared/language.ts";
-import { escaparLinea } from "../../shared/text.ts";
-import { guardarIdioma, leerIdioma } from "./setting.ts";
-import { instruccionDeIdioma } from "./replies.ts";
-import { idiomaDelSistema } from "./system.ts";
-import { NOMBRES, textos } from "./texts.ts";
+import { settingsPath } from "../../shared/settings.ts";
+import { LANGUAGE_EVENT, LANGUAGES, isLanguage, setLanguage } from "../../shared/language.ts";
+import type { Language } from "../../shared/language.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { saveLanguage, readLanguage } from "./setting.ts";
+import { languageInstruction } from "./replies.ts";
+import { systemLanguage } from "./system.ts";
+import { NAMES, texts } from "./texts.ts";
 
 // Un cambio que no se pudo guardar: vale hasta cerrar qode, también tras /new
 // o /reload, que vuelven a ejecutar la extensión.
-let sinGuardar: Idioma | undefined;
+let unsaved: Language | undefined;
 
 // El idioma de qode, con /language. Debe ser la primera extensión: las demás
 // registran sus comandos ya en el idioma que se fija aquí.
-export function idioma(pi: ExtensionAPI) {
-    const ruta = rutaDeAjustes();
-    let elegido = sinGuardar ?? leerIdioma(ruta);
-    ponerIdioma(elegido ?? idiomaDelSistema(process.env));
+export function language(pi: ExtensionAPI) {
+    const path = settingsPath();
+    let picked = unsaved ?? readLanguage(path);
+    setLanguage(picked ?? systemLanguage(process.env));
 
     // Solo si el usuario lo eligió: el del sistema no dice en qué idioma
     // quiere hablar con el modelo.
-    pi.on("before_agent_start", (evento) => {
-        if (elegido) {
-            evento.systemPromptOptions.sections["reply_language"] = instruccionDeIdioma(elegido);
+    pi.on("before_agent_start", (event) => {
+        if (picked) {
+            event.systemPromptOptions.sections["reply_language"] = languageInstruction(picked);
         }
     });
 
-    function registrar() {
+    function register() {
         pi.registerCommand("language", {
-            description: textos().descripcion,
-            getArgumentCompletions: (prefijo) => {
-                const escrito = prefijo.trim();
+            description: texts().description,
+            getArgumentCompletions: (prefix) => {
+                const written = prefix.trim();
                 // Ya completo no se sugiere: Enter aceptaría la sugerencia en
                 // vez de ejecutar el comando.
-                const opciones = IDIOMAS.filter(
-                    (id) => id.startsWith(escrito) && id !== escrito,
-                ).map((id) => ({ value: id, label: id, description: NOMBRES[id] }));
-                return opciones.length > 0 ? opciones : null;
+                const options = LANGUAGES.filter(
+                    (id) => id.startsWith(written) && id !== written,
+                ).map((id) => ({ value: id, label: id, description: NAMES[id] }));
+                return options.length > 0 ? options : null;
             },
-            handler: async (argumentos, ctx) => {
-                const valor = argumentos.trim().toLowerCase() || (await preguntar(ctx));
-                if (esIdioma(valor)) {
-                    cambiar(valor, ctx);
-                } else if (valor) {
+            handler: async (args, ctx) => {
+                const value = args.trim().toLowerCase() || (await askQuestion(ctx));
+                if (isLanguage(value)) {
+                    change(value, ctx);
+                } else if (value) {
                     ctx.ui.notify(
-                        textos().desconocido(escaparLinea(valor), IDIOMAS.join(", ")),
+                        texts().unknown(escapeLine(value), LANGUAGES.join(", ")),
                         "error",
                     );
                 }
@@ -53,32 +53,32 @@ export function idioma(pi: ExtensionAPI) {
         });
     }
 
-    async function preguntar(ctx: ExtensionCommandContext) {
-        const respuesta = await ctx.ui.select(
-            textos().titulo,
-            IDIOMAS.map((id) => NOMBRES[id]),
+    async function askQuestion(ctx: ExtensionCommandContext) {
+        const reply = await ctx.ui.select(
+            texts().title,
+            LANGUAGES.map((id) => NAMES[id]),
         );
-        return IDIOMAS.find((id) => NOMBRES[id] === respuesta);
+        return LANGUAGES.find((id) => NAMES[id] === reply);
     }
 
-    function cambiar(nuevo: Idioma, ctx: ExtensionCommandContext) {
-        elegido = nuevo;
-        ponerIdioma(nuevo);
+    function change(added: Language, ctx: ExtensionCommandContext) {
+        picked = added;
+        setLanguage(added);
         // Pi copia la descripción al registrar un comando: cada extensión
         // registra otra vez los suyos y después Pi rehace la lista.
-        pi.events.emit(EVENTO_IDIOMA, nuevo);
-        ctx.ui.addAutocompleteProvider((actual) => actual);
+        pi.events.emit(LANGUAGE_EVENT, added);
+        ctx.ui.addAutocompleteProvider((current) => current);
         try {
-            guardarIdioma(ruta, nuevo);
-            sinGuardar = undefined;
-            ctx.ui.notify(textos().cambiado, "info");
+            saveLanguage(path, added);
+            unsaved = undefined;
+            ctx.ui.notify(texts().wasChanged, "info");
         } catch (error) {
-            sinGuardar = nuevo;
-            const motivo = error instanceof Error ? error.message : String(error);
-            ctx.ui.notify(textos().sinGuardar(escaparLinea(motivo)), "warning");
+            unsaved = added;
+            const reason = error instanceof Error ? error.message : String(error);
+            ctx.ui.notify(texts().unsaved(escapeLine(reason)), "warning");
         }
     }
 
-    registrar();
-    pi.events.on(EVENTO_IDIOMA, registrar);
+    register();
+    pi.events.on(LANGUAGE_EVENT, register);
 }

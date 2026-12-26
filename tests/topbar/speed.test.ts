@@ -1,38 +1,38 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { crearVelocimetro } from "../../src/extensions/topbar/speed.ts";
+import { createSpeedometer } from "../../src/extensions/topbar/speed.ts";
 
-function preparar() {
-    let ahora = 0;
-    const v = crearVelocimetro(() => ahora);
+function prepare() {
+    let now = 0;
+    const v = createSpeedometer(() => now);
     return {
         v,
-        responder(ms: number, output: number, stopReason = "stop") {
-            v.empezar();
-            ahora += 5000; // Lo que tarda en empezar no cuenta.
-            v.escribir();
-            ahora += ms;
-            v.escribir();
-            v.terminar({ stopReason, usage: { output } });
+        answer(ms: number, output: number, stopReason = "stop") {
+            v.start();
+            now += 5000; // Lo que tarda en empezar no cuenta.
+            v.write();
+            now += ms;
+            v.write();
+            v.terminate({ stopReason, usage: { output } });
         },
     };
 }
 
 test("mide desde que el modelo empieza a escribir", () => {
-    const { v, responder } = preparar();
-    assert.equal(v.velocidad, null);
-    responder(2000, 100);
-    assert.equal(v.velocidad, 50);
+    const { v, answer } = prepare();
+    assert.equal(v.speed, null);
+    answer(2000, 100);
+    assert.equal(v.speed, 50);
 });
 
 test("una respuesta cortada, con error, vacía o de golpe deja la anterior", () => {
-    const { v, responder } = preparar();
-    responder(2000, 100);
-    responder(2000, 10, "aborted");
-    responder(2000, 10, "error");
-    responder(2000, 0);
-    responder(100, 500);
-    assert.equal(v.velocidad, 50);
-    v.olvidar();
-    assert.equal(v.velocidad, null);
+    const { v, answer } = prepare();
+    answer(2000, 100);
+    answer(2000, 10, "aborted");
+    answer(2000, 10, "error");
+    answer(2000, 0);
+    answer(100, 500);
+    assert.equal(v.speed, 50);
+    v.forget();
+    assert.equal(v.speed, null);
 });

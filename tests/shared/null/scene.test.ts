@@ -2,237 +2,237 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
-import { Escena, ladoLibre, ubicarEscenario } from "../../../src/shared/null/scene.ts";
-import { ubicar } from "../../../src/shared/null/motion.ts";
-import type { Escenario } from "../../../src/shared/null/scene.ts";
+import { Scene, freeSide, locateStage } from "../../../src/shared/null/scene.ts";
+import { locate } from "../../../src/shared/null/motion.ts";
+import type { Stage } from "../../../src/shared/null/scene.ts";
 
-const PIE = { ayuda: "enter next", cuenta: "1/2" };
+const FOOTER = { help: "enter next", counter: "1/2" };
 
-function tuiFalsa(filas = 30, columnas = 100) {
+function fakeTui(rows = 30, columnCount = 100) {
     // En orden de apertura: el último se dibuja delante.
-    const overlays: { abierto: () => boolean; render: () => string[]; opciones: any }[] = [];
+    const overlays: { open: () => boolean; render: () => string[]; options: any }[] = [];
     const tui = {
-        terminal: { rows: filas, columns: columnas },
+        terminal: { rows: rows, columns: columnCount },
         requestRender() {},
-        showOverlay(componente: any, opciones: any) {
-            let quitado = false;
-            overlays.push({ abierto: () => !quitado, render: () => componente.render(), opciones });
-            return { hide: () => (quitado = true), setHidden() {} };
+        showOverlay(component: any, options: any) {
+            let removed = false;
+            overlays.push({ open: () => !removed, render: () => component.render(), options });
+            return { hide: () => (removed = true), setHidden() {} };
         },
     } as unknown as TUI;
-    const abiertos = () => overlays.filter((o) => o.abierto());
-    return { tui, overlays, abiertos };
+    const openOnes = () => overlays.filter((o) => o.open());
+    return { tui, overlays, openOnes };
 }
 
-const tema = { fg: (_c: string, t: string) => t } as unknown as Theme;
+const topic = { fg: (_c: string, t: string) => t } as unknown as Theme;
 
-function crear(escenario: Escenario, opciones: { casa?: boolean } = {}) {
-    const { tui, overlays, abiertos } = tuiFalsa();
-    const avisos: string[] = [];
-    let cerrada = 0;
-    let actual = escenario;
-    const escena = new Escena({
+function create(stage: Stage, options: { home?: boolean } = {}) {
+    const { tui, overlays, openOnes } = fakeTui();
+    const notices: string[] = [];
+    let closed = 0;
+    let current = stage;
+    const scene = new Scene({
         tui,
-        tema: () => tema,
-        escenario: () => actual,
-        ...(opciones.casa && { casa: () => ({ id: "null", fila: 20, col: 1, ancho: 7, alto: 4 }) }),
-        avisar: (lugar) => void avisos.push(lugar),
-        alCerrar: () => void cerrada++,
+        topic: () => topic,
+        stage: () => current,
+        ...(options.home && { home: () => ({ id: "null", row: 20, col: 1, width: 7, height: 4 }) }),
+        announce: (place) => void notices.push(place),
+        onClose: () => void closed++,
     });
-    escena.actualizar(Date.now() + 1000);
+    scene.update(Date.now() + 1000);
     return {
-        escena,
+        scene,
         overlays,
-        abiertos,
-        avisos,
-        cerrada: () => cerrada,
-        cambiar: (nuevo: Escenario) => (actual = nuevo),
-        texto: () => abiertos().flatMap((o) => o.render()).join("\n"),
+        openOnes,
+        notices,
+        closed: () => closed,
+        change: (added: Stage) => (current = added),
+        text: () => openOnes().flatMap((o) => o.render()).join("\n"),
     };
 }
 
 test("enmarca la zona, habla en el globo y al cerrar lo quita todo", () => {
-    const t = crear({ texto: "This is the model.", pie: PIE, zona: { id: "modelo", fila: 0, col: 40, ancho: 10, alto: 1 } });
-    assert.match(t.texto(), /This is the model\./);
+    const t = create({ text: "This is the model.", footer: FOOTER, zone: { id: "model", row: 0, col: 40, width: 10, height: 1 } });
+    assert.match(t.text(), /This is the model\./);
     // null, el globo y las piezas del marco.
-    assert.ok(t.abiertos().length > 2);
-    t.escena.cerrar();
-    assert.equal(t.abiertos().length, 0);
-    assert.equal(t.cerrada(), 1);
-    t.escena.cerrar();
-    assert.equal(t.cerrada(), 1);
+    assert.ok(t.openOnes().length > 2);
+    t.scene.close();
+    assert.equal(t.openOnes().length, 0);
+    assert.equal(t.closed(), 1);
+    t.scene.close();
+    assert.equal(t.closed(), 1);
 });
 
 test("al frente vuelve a abrir sus overlays después de los demás", () => {
-    const t = crear({ texto: "Hi.", pie: PIE, zona: { id: "x", fila: 5, col: 5, ancho: 4, alto: 1 } });
-    const antes = t.abiertos().length;
+    const t = create({ text: "Hi.", footer: FOOTER, zone: { id: "x", row: 5, col: 5, width: 4, height: 1 } });
+    const before = t.openOnes().length;
     const menu = t.overlays.length;
-    t.escena.alFrente();
-    assert.equal(t.abiertos().length, antes);
+    t.scene.inFront();
+    assert.equal(t.openOnes().length, before);
     // Todos los abiertos son posteriores a lo que había.
-    assert.ok(t.abiertos().every((o) => t.overlays.indexOf(o) >= menu));
-    assert.match(t.texto(), /Hi\./);
+    assert.ok(t.openOnes().every((o) => t.overlays.indexOf(o) >= menu));
+    assert.match(t.text(), /Hi\./);
 });
 
 test("sale de su sitio, vuelve a él y avisa dónde está", () => {
-    const t = crear({ texto: "Hi.", pie: PIE }, { casa: true });
-    assert.deepEqual(t.avisos, ["saliendo"]);
-    t.escena.actualizar(Date.now() + 5000);
-    assert.deepEqual(t.avisos, ["saliendo", "fuera"]);
-    t.escena.volver();
-    t.escena.actualizar(Date.now() + 10_000);
-    assert.deepEqual(t.avisos, ["saliendo", "fuera", "volviendo", "en-casa"]);
-    assert.equal(t.cerrada(), 1);
+    const t = create({ text: "Hi.", footer: FOOTER }, { home: true });
+    assert.deepEqual(t.notices, ["leaving"]);
+    t.scene.update(Date.now() + 5000);
+    assert.deepEqual(t.notices, ["leaving", "outside"]);
+    t.scene.goBack();
+    t.scene.update(Date.now() + 10_000);
+    assert.deepEqual(t.notices, ["leaving", "outside", "returning", "at-home"]);
+    assert.equal(t.closed(), 1);
 });
 
 test("habla desde su casa sin salir, sale para señalar y vuelve a hablar", () => {
-    const casa = { id: "null", fila: 20, col: 1, ancho: 7, alto: 4 };
-    const enCasa = { texto: "Hi.", pie: PIE, enCasa: casa };
-    const t = crear(enCasa, { casa: true });
-    const globo = () => t.abiertos().find((o) => o.render().some((l) => l.includes("enter next")))!;
-    assert.deepEqual(t.avisos, []);
+    const home = { id: "null", row: 20, col: 1, width: 7, height: 4 };
+    const atHome = { text: "Hi.", footer: FOOTER, atHome: home };
+    const t = create(atHome, { home: true });
+    const balloon = () => t.openOnes().find((o) => o.render().some((l) => l.includes("enter next")))!;
+    assert.deepEqual(t.notices, []);
     // Pegado encima de null, con la colita sobre él.
-    assert.equal(globo().opciones.row + globo().render().length, 20);
-    assert.equal(globo().opciones.col + globo().render().at(-1)!.indexOf("▼"), 4);
+    assert.equal(balloon().options.row + balloon().render().length, 20);
+    assert.equal(balloon().options.col + balloon().render().at(-1)!.indexOf("▼"), 4);
     // El chat crece: el globo sube y null no viaja.
-    t.cambiar({ ...enCasa, enCasa: { ...casa, fila: 17, alto: 7 } });
-    t.escena.actualizar(Date.now() + 1100);
-    assert.equal(globo().opciones.row + globo().render().length, 17);
-    assert.deepEqual(t.avisos, []);
+    t.change({ ...atHome, atHome: { ...home, row: 17, height: 7 } });
+    t.scene.update(Date.now() + 1100);
+    assert.equal(balloon().options.row + balloon().render().length, 17);
+    assert.deepEqual(t.notices, []);
 
-    t.cambiar({ texto: "Look.", pie: PIE, zona: { id: "x", fila: 0, col: 40, ancho: 5, alto: 1 } });
-    t.escena.actualizar(Date.now() + 2000);
-    assert.deepEqual(t.avisos, ["saliendo"]);
-    t.escena.actualizar(Date.now() + 4000);
-    assert.match(globo().render().join(""), /◀/);
-    t.cambiar(enCasa);
-    t.escena.actualizar(Date.now() + 5000);
-    t.escena.actualizar(Date.now() + 7000);
-    assert.deepEqual(t.avisos, ["saliendo", "fuera", "volviendo", "en-casa"]);
+    t.change({ text: "Look.", footer: FOOTER, zone: { id: "x", row: 0, col: 40, width: 5, height: 1 } });
+    t.scene.update(Date.now() + 2000);
+    assert.deepEqual(t.notices, ["leaving"]);
+    t.scene.update(Date.now() + 4000);
+    assert.match(balloon().render().join(""), /◀/);
+    t.change(atHome);
+    t.scene.update(Date.now() + 5000);
+    t.scene.update(Date.now() + 7000);
+    assert.deepEqual(t.notices, ["leaving", "outside", "returning", "at-home"]);
     // Ya está en su sitio: termina en el acto, sin otro viaje.
-    t.escena.volver();
-    assert.equal(t.cerrada(), 1);
-    assert.equal(t.avisos.length, 4);
+    t.scene.goBack();
+    assert.equal(t.closed(), 1);
+    assert.equal(t.notices.length, 4);
 });
 
 test("al salir crece y al volver encoge, por todos los tamaños", (t) => {
     t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 1_000_000 });
-    const { tui, overlays } = tuiFalsa();
-    const escena = new Escena({
+    const { tui, overlays } = fakeTui();
+    const scene = new Scene({
         tui,
-        tema: () => tema,
-        escenario: () => ({ texto: "Hi.", pie: PIE }),
-        casa: () => ({ id: "null", fila: 20, col: 1, ancho: 7, alto: 4 }),
+        topic: () => topic,
+        stage: () => ({ text: "Hi.", footer: FOOTER }),
+        home: () => ({ id: "null", row: 20, col: 1, width: 7, height: 4 }),
     });
-    const anchos: number[] = [];
-    const seguir = () => {
-        anchos.length = 0;
-        for (let i = 0; i < 100 && escena.abierta; i++) {
-            anchos.push(overlays[0]!.opciones.width);
+    const widths: number[] = [];
+    const follow = () => {
+        widths.length = 0;
+        for (let i = 0; i < 100 && scene.opened; i++) {
+            widths.push(overlays[0]!.options.width);
             t.mock.timers.tick(16);
         }
     };
-    escena.actualizar();
-    seguir();
-    assert.equal(anchos[0], 7);
+    scene.update();
+    follow();
+    assert.equal(widths[0], 7);
     // Entero, con la columna que lo separa del globo.
-    assert.equal(anchos.at(-1), 15);
-    assert.ok(new Set(anchos).size >= 8);
-    escena.volver();
-    seguir();
-    assert.equal(anchos[0], 15);
-    assert.equal(anchos.at(-1), 7);
-    assert.ok(new Set(anchos).size >= 8);
-    assert.ok(!escena.abierta);
+    assert.equal(widths.at(-1), 15);
+    assert.ok(new Set(widths).size >= 8);
+    scene.goBack();
+    follow();
+    assert.equal(widths[0], 15);
+    assert.equal(widths.at(-1), 7);
+    assert.ok(new Set(widths).size >= 8);
+    assert.ok(!scene.opened);
 });
 
 test("sin zona va arriba a la derecha, abajo o en el centro", () => {
-    const bloque = { ancho: 40, alto: 8 };
-    const pantalla = { filas: 30, columnas: 100 };
-    const base = { texto: "", pie: PIE };
-    assert.deepEqual(ubicarEscenario({ ...base, lugar: "arriba" }, bloque, pantalla), { fila: 1, col: 59 });
-    assert.deepEqual(ubicarEscenario({ ...base, lugar: "abajo" }, bloque, pantalla), { fila: 22, col: 30 });
-    assert.deepEqual(ubicarEscenario(base, bloque, pantalla), { fila: 11, col: 30 });
+    const block = { width: 40, height: 8 };
+    const screen = { rows: 30, columnCount: 100 };
+    const base = { text: "", footer: FOOTER };
+    assert.deepEqual(locateStage({ ...base, place: "up" }, block, screen), { row: 1, col: 59 });
+    assert.deepEqual(locateStage({ ...base, place: "down" }, block, screen), { row: 22, col: 30 });
+    assert.deepEqual(locateStage(base, block, screen), { row: 11, col: 30 });
     // Nunca fuera de una pantalla pequeña.
-    assert.deepEqual(ubicarEscenario({ ...base, lugar: "arriba" }, bloque, { filas: 5, columnas: 30 }), { fila: 0, col: 0 });
+    assert.deepEqual(locateStage({ ...base, place: "up" }, block, { rows: 5, columnCount: 30 }), { row: 0, col: 0 });
 });
 
 test("junto a otra zona: se pone a su lado y sigue enmarcando la suya", () => {
-    const bloque = { ancho: 40, alto: 8 };
-    const pantalla = { filas: 40, columnas: 100 };
-    const menu = { id: "menu", fila: 10, col: 17, ancho: 66, alto: 20 };
-    const fila = { id: "comando:skill:x", fila: 15, col: 18, ancho: 64, alto: 1 };
+    const block = { width: 40, height: 8 };
+    const screen = { rows: 40, columnCount: 100 };
+    const menu = { id: "menu", row: 10, col: 17, width: 66, height: 20 };
+    const row = { id: "command:skill:x", row: 15, col: 18, width: 64, height: 1 };
     // Debajo del menú, no de la fila.
-    assert.equal(ubicarEscenario({ texto: "", pie: PIE, zona: fila, junto: menu }, bloque, pantalla).fila, 31);
+    assert.equal(locateStage({ text: "", footer: FOOTER, zone: row, next: menu }, block, screen).row, 31);
 });
 
 test("al lado de un panel: a su izquierda si cabe, si no a su derecha, y si no debajo", () => {
-    const bloque = { ancho: 44, alto: 9 };
-    const pantalla = { filas: 40, columnas: 110 };
-    const base = { texto: "", pie: PIE };
-    const corrido = { id: "menu", fila: 7, col: 44, ancho: 66, alto: 27 };
-    assert.deepEqual(ubicarEscenario({ ...base, alLado: corrido }, bloque, pantalla), { fila: 7, col: 0 });
-    assert.deepEqual(ladoLibre(corrido, pantalla), { lado: "izquierda", columnas: 43 });
-    const aLaIzquierda = { ...corrido, col: 0 };
-    assert.deepEqual(ladoLibre(aLaIzquierda, pantalla), { lado: "derecha", columnas: 43 });
-    assert.deepEqual(ladoLibre(aLaIzquierda, { filas: 40, columnas: 140 }), { lado: "derecha", columnas: 73 });
-    assert.deepEqual(ubicarEscenario({ ...base, alLado: aLaIzquierda }, bloque, { filas: 40, columnas: 140 }), {
-        fila: 7,
+    const block = { width: 44, height: 9 };
+    const screen = { rows: 40, columnCount: 110 };
+    const base = { text: "", footer: FOOTER };
+    const shifted = { id: "menu", row: 7, col: 44, width: 66, height: 27 };
+    assert.deepEqual(locateStage({ ...base, beside: shifted }, block, screen), { row: 7, col: 0 });
+    assert.deepEqual(freeSide(shifted, screen), { side: "left", columnCount: 43 });
+    const onTheLeft = { ...shifted, col: 0 };
+    assert.deepEqual(freeSide(onTheLeft, screen), { side: "right", columnCount: 43 });
+    assert.deepEqual(freeSide(onTheLeft, { rows: 40, columnCount: 140 }), { side: "right", columnCount: 73 });
+    assert.deepEqual(locateStage({ ...base, beside: onTheLeft }, block, { rows: 40, columnCount: 140 }), {
+        row: 7,
         col: 67,
     });
     // Centrado en 110 columnas no cabe a ningún lado: va debajo o encima.
-    const centrado = { ...corrido, col: 22 };
-    assert.equal(ladoLibre(centrado, pantalla), undefined);
+    const centered = { ...shifted, col: 22 };
+    assert.equal(freeSide(centered, screen), undefined);
     assert.deepEqual(
-        ubicarEscenario({ ...base, alLado: centrado }, bloque, pantalla),
-        ubicar(centrado, false, bloque, pantalla),
+        locateStage({ ...base, beside: centered }, block, screen),
+        locate(centered, false, block, screen),
     );
 });
 
 test("al lado de un panel el globo se estrecha para caber", () => {
-    const { tui, abiertos } = tuiFalsa(40, 110);
-    const escena = new Escena({
+    const { tui, openOnes } = fakeTui(40, 110);
+    const scene = new Scene({
         tui,
-        tema: () => tema,
-        escenario: () => ({
-            texto: "These are your skills. Move to one and press Tab: it's written in the chat for you.",
-            pie: { ayuda: "your turn · → skip · esc exit", cuenta: "3/6", ancho: 50 },
-            alLado: { id: "menu", fila: 7, col: 44, ancho: 66, alto: 27 },
+        topic: () => topic,
+        stage: () => ({
+            text: "These are your skills. Move to one and press Tab: it's written in the chat for you.",
+            footer: { help: "your turn · → skip · esc exit", counter: "3/6", width: 50 },
+            beside: { id: "menu", row: 7, col: 44, width: 66, height: 27 },
         }),
     });
-    escena.actualizar(Date.now() + 1000);
-    const globo = abiertos().find((o) => o.render().some((l) => l.includes("skills")))!;
+    scene.update(Date.now() + 1000);
+    const balloon = openOnes().find((o) => o.render().some((l) => l.includes("skills")))!;
     // Null (14) y el globo caben en las 43 columnas libres.
-    assert.ok(globo.opciones.col + globo.opciones.width <= 43);
-    escena.cerrar();
+    assert.ok(balloon.options.col + balloon.options.width <= 43);
+    scene.close();
 });
 
 test("un clic en un botón del globo hace su acción; fuera de los botones, nada", () => {
-    const pulsados: string[] = [];
-    const componentes: any[] = [];
-    const { tui } = tuiFalsa(40, 110);
-    const mostrar = tui.showOverlay.bind(tui);
-    (tui as any).showOverlay = (componente: any, opciones: any) => {
-        componentes.push(componente);
-        return mostrar(componente, opciones);
+    const pressed: string[] = [];
+    const components: any[] = [];
+    const { tui } = fakeTui(40, 110);
+    const show = tui.showOverlay.bind(tui);
+    (tui as any).showOverlay = (component: any, options: any) => {
+        components.push(component);
+        return show(component, options);
     };
-    const escena = new Escena({
+    const scene = new Scene({
         tui,
-        tema: () => tema,
-        escenario: () => ({ texto: "Hi.", pie: { ayuda: "enter next · esc exit", cuenta: "1/2", acciones: ["saltar", "salir"] } }),
-        alPulsar: (accion) => void pulsados.push(accion),
+        topic: () => topic,
+        stage: () => ({ text: "Hi.", footer: { help: "enter next · esc exit", counter: "1/2", actions: ["skip", "exit"] } }),
+        onPress: (action) => void pressed.push(action),
     });
-    escena.actualizar(Date.now() + 1000);
-    const globo = componentes.find((c) => c.render().some((l: string) => l.includes("Hi.")));
-    const lineas: string[] = globo.render();
-    const fila = lineas.findIndex((l) => l.includes("esc exit"));
-    const col = lineas[fila]!.indexOf("esc exit");
-    const raton = (type: string, x: number, y: number) => globo.handleMouse({ type, button: "left", x, y });
-    assert.deepEqual(raton("press", col + 2, fila), { handled: true });
-    raton("click", col + 2, fila);
-    raton("click", lineas[fila]!.indexOf("enter next"), fila);
-    assert.deepEqual(pulsados, ["salir", "saltar"]);
+    scene.update(Date.now() + 1000);
+    const balloon = components.find((c) => c.render().some((l: string) => l.includes("Hi.")));
+    const lines: string[] = balloon.render();
+    const row = lines.findIndex((l) => l.includes("esc exit"));
+    const col = lines[row]!.indexOf("esc exit");
+    const mouse = (type: string, x: number, y: number) => balloon.handleMouse({ type, button: "left", x, y });
+    assert.deepEqual(mouse("press", col + 2, row), { handled: true });
+    mouse("click", col + 2, row);
+    mouse("click", lines[row]!.indexOf("enter next"), row);
+    assert.deepEqual(pressed, ["exit", "skip"]);
     // El texto no es un botón.
-    assert.equal(raton("click", lineas[1]!.indexOf("Hi."), 1), undefined);
-    escena.cerrar();
+    assert.equal(mouse("click", lines[1]!.indexOf("Hi."), 1), undefined);
+    scene.close();
 });

@@ -1,143 +1,143 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Container, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { enmarcar, ladoDelMarco } from "../../shared/frame.ts";
-import { adaptar, ventana } from "./content.ts";
-import type { Fila } from "./content.ts";
-import { textos } from "./texts.ts";
+import { frameLines, frameSide } from "../../shared/frame.ts";
+import { adapt, windowInfo } from "./content.ts";
+import type { Row } from "./content.ts";
+import { texts } from "./texts.ts";
 
 // Espacio entre el borde y el menú a cada lado.
-const MARGEN = 2;
+const MARGIN = 2;
 // Con menos filas se quita el aire dentro y fuera del panel.
-const FILAS_CON_AIRE = 16;
-const CERRAR = "esc";
+const ROWS_WITH_PADDING = 16;
+const CLOSE = "esc";
 
-export interface Opciones {
+export interface Options {
     menu: Component;
     // Para los menús de Pi que no muestran ninguno.
-    titulo?: string | undefined;
+    title?: string | undefined;
     // Si Esc lo cierra.
-    seCierra: boolean;
+    getsClosed: boolean;
     // El activo en cada fotograma: puede cambiar con el menú abierto.
-    tema: () => Theme;
-    filasTerminal: () => number;
-    borde: (texto: string) => string;
+    topic: () => Theme;
+    terminalRows: () => number;
+    border: (text: string) => string;
 }
 
 // Dibuja un menú de Pi dentro del panel. No recibe el foco: las teclas van
 // directamente al menú, como cuando ocupa el sitio del editor.
 export class Panel implements Component {
-    private readonly opciones: Opciones;
+    private readonly options: Options;
     // Un contenedor sabe pasarle el ratón al menú; Pi no exporta cómo hacerlo.
-    private readonly caja = new Container();
-    private filas: Fila[] = [];
+    private readonly box = new Container();
+    private rows: Row[] = [];
     // Filas del panel encima de la primera del menú.
-    private encima = 0;
-    private alto = 0;
-    private ancho = 0;
-    private altoMenu = 0;
+    private above = 0;
+    private height = 0;
+    private width = 0;
+    private menuHeight = 0;
 
-    constructor(opciones: Opciones) {
-        this.opciones = opciones;
-        this.caja.addChild(opciones.menu);
+    constructor(options: Options) {
+        this.options = options;
+        this.box.addChild(options.menu);
     }
 
     // Pi invalida el menú donde está montado.
     invalidate() {}
 
-    render(ancho: number) {
-        const { titulo, seCierra, filasTerminal, borde } = this.opciones;
-        const theme = this.opciones.tema();
-        const interior = this.interior(ancho);
-        const lineas = this.caja.render(interior);
-        const contenido = adaptar(lineas);
-        if (titulo !== undefined) {
-            contenido.unshift({ texto: theme.fg("accent", theme.bold(titulo)) }, { texto: "" });
+    render(width: number) {
+        const { title, getsClosed, terminalRows, border } = this.options;
+        const theme = this.options.topic();
+        const inner = this.inner(width);
+        const lines = this.box.render(inner);
+        const content = adapt(lines);
+        if (title !== undefined) {
+            content.unshift({ text: theme.fg("accent", theme.bold(title)) }, { text: "" });
         }
-        const primera = contenido[0];
-        if (seCierra && primera && !primera.elegida) {
-            const texto = primera.texto.trimEnd();
-            const libre = interior - visibleWidth(texto) - CERRAR.length;
-            if (libre > 0) {
-                primera.texto = texto + " ".repeat(libre) + theme.fg("muted", CERRAR);
+        const first = content[0];
+        if (getsClosed && first && !first.chosen) {
+            const text = first.text.trimEnd();
+            const isFree = inner - visibleWidth(text) - CLOSE.length;
+            if (isFree > 0) {
+                first.text = text + " ".repeat(isFree) + theme.fg("muted", CLOSE);
             }
         }
 
-        const aire = filasTerminal() < FILAS_CON_AIRE ? 0 : 1;
-        this.encima = 1 + aire;
+        const padding = terminalRows() < ROWS_WITH_PADDING ? 0 : 1;
+        this.above = 1 + padding;
         // Al filtrar, el menú de Pi encoge: el panel no, para que no salte.
-        const maximo = Math.max(1, filasTerminal() - 2 - 4 * aire);
-        this.alto = Math.min(
-            maximo,
-            Math.max(contenido.length, ancho === this.ancho ? this.alto : 0),
+        const maximum = Math.max(1, terminalRows() - 2 - 4 * padding);
+        this.height = Math.min(
+            maximum,
+            Math.max(content.length, width === this.width ? this.height : 0),
         );
-        this.ancho = ancho;
-        this.altoMenu = lineas.length;
+        this.width = width;
+        this.menuHeight = lines.length;
 
-        const { filas, antes, despues } = ventana(contenido, this.alto);
-        const aviso = (texto: string): Fila => ({ texto: theme.fg("dim", texto) });
-        this.filas = [
-            ...(antes ? [aviso(`↑ ${textos().mas(antes)}`)] : []),
-            ...filas,
-            ...(despues ? [aviso(`↓ ${textos().mas(despues)}`)] : []),
+        const { rows, before, after } = windowInfo(content, this.height);
+        const notice = (text: string): Row => ({ text: theme.fg("dim", text) });
+        this.rows = [
+            ...(before ? [notice(`↑ ${texts().more(before)}`)] : []),
+            ...rows,
+            ...(after ? [notice(`↓ ${texts().more(after)}`)] : []),
         ];
-        const vacia: Fila = { texto: "" };
-        const dentro = ancho - 2 * ladoDelMarco(ancho);
-        const pintadas = [
-            ...Array<Fila>(aire).fill(vacia),
-            ...this.filas,
-            ...Array<Fila>(this.alto - this.filas.length + aire).fill(vacia),
-        ].map((fila) => pintar(fila, dentro, this.margen(ancho), theme));
-        return enmarcar(pintadas, ancho, borde);
+        const blank: Row = { text: "" };
+        const inside = width - 2 * frameSide(width);
+        const paintedOnes = [
+            ...Array<Row>(padding).fill(blank),
+            ...this.rows,
+            ...Array<Row>(this.height - this.rows.length + padding).fill(blank),
+        ].map((row) => paint(row, inside, this.margin(width), theme));
+        return frameLines(paintedOnes, width, border);
     }
 
-    handleMouse(evento: TuiMouseEvent): TuiMouseEventResult | undefined {
-        const origen = this.filas[evento.y - this.encima]?.origen;
-        const x = evento.x - ladoDelMarco(evento.width) - this.margen(evento.width);
-        const interior = this.interior(evento.width);
-        if (origen === undefined || x < 0 || x >= interior) {
+    handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
+        const origin = this.rows[event.y - this.above]?.origin;
+        const x = event.x - frameSide(event.width) - this.margin(event.width);
+        const inner = this.inner(event.width);
+        if (origin === undefined || x < 0 || x >= inner) {
             return { handled: true };
         }
-        const resultado = this.caja.handleMouse({
-            ...evento,
+        const result = this.box.handleMouse({
+            ...event,
             x,
-            y: origen,
-            width: interior,
-            height: this.altoMenu,
+            y: origin,
+            width: inner,
+            height: this.menuHeight,
         });
-        if (!resultado) {
+        if (!result) {
             return { handled: true };
         }
         // Pi daría el foco al panel: el menú ya lo tiene.
-        const { focus: _focus, ...resto } = resultado;
-        return resto;
+        const { focus: _focus, ...rest } = result;
+        return rest;
     }
 
-    private margen(ancho: number) {
-        return ladoDelMarco(ancho) === 0 ? 0 : MARGEN;
+    private margin(width: number) {
+        return frameSide(width) === 0 ? 0 : MARGIN;
     }
 
-    private interior(ancho: number) {
-        return Math.max(1, ancho - 2 * (ladoDelMarco(ancho) + this.margen(ancho)));
+    private inner(width: number) {
+        return Math.max(1, width - 2 * (frameSide(width) + this.margin(width)));
     }
 }
 
-function pintar({ texto, elegida }: Fila, ancho: number, margen: number, theme: Theme) {
-    const interior = Math.max(1, ancho - 2 * margen);
-    const recortado = visibleWidth(texto) > interior ? truncateToWidth(texto, interior, "") : texto;
-    const lado = " ".repeat(margen);
-    const relleno = " ".repeat(Math.max(0, interior - visibleWidth(recortado)));
-    if (!elegida) {
-        return lado + recortado + relleno + lado;
+function paint({ text, chosen }: Row, width: number, margin: number, theme: Theme) {
+    const inner = Math.max(1, width - 2 * margin);
+    const trimmed = visibleWidth(text) > inner ? truncateToWidth(text, inner, "") : text;
+    const side = " ".repeat(margin);
+    const filler = " ".repeat(Math.max(0, inner - visibleWidth(trimmed)));
+    if (!chosen) {
+        return side + trimmed + filler + side;
     }
     // La marca y el fondo no tocan el borde.
-    const marca = margen > 0 ? theme.fg("accent", "▌") : "";
-    const hueco = " ".repeat(Math.max(0, margen - 1));
-    const fila = marca + recortado + relleno + lado.slice(hueco.length);
-    return hueco + conFondo(fila, theme.getBgAnsi("selectedBg")) + hueco;
+    const marker = margin > 0 ? theme.fg("accent", "▌") : "";
+    const gap = " ".repeat(Math.max(0, margin - 1));
+    const row = marker + trimmed + filler + side.slice(gap.length);
+    return gap + withBackground(row, theme.getBgAnsi("selectedBg")) + gap;
 }
 
 // Los menús de Pi quitan el fondo al terminar un color: se vuelve a poner.
-function conFondo(linea: string, fondo: string) {
-    return `${fondo}${linea.replace(/\x1b\[(?:0|49|0;[\d;]*)?m/g, (quitar) => quitar + fondo)}\x1b[49m`;
+function withBackground(line: string, background: string) {
+    return `${background}${line.replace(/\x1b\[(?:0|49|0;[\d;]*)?m/g, (remove) => remove + background)}\x1b[49m`;
 }

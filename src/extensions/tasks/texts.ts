@@ -1,12 +1,12 @@
-import { crearTextos } from "../../shared/language.ts";
+import { createTexts } from "../../shared/language.ts";
 
-export const textos = crearTextos({
+export const texts = createTexts({
     en: {
-        titulo: "Tasks",
-        cuenta: (hechas: number, total: number) => `${hechas} of ${total}`,
+        title: "Tasks",
+        counter: (doneOnes: number, total: number) => `${doneOnes} of ${total}`,
     },
     es: {
-        titulo: "Tareas",
-        cuenta: (hechas, total) => `${hechas} de ${total}`,
+        title: "Tareas",
+        counter: (doneOnes, total) => `${doneOnes} de ${total}`,
     },
 });

@@ -1,23 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { despedida } from "../../src/extensions/farewell/index.ts";
+import { farewell } from "../../src/extensions/farewell/index.ts";
 
-function abrir(mode: string, { parada = true, entradas = [] as object[] } = {}) {
-    const manejadores = new Map<string, Function>();
-    let escrito = "";
-    despedida({
-        on: (evento: string, funcion: Function) => manejadores.set(evento, funcion),
+function open(mode: string, { stoppedOne = true, entries = [] as object[] } = {}) {
+    const handlers = new Map<string, Function>();
+    let written = "";
+    farewell({
+        on: (event: string, fn: Function) => handlers.set(event, fn),
         exec: async () => ({ code: 0, stdout: "rama-de-prueba\n" }),
     } as unknown as ExtensionAPI);
 
     const tui = {
-        stopped: parada,
+        stopped: stoppedOne,
         children: [],
-        terminal: { columns: 100, write: (datos: string) => (escrito += datos) },
+        terminal: { columns: 100, write: (data: string) => (written += data) },
     };
     const sessionManager = {
-        getEntries: () => entradas,
+        getEntries: () => entries,
         getSessionName: () => undefined,
         getSessionFile: () => undefined,
         isPersisted: () => true,
@@ -28,48 +28,48 @@ function abrir(mode: string, { parada = true, entradas = [] as object[] } = {}) 
         model: { id: "modelo-a", provider: "a", api: "a" },
         sessionManager,
         ui: {
-            theme: { fg: (_color: string, texto: string) => texto },
-            custom: (crear: Function) => void crear(tui, {}, {}, () => {}),
+            theme: { fg: (_color: string, text: string) => text },
+            custom: (create: Function) => void create(tui, {}, {}, () => {}),
         },
     };
     return {
-        emitir: (evento: string, datos: object = {}) => manejadores.get(evento)?.(datos, ctx),
-        escrito: () => escrito,
+        emitNotice: (event: string, data: object = {}) => handlers.get(event)?.(data, ctx),
+        written: () => written,
         sessionManager,
     };
 }
 
-const MENSAJE = { type: "message", message: { role: "user", content: "hola null" } };
+const MESSAGE = { type: "message", message: { role: "user", content: "hola null" } };
 
 test("al cerrar escribe el resumen y calla el comando de Pi", async () => {
-    const { emitir, escrito, sessionManager } = abrir("tui", { entradas: [MENSAJE] });
-    emitir("session_start");
-    await emitir("session_shutdown", { reason: "quit" });
-    for (const dato of [/Thanks for using/, /hola null/, /1 message/, /modelo-a/, /\/proyectos\/qode · rama-de-prueba/]) {
-        assert.match(escrito(), dato);
+    const { emitNotice, written, sessionManager } = open("tui", { entries: [MESSAGE] });
+    emitNotice("session_start");
+    await emitNotice("session_shutdown", { reason: "quit" });
+    for (const datum of [/Thanks for using/, /hola null/, /1 message/, /modelo-a/, /\/proyectos\/qode · rama-de-prueba/]) {
+        assert.match(written(), datum);
     }
     assert.equal(sessionManager.isPersisted(), false);
 });
 
 test("sin mensajes solo se despide", async () => {
-    const { emitir, escrito } = abrir("tui");
-    emitir("session_start");
-    await emitir("session_shutdown", { reason: "quit" });
-    assert.match(escrito(), /Thanks for using/);
-    assert.doesNotMatch(escrito(), /FOLDER/);
+    const { emitNotice, written } = open("tui");
+    emitNotice("session_start");
+    await emitNotice("session_shutdown", { reason: "quit" });
+    assert.match(written(), /Thanks for using/);
+    assert.doesNotMatch(written(), /FOLDER/);
 });
 
 test("no escribe al cambiar de sesión, sin TUI ni con la TUI en marcha", async () => {
-    for (const [mode, reason, parada] of [
+    for (const [mode, reason, stoppedOne] of [
         ["tui", "new", true],
         ["tui", "reload", true],
         ["print", "quit", true],
         ["tui", "quit", false],
     ] as const) {
-        const { emitir, escrito, sessionManager } = abrir(mode, { parada, entradas: [MENSAJE] });
-        emitir("session_start");
-        await emitir("session_shutdown", { reason });
-        assert.equal(escrito(), "", `${mode} ${reason}`);
+        const { emitNotice, written, sessionManager } = open(mode, { stoppedOne, entries: [MESSAGE] });
+        emitNotice("session_start");
+        await emitNotice("session_shutdown", { reason });
+        assert.equal(written(), "", `${mode} ${reason}`);
         assert.equal(sessionManager.isPersisted(), true);
     }
 });

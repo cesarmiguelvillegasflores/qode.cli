@@ -5,89 +5,89 @@ import { ExtensionSelectorComponent, initTheme } from "@earendil-works/pi-coding
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import type { TuiMouseEvent } from "@earendil-works/pi-tui";
-import { acotar } from "../../src/extensions/panels/question.ts";
+import { clamp } from "../../src/extensions/panels/question.ts";
 
 initTheme("dark");
 
-const RE_PAG = "\x1b[5~";
-const AV_PAG = "\x1b[6~";
+const PAGE_UP = "\x1b[5~";
+const PAGE_DOWN = "\x1b[6~";
 
-function preparar(lineas: number, alto: number) {
-    const elegidas: string[] = [];
-    const texto = Array.from({ length: lineas }, (_, i) => `linea${i + 1};`).join("\n");
-    const pregunta = new ExtensionSelectorComponent(
-        `Allow bash?\n\n${texto}`,
+function prepare(lines: number, height: number) {
+    const chosenOnes: string[] = [];
+    const text = Array.from({ length: lines }, (_, i) => `line${i + 1};`).join("\n");
+    const question = new ExtensionSelectorComponent(
+        `Allow bash?\n\n${text}`,
         ["Once", "Session", "Block"],
-        (elegida) => elegidas.push(elegida),
+        (chosen) => chosenOnes.push(chosen),
         () => {},
     );
-    const estado = { alto };
-    acotar(pregunta, {
-        alto: () => estado.alto,
-        tema: () => ({ fg: (_c: string, t: string) => t }) as unknown as Theme,
+    const status = { height };
+    clamp(question, {
+        height: () => status.height,
+        topic: () => ({ fg: (_c: string, t: string) => t }) as unknown as Theme,
     });
-    const ver = (ancho = 60) => pregunta.render(ancho).map(stripVTControlCharacters);
-    return { pregunta, estado, elegidas, ver, todo: () => ver().join("\n") };
+    const see = (width = 60) => question.render(width).map(stripVTControlCharacters);
+    return { question, status, chosenOnes, see, everything: () => see().join("\n") };
 }
 
 test("un comando más alto que la pantalla deja ver siempre las opciones", () => {
-    const p = preparar(80, 20);
-    assert.equal(p.ver().length, 20);
-    assert.match(p.todo(), /Allow bash\?/);
-    assert.match(p.todo(), /Lines 1-\d+ of 82/);
-    assert.match(p.todo(), /→ Once[^]*Session[^]*Block[^]*navigate/);
+    const p = prepare(80, 20);
+    assert.equal(p.see().length, 20);
+    assert.match(p.everything(), /Allow bash\?/);
+    assert.match(p.everything(), /Lines 1-\d+ of 82/);
+    assert.match(p.everything(), /→ Once[^]*Session[^]*Block[^]*navigate/);
     // Se elige como siempre.
-    p.pregunta.handleInput("\x1b[B");
-    assert.match(p.todo(), /→ Session/);
-    p.pregunta.handleInput("\r");
-    assert.deepEqual(p.elegidas, ["Session"]);
+    p.question.handleInput("\x1b[B");
+    assert.match(p.everything(), /→ Session/);
+    p.question.handleInput("\r");
+    assert.deepEqual(p.chosenOnes, ["Session"]);
 });
 
 test("se puede leer entero con las teclas de página, sin saltarse nada", () => {
-    const p = preparar(80, 20);
-    const vistas = new Set<string>();
+    const p = prepare(80, 20);
+    const views = new Set<string>();
     for (let i = 0; i < 40; i++) {
-        p.todo().match(/linea\d+;/g)?.forEach((linea) => vistas.add(linea));
-        p.pregunta.handleInput(AV_PAG);
+        p.everything().match(/line\d+;/g)?.forEach((line) => views.add(line));
+        p.question.handleInput(PAGE_DOWN);
     }
-    assert.equal(vistas.size, 80);
-    assert.match(p.todo(), /-82 of 82/);
-    assert.match(p.todo(), /linea80;[^]*→ Once/);
+    assert.equal(views.size, 80);
+    assert.match(p.everything(), /-82 of 82/);
+    assert.match(p.everything(), /line80;[^]*→ Once/);
     for (let i = 0; i < 40; i++) {
-        p.pregunta.handleInput(RE_PAG);
+        p.question.handleInput(PAGE_UP);
     }
-    assert.match(p.todo(), /Lines 1-/);
+    assert.match(p.everything(), /Lines 1-/);
 });
 
 test("la rueda y shift con las flechas lo mueven de línea en línea", () => {
-    const p = preparar(80, 20);
-    p.ver();
-    p.pregunta.handleMouse({ type: "wheel", wheelDelta: 3, x: 1, y: 1 } as TuiMouseEvent);
-    assert.match(p.todo(), /Lines 4-/);
-    p.pregunta.handleInput("\x1b[1;2A");
-    assert.match(p.todo(), /Lines 3-/);
-    p.pregunta.handleInput("\x1b[1;2B");
-    assert.match(p.todo(), /Lines 4-/);
+    const p = prepare(80, 20);
+    p.see();
+    p.question.handleMouse({ type: "wheel", wheelDelta: 3, x: 1, y: 1 } as TuiMouseEvent);
+    assert.match(p.everything(), /Lines 4-/);
+    p.question.handleInput("\x1b[1;2A");
+    assert.match(p.everything(), /Lines 3-/);
+    p.question.handleInput("\x1b[1;2B");
+    assert.match(p.everything(), /Lines 4-/);
 });
 
 test("si cabe se queda como estaba y no toca las teclas de página", () => {
-    const p = preparar(3, 30);
-    assert.doesNotMatch(p.todo(), /Lines/);
-    assert.equal((p.pregunta as any).capturesViewportInput, false);
-    p.estado.alto = 10;
-    assert.match(p.todo(), /Lines/);
-    assert.equal((p.pregunta as any).capturesViewportInput, true);
+    const p = prepare(3, 30);
+    assert.doesNotMatch(p.everything(), /Lines/);
+    assert.equal((p.question as any).capturesViewportInput, false);
+    p.status.height = 10;
+    assert.match(p.everything(), /Lines/);
+    assert.equal((p.question as any).capturesViewportInput, true);
 });
 
 test("cabe en el alto que haya y nunca pierde las opciones", () => {
-    const p = preparar(80, 40);
-    for (let alto = 10; alto <= 90; alto++) {
-        p.estado.alto = alto;
-        for (const ancho of [30, 60, 120]) {
-            const lineas = p.ver(ancho);
-            assert.ok(lineas.length <= alto, `${alto}: ${lineas.length}`);
-            assert.ok(lineas.every((linea) => visibleWidth(linea) <= ancho));
-            assert.match(lineas.join("\n"), /Once[^]*Session[^]*Block/);
+    const p = prepare(80, 40);
+    for (let height = 10; height <= 90; height++) {
+        p.status.height = height;
+        for (const width of [30, 60, 120]) {
+            const lines = p.see(width);
+            assert.ok(lines.length <= height, `${height}: ${lines.length}`);
+            assert.ok(lines.every((line) => visibleWidth(line) <= width));
+            assert.match(lines.join("\n"), /Once[^]*Session[^]*Block/);
         }
     }
 });

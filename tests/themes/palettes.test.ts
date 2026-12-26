@@ -3,9 +3,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { CARPETA_PALETAS } from "../../src/extensions/themes/catalog.ts";
+import { PALETTES_FOLDER } from "../../src/extensions/themes/catalog.ts";
 
-interface TemaJson {
+interface ThemeJson {
     name: string;
     appearance: string;
     vars: Record<string, string>;
@@ -13,51 +13,51 @@ interface TemaJson {
     export: Record<string, string>;
 }
 
-const archivos = readdirSync(CARPETA_PALETAS).filter((a) => a.endsWith(".json"));
-const temas = archivos.map((archivo) => ({
-    archivo,
-    tema: JSON.parse(readFileSync(join(CARPETA_PALETAS, archivo), "utf8")) as TemaJson,
+const files = readdirSync(PALETTES_FOLDER).filter((a) => a.endsWith(".json"));
+const themes = files.map((file) => ({
+    file,
+    theme: JSON.parse(readFileSync(join(PALETTES_FOLDER, file), "utf8")) as ThemeJson,
 }));
 
 // El esquema de Pi no se exporta desde el paquete: se carga por su ruta.
-const esquema = pathToFileURL(
+const scheme = pathToFileURL(
     join(
         import.meta.dirname,
         "../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme-schema.js",
     ),
 ).href;
-const { validateThemeJson } = await import(esquema);
+const { validateThemeJson } = await import(scheme);
 
 test("cada tema cumple el esquema de Pi y se llama como su archivo", () => {
-    assert.ok(temas.length > 0);
-    for (const { archivo, tema } of temas) {
-        validateThemeJson(archivo, tema);
-        assert.equal(`${tema.name}.json`, archivo);
+    assert.ok(themes.length > 0);
+    for (const { file, theme } of themes) {
+        validateThemeJson(file, theme);
+        assert.equal(`${theme.name}.json`, file);
     }
 });
 
 test("todos comparten las mismas variables, colores y export", () => {
-    const [primero] = temas;
-    assert.ok(primero);
-    for (const { archivo, tema } of temas) {
-        assert.deepEqual(Object.keys(tema.vars), Object.keys(primero.tema.vars), archivo);
-        assert.deepEqual(tema.colors, primero.tema.colors, archivo);
-        assert.deepEqual(tema.export, primero.tema.export, archivo);
+    const [firstOne] = themes;
+    assert.ok(firstOne);
+    for (const { file, theme } of themes) {
+        assert.deepEqual(Object.keys(theme.vars), Object.keys(firstOne.theme.vars), file);
+        assert.deepEqual(theme.colors, firstOne.theme.colors, file);
+        assert.deepEqual(theme.export, firstOne.theme.export, file);
     }
 });
 
 test("los colores y el export solo usan variables, y las variables son hex", () => {
-    for (const { archivo, tema } of temas) {
-        for (const valor of [...Object.values(tema.colors), ...Object.values(tema.export)]) {
-            assert.ok(valor in tema.vars, `${archivo}: ${valor}`);
+    for (const { file, theme } of themes) {
+        for (const value of [...Object.values(theme.colors), ...Object.values(theme.export)]) {
+            assert.ok(value in theme.vars, `${file}: ${value}`);
         }
-        for (const valor of Object.values(tema.vars)) {
-            assert.match(valor, /^#[0-9a-f]{6}$/, archivo);
+        for (const value of Object.values(theme.vars)) {
+            assert.match(value, /^#[0-9a-f]{6}$/, file);
         }
     }
 });
 
-function luminancia(hex: string): number {
+function luminance(hex: string): number {
     const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => {
         const c = parseInt(hex.slice(i, i + 2), 16) / 255;
         return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -65,24 +65,24 @@ function luminancia(hex: string): number {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function contraste(a: string, b: string): number {
-    const [claro, oscuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
-    return (claro! + 0.05) / (oscuro! + 0.05);
+function contrast(a: string, b: string): number {
+    const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (light! + 0.05) / (dark! + 0.05);
 }
 
 test("el texto se lee sobre el fondo y sobre cada panel", () => {
-    const fondos = ["fondo", "fondoMensaje", "fondoSeleccion", "fondoBusqueda", "fondoPendiente", "fondoExito", "fondoError", "fondoPersonal"];
-    for (const { archivo, tema } of temas) {
-        for (const fondo of fondos) {
-            const valor = contraste(tema.vars.texto!, tema.vars[fondo]!);
-            assert.ok(valor >= 4.5, `${archivo}: texto sobre ${fondo} = ${valor.toFixed(2)}`);
+    const backgrounds = ["background", "messageBackground", "selectedBackground", "searchBackground", "pendingBackground", "successBackground", "errorBackground", "customBackground"];
+    for (const { file, theme } of themes) {
+        for (const background of backgrounds) {
+            const value = contrast(theme.vars.text!, theme.vars[background]!);
+            assert.ok(value >= 4.5, `${file}: texto sobre ${background} = ${value.toFixed(2)}`);
         }
     }
 });
 
 test("la apariencia corresponde al fondo", () => {
-    for (const { archivo, tema } of temas) {
-        const claro = luminancia(tema.vars.fondo!) > 0.5;
-        assert.equal(tema.appearance, claro ? "light" : "dark", archivo);
+    for (const { file, theme } of themes) {
+        const light = luminance(theme.vars.background!) > 0.5;
+        assert.equal(theme.appearance, light ? "light" : "dark", file);
     }
 });

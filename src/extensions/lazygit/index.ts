@@ -1,113 +1,113 @@
 import { copyToClipboard } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import { TECLA_CAMBIOS, TECLA_LAZYGIT, nombreDeTecla } from "../../shared/shortcuts.ts";
-import { EVENTO_LAZYGIT, EVENTO_REPOSITORIO, git } from "../../shared/git.ts";
-import { EVENTO_IDIOMA } from "../../shared/language.ts";
-import { prestarTerminal } from "../../shared/terminal.ts";
-import { escaparLinea } from "../../shared/text.ts";
-import { componenteConFoco, esEditor, obtenerTui, sinPreguntas } from "../../shared/tui.ts";
-import { ENLACE, esteSistema, ordenPara } from "./install.ts";
-import { textos } from "./texts.ts";
+import { CHANGES_KEY, LAZYGIT_KEY, keyName } from "../../shared/shortcuts.ts";
+import { LAZYGIT_EVENT, REPOSITORY_EVENT, git } from "../../shared/git.ts";
+import { LANGUAGE_EVENT } from "../../shared/language.ts";
+import { lendTerminal } from "../../shared/terminal.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { focusedComponent, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
+import { LINK, thisSystem, commandFor } from "./install.ts";
+import { texts } from "./texts.ts";
 
-const PROGRAMA = "lazygit";
+const PROGRAM = "lazygit";
 
 // Abre lazygit en la terminal de qode: /lazygit, Alt+G, la rama del panel de estado o
 // el botón de la vista de cambios. No viene con qode: si falta, dice cómo instalarlo.
 export function lazygit(pi: ExtensionAPI) {
-    let contexto: ExtensionContext | undefined;
-    let abierto = false;
+    let context: ExtensionContext | undefined;
+    let isOpen = false;
 
-    async function abrir(ctx: ExtensionContext) {
-        if (abierto || ctx.mode !== "tui") {
+    async function open(ctx: ExtensionContext) {
+        if (isOpen || ctx.mode !== "tui") {
             return;
         }
-        abierto = true;
+        isOpen = true;
         try {
-            await mostrar(ctx);
+            await show(ctx);
         } finally {
-            abierto = false;
+            isOpen = false;
         }
     }
 
-    async function mostrar(ctx: ExtensionContext) {
-        const ejecutar = pi.exec.bind(pi);
-        const t = textos();
-        const { code } = await ejecutar(PROGRAMA, ["--version"], { cwd: ctx.cwd, timeout: 5000 }).catch(() => ({ code: 1 }));
+    async function show(ctx: ExtensionContext) {
+        const execute = pi.exec.bind(pi);
+        const t = texts();
+        const { code } = await execute(PROGRAM, ["--version"], { cwd: ctx.cwd, timeout: 5000 }).catch(() => ({ code: 1 }));
         if (code !== 0) {
-            await ensenarAInstalar(ctx);
+            await showHowToInstall(ctx);
             return;
         }
-        if ((await git(ejecutar, ctx.cwd, ["rev-parse", "--git-dir"])) === undefined) {
-            ctx.ui.notify(t.sinGit(nombreDeTecla(TECLA_CAMBIOS)), "info");
+        if ((await git(execute, ctx.cwd, ["rev-parse", "--git-dir"])) === undefined) {
+            ctx.ui.notify(t.noGit(keyName(CHANGES_KEY)), "info");
             return;
         }
         if (!ctx.isIdle()) {
-            const { titulo, detalle, si, no } = t.trabajando;
-            if ((await ctx.ui.select(`${titulo}\n\n${detalle}`, [si, no])) !== si) {
+            const { title, detail, yes, no } = t.working;
+            if ((await ctx.ui.select(`${title}\n\n${detail}`, [yes, no])) !== yes) {
                 return;
             }
         }
-        const fallo = await prestarTerminal(obtenerTui(ctx), {
-            programa: PROGRAMA,
+        const failure = await lendTerminal(getTui(ctx), {
+            program: PROGRAM,
             args: [],
-            carpeta: ctx.cwd,
+            folder: ctx.cwd,
         });
         // Otra rama, otro commit…
-        pi.events.emit(EVENTO_REPOSITORIO, ctx.cwd);
-        if (fallo !== undefined) {
-            ctx.ui.notify(t.fallo(escaparLinea(fallo)), "error");
+        pi.events.emit(REPOSITORY_EVENT, ctx.cwd);
+        if (failure !== undefined) {
+            ctx.ui.notify(t.failure(escapeLine(failure)), "error");
         }
     }
 
-    async function ensenarAInstalar(ctx: ExtensionContext) {
-        const t = textos();
-        const orden = ordenPara(esteSistema());
-        if ((await ctx.ui.select(t.instalar(orden, ENLACE), [t.copiar, t.cerrar])) !== t.copiar) {
+    async function showHowToInstall(ctx: ExtensionContext) {
+        const t = texts();
+        const order = commandFor(thisSystem());
+        if ((await ctx.ui.select(t.install(order, LINK), [t.copy, t.close])) !== t.copy) {
             return;
         }
         try {
-            await copyToClipboard(orden);
-            ctx.ui.notify(t.copiada(nombreDeTecla(TECLA_LAZYGIT)), "info");
+            await copyToClipboard(order);
+            ctx.ui.notify(t.copiedOne(keyName(LAZYGIT_KEY)), "info");
         } catch {
-            ctx.ui.notify(t.sinCopiar, "warning");
+            ctx.ui.notify(t.notCopying, "warning");
         }
     }
 
-    pi.events.on(EVENTO_LAZYGIT, () => {
+    pi.events.on(LAZYGIT_EVENT, () => {
         // Con un clic se puede pedir también durante una pregunta.
-        if (contexto && sinPreguntas(obtenerTui(contexto))()) {
-            void abrir(contexto);
+        if (context && noQuestions(getTui(context))()) {
+            void open(context);
         }
     });
     pi.on("session_shutdown", () => {
-        contexto = undefined;
+        context = undefined;
     });
 
     pi.on("session_start", (_e, ctx) => {
         if (ctx.mode !== "tui") {
             return;
         }
-        contexto = ctx;
-        const tui = obtenerTui(ctx);
-        ctx.ui.onTerminalInput((datos) => {
+        context = ctx;
+        const tui = getTui(ctx);
+        ctx.ui.onTerminalInput((data) => {
             // En los menús las teclas son suyas.
-            if (!matchesKey(datos, TECLA_LAZYGIT) || isKeyRelease(datos) || !esEditor(componenteConFoco(tui))) {
+            if (!matchesKey(data, LAZYGIT_KEY) || isKeyRelease(data) || !isEditor(focusedComponent(tui))) {
                 return undefined;
             }
-            if (!isKeyRepeat(datos)) {
-                void abrir(ctx);
+            if (!isKeyRepeat(data)) {
+                void open(ctx);
             }
             return { consume: true };
         });
     });
 
-    function registrar() {
+    function register() {
         pi.registerCommand("lazygit", {
-            description: textos().descripcion,
-            handler: (_argumentos, ctx) => abrir(ctx),
+            description: texts().description,
+            handler: (_args, ctx) => open(ctx),
         });
     }
-    registrar();
-    pi.events.on(EVENTO_IDIOMA, registrar);
+    register();
+    pi.events.on(LANGUAGE_EVENT, register);
 }

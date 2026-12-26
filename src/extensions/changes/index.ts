@@ -2,234 +2,234 @@ import { copyToClipboard, getLanguageFromPath, highlightCode } from "@earendil-w
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import { EVENTO_EDITAR, EVENTO_GUARDADO, EVENTO_VER_CAMBIOS } from "../../shared/files.ts";
-import type { AvisoEditar, AvisoGuardado, AvisoVerCambios } from "../../shared/files.ts";
-import { TECLA_CAMBIOS } from "../../shared/shortcuts.ts";
-import { leerArboles, leerEntero, sumar } from "../../shared/changes.ts";
-import { abreviarCarpeta } from "../../shared/folder.ts";
-import { peticionesDe } from "../../shared/edits.ts";
-import { editarArchivo } from "../../shared/editor/file.ts";
-import { leer } from "../../shared/editor/disk.ts";
-import { leerEditorPropio } from "../../shared/ownEditor.ts";
-import { textos as textosDelEditor } from "../../shared/editor/texts.ts";
-import { EVENTO_LAZYGIT, EVENTO_REPOSITORIO } from "../../shared/git.ts";
-import { EVENTO_IDIOMA } from "../../shared/language.ts";
-import { columnasReservadas } from "../../shared/side.ts";
-import { escaparLinea } from "../../shared/text.ts";
-import { buscarContenedor, componenteConFoco, esEditor, obtenerTui, sinPreguntas } from "../../shared/tui.ts";
-import { consultar } from "./query.ts";
-import { Guia } from "./guide.ts";
-import type { Anfitrion } from "./guide.ts";
-import type { Elegible } from "./list.ts";
-import { Recuerdo } from "./recall.ts";
-import { crearRepositorio, sePuedeCrear } from "./repository.ts";
-import { textos } from "./texts.ts";
-import { Vista } from "./view.ts";
+import { EDIT_EVENT, SAVED_EVENT, SHOW_CHANGES_EVENT } from "../../shared/files.ts";
+import type { EditNotice, SavedNotice, ShowChangesNotice } from "../../shared/files.ts";
+import { CHANGES_KEY } from "../../shared/shortcuts.ts";
+import { readTrees, readWhole, addUp } from "../../shared/changes.ts";
+import { abbreviateFolder } from "../../shared/folder.ts";
+import { requestsOf } from "../../shared/edits.ts";
+import { editFile } from "../../shared/editor/file.ts";
+import { read } from "../../shared/editor/disk.ts";
+import { readOwnEditor } from "../../shared/ownEditor.ts";
+import { texts as editorTexts } from "../../shared/editor/texts.ts";
+import { LAZYGIT_EVENT, REPOSITORY_EVENT } from "../../shared/git.ts";
+import { LANGUAGE_EVENT } from "../../shared/language.ts";
+import { reservedColumns } from "../../shared/side.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { findContainer, focusedComponent, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
+import { query } from "./query.ts";
+import { Guide } from "./guide.ts";
+import type { Host } from "./guide.ts";
+import type { Selectable } from "./list.ts";
+import { MemoryEntry } from "./recall.ts";
+import { createRepository, canBeCreated } from "./repository.ts";
+import { texts } from "./texts.ts";
+import { View } from "./view.ts";
 
 // Fuera de la extensión, que pi vuelve a crear con cada sesión: dura lo que qode abierto.
-const recuerdo = new Recuerdo();
+const memoryEntry = new MemoryEntry();
 
 // Lo que hay sin confirmar en git, con el diff de cada archivo: /qode:changes o
 // Ctrl+R.
-export function cambios(pi: ExtensionAPI) {
-    let abierto = false;
-    let contexto: ExtensionContext | undefined;
-    let vista: Vista | undefined;
+export function changes(pi: ExtensionAPI) {
+    let isOpen = false;
+    let context: ExtensionContext | undefined;
+    let view: View | undefined;
     // null en la vista abierta, y si ya saludó desde que se abrió qode.
-    let guia: Guia | undefined;
-    let saludado = false;
+    let guide: Guide | undefined;
+    let greeted = false;
 
-    async function abrir(ctx: ExtensionContext, ruta?: string) {
-        if (abierto) {
+    async function open(ctx: ExtensionContext, path?: string) {
+        if (isOpen) {
             return;
         }
-        abierto = true;
+        isOpen = true;
         try {
-            await mostrar(ctx, ruta);
+            await show(ctx, path);
         } catch (error) {
             ctx.ui.notify(
-                textos().fallo(escaparLinea(error instanceof Error ? error.message : String(error))),
+                texts().failure(escapeLine(error instanceof Error ? error.message : String(error))),
                 "error",
             );
         } finally {
-            vista = undefined;
-            abierto = false;
+            view = undefined;
+            isOpen = false;
         }
     }
 
     // Sin git no hay con qué comparar. Se crea solo si el usuario lo elige.
-    async function ofrecerRepositorio(ctx: ExtensionContext) {
-        if (ctx.mode !== "tui" || !sePuedeCrear(ctx.cwd)) {
+    async function offerRepository(ctx: ExtensionContext) {
+        if (ctx.mode !== "tui" || !canBeCreated(ctx.cwd)) {
             return false;
         }
-        const t = textos();
-        const opciones = [t.crearRepo, t.noCrearRepo];
-        const elegida = await ctx.ui.select(t.ofrecerRepo(escaparLinea(abreviarCarpeta(ctx.cwd))), opciones);
-        if (elegida !== t.crearRepo) {
+        const t = texts();
+        const options = [t.createRepo, t.doNotCreateRepo];
+        const chosen = await ctx.ui.select(t.offerRepo(escapeLine(abbreviateFolder(ctx.cwd))), options);
+        if (chosen !== t.createRepo) {
             return false;
         }
-        if (!(await crearRepositorio(pi.exec.bind(pi), ctx.cwd))) {
-            throw new Error(t.repoFallido);
+        if (!(await createRepository(pi.exec.bind(pi), ctx.cwd))) {
+            throw new Error(t.repoFailed);
         }
-        pi.events.emit(EVENTO_REPOSITORIO, ctx.cwd);
-        ctx.ui.notify(t.repoCreado, "info");
+        pi.events.emit(REPOSITORY_EVENT, ctx.cwd);
+        ctx.ui.notify(t.repoCreated, "info");
         return true;
     }
 
     // Con `ruta` (absoluta), directamente los cambios de ese archivo.
-    async function mostrar(ctx: ExtensionContext, ruta?: string) {
-        const ejecutar = pi.exec.bind(pi);
-        let arboles = await leerArboles(ejecutar, ctx.cwd);
-        if (!arboles && ruta === undefined && (await ofrecerRepositorio(ctx))) {
-            arboles = await leerArboles(ejecutar, ctx.cwd);
+    async function show(ctx: ExtensionContext, path?: string) {
+        const execute = pi.exec.bind(pi);
+        let trees = await readTrees(execute, ctx.cwd);
+        if (!trees && path === undefined && (await offerRepository(ctx))) {
+            trees = await readTrees(execute, ctx.cwd);
         }
-        const archivos = arboles?.flatMap(({ cambios }) => cambios.archivos) ?? [];
-        const t = textos();
-        const tieneCambios = arboles?.some(({ cambios }) =>
-            cambios.archivos.some((archivo) => join(cambios.raiz, archivo.ruta) === ruta),
+        const files = trees?.flatMap(({ changes }) => changes.files) ?? [];
+        const t = texts();
+        const hasChanges = trees?.some(({ changes }) =>
+            changes.files.some((file) => join(changes.root, file.path) === path),
         );
-        if (ruta !== undefined && !tieneCambios) {
+        if (path !== undefined && !hasChanges) {
             // Se confirmó mientras tanto: ya no hay cambios que enseñar.
-            pi.events.emit(EVENTO_EDITAR, { ruta } satisfies AvisoEditar);
+            pi.events.emit(EDIT_EVENT, { path } satisfies EditNotice);
             return;
         }
-        if (!arboles || archivos.length === 0) {
-            ctx.ui.notify(arboles ? t.sinCambios : t.sinGit, "info");
+        if (!trees || files.length === 0) {
+            ctx.ui.notify(trees ? t.noChanges : t.noGit, "info");
             return;
         }
         if (ctx.mode !== "tui") {
-            const { mas, menos } = sumar(archivos);
-            ctx.ui.notify(t.resumen(archivos.length, mas, menos), "info");
+            const { more, less } = addUp(files);
+            ctx.ui.notify(t.summary(files.length, more, less), "info");
             return;
         }
-        const tuiActual = obtenerTui(ctx);
-        const reserva = columnasReservadas();
-        const abrirEditor = async (
+        const currentTui = getTui(ctx);
+        const reservation = reservedColumns();
+        const openEditor = async (
             theme: Theme,
-            redibujar: () => void,
-            { archivo, ruta }: Elegible,
-            linea: number | undefined,
-            cerrar: () => void,
+            redraw: () => void,
+            { file, path }: Selectable,
+            line: number | undefined,
+            close: () => void,
         ) => {
-            const leido = await leer(ruta);
-            if ("motivo" in leido) {
-                return textos().noSeEdita(textosDelEditor().motivos[leido.motivo]);
+            const wasRead = await read(path);
+            if ("reason" in wasRead) {
+                return texts().notEditable(editorTexts().reasons[wasRead.reason]);
             }
-            return editarArchivo(leido, {
-                ruta,
-                visible: archivo.ruta,
-                linea,
+            return editFile(wasRead, {
+                path,
+                visible: file.path,
+                line,
                 theme,
-                redibujar,
-                cerrar,
-                alGuardar: () => pi.events.emit(EVENTO_GUARDADO, { ruta } satisfies AvisoGuardado),
+                redraw,
+                close,
+                onSave: () => pi.events.emit(SAVED_EVENT, { path } satisfies SavedNotice),
             });
         };
-        guia = undefined;
+        guide = undefined;
         await ctx.ui.custom<void>(
-            (tui, theme, _teclas, terminar) => {
-                const editor = buscarContenedor(tui)?.children.find(esEditor);
-                const redibujar = () => tui.requestRender();
-                const crearGuia = (anfitrion: Anfitrion) =>
-                    (guia = new Guia(
+            (tui, theme, _keys, terminate) => {
+                const editor = findContainer(tui)?.children.find(isEditor);
+                const redraw = () => tui.requestRender();
+                const createGuide = (host: Host) =>
+                    (guide = new Guide(
                         {
                             tui,
-                            tema: () => ctx.ui.theme,
-                            recuerdo,
-                            saludar: !saludado,
-                            alSaludar: () => (saludado = true),
-                            consultar: (pedido, signal) => consultar(ctx, pedido, signal),
-                            peticionesDe: (archivo) =>
-                                peticionesDe(ctx.sessionManager.getBranch(), ctx.cwd, archivo),
+                            topic: () => ctx.ui.theme,
+                            memoryEntry,
+                            greet: !greeted,
+                            onGreet: () => (greeted = true),
+                            query: (requested, signal) => query(ctx, requested, signal),
+                            requestsOf: (file) =>
+                                requestsOf(ctx.sessionManager.getBranch(), ctx.cwd, file),
                         },
-                        anfitrion,
+                        host,
                     ));
-                vista = new Vista({
+                view = new View({
                     // En una lección de la ayuda, null ya está en pantalla.
-                    ...(reserva === 0 && { crearGuia }),
-                    arboles,
-                    inicial: ruta,
-                    abrirEditor: (...pedido) => abrirEditor(theme, redibujar, ...pedido),
-                    abrirEnElSuyo: ({ ruta }, linea) =>
-                        pi.events.emit(EVENTO_EDITAR, {
-                            ruta,
-                            ...(linea !== undefined && { linea }),
-                            enElSuyo: true,
-                            avisar: (texto) => vista?.avisar(texto),
-                        } satisfies AvisoEditar),
-                    siempreEnElSuyo: () => leerEditorPropio().siempre,
-                    releer: () => leerArboles(ejecutar, ctx.cwd),
-                    leerDiff: ({ cambios, archivo }) => leerEntero(ejecutar, cambios, archivo),
-                    colorear: (archivo, texto) => {
-                        const lenguaje = getLanguageFromPath(archivo);
-                        return lenguaje ? highlightCode(texto, lenguaje) : [];
+                    ...(reservation === 0 && { createGuide }),
+                    trees,
+                    initial: path,
+                    openEditor: (...requested) => openEditor(theme, redraw, ...requested),
+                    openInItsOwn: ({ path }, line) =>
+                        pi.events.emit(EDIT_EVENT, {
+                            path,
+                            ...(line !== undefined && { line }),
+                            inItsOwn: true,
+                            announce: (text) => view?.announce(text),
+                        } satisfies EditNotice),
+                    alwaysInItsOwn: () => readOwnEditor().always,
+                    reread: () => readTrees(execute, ctx.cwd),
+                    readDiff: ({ changes, file }) => readWhole(execute, changes, file),
+                    colorize: (file, text) => {
+                        const syntax = getLanguageFromPath(file);
+                        return syntax ? highlightCode(text, syntax) : [];
                     },
-                    copiar: (texto) => void copyToClipboard(texto).catch(() => {}),
+                    copy: (text) => void copyToClipboard(text).catch(() => {}),
                     theme,
-                    filasTerminal: () => tui.terminal.rows,
-                    borde: (texto) => editor?.borderColor?.(texto) ?? texto,
-                    redibujar,
-                    abrirLazygit: () => pi.events.emit(EVENTO_LAZYGIT, undefined),
-                    cerrar: () => terminar(),
+                    terminalRows: () => tui.terminal.rows,
+                    border: (text) => editor?.borderColor?.(text) ?? text,
+                    redraw,
+                    openLazygit: () => pi.events.emit(LAZYGIT_EVENT, undefined),
+                    close: () => terminate(),
                 });
-                return vista;
+                return view;
             },
             {
                 overlay: true,
                 // Con la vista ya puesta, null queda delante.
-                onHandle: () => guia?.aparecer(),
+                onHandle: () => guide?.appear(),
                 overlayOptions: {
                     // A pantalla completa. Durante una lección de la ayuda, null va
                     // a su izquierda.
                     anchor: "top-right",
-                    width: reserva === 0 ? "100%" : Math.max(1, tuiActual.terminal.columns - reserva),
-                    visible: sinPreguntas(tuiActual),
+                    width: reservation === 0 ? "100%" : Math.max(1, currentTui.terminal.columns - reservation),
+                    visible: noQuestions(currentTui),
                 },
             },
         );
     }
 
-    pi.events.on(EVENTO_VER_CAMBIOS, (datos) => {
+    pi.events.on(SHOW_CHANGES_EVENT, (data) => {
         // Con un clic se puede pedir también durante una pregunta.
-        if (contexto && sinPreguntas(obtenerTui(contexto))()) {
-            void abrir(contexto, (datos as AvisoVerCambios).ruta);
+        if (context && noQuestions(getTui(context))()) {
+            void open(context, (data as ShowChangesNotice).path);
         }
     });
     // Al volver de lazygit o del editor del usuario, por ejemplo.
-    pi.events.on(EVENTO_REPOSITORIO, () => void vista?.releer());
+    pi.events.on(REPOSITORY_EVENT, () => void view?.reread());
     pi.on("session_shutdown", () => {
-        contexto = undefined;
-        guia?.cerrar();
+        context = undefined;
+        guide?.close();
     });
 
     pi.on("session_start", (_e, ctx) => {
         if (ctx.mode !== "tui") {
             return;
         }
-        contexto = ctx;
-        const tui = obtenerTui(ctx);
-        ctx.ui.onTerminalInput((datos) => {
+        context = ctx;
+        const tui = getTui(ctx);
+        ctx.ui.onTerminalInput((data) => {
             // En los menús las teclas son suyas: en /resume renombra.
             if (
-                !matchesKey(datos, TECLA_CAMBIOS) ||
-                isKeyRelease(datos) ||
-                !esEditor(componenteConFoco(tui))
+                !matchesKey(data, CHANGES_KEY) ||
+                isKeyRelease(data) ||
+                !isEditor(focusedComponent(tui))
             ) {
                 return undefined;
             }
-            if (!isKeyRepeat(datos)) {
-                void abrir(ctx);
+            if (!isKeyRepeat(data)) {
+                void open(ctx);
             }
             return { consume: true };
         });
     });
 
-    function registrar() {
+    function register() {
         pi.registerCommand("qode:changes", {
-            description: textos().descripcion,
-            handler: (_argumentos, ctx) => abrir(ctx),
+            description: texts().description,
+            handler: (_args, ctx) => open(ctx),
         });
     }
-    registrar();
-    pi.events.on(EVENTO_IDIOMA, registrar);
+    register();
+    pi.events.on(LANGUAGE_EVENT, register);
 }

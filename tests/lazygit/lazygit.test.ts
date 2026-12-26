@@ -4,96 +4,96 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { EVENTO_REPOSITORIO } from "../../src/shared/git.ts";
-import { prestarTerminal } from "../../src/shared/terminal.ts";
+import { REPOSITORY_EVENT } from "../../src/shared/git.ts";
+import { lendTerminal } from "../../src/shared/terminal.ts";
 import { lazygit } from "../../src/extensions/lazygit/index.ts";
-import { ordenPara } from "../../src/extensions/lazygit/install.ts";
-import { textos } from "../../src/extensions/lazygit/texts.ts";
+import { commandFor } from "../../src/extensions/lazygit/install.ts";
+import { texts } from "../../src/extensions/lazygit/texts.ts";
 
-const linux = (distribucion?: string) => ordenPara({ plataforma: "linux", distribucion });
+const linux = (osRelease?: string) => commandFor({ platform: "linux", osRelease });
 
 test("el comando para instalarlo es el de cada sistema", () => {
     assert.equal(linux("NAME=Arch\nID=arch\n"), "sudo pacman -S lazygit");
     assert.equal(linux('ID="cachyos"\nID_LIKE="arch"\n'), "sudo pacman -S lazygit");
     assert.equal(linux("ID=fedora\nVARIANT_ID=workstation"), "sudo dnf install lazygit");
     // No lo tienen, o lo tienen viejo.
-    for (const otra of [undefined, "", "ID=ubuntu\nID_LIKE=debian", 'ID="rocky"\nID_LIKE="rhel fedora"']) {
-        assert.match(linux(otra), /^curl .*install\.sh \| sh$/);
+    for (const another of [undefined, "", "ID=ubuntu\nID_LIKE=debian", 'ID="rocky"\nID_LIKE="rhel fedora"']) {
+        assert.match(linux(another), /^curl .*install\.sh \| sh$/);
     }
-    assert.match(ordenPara({ plataforma: "win32" }), /^winget/);
-    assert.match(ordenPara({ plataforma: "darwin", homebrew: true }), /^brew/);
-    assert.match(ordenPara({ plataforma: "darwin" }), /^curl/);
+    assert.match(commandFor({ platform: "win32" }), /^winget/);
+    assert.match(commandFor({ platform: "darwin", homebrew: true }), /^brew/);
+    assert.match(commandFor({ platform: "darwin" }), /^curl/);
 });
 
-function preparar({ instalado = true, repo = true, quieto = true, respuesta = undefined as string | undefined } = {}) {
+function prepare({ installed = true, repo = true, still = true, reply = undefined as string | undefined } = {}) {
     let handler: any;
-    const hecho: string[] = [];
-    const preguntas: string[] = [];
-    const avisos: string[] = [];
+    const done: string[] = [];
+    const questions: string[] = [];
+    const notices: string[] = [];
     // Pone en el PATH un lazygit que no hace nada.
     const dir = mkdtempSync(join(tmpdir(), "qode-"));
     writeFileSync(join(dir, "lazygit"), '#!/bin/sh\n: > "$0.abierto"\n');
     chmodSync(join(dir, "lazygit"), 0o755);
     const tui = {
-        stop: () => hecho.push("parar"),
-        start: () => hecho.push("seguir"),
+        stop: () => done.push("stop"),
+        start: () => done.push("follow"),
         requestRender() {},
     };
     lazygit({
         on() {},
-        events: { on() {}, emit: (evento: string) => hecho.push(evento) },
-        registerCommand: (_n: string, opciones: any) => (handler = opciones.handler),
-        exec: async (comando: string) => ({ code: (comando === "git" ? repo : instalado) ? 0 : 1, stdout: "" }),
+        events: { on() {}, emit: (event: string) => done.push(event) },
+        registerCommand: (_n: string, options: any) => (handler = options.handler),
+        exec: async (command: string) => ({ code: (command === "git" ? repo : installed) ? 0 : 1, stdout: "" }),
     } as unknown as ExtensionAPI);
-    const abrir = async () => {
-        const antes = process.env["PATH"];
-        process.env["PATH"] = `${dir}:${antes}`;
+    const open = async () => {
+        const before = process.env["PATH"];
+        process.env["PATH"] = `${dir}:${before}`;
         try {
             await handler("", {
                 cwd: dir,
                 mode: "tui",
-                isIdle: () => quieto,
+                isIdle: () => still,
                 ui: {
-                    notify: (texto: string) => avisos.push(texto),
-                    select: async (titulo: string) => (preguntas.push(titulo), respuesta),
+                    notify: (text: string) => notices.push(text),
+                    select: async (title: string) => (questions.push(title), reply),
                     custom: (f: Function) => void f(tui, {}, {}, () => {}),
                 },
             });
             return existsSync(join(dir, "lazygit.abierto"));
         } finally {
-            process.env["PATH"] = antes;
+            process.env["PATH"] = before;
             rmSync(dir, { recursive: true, force: true });
         }
     };
-    return { abrir, hecho, preguntas, avisos };
+    return { open, done, questions, notices };
 }
 
 test("le deja la terminal y al volver se lee git otra vez", { skip: process.platform === "win32" }, async () => {
-    const p = preparar();
-    assert.equal(await p.abrir(), true);
-    assert.deepEqual(p.hecho, ["parar", "seguir", EVENTO_REPOSITORIO]);
-    assert.deepEqual([p.preguntas, p.avisos], [[], []]);
+    const p = prepare();
+    assert.equal(await p.open(), true);
+    assert.deepEqual(p.done, ["stop", "follow", REPOSITORY_EVENT]);
+    assert.deepEqual([p.questions, p.notices], [[], []]);
 });
 
 test("sin lazygit enseña a instalarlo, y sin repositorio lo dice", async () => {
-    const sin = preparar({ instalado: false });
-    assert.equal(await sin.abrir(), false);
-    assert.ok(sin.preguntas[0]!.includes("lazygit isn't installed"));
-    assert.deepEqual(sin.hecho, []);
-    const fuera = preparar({ repo: false });
-    assert.equal(await fuera.abrir(), false);
-    assert.match(fuera.avisos[0]!, /git repository/);
+    const without = prepare({ installed: false });
+    assert.equal(await without.open(), false);
+    assert.ok(without.questions[0]!.includes("lazygit isn't installed"));
+    assert.deepEqual(without.done, []);
+    const outside = prepare({ repo: false });
+    assert.equal(await outside.open(), false);
+    assert.match(outside.notices[0]!, /git repository/);
 });
 
 test("con el agente trabajando pregunta antes", { skip: process.platform === "win32" }, async () => {
-    assert.equal(await preparar({ quieto: false }).abrir(), false);
-    assert.equal(await preparar({ quieto: false, respuesta: textos().trabajando.si }).abrir(), true);
+    assert.equal(await prepare({ still: false }).open(), false);
+    assert.equal(await prepare({ still: false, reply: texts().working.yes }).open(), true);
 });
 
 test("si el programa falla, la terminal vuelve a ser de qode", async () => {
-    const hecho: string[] = [];
-    const tui: any = { stop: () => hecho.push("parar"), start: () => hecho.push("seguir"), requestRender() {} };
+    const done: string[] = [];
+    const tui: any = { stop: () => done.push("stop"), start: () => done.push("follow"), requestRender() {} };
     // En Windows lo abre su consola, que solo dice que falló.
-    assert.match((await prestarTerminal(tui, { programa: "qode-no-existe", args: [], carpeta: tmpdir() }))!, /ENOENT|^1$/);
-    assert.deepEqual(hecho, ["parar", "seguir"]);
+    assert.match((await lendTerminal(tui, { program: "qode-no-existe", args: [], folder: tmpdir() }))!, /ENOENT|^1$/);
+    assert.deepEqual(done, ["stop", "follow"]);
 });

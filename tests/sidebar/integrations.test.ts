@@ -4,81 +4,81 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
-import { estadoDe, leerServidores } from "../../src/extensions/sidebar/mcp.ts";
-import { leerPlugins, nombreDeFuente } from "../../src/extensions/sidebar/plugins.ts";
+import { statusOf, readServers } from "../../src/extensions/sidebar/mcp.ts";
+import { readPlugins, sourceName } from "../../src/extensions/sidebar/plugins.ts";
 
-function carpetas(t: TestContext, archivos: Record<string, string | object>) {
-    const raiz = mkdtempSync(join(tmpdir(), "qode-lateral-"));
-    t.after(() => rmSync(raiz, { recursive: true, force: true }));
-    const donde = { carpetaPi: join(raiz, "pi"), proyecto: join(raiz, "proyecto") };
-    mkdirSync(donde.carpetaPi);
-    mkdirSync(donde.proyecto);
-    for (const [ruta, contenido] of Object.entries(archivos)) {
-        mkdirSync(dirname(join(raiz, ruta)), { recursive: true });
-        writeFileSync(join(raiz, ruta), typeof contenido === "string" ? contenido : JSON.stringify(contenido));
+function folders(t: TestContext, files: Record<string, string | object>) {
+    const root = mkdtempSync(join(tmpdir(), "qode-lateral-"));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const where = { piFolder: join(root, "pi"), project: join(root, "proyecto") };
+    mkdirSync(where.piFolder);
+    mkdirSync(where.project);
+    for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(root, path)), { recursive: true });
+        writeFileSync(join(root, path), typeof content === "string" ? content : JSON.stringify(content));
     }
-    return donde;
+    return where;
 }
 
-const servidores = (mcpServers: object) => ({ mcpServers });
+const servers = (mcpServers: object) => ({ mcpServers });
 
 test("junta los servidores globales, los del proyecto y los de extensiones", async (t) => {
-    const donde = carpetas(t, {
-        "pi/mcp.json": servidores({ docs: { command: "x" }, apagado: { command: "x", enabled: false }, otro: { url: "x" } }),
-        "proyecto/.pi/mcp.json": servidores({
+    const where = folders(t, {
+        "pi/mcp.json": servers({ docs: { command: "x" }, off: { command: "x", enabled: false }, other: { url: "x" } }),
+        "proyecto/.pi/mcp.json": servers({
             // Sin decir cómo se conecta, solo ajusta el global.
-            apagado: { enabled: true },
-            otro: { enabled: false },
-            suelto: { enabled: true },
-            propio: { command: "x" },
+            off: { enabled: true },
+            other: { enabled: false },
+            loose: { enabled: true },
+            own: { command: "x" },
         }),
     });
-    const registrados = [{ name: "ext", config: { command: "x" } }] as any;
-    assert.deepEqual(await leerServidores({ ...donde, confiado: true }, registrados), [
-        "ext", "docs", "apagado", "propio",
+    const registered = [{ name: "ext", config: { command: "x" } }] as any;
+    assert.deepEqual(await readServers({ ...where, trusted: true }, registered), [
+        "ext", "docs", "off", "own",
     ]);
     // Sin confianza en el proyecto, Pi no lee su archivo.
-    assert.deepEqual(await leerServidores({ ...donde, confiado: false }, []), ["docs", "otro"]);
+    assert.deepEqual(await readServers({ ...where, trusted: false }, []), ["docs", "other"]);
 });
 
 test("un mcp.json dañado o que no existe no rompe nada", async (t) => {
-    const donde = carpetas(t, { "pi/mcp.json": "{ esto no", "proyecto/.pi/mcp.json": "[1, null]" });
-    assert.deepEqual(await leerServidores({ ...donde, confiado: true }, []), []);
-    assert.deepEqual(await leerServidores({ ...carpetas(t, {}), confiado: true }, []), []);
+    const where = folders(t, { "pi/mcp.json": "{ esto no", "proyecto/.pi/mcp.json": "[1, null]" });
+    assert.deepEqual(await readServers({ ...where, trusted: true }, []), []);
+    assert.deepEqual(await readServers({ ...folders(t, {}), trusted: true }, []), []);
 });
 
 test("deduce si un servidor está conectado", () => {
-    const pi = (herramientas: string[], pendientes: string[]) =>
+    const pi = (tools: string[], pendingOnes: string[]) =>
         ({
-            getAllTools: () => [{ name: "read" }, ...herramientas.map((name) => ({ name: "x", namespace: { name } }))],
-            getPendingNamespaces: () => pendientes.map((name) => ({ namespace: { name } })),
+            getAllTools: () => [{ name: "read" }, ...tools.map((name) => ({ name: "x", namespace: { name } }))],
+            getPendingNamespaces: () => pendingOnes.map((name) => ({ namespace: { name } })),
         }) as any;
-    assert.equal(estadoDe("mi-docs", pi(["mcp__mi_docs"], [])), "lista");
-    assert.equal(estadoDe("mi-docs", pi([], ["mcp__mi_docs"])), "conectando");
-    assert.equal(estadoDe("mi-docs", pi([], [])), "caida");
+    assert.equal(statusOf("mi-docs", pi(["mcp__mi_docs"], [])), "list");
+    assert.equal(statusOf("mi-docs", pi([], ["mcp__mi_docs"])), "connecting");
+    assert.equal(statusOf("mi-docs", pi([], [])), "down");
     // Las de otro servidor con un nombre parecido no cuentan.
-    assert.equal(estadoDe("mi", pi(["mcp__mi_docs"], [])), "caida");
+    assert.equal(statusOf("mi", pi(["mcp__mi_docs"], [])), "down");
 });
 
 test("lista los plugins una vez, sin los apagados, y marca los que faltan", async (t) => {
-    const vacia = "export default () => {};";
-    const donde = carpetas(t, {
-        "pi/extensions/suelta.ts": vacia,
-        "pi/extensions/carpeta/index.ts": vacia,
-        "pi/extensions/apagada.ts": vacia,
+    const emptyOne = "export default () => {};";
+    const where = folders(t, {
+        "pi/extensions/suelta.ts": emptyOne,
+        "pi/extensions/carpeta/index.ts": emptyOne,
+        "pi/extensions/apagada.ts": emptyOne,
         "pi/settings.json": { packages: ["npm:@qode-prueba/no-instalado@1.0.0"], extensions: ["-extensions/apagada.ts"] },
     });
-    assert.deepEqual(await leerPlugins({ ...donde, confiado: false }), [
-        { nombre: "@qode-prueba/no-instalado", estado: "caida" },
-        { nombre: "carpeta", estado: "lista" },
-        { nombre: "suelta", estado: "lista" },
+    assert.deepEqual(await readPlugins({ ...where, trusted: false }), [
+        { name: "@qode-prueba/no-instalado", status: "down" },
+        { name: "carpeta", status: "list" },
+        { name: "suelta", status: "list" },
     ]);
 });
 
 test("nombra un paquete por su fuente", () => {
-    assert.equal(nombreDeFuente("npm:pi-cosas"), "pi-cosas");
-    assert.equal(nombreDeFuente("npm:@a/cosas@1.2.3"), "@a/cosas");
-    assert.equal(nombreDeFuente("git:github.com/a/cosas.git@v1"), "cosas");
-    assert.equal(nombreDeFuente("https://github.com/a/cosas"), "cosas");
-    assert.equal(nombreDeFuente("../local/mis-cosas/"), "mis-cosas");
+    assert.equal(sourceName("npm:pi-cosas"), "pi-cosas");
+    assert.equal(sourceName("npm:@a/cosas@1.2.3"), "@a/cosas");
+    assert.equal(sourceName("git:github.com/a/cosas.git@v1"), "cosas");
+    assert.equal(sourceName("https://github.com/a/cosas"), "cosas");
+    assert.equal(sourceName("../local/mis-cosas/"), "mis-cosas");
 });

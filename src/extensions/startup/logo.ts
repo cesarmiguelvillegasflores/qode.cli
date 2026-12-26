@@ -1,4 +1,4 @@
-import { aMedios } from "./pixels.ts";
+import { toHalves } from "./pixels.ts";
 
 // «qode.cli» en minúsculas, con trazo de dos píxeles: cuatro filas para las
 // astas de la d y la l (y el punto de la i), ocho de cuerpo y cuatro para el
@@ -28,7 +28,7 @@ const E = [
     "........", "........", "........", "........",
 ];
 
-const PUNTO = [
+const DOT = [
     "..", "..", "..", "..",
     "..", "..", "..", "..",
     "..", "..", "##", "##",
@@ -53,16 +53,16 @@ const I = [
     "..", "..", "..", "..",
 ];
 
-const SEPARACION = "..";
+const SEPARATION = "..";
 // El punto va más pegado a sus vecinas, como en el texto.
-const SEPARACION_PUNTO = ".";
+const DOT_SEPARATION = ".";
 
-export const LETRAS = Q.map((_, i) =>
+export const LETTERS = Q.map((_, i) =>
     [
-        [Q[i], O[i], D[i], E[i]].join(SEPARACION),
-        PUNTO[i],
-        [C[i], L[i], I[i]].join(SEPARACION),
-    ].join(SEPARACION_PUNTO),
+        [Q[i], O[i], D[i], E[i]].join(SEPARATION),
+        DOT[i],
+        [C[i], L[i], I[i]].join(SEPARATION),
+    ].join(DOT_SEPARATION),
 );
 
-export const LOGO = aMedios(LETRAS);
+export const LOGO = toHalves(LETTERS);

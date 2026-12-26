@@ -1,12 +1,12 @@
-import { guardarAjuste, leerAjuste } from "../../shared/settings.ts";
+import { saveSetting, readSetting } from "../../shared/settings.ts";
 
-const CLAVE = "workflow";
+const KEY = "workflow";
 
 // Activado salvo que el usuario lo apague.
-export function flujoActivo(ruta: string) {
-    return leerAjuste(ruta, CLAVE) !== false;
+export function workflowEnabled(path: string) {
+    return readSetting(path, KEY) !== false;
 }
 
-export function guardarFlujo(ruta: string, activo: boolean) {
-    guardarAjuste(ruta, CLAVE, activo);
+export function saveWorkflow(path: string, isActive: boolean) {
+    saveSetting(path, KEY, isActive);
 }

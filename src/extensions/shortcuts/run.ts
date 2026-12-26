@@ -1,10 +1,10 @@
 import type { EditorComponent, TUI } from "@earendil-works/pi-tui";
-import type { Atajo } from "./catalog.ts";
+import type { Shortcut } from "./catalog.ts";
 
-const MODIFICADORES: Record<string, number> = { shift: 1, alt: 2, ctrl: 4, super: 8 };
+const MODIFIERS: Record<string, number> = { shift: 1, alt: 2, ctrl: 4, super: 8 };
 
 // Lo que cambia de cada tecla en su secuencia: número y final.
-const SECUENCIAS: Record<string, [numero: number, final: string]> = {
+const SEQUENCES: Record<string, [num: number, end: string]> = {
     escape: [27, "u"],
     esc: [27, "u"],
     tab: [9, "u"],
@@ -24,45 +24,45 @@ const SECUENCIAS: Record<string, [numero: number, final: string]> = {
     pagedown: [6, "~"],
     ...Object.fromEntries(
         [11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 23, 24].map(
-            (numero, i) => [`f${i + 1}`, [numero, "~"]] as const,
+            (num, i) => [`f${i + 1}`, [num, "~"]] as const,
         ),
     ),
 };
 
 // Lo que envía una terminal con el protocolo de Kitty al pulsar una tecla
 // escrita como en Pi («ctrl+left»). Pi lo entiende en cualquier terminal.
-export function secuenciaDe(tecla: string) {
-    const [, prefijo = "", base = ""] =
-        /^((?:(?:shift|alt|ctrl|super)\+)*)(.+)$/.exec(tecla.toLowerCase()) ?? [];
-    const suma = prefijo
+export function sequenceOf(key: string) {
+    const [, prefix = "", base = ""] =
+        /^((?:(?:shift|alt|ctrl|super)\+)*)(.+)$/.exec(key.toLowerCase()) ?? [];
+    const sumValue = prefix
         .split("+")
-        .reduce((total, nombre) => total + (MODIFICADORES[nombre] ?? 0), 0);
-    const [numero, final] =
-        SECUENCIAS[base] ?? (base.length === 1 ? [base.charCodeAt(0), "u"] : []);
-    return numero === undefined ? undefined : `\x1b[${numero};${suma + 1}${final}`;
+        .reduce((total, name) => total + (MODIFIERS[name] ?? 0), 0);
+    const [num, end] =
+        SEQUENCES[base] ?? (base.length === 1 ? [base.charCodeAt(0), "u"] : []);
+    return num === undefined ? undefined : `\x1b[${num};${sumValue + 1}${end}`;
 }
 
 // Hace lo mismo que pulsar la tecla: pasa por el camino de las teclas de la
 // terminal, porque unas las atiende Pi, otras el editor y otras las extensiones.
-export function ejecutar({ teclas, escribe }: Atajo, tui: TUI, editor: EditorComponent) {
+export function execute({ keys, writing }: Shortcut, tui: TUI, editor: EditorComponent) {
     const { handleTerminalInput } = tui as unknown as {
-        handleTerminalInput(datos: string): void;
+        handleTerminalInput(data: string): void;
     };
-    const pulsar = (datos: string) => handleTerminalInput.call(tui, datos);
-    if (escribe === undefined) {
-        const secuencia = teclas.map(secuenciaDe).find((s) => s !== undefined);
-        if (secuencia !== undefined) {
-            pulsar(secuencia);
+    const press = (data: string) => handleTerminalInput.call(tui, data);
+    if (writing === undefined) {
+        const sequence = keys.map(sequenceOf).find((s) => s !== undefined);
+        if (sequence !== undefined) {
+            press(sequence);
         }
         return;
     }
     // Solo sirve al principio del mensaje. Con el editor vacío se teclea, para
     // que se abra el autocompletado.
-    const borrador = editor.getExpandedText?.() ?? editor.getText();
-    if (borrador === "") {
-        [...escribe].forEach(pulsar);
+    const draft = editor.getExpandedText?.() ?? editor.getText();
+    if (draft === "") {
+        [...writing].forEach(press);
     } else {
-        editor.setText(escribe + borrador);
+        editor.setText(writing + draft);
         tui.requestRender();
     }
 }

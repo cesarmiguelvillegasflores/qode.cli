@@ -2,8 +2,8 @@
 // que tratarlas igual: la que se quede fuera sería una forma de saltárselos.
 
 // La de la extensión `procesos`: como bash, pero sin esperar a que el comando acabe.
-export const HERRAMIENTA_SEGUNDO_PLANO = "bash_background";
+export const BACKGROUND_TOOL = "bash_background";
 
-export function ejecutaComandos(herramienta: string) {
-    return herramienta === "bash" || herramienta === HERRAMIENTA_SEGUNDO_PLANO;
+export function runsCommands(tool: string) {
+    return tool === "bash" || tool === BACKGROUND_TOOL;
 }

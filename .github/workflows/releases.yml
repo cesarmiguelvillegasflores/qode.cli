@@ -1,8 +1,8 @@
-name: Versiones
+name: Releases
 
-# Crea en GitHub la versión de cada etiqueta que aún no la tenga, con lo que dice de ella
-# el registro de cambios. Va con dev, y no con la etiqueta, porque las etiquetas están en
-# main, donde no llega esta carpeta.
+# Creates on GitHub the release of each tag that does not have one yet, with what the
+# changelog says about it. It runs from dev, not from the tag, because tags are on
+# main, where this folder does not reach.
 on:
   push:
     branches: [dev]
@@ -11,28 +11,28 @@ permissions:
   contents: write
 
 concurrency:
-  group: versiones
+  group: releases
 
 jobs:
-  versiones:
+  releases:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: Crear las que faltan
+      - name: Create the missing ones
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ultima=$(git tag --list 'v*' --sort=-version:refname | head -n 1)
-          for etiqueta in $(git tag --list 'v*' --sort=version:refname); do
-            if gh release view "$etiqueta" > /dev/null 2>&1; then
+          latest=$(git tag --list 'v*' --sort=-version:refname | head -n 1)
+          for tag in $(git tag --list 'v*' --sort=version:refname); do
+            if gh release view "$tag" > /dev/null 2>&1; then
               continue
             fi
-            node .github/release-notes.mjs "${etiqueta#v}" > "$RUNNER_TEMP/notas.md"
-            es_ultima=false
-            if [ "$etiqueta" = "$ultima" ]; then es_ultima=true; fi
-            gh release create "$etiqueta" --verify-tag --title "qode.cli ${etiqueta#v}" \
-              --notes-file "$RUNNER_TEMP/notas.md" --latest="$es_ultima"
+            node .github/release-notes.mjs "${tag#v}" > "$RUNNER_TEMP/notes.md"
+            is_latest=false
+            if [ "$tag" = "$latest" ]; then is_latest=true; fi
+            gh release create "$tag" --verify-tag --title "qode.cli ${tag#v}" \
+              --notes-file "$RUNNER_TEMP/notes.md" --latest="$is_latest"
           done

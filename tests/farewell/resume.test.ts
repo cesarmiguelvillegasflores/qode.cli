@@ -3,51 +3,51 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, test } from "node:test";
-import { callarComandoDePi, comandoParaRetomar } from "../../src/extensions/farewell/resume.ts";
-import type { SesionGuardada } from "../../src/extensions/farewell/resume.ts";
+import { silencePiCommand, resumeCommand } from "../../src/extensions/farewell/resume.ts";
+import type { SavedSession } from "../../src/extensions/farewell/resume.ts";
 
-const AGENTE = join(homedir(), ".pi", "agent");
-const carpeta = mkdtempSync(join(tmpdir(), "qode-retomar-"));
-const archivo = join(carpeta, "sesion.jsonl");
-writeFileSync(archivo, "");
-after(() => rmSync(carpeta, { recursive: true }));
+const AGENT = join(homedir(), ".pi", "agent");
+const folder = mkdtempSync(join(tmpdir(), "qode-retomar-"));
+const file = join(folder, "sesion.jsonl");
+writeFileSync(file, "");
+after(() => rmSync(folder, { recursive: true }));
 
-const sesion = (cambios: Partial<SesionGuardada> = {}): SesionGuardada => ({
+const session = (changes: Partial<SavedSession> = {}): SavedSession => ({
     isPersisted: () => true,
-    getSessionFile: () => archivo,
+    getSessionFile: () => file,
     getSessionId: () => "0199-id",
-    getSessionDir: () => carpeta,
+    getSessionDir: () => folder,
     getCustomSessionDir: () => undefined,
-    ...cambios,
+    ...changes,
 });
 
 test("abre qode con el ID de la sesión", () => {
-    assert.equal(comandoParaRetomar(sesion(), AGENTE), "qode --session 0199-id");
+    assert.equal(resumeCommand(session(), AGENT), "qode --session 0199-id");
 });
 
 test("una sesión de otra carpeta se abre por su ruta", () => {
-    const otra = sesion({ getSessionDir: () => "/otra" });
-    assert.equal(comandoParaRetomar(otra, AGENTE), `qode --session ${process.platform === "win32" ? `'${archivo}'` : archivo}`);
+    const another = session({ getSessionDir: () => "/otra" });
+    assert.equal(resumeCommand(another, AGENT), `qode --session ${process.platform === "win32" ? `'${file}'` : file}`);
 });
 
 test("añade las carpetas propias, entre comillas si hace falta", () => {
-    const agente = resolve("/otro/agente");
-    const propia = sesion({ getCustomSessionDir: () => "/mis sesiones/d'hoy" });
+    const agent = resolve("/otro/agente");
+    const ownOne = session({ getCustomSessionDir: () => "/mis sesiones/d'hoy" });
     assert.equal(
-        comandoParaRetomar(propia, agente),
-        `qode --agent-dir ${process.platform === "win32" ? `'${agente}'` : agente} --session-dir '/mis sesiones/d'\\''hoy' --session 0199-id`,
+        resumeCommand(ownOne, agent),
+        `qode --agent-dir ${process.platform === "win32" ? `'${agent}'` : agent} --session-dir '/mis sesiones/d'\\''hoy' --session 0199-id`,
     );
 });
 
 test("sin una sesión guardada no hay comando", () => {
-    assert.equal(comandoParaRetomar(sesion({ isPersisted: () => false }), AGENTE), undefined);
-    assert.equal(comandoParaRetomar(sesion({ getSessionFile: () => undefined }), AGENTE), undefined);
-    const borrada = sesion({ getSessionFile: () => join(carpeta, "no-existe.jsonl") });
-    assert.equal(comandoParaRetomar(borrada, AGENTE), undefined);
+    assert.equal(resumeCommand(session({ isPersisted: () => false }), AGENT), undefined);
+    assert.equal(resumeCommand(session({ getSessionFile: () => undefined }), AGENT), undefined);
+    const deletedOne = session({ getSessionFile: () => join(folder, "no-existe.jsonl") });
+    assert.equal(resumeCommand(deletedOne, AGENT), undefined);
 });
 
 test("Pi deja de ver la sesión como guardada, y no imprime su comando", () => {
-    const una = sesion();
-    callarComandoDePi(una);
-    assert.equal(una.isPersisted(), false);
+    const first = session();
+    silencePiCommand(first);
+    assert.equal(first.isPersisted(), false);
 });

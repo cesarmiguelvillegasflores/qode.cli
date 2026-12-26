@@ -4,139 +4,139 @@ import { basename, delimiter, join } from "node:path";
 
 // Los editores que conoce qode, y cómo abre cada uno un archivo en una línea.
 
-export interface Conocido {
+export interface Known {
     id: string;
-    nombre: string;
+    name: string;
     // El primero que esté instalado.
-    programas: readonly string[];
+    programs: readonly string[];
     // Tiene ventana propia: no necesita la terminal.
-    ventana?: boolean;
+    windowInfo?: boolean;
     // Lo que necesita para no devolver el control hasta que se cierra el archivo.
-    espera?: string;
-    args: (ruta: string, linea: number) => string[];
+    waiting?: string;
+    args: (path: string, line: number) => string[];
 }
 
-const conMas = (ruta: string, linea: number) => [`+${linea}`, ruta];
-const conDosPuntos = (ruta: string, linea: number) => [`${ruta}:${linea}`];
-const comoCode = (ruta: string, linea: number) => ["--goto", `${ruta}:${linea}`];
+const withMore = (path: string, line: number) => [`+${line}`, path];
+const withColon = (path: string, line: number) => [`${path}:${line}`];
+const likeCode = (path: string, line: number) => ["--goto", `${path}:${line}`];
 
-const CONOCIDOS: readonly Conocido[] = [
-    { id: "nvim", nombre: "Neovim", programas: ["nvim"], args: conMas },
-    { id: "vim", nombre: "Vim", programas: ["vim"], args: conMas },
-    { id: "vi", nombre: "vi", programas: ["vi"], args: conMas },
-    { id: "helix", nombre: "Helix", programas: ["hx", "helix"], args: conDosPuntos },
-    { id: "nano", nombre: "nano", programas: ["nano"], args: conMas },
-    { id: "micro", nombre: "micro", programas: ["micro"], args: conMas },
-    { id: "kakoune", nombre: "Kakoune", programas: ["kak"], args: conMas },
-    { id: "emacs", nombre: "Emacs", programas: ["emacs"], espera: "-nw", args: (ruta, linea) => ["-nw", ...conMas(ruta, linea)] },
-    { id: "code", nombre: "VS Code", programas: ["code"], ventana: true, espera: "--wait", args: comoCode },
-    { id: "codium", nombre: "VSCodium", programas: ["codium"], ventana: true, espera: "--wait", args: comoCode },
-    { id: "cursor", nombre: "Cursor", programas: ["cursor"], ventana: true, espera: "--wait", args: comoCode },
-    { id: "windsurf", nombre: "Windsurf", programas: ["windsurf"], ventana: true, espera: "--wait", args: comoCode },
+const KNOWN: readonly Known[] = [
+    { id: "nvim", name: "Neovim", programs: ["nvim"], args: withMore },
+    { id: "vim", name: "Vim", programs: ["vim"], args: withMore },
+    { id: "vi", name: "vi", programs: ["vi"], args: withMore },
+    { id: "helix", name: "Helix", programs: ["hx", "helix"], args: withColon },
+    { id: "nano", name: "nano", programs: ["nano"], args: withMore },
+    { id: "micro", name: "micro", programs: ["micro"], args: withMore },
+    { id: "kakoune", name: "Kakoune", programs: ["kak"], args: withMore },
+    { id: "emacs", name: "Emacs", programs: ["emacs"], waiting: "-nw", args: (path, line) => ["-nw", ...withMore(path, line)] },
+    { id: "code", name: "VS Code", programs: ["code"], windowInfo: true, waiting: "--wait", args: likeCode },
+    { id: "codium", name: "VSCodium", programs: ["codium"], windowInfo: true, waiting: "--wait", args: likeCode },
+    { id: "cursor", name: "Cursor", programs: ["cursor"], windowInfo: true, waiting: "--wait", args: likeCode },
+    { id: "windsurf", name: "Windsurf", programs: ["windsurf"], windowInfo: true, waiting: "--wait", args: likeCode },
     // En Arch, `zeditor`.
-    { id: "zed", nombre: "Zed", programas: ["zed", "zeditor"], ventana: true, espera: "--wait", args: conDosPuntos },
-    { id: "sublime", nombre: "Sublime Text", programas: ["subl"], ventana: true, espera: "--wait", args: conDosPuntos },
-    { id: "notepad", nombre: "Notepad", programas: ["notepad"], ventana: true, args: (ruta) => [ruta] },
+    { id: "zed", name: "Zed", programs: ["zed", "zeditor"], windowInfo: true, waiting: "--wait", args: withColon },
+    { id: "sublime", name: "Sublime Text", programs: ["subl"], windowInfo: true, waiting: "--wait", args: withColon },
+    { id: "notepad", name: "Notepad", programs: ["notepad"], windowInfo: true, args: (path) => [path] },
 ];
 
 /** Lo que hay en este equipo, para poder probarlo con otro. */
-export interface Equipo {
-    entorno: NodeJS.ProcessEnv;
-    casa: string;
+export interface Machine {
+    environment: NodeJS.ProcessEnv;
+    home: string;
     windows: boolean;
 }
 
-export const esteEquipo = (): Equipo => ({
-    entorno: process.env,
-    casa: homedir(),
+export const thisMachine = (): Machine => ({
+    environment: process.env,
+    home: homedir(),
     windows: process.platform === "win32",
 });
 
 export interface Editor {
     // Sin él, no es del catálogo: es el que el usuario configuró en su sistema.
     id?: string;
-    nombre: string;
-    programa: string;
-    ventana: boolean;
-    args: (ruta: string, linea: number) => string[];
+    name: string;
+    program: string;
+    windowInfo: boolean;
+    args: (path: string, line: number) => string[];
     // El comando que, con un archivo detrás, espera a que se cierre.
-    paraEsperar?: string;
+    forWaiting?: string;
 }
 
 /** Los del catálogo que están instalados. */
-export function instalados(equipo: Equipo): Editor[] {
-    return CONOCIDOS.flatMap((conocido) => {
-        const programa = conocido.programas.find((nombre) => estaInstalado(nombre, equipo));
-        return programa === undefined ? [] : [crear(conocido, programa, equipo)];
+export function installedOnes(machine: Machine): Editor[] {
+    return KNOWN.flatMap((known) => {
+        const program = known.programs.find((name) => isInstalled(name, machine));
+        return program === undefined ? [] : [create(known, program, machine)];
     });
 }
 
 /** El del catálogo con ese id, si está instalado. */
-export function instalado(id: string | undefined, equipo: Equipo) {
-    return id === undefined ? undefined : instalados(equipo).find((uno) => uno.id === id);
+export function installed(id: string | undefined, machine: Machine) {
+    return id === undefined ? undefined : installedOnes(machine).find((candidate) => candidate.id === id);
 }
 
 /**
  * El que el usuario ya usa: el ajuste `externalEditor` de Pi, $VISUAL o $EDITOR. Si no
  * dice ninguno, el primero instalado.
  */
-export function delSistema(equipo: Equipo, dePi?: string): Editor | undefined {
-    const { VISUAL, EDITOR } = equipo.entorno;
-    const orden = [dePi, VISUAL, EDITOR].find((texto) => texto?.trim())?.trim().split(/\s+/);
-    if (!orden) {
-        return instalados(equipo)[0];
+export function fromSystem(machine: Machine, fromPi?: string): Editor | undefined {
+    const { VISUAL, EDITOR } = machine.environment;
+    const order = [fromPi, VISUAL, EDITOR].find((text) => text?.trim())?.trim().split(/\s+/);
+    if (!order) {
+        return installedOnes(machine)[0];
     }
-    const [programa, ...args] = deOmarchy(orden, equipo);
-    const nombre = basename(programa!).replace(/\.(exe|cmd)$/i, "");
-    const conocido = CONOCIDOS.find(({ programas }) => programas.includes(nombre));
+    const [program, ...args] = fromOmarchy(order, machine);
+    const name = basename(program!).replace(/\.(exe|cmd)$/i, "");
+    const known = KNOWN.find(({ programs }) => programs.includes(name));
     // De uno desconocido no se sabe cómo se le dice la línea.
-    return conocido
-        ? crear(conocido, programa!, equipo)
-        : { nombre, programa: programa!, ventana: false, args: (ruta) => [...args, ruta] };
+    return known
+        ? create(known, program!, machine)
+        : { name, program: program!, windowInfo: false, args: (path) => [...args, path] };
 }
 
-function crear({ id, nombre, ventana = false, espera, args }: Conocido, programa: string, equipo: Equipo): Editor {
+function create({ id, name, windowInfo = false, waiting, args }: Known, program: string, machine: Machine): Editor {
     return {
         id,
-        nombre: id === "nvim" && tieneLazyVim(equipo) ? "LazyVim" : nombre,
-        programa,
-        ventana,
+        name: id === "nvim" && hasLazyVim(machine) ? "LazyVim" : name,
+        program,
+        windowInfo,
         args,
-        paraEsperar: espera === undefined ? programa : `${programa} ${espera}`,
+        forWaiting: waiting === undefined ? program : `${program} ${waiting}`,
     };
 }
 
-function tieneLazyVim({ entorno, casa }: Equipo) {
-    const config = entorno["XDG_CONFIG_HOME"] || join(casa, ".config");
-    return existsSync(join(config, entorno["NVIM_APPNAME"] || "nvim", "lazyvim.json"));
+function hasLazyVim({ environment, home }: Machine) {
+    const config = environment["XDG_CONFIG_HOME"] || join(home, ".config");
+    return existsSync(join(config, environment["NVIM_APPNAME"] || "nvim", "lazyvim.json"));
 }
 
 // En Omarchy, $EDITOR es un lanzador que no admite la línea: se usa el que él abriría.
-function deOmarchy(orden: string[], equipo: Equipo) {
-    if (basename(orden[0]!) !== "omarchy-launch-editor") {
-        return orden;
+function fromOmarchy(order: string[], machine: Machine) {
+    if (basename(order[0]!) !== "omarchy-launch-editor") {
+        return order;
     }
     try {
-        const elegido = readFileSync(join(equipo.casa, ".local/state/omarchy/defaults/editor"), "utf8").trim();
-        return estaInstalado(elegido, equipo) ? [elegido] : orden;
+        const picked = readFileSync(join(machine.home, ".local/state/omarchy/defaults/editor"), "utf8").trim();
+        return isInstalled(picked, machine) ? [picked] : order;
     } catch {
-        return orden;
+        return order;
     }
 }
 
-function estaInstalado(programa: string, { entorno, windows }: Equipo) {
-    if (programa === "") {
+function isInstalled(program: string, { environment, windows }: Machine) {
+    if (program === "") {
         return false;
     }
-    const finales = windows ? (entorno["PATHEXT"] || ".EXE;.CMD;.BAT").split(";") : [""];
-    const carpetas = (entorno["PATH"] ?? entorno["Path"] ?? "").split(delimiter).filter(Boolean);
-    return carpetas.some((carpeta) => finales.some((final) => sePuedeEjecutar(join(carpeta, programa + final))));
+    const finals = windows ? (environment["PATHEXT"] || ".EXE;.CMD;.BAT").split(";") : [""];
+    const folders = (environment["PATH"] ?? environment["Path"] ?? "").split(delimiter).filter(Boolean);
+    return folders.some((folder) => finals.some((end) => canRun(join(folder, program + end))));
 }
 
-function sePuedeEjecutar(ruta: string) {
+function canRun(path: string) {
     try {
-        accessSync(ruta, constants.X_OK);
-        return statSync(ruta).isFile();
+        accessSync(path, constants.X_OK);
+        return statSync(path).isFile();
     } catch {
         return false;
     }

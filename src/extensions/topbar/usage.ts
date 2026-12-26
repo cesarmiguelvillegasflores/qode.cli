@@ -1,56 +1,56 @@
 // Una ventana del plan: la sesión de unas horas, la semana, el día…
-export interface Ventana {
+export interface UsageWindow {
     // Duración, como «5h» o «7d»; sin ella se llama «uso».
-    nombre?: string | undefined;
-    porcentaje: number;
+    name?: string | undefined;
+    percentage: number;
     // Cuándo se reinicia, en milisegundos desde 1970.
-    reinicio?: number | undefined;
+    resetAt?: number | undefined;
 }
 
 /** Uso del plan: sus ventanas o, si no tiene límite, lo gastado. */
-export type Uso = { ventanas: Ventana[] } | { gastado: number };
+export type Usage = { windows: UsageWindow[] } | { spent: number };
 
-const HORA = 60;
-const DIA = 24 * HORA;
+const HOUR = 60;
+const DAY = 24 * HOUR;
 
-function numero(valor: unknown): number | undefined {
-    const n = typeof valor === "string" && valor.trim() !== "" ? Number(valor) : valor;
+function num(value: unknown): number | undefined {
+    const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
     return typeof n === "number" && Number.isFinite(n) ? n : undefined;
 }
 
-function objeto(valor: unknown): Record<string, unknown> | undefined {
-    return typeof valor === "object" && valor !== null ? (valor as Record<string, unknown>) : undefined;
+function obj(value: unknown): Record<string, unknown> | undefined {
+    return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : undefined;
 }
 
-function fecha(valor: unknown): number | undefined {
-    if (typeof valor !== "string") return undefined;
-    const ms = Date.parse(valor);
+function date(value: unknown): number | undefined {
+    if (typeof value !== "string") return undefined;
+    const ms = Date.parse(value);
     return Number.isNaN(ms) ? undefined : ms;
 }
 
-function conVentanas(ventanas: (Ventana | undefined)[]): Uso | undefined {
-    const validas = ventanas.filter((v) => v !== undefined);
-    return validas.length ? { ventanas: validas } : undefined;
+function withWindows(windows: (UsageWindow | undefined)[]): Usage | undefined {
+    const validOnes = windows.filter((v) => v !== undefined);
+    return validOnes.length ? { windows: validOnes } : undefined;
 }
 
 /**
  * El uso tal como está ahora: una ventana cuyo reinicio ya pasó vuelve a
  * empezar de cero, aunque el dato que se tiene sea de antes.
  */
-export function usoVigente(uso: Uso | undefined, ahora: number): Uso | undefined {
-    if (!uso || !("ventanas" in uso)) return uso;
+export function currentUsage(usage: Usage | undefined, now: number): Usage | undefined {
+    if (!usage || !("windows" in usage)) return usage;
     return {
-        ventanas: uso.ventanas.map((v) =>
-            v.reinicio !== undefined && v.reinicio <= ahora ? { ...v, porcentaje: 0, reinicio: undefined } : v,
+        windows: usage.windows.map((v) =>
+            v.resetAt !== undefined && v.resetAt <= now ? { ...v, percentage: 0, resetAt: undefined } : v,
         ),
     };
 }
 
 /** «5h», «7d» o «90m», según los minutos que dura la ventana. */
-export function nombreDeVentana(minutos: number): string {
-    if (minutos >= DIA && minutos % DIA === 0) return `${minutos / DIA}d`;
-    if (minutos >= HORA && minutos % HORA === 0) return `${minutos / HORA}h`;
-    return `${Math.round(minutos)}m`;
+export function windowName(minutes: number): string {
+    if (minutes >= DAY && minutes % DAY === 0) return `${minutes / DAY}d`;
+    if (minutes >= HOUR && minutes % HOUR === 0) return `${minutes / HOUR}h`;
+    return `${Math.round(minutes)}m`;
 }
 
 /**
@@ -58,72 +58,72 @@ export function nombreDeVentana(minutos: number): string {
  * Anthropic (Claude Pro/Max) da fracciones de 0 a 1 y el reinicio en segundos
  * Unix; ChatGPT (Codex), porcentajes, la duración y los segundos que faltan.
  */
-export function usoDeCabeceras(cabeceras: Record<string, string>, ahora: number): Uso | undefined {
-    const h = new Map(Object.entries(cabeceras).map(([clave, valor]) => [clave.toLowerCase(), valor]));
+export function headerUsage(headers: Record<string, string>, now: number): Usage | undefined {
+    const h = new Map(Object.entries(headers).map(([settingKey, value]) => [settingKey.toLowerCase(), value]));
 
-    const anthropic = (nombre: string): Ventana | undefined => {
-        const fraccion = numero(h.get(`anthropic-ratelimit-unified-${nombre}-utilization`));
-        const reinicio = numero(h.get(`anthropic-ratelimit-unified-${nombre}-reset`));
-        return fraccion === undefined
+    const anthropic = (name: string): UsageWindow | undefined => {
+        const fraction = num(h.get(`anthropic-ratelimit-unified-${name}-utilization`));
+        const resetAt = num(h.get(`anthropic-ratelimit-unified-${name}-reset`));
+        return fraction === undefined
             ? undefined
-            : { nombre, porcentaje: fraccion * 100, reinicio: reinicio === undefined ? undefined : reinicio * 1000 };
+            : { name, percentage: fraction * 100, resetAt: resetAt === undefined ? undefined : resetAt * 1000 };
     };
-    const codex = (cual: "primary" | "secondary"): Ventana | undefined => {
-        const porcentaje = numero(h.get(`x-codex-${cual}-used-percent`));
-        const minutos = numero(h.get(`x-codex-${cual}-window-minutes`));
-        const faltan = numero(h.get(`x-codex-${cual}-reset-after-seconds`));
-        return porcentaje === undefined
+    const codex = (which: "primary" | "secondary"): UsageWindow | undefined => {
+        const percentage = num(h.get(`x-codex-${which}-used-percent`));
+        const minutes = num(h.get(`x-codex-${which}-window-minutes`));
+        const remainingMissing = num(h.get(`x-codex-${which}-reset-after-seconds`));
+        return percentage === undefined
             ? undefined
             : {
-                  nombre: minutos ? nombreDeVentana(minutos) : undefined,
-                  porcentaje,
-                  reinicio: faltan === undefined ? undefined : ahora + faltan * 1000,
+                  name: minutes ? windowName(minutes) : undefined,
+                  percentage,
+                  resetAt: remainingMissing === undefined ? undefined : now + remainingMissing * 1000,
               };
     };
 
-    return conVentanas([anthropic("5h"), anthropic("7d"), codex("primary"), codex("secondary")]);
+    return withWindows([anthropic("5h"), anthropic("7d"), codex("primary"), codex("secondary")]);
 }
 
 /** GET /api/oauth/usage de Anthropic: porcentajes de 0 a 100 y fechas ISO. */
-export function usoDeAnthropic(respuesta: unknown): Uso | undefined {
-    const datos = objeto(respuesta);
-    const ventana = (clave: string, nombre: string): Ventana | undefined => {
-        const v = objeto(datos?.[clave]);
-        const porcentaje = numero(v?.["utilization"]);
-        return porcentaje === undefined ? undefined : { nombre, porcentaje, reinicio: fecha(v?.["resets_at"]) };
+export function anthropicUsage(reply: unknown): Usage | undefined {
+    const data = obj(reply);
+    const windowInfo = (settingKey: string, name: string): UsageWindow | undefined => {
+        const v = obj(data?.[settingKey]);
+        const percentage = num(v?.["utilization"]);
+        return percentage === undefined ? undefined : { name, percentage, resetAt: date(v?.["resets_at"]) };
     };
-    return conVentanas([ventana("five_hour", "5h"), ventana("seven_day", "7d")]);
+    return withWindows([windowInfo("five_hour", "5h"), windowInfo("seven_day", "7d")]);
 }
 
 /** GET /wham/usage de ChatGPT (Codex): la ventana principal y la semanal. */
-export function usoDeCodex(respuesta: unknown, ahora: number): Uso | undefined {
-    const limites = objeto(objeto(respuesta)?.["rate_limit"]);
-    const ventana = (clave: string): Ventana | undefined => {
-        const v = objeto(limites?.[clave]);
-        const porcentaje = numero(v?.["used_percent"]);
-        if (porcentaje === undefined) return undefined;
-        const segundos = numero(v?.["limit_window_seconds"]);
-        const faltan = numero(v?.["reset_after_seconds"]);
-        const en = numero(v?.["reset_at"]);
+export function codexUsage(reply: unknown, now: number): Usage | undefined {
+    const limits = obj(obj(reply)?.["rate_limit"]);
+    const windowInfo = (settingKey: string): UsageWindow | undefined => {
+        const v = obj(limits?.[settingKey]);
+        const percentage = num(v?.["used_percent"]);
+        if (percentage === undefined) return undefined;
+        const seconds = num(v?.["limit_window_seconds"]);
+        const remainingMissing = num(v?.["reset_after_seconds"]);
+        const en = num(v?.["reset_at"]);
         return {
-            nombre: segundos ? nombreDeVentana(segundos / 60) : undefined,
-            porcentaje,
-            reinicio: faltan !== undefined ? ahora + faltan * 1000 : en !== undefined ? en * 1000 : undefined,
+            name: seconds ? windowName(seconds / 60) : undefined,
+            percentage,
+            resetAt: remainingMissing !== undefined ? now + remainingMissing * 1000 : en !== undefined ? en * 1000 : undefined,
         };
     };
-    return conVentanas([ventana("primary_window"), ventana("secondary_window")]);
+    return withWindows([windowInfo("primary_window"), windowInfo("secondary_window")]);
 }
 
 // Los límites diarios de OpenRouter se reinician a medianoche UTC.
-function proximaMedianoche(ahora: number): number {
-    const d = new Date(ahora);
+function nextMidnight(now: number): number {
+    const d = new Date(now);
     return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
 }
 
-const PERIODOS: Record<string, string> = { daily: "1d", weekly: "7d", monthly: "30d" };
+const PERIODS: Record<string, string> = { daily: "1d", weekly: "7d", monthly: "30d" };
 
-export function esGratis(modelo: { cost: { input: number; output: number } }): boolean {
-    return modelo.cost.input === 0 && modelo.cost.output === 0;
+export function isFree(model: { cost: { input: number; output: number } }): boolean {
+    return model.cost.input === 0 && model.cost.output === 0;
 }
 
 /**
@@ -131,34 +131,34 @@ export function esGratis(modelo: { cost: { input: number; output: number } }): b
  * si no, con un modelo gratis, las peticiones gratis del día; y si tampoco,
  * lo que lleva gastado la key.
  */
-export function usoDeOpenRouter(respuesta: unknown, modeloGratis: boolean, ahora: number): Uso | undefined {
-    const datos = objeto(objeto(respuesta)?.["data"]);
-    if (!datos) return undefined;
+export function openRouterUsage(reply: unknown, freeModel: boolean, now: number): Usage | undefined {
+    const data = obj(obj(reply)?.["data"]);
+    if (!data) return undefined;
 
-    const limite = numero(datos["limit"]);
-    const restante = numero(datos["limit_remaining"]);
-    if (limite !== undefined && limite > 0 && restante !== undefined) {
-        const periodo = typeof datos["limit_reset"] === "string" ? PERIODOS[datos["limit_reset"]] : undefined;
+    const limit = num(data["limit"]);
+    const remainingAmount = num(data["limit_remaining"]);
+    if (limit !== undefined && limit > 0 && remainingAmount !== undefined) {
+        const period = typeof data["limit_reset"] === "string" ? PERIODS[data["limit_reset"]] : undefined;
         return {
-            ventanas: [
+            windows: [
                 {
-                    nombre: periodo,
-                    porcentaje: ((limite - restante) / limite) * 100,
-                    reinicio: periodo === "1d" ? proximaMedianoche(ahora) : undefined,
+                    name: period,
+                    percentage: ((limit - remainingAmount) / limit) * 100,
+                    resetAt: period === "1d" ? nextMidnight(now) : undefined,
                 },
             ],
         };
     }
 
-    const gratis = objeto(datos["free_model_daily_requests"]);
-    const limiteGratis = numero(gratis?.["limit"]);
-    const usadas = numero(gratis?.["used"]);
-    if (modeloGratis && limiteGratis !== undefined && limiteGratis > 0 && usadas !== undefined) {
+    const free = obj(data["free_model_daily_requests"]);
+    const freeLimit = num(free?.["limit"]);
+    const usedOnes = num(free?.["used"]);
+    if (freeModel && freeLimit !== undefined && freeLimit > 0 && usedOnes !== undefined) {
         return {
-            ventanas: [{ nombre: "1d", porcentaje: (usadas / limiteGratis) * 100, reinicio: proximaMedianoche(ahora) }],
+            windows: [{ name: "1d", percentage: (usedOnes / freeLimit) * 100, resetAt: nextMidnight(now) }],
         };
     }
 
-    const gastado = numero(datos["usage"]);
-    return gastado === undefined ? undefined : { gastado };
+    const spent = num(data["usage"]);
+    return spent === undefined ? undefined : { spent };
 }

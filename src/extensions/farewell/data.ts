@@ -1,43 +1,43 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
-import { consumoDeSesion } from "../../shared/consumption.ts";
-import type { ConsumoDeSesion } from "../../shared/consumption.ts";
-import { primerMensajeDe, tituloDeSesion } from "../../shared/session.ts";
+import { sessionConsumption } from "../../shared/consumption.ts";
+import type { SessionConsumption } from "../../shared/consumption.ts";
+import { firstMessageOf, sessionTitle } from "../../shared/session.ts";
 
 // Lo que se hizo en la sesión, también antes de retomarla.
-export interface Actividad {
+export interface Activity {
     // Su nombre o, si no tiene, el primer mensaje del usuario.
-    titulo?: string | undefined;
-    mensajes: number;
-    herramientas: number;
-    consumo: ConsumoDeSesion;
+    title?: string | undefined;
+    messages: number;
+    tools: number;
+    consumption: SessionConsumption;
 }
 
 // undefined si no hubo conversación: no hay nada que resumir.
-export function leerActividad(
-    entradas: readonly SessionEntry[],
-    nombre: string | undefined,
-): Actividad | undefined {
-    let mensajes = 0;
-    let respuestas = 0;
-    let herramientas = 0;
-    for (const entrada of entradas) {
-        if (entrada.type !== "message") {
+export function readActivity(
+    entries: readonly SessionEntry[],
+    name: string | undefined,
+): Activity | undefined {
+    let messages = 0;
+    let replies = 0;
+    let tools = 0;
+    for (const entry of entries) {
+        if (entry.type !== "message") {
             continue;
         }
-        const { message } = entrada;
+        const { message } = entry;
         if (message.role === "user") {
-            mensajes++;
+            messages++;
         } else if (message.role === "assistant") {
-            respuestas++;
-            herramientas += message.content.filter(({ type }) => type === "toolCall").length;
+            replies++;
+            tools += message.content.filter(({ type }) => type === "toolCall").length;
         }
     }
-    return mensajes + respuestas === 0
+    return messages + replies === 0
         ? undefined
         : {
-              titulo: tituloDeSesion(nombre, primerMensajeDe(entradas) ?? "") || undefined,
-              mensajes,
-              herramientas,
-              consumo: consumoDeSesion(entradas),
+              title: sessionTitle(name, firstMessageOf(entries) ?? "") || undefined,
+              messages,
+              tools,
+              consumption: sessionConsumption(entries),
           };
 }

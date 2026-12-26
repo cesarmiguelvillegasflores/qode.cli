@@ -1,121 +1,121 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { EVENTO_EDITAR, EVENTO_GUARDADO } from "../../shared/files.ts";
-import type { AvisoEditar, AvisoGuardado } from "../../shared/files.ts";
-import { editarArchivo } from "../../shared/editor/file.ts";
-import { leer } from "../../shared/editor/disk.ts";
-import { textos } from "../../shared/editor/texts.ts";
-import { leerEditorPropio } from "../../shared/ownEditor.ts";
-import { desplazamientoX } from "../../shared/side.ts";
-import { rutaVisible } from "../../shared/paths.ts";
-import { escaparLinea } from "../../shared/text.ts";
-import { transparentar } from "../../shared/transparency.ts";
-import { buscarContenedor, esEditor, obtenerTui, sinPreguntas } from "../../shared/tui.ts";
-import { ANCHO_EDITOR, Panel } from "./panel.ts";
-import { editorPropio } from "./own.ts";
+import { EDIT_EVENT, SAVED_EVENT } from "../../shared/files.ts";
+import type { EditNotice, SavedNotice } from "../../shared/files.ts";
+import { editFile } from "../../shared/editor/file.ts";
+import { read } from "../../shared/editor/disk.ts";
+import { texts } from "../../shared/editor/texts.ts";
+import { readOwnEditor } from "../../shared/ownEditor.ts";
+import { scrollX } from "../../shared/side.ts";
+import { visiblePath } from "../../shared/paths.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { makeTransparent } from "../../shared/transparency.ts";
+import { findContainer, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
+import { EDITOR_WIDTH, Panel } from "./panel.ts";
+import { ownEditor } from "./own.ts";
 
 // Edita un archivo en un panel. Lo abre `cambios` con `EVENTO_EDITAR` cuando el
 // archivo no tiene cambios; los que sí, los edita en su vista, salvo que el usuario
 // quiera su editor (`propio.ts`). El editor de Pi no
 // sirve: cambia los tabuladores y los finales de línea de lo que edita.
 export function editor(pi: ExtensionAPI) {
-    let contexto: ExtensionContext | undefined;
-    let abierto = false;
-    const abrirEnElSuyo = editorPropio(pi);
+    let context: ExtensionContext | undefined;
+    let isOpen = false;
+    const openInItsOwn = ownEditor(pi);
     // Los que guardó el usuario desde el último mensaje.
-    const guardados = new Set<string>();
+    const savedItems = new Set<string>();
 
     pi.on("session_start", (_e, ctx) => {
-        contexto = ctx.mode === "tui" ? ctx : undefined;
+        context = ctx.mode === "tui" ? ctx : undefined;
     });
     pi.on("session_shutdown", () => {
-        contexto = undefined;
+        context = undefined;
     });
 
     // También los guardados desde la vista de cambios.
-    pi.events.on(EVENTO_GUARDADO, (datos) => {
-        if (contexto) {
-            guardados.add(rutaVisible((datos as AvisoGuardado).ruta, contexto.cwd));
+    pi.events.on(SAVED_EVENT, (data) => {
+        if (context) {
+            savedItems.add(visiblePath((data as SavedNotice).path, context.cwd));
         }
     });
 
     // El agente cree que los archivos siguen como los dejó.
     pi.on("before_agent_start", () => {
-        if (guardados.size === 0) {
+        if (savedItems.size === 0) {
             return undefined;
         }
-        const rutas = [...guardados].map((ruta) => `- ${JSON.stringify(ruta)}`).join("\n");
-        guardados.clear();
+        const paths = [...savedItems].map((path) => `- ${JSON.stringify(path)}`).join("\n");
+        savedItems.clear();
         return {
             message: {
                 customType: "qode-edited-files",
                 content:
-                    `The user edited these files by hand since your last turn. Read them again before you change them, and keep their edits:\n${rutas}`,
+                    `The user edited these files by hand since your last turn. Read them again before you change them, and keep their edits:\n${paths}`,
                 display: false,
             },
         };
     });
 
-    pi.events.on(EVENTO_EDITAR, (datos) => {
-        const ctx = contexto;
-        if (!ctx || abierto) {
+    pi.events.on(EDIT_EVENT, (data) => {
+        const ctx = context;
+        if (!ctx || isOpen) {
             return;
         }
-        abierto = true;
-        const aviso = datos as AvisoEditar;
-        (aviso.enElSuyo || leerEditorPropio().siempre ? abrirEnElSuyo : editar)(ctx, aviso)
+        isOpen = true;
+        const notice = data as EditNotice;
+        (notice.inItsOwn || readOwnEditor().always ? openInItsOwn : edit)(ctx, notice)
             .catch((error: unknown) => {
-                const mensaje = error instanceof Error ? error.message : String(error);
-                ctx.ui.notify(textos().fallo(escaparLinea(mensaje)), "error");
+                const message = error instanceof Error ? error.message : String(error);
+                ctx.ui.notify(texts().failure(escapeLine(message)), "error");
             })
             .finally(() => {
-                abierto = false;
+                isOpen = false;
             });
     });
 
-    async function editar(ctx: ExtensionContext, { ruta, linea }: AvisoEditar) {
-        const leido = await leer(ruta);
-        const visible = rutaVisible(ruta, ctx.cwd);
-        if ("motivo" in leido) {
-            const t = textos();
-            ctx.ui.notify(t.noSeAbre(escaparLinea(visible), t.motivos[leido.motivo]), "warning");
+    async function edit(ctx: ExtensionContext, { path, line }: EditNotice) {
+        const wasRead = await read(path);
+        const visible = visiblePath(path, ctx.cwd);
+        if ("reason" in wasRead) {
+            const t = texts();
+            ctx.ui.notify(t.doesNotOpen(escapeLine(visible), t.reasons[wasRead.reason]), "warning");
             return;
         }
-        const tuiActual = obtenerTui(ctx);
-        transparentar(tuiActual);
-        let soltar = () => {};
+        const currentTui = getTui(ctx);
+        makeTransparent(currentTui);
+        let release = () => {};
         try {
             await ctx.ui.custom<void>(
-                (tui, theme, _teclas, terminar) => {
-                    const chat = buscarContenedor(tui)?.children.find(esEditor);
-                    const abierto = editarArchivo(leido, {
-                        ruta,
+                (tui, theme, _keys, terminate) => {
+                    const chat = findContainer(tui)?.children.find(isEditor);
+                    const isOpen = editFile(wasRead, {
+                        path,
                         visible,
-                        linea,
+                        line,
                         theme,
-                        redibujar: () => tui.requestRender(),
-                        cerrar: () => terminar(),
-                        alGuardar: () => pi.events.emit(EVENTO_GUARDADO, { ruta } satisfies AvisoGuardado),
+                        redraw: () => tui.requestRender(),
+                        close: () => terminate(),
+                        onSave: () => pi.events.emit(SAVED_EVENT, { path } satisfies SavedNotice),
                     });
-                    soltar = abierto.soltar;
+                    release = isOpen.release;
                     return new Panel({
-                        editor: abierto.editor,
-                        filasTerminal: () => tui.terminal.rows,
-                        borde: (texto) => chat?.borderColor?.(texto) ?? texto,
+                        editor: isOpen.editor,
+                        terminalRows: () => tui.terminal.rows,
+                        border: (text) => chat?.borderColor?.(text) ?? text,
                     });
                 },
                 {
                     overlay: true,
                     overlayOptions: {
                         anchor: "center",
-                        width: ANCHO_EDITOR,
-                        visible: sinPreguntas(tuiActual),
+                        width: EDITOR_WIDTH,
+                        visible: noQuestions(currentTui),
                         // Durante una lección de la ayuda, null va a su izquierda.
-                        offsetX: desplazamientoX(ANCHO_EDITOR, tuiActual.terminal.columns),
+                        offsetX: scrollX(EDITOR_WIDTH, currentTui.terminal.columns),
                     },
                 },
             );
         } finally {
-            soltar();
+            release();
         }
     }
 }

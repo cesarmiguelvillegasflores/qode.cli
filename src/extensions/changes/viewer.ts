@@ -1,422 +1,422 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { decodePrintableKey, parseKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import type { Archivo } from "../../shared/changes.ts";
-import { columnaDe, mostrable, posicionEn } from "../../shared/editor/cells.ts";
-import { Documento } from "../../shared/editor/document.ts";
-import type { Posicion } from "../../shared/editor/document.ts";
-import { pintarLinea } from "../../shared/editor/paint.ts";
-import { escaparLinea, recortar } from "../../shared/text.ts";
-import { COLORES, FONDOS, leerLineas, partir } from "./diff.ts";
-import type { LineaDiff } from "./diff.ts";
-import { ajustar, aLosLados, pintarCuenta, pintarTipo } from "./line.ts";
-import type { Elegible } from "./list.ts";
-import { textos } from "./texts.ts";
+import type { File } from "../../shared/changes.ts";
+import { columnOf, showable, positionAt } from "../../shared/editor/cells.ts";
+import { EditorDocument } from "../../shared/editor/document.ts";
+import type { Position } from "../../shared/editor/document.ts";
+import { paintLine } from "../../shared/editor/paint.ts";
+import { escapeLine, trim } from "../../shared/text.ts";
+import { COLORS, BACKGROUNDS, readLines, split } from "./diff.ts";
+import type { DiffLine } from "./diff.ts";
+import { adjust, onBothSides, paintCounter, paintType } from "./line.ts";
+import type { Selectable } from "./list.ts";
+import { texts } from "./texts.ts";
 
 // Las que se preparan de un archivo: nadie repasa más aquí.
-const LINEAS_MAXIMAS = 20_000;
+const MAX_LINES = 20_000;
 // La ruta y una separación.
-const FILAS_ARRIBA = 2;
+const ROWS_ABOVE = 2;
 // Las que se ven por encima del primer cambio al abrirlo.
-const CONTEXTO = 3;
-const RUEDA = 3;
+const CONTEXT = 3;
+const WHEEL = 3;
 // Más texto tardaría en colorearse.
-const COLOREABLE = 200_000;
+const COLORABLE = 200_000;
 
-export interface Opciones {
+export interface Options {
     // El archivo entero con sus cambios; undefined si su contenido no se puede mostrar.
-    leerDiff: (elegido: Elegible) => Promise<string[] | undefined>;
-    colorear: (ruta: string, texto: string) => string[];
-    copiar: (texto: string) => void;
+    readDiff: (picked: Selectable) => Promise<string[] | undefined>;
+    colorize: (path: string, text: string) => string[];
+    copy: (text: string) => void;
     theme: Theme;
-    redibujar: () => void;
+    redraw: () => void;
 }
 
-interface Leido {
+interface ReadResult {
     // Una por fila, también las borradas.
-    lineas: LineaDiff[];
+    lines: DiffLine[];
     // El texto de esas filas, solo para leer: lleva el cursor y la selección.
-    documento: Documento;
-    colores: (string | undefined)[] | undefined;
+    document: EditorDocument;
+    colors: (string | undefined)[] | undefined;
     // Por qué no hay ninguna.
-    mensaje: string;
+    message: string;
 }
 
 // Un tramo de filas; las dos entran.
-export interface Tramo {
-    desde: number;
-    hasta: number;
+export interface Span {
+    from: number;
+    upTo: number;
 }
 
 // Un archivo entero con lo agregado y lo eliminado, por el que moverse y donde señalar:
 // la columna derecha.
-export class Visor {
-    private readonly opciones: Opciones;
-    private elegido: Elegible | undefined;
+export class Viewer {
+    private readonly options: Options;
+    private picked: Selectable | undefined;
     // Al volver a leer los cambios, los archivos son otros y su contenido también.
-    private readonly leidos = new WeakMap<Archivo, Leido>();
-    private leyendo = false;
+    private readonly readItems = new WeakMap<File, ReadResult>();
+    private isReading = false;
     // Dónde estaba el cursor, si se vuelve a leer el mismo archivo.
-    private anterior: Posicion | undefined;
+    private previous: Position | undefined;
     // La primera fila y columna que se ven. Sin fila, la del cursor con contexto.
-    private arriba: number | undefined;
-    private izquierda = 0;
+    private up: number | undefined;
+    private left = 0;
     // El cursor manda sobre el desplazamiento, salvo tras la rueda.
-    private seguirCursor = true;
-    private resaltado: Tramo | undefined;
+    private followCursor = true;
+    private highlightedOne: Span | undefined;
     // Del último dibujo.
-    private alto = 1;
-    private ancho = 1;
-    private colTexto = 0;
+    private height = 1;
+    private width = 1;
+    private textCol = 0;
 
-    constructor(opciones: Opciones) {
-        this.opciones = opciones;
+    constructor(options: Options) {
+        this.options = options;
     }
 
-    private get leido() {
-        return this.elegido && this.leidos.get(this.elegido.archivo);
+    private get wasRead() {
+        return this.picked && this.readItems.get(this.picked.file);
     }
 
     /** Las filas de una página, con una de la anterior. */
-    get pagina() {
-        return Math.max(1, this.alto - 1);
+    get page() {
+        return Math.max(1, this.height - 1);
     }
 
-    get leyendoElegido() {
-        return this.elegido !== undefined && !this.leido;
+    get readingChosen() {
+        return this.picked !== undefined && !this.wasRead;
     }
 
     /** Sus filas, si ya se leyó y se puede ver. */
-    get lineas(): readonly LineaDiff[] | undefined {
-        const lineas = this.leido?.lineas;
-        return lineas && lineas.length > 0 ? lineas : undefined;
+    get lines(): readonly DiffLine[] | undefined {
+        const lines = this.wasRead?.lines;
+        return lines && lines.length > 0 ? lines : undefined;
     }
 
     /** La línea del archivo de ahora que hay en el cursor, o la siguiente si se borró. */
-    get lineaActual() {
-        const { leido } = this;
-        if (!leido) {
+    get currentLine() {
+        const { wasRead } = this;
+        if (!wasRead) {
             return undefined;
         }
-        const { linea } = leido.documento.cursor;
-        const quedan = ({ tipo }: LineaDiff) => tipo === "mas" || tipo === "igual";
-        return (leido.lineas.slice(linea).find(quedan) ?? leido.lineas.findLast(quedan))?.numero;
+        const { line } = wasRead.document.cursor;
+        const stillLeft = ({ kind }: DiffLine) => kind === "more" || kind === "equal";
+        return (wasRead.lines.slice(line).find(stillLeft) ?? wasRead.lines.findLast(stillLeft))?.num;
     }
 
     /** Hay algo señalado, pero solo espacios o líneas vacías. */
-    get senaladoVacio() {
-        const documento = this.leido?.documento;
-        return documento?.seleccion() !== undefined && documento.seleccionado().trim() === "";
+    get pointedEmpty() {
+        const document = this.wasRead?.document;
+        return document?.selection() !== undefined && document.selected().trim() === "";
     }
 
     /** Las filas señaladas. */
-    get senalado(): Tramo | undefined {
-        const rango = this.leido?.documento.seleccion();
-        if (!rango) {
+    get pointed(): Span | undefined {
+        const range = this.wasRead?.document.selection();
+        if (!range) {
             return undefined;
         }
-        const [{ linea: desde }, fin] = rango;
+        const [{ line: from }, end] = range;
         // Bajar con shift deja el cursor al principio de la siguiente.
-        return { desde, hasta: fin.col === 0 && fin.linea > desde ? fin.linea - 1 : fin.linea };
+        return { from, upTo: end.col === 0 && end.line > from ? end.line - 1 : end.line };
     }
 
-    mostrar(elegido: Elegible | undefined) {
-        if (elegido?.archivo === this.elegido?.archivo) {
+    show(picked: Selectable | undefined) {
+        if (picked?.file === this.picked?.file) {
             return;
         }
-        const mismo = elegido?.ruta === this.elegido?.ruta;
-        this.anterior = mismo ? (this.leido?.documento.cursor ?? this.anterior) : undefined;
-        if (!mismo) {
-            this.arriba = undefined;
-            this.izquierda = 0;
+        const same = picked?.path === this.picked?.path;
+        this.previous = same ? (this.wasRead?.document.cursor ?? this.previous) : undefined;
+        if (!same) {
+            this.up = undefined;
+            this.left = 0;
         }
-        this.seguirCursor = true;
-        this.resaltado = undefined;
-        this.elegido = elegido;
-        this.leer();
+        this.followCursor = true;
+        this.highlightedOne = undefined;
+        this.picked = picked;
+        this.read();
     }
 
-    olvidarColores() {
-        if (this.leido) {
-            this.leido.colores = undefined;
+    forgetColors() {
+        if (this.wasRead) {
+            this.wasRead.colors = undefined;
         }
     }
 
     // De uno en uno: al recorrer la lista deprisa se saltan los de en medio, en vez
     // de abrir un git por cada uno.
-    private leer() {
-        const { elegido } = this;
-        if (this.leyendo || !elegido || this.leidos.has(elegido.archivo)) {
+    private read() {
+        const { picked } = this;
+        if (this.isReading || !picked || this.readItems.has(picked.file)) {
             return;
         }
-        this.leyendo = true;
-        this.opciones
-            .leerDiff(elegido)
+        this.isReading = true;
+        this.options
+            .readDiff(picked)
             .catch(() => undefined)
             .then((diff) => {
-                const t = textos();
-                const lineas = diff ? prepararLineas(diff) : [];
-                const documento = new Documento(lineas.map(({ texto }) => texto).join("\n"));
-                const primera = Math.max(0, lineas.findIndex(({ tipo }) => tipo === "mas" || tipo === "menos"));
-                const anterior = this.elegido === elegido ? this.anterior : undefined;
-                documento.irA(anterior ?? { linea: primera, col: 0 }, false);
-                this.leidos.set(elegido.archivo, {
-                    lineas,
-                    documento,
-                    colores: undefined,
-                    mensaje: diff ? t.sinLineas : t.opaco,
+                const t = texts();
+                const lines = diff ? prepareLines(diff) : [];
+                const document = new EditorDocument(lines.map(({ text }) => text).join("\n"));
+                const first = Math.max(0, lines.findIndex(({ kind }) => kind === "more" || kind === "less"));
+                const previous = this.picked === picked ? this.previous : undefined;
+                document.goTo(previous ?? { line: first, col: 0 }, false);
+                this.readItems.set(picked.file, {
+                    lines,
+                    document,
+                    colors: undefined,
+                    message: diff ? t.noLines : t.opaque,
                 });
-                this.leyendo = false;
-                this.leer();
-                this.opciones.redibujar();
+                this.isReading = false;
+                this.read();
+                this.options.redraw();
             });
     }
 
     /** Trae esas filas a la vista y atenúa las demás; sin ninguna, deja de hacerlo. */
-    resaltar(tramo: Tramo | undefined) {
-        this.resaltado = tramo;
-        const total = this.lineas?.length ?? 0;
-        if (tramo) {
-            this.arriba = Math.max(0, Math.min(tramo.desde - 1, total - this.alto));
-            this.izquierda = 0;
-            this.seguirCursor = false;
+    highlight(span: Span | undefined) {
+        this.highlightedOne = span;
+        const total = this.lines?.length ?? 0;
+        if (span) {
+            this.up = Math.max(0, Math.min(span.from - 1, total - this.height));
+            this.left = 0;
+            this.followCursor = false;
         }
     }
 
     /** Dónde se ven esas filas, contando desde la primera que dibuja `dibujar()`. */
-    sitioDe({ desde, hasta }: Tramo) {
-        const arriba = this.arriba ?? 0;
-        const fila = Math.max(0, Math.min(desde - arriba, this.alto - 1));
-        const fin = Math.max(fila, Math.min(hasta - arriba, this.alto - 1));
-        return { fila: FILAS_ARRIBA + fila, alto: fin - fila + 1 };
+    spotOf({ from, upTo }: Span) {
+        const up = this.up ?? 0;
+        const row = Math.max(0, Math.min(from - up, this.height - 1));
+        const end = Math.max(row, Math.min(upTo - up, this.height - 1));
+        return { row: ROWS_ABOVE + row, height: end - row + 1 };
     }
 
     /** El primer grupo de líneas que cambiaron. */
-    get primerCambio(): Tramo | undefined {
-        const lineas = this.lineas ?? [];
-        const cambia = ({ tipo }: LineaDiff) => tipo === "mas" || tipo === "menos";
-        const desde = lineas.findIndex(cambia);
-        const sigue = lineas.findIndex((linea, i) => i > desde && !cambia(linea));
-        return desde < 0 ? undefined : { desde, hasta: (sigue < 0 ? lineas.length : sigue) - 1 };
+    get firstChange(): Span | undefined {
+        const lines = this.lines ?? [];
+        const doesChange = ({ kind }: DiffLine) => kind === "more" || kind === "less";
+        const from = lines.findIndex(doesChange);
+        const continues = lines.findIndex((line, i) => i > from && !doesChange(line));
+        return from < 0 ? undefined : { from, upTo: (continues < 0 ? lines.length : continues) - 1 };
     }
 
     /** Mueve lo que se ve, sin el cursor. */
-    desplazar(filas: number) {
-        this.arriba = Math.max(0, (this.arriba ?? 0) + filas);
-        this.seguirCursor = false;
+    scroll(rows: number) {
+        this.up = Math.max(0, (this.up ?? 0) + rows);
+        this.followCursor = false;
     }
 
     /** Quita lo señalado; false si no había nada. */
-    soltar() {
-        const documento = this.leido?.documento;
-        if (!documento?.seleccion()) {
+    release() {
+        const document = this.wasRead?.document;
+        if (!document?.selection()) {
             return false;
         }
-        documento.irA(documento.cursor, false);
+        document.goTo(document.cursor, false);
         return true;
     }
 
     /** Una tecla para moverse, señalar o copiar; false si no es ninguna. */
-    tecla(datos: string) {
-        const documento = this.leido?.documento;
-        const tecla = parseKey(datos)?.toLowerCase();
-        if (!documento) {
+    key(data: string) {
+        const document = this.wasRead?.document;
+        const key = parseKey(data)?.toLowerCase();
+        if (!document) {
             return false;
         }
-        const conShift = tecla?.includes("shift+") ?? false;
-        const mover = (a: Parameters<Documento["mover"]>[0]) => () => documento.mover(a, conShift);
-        const lineas = (n: number) => () => documento.moverLineas(n, conShift);
-        const acciones: Record<string, () => void> = {
-            left: mover("izquierda"),
-            right: mover("derecha"),
-            "ctrl+left": mover("palabraAntes"),
-            "alt+left": mover("palabraAntes"),
-            "ctrl+right": mover("palabraDespues"),
-            "alt+right": mover("palabraDespues"),
-            home: mover("inicio"),
-            end: mover("fin"),
-            "ctrl+home": mover("principio"),
-            "ctrl+end": mover("final"),
-            up: lineas(-1),
-            down: lineas(1),
-            pageup: lineas(-this.pagina),
-            pagedown: lineas(this.pagina),
-            space: lineas(this.pagina),
-            "ctrl+a": () => documento.seleccionarTodo(),
+        const withShift = key?.includes("shift+") ?? false;
+        const move = (a: Parameters<EditorDocument["move"]>[0]) => () => document.move(a, withShift);
+        const lines = (n: number) => () => document.moveLines(n, withShift);
+        const actions: Record<string, () => void> = {
+            left: move("left"),
+            right: move("right"),
+            "ctrl+left": move("wordBefore"),
+            "alt+left": move("wordBefore"),
+            "ctrl+right": move("wordAfter"),
+            "alt+right": move("wordAfter"),
+            home: move("lineStart"),
+            end: move("lineEnd"),
+            "ctrl+home": move("documentStart"),
+            "ctrl+end": move("documentEnd"),
+            up: lines(-1),
+            down: lines(1),
+            pageup: lines(-this.page),
+            pagedown: lines(this.page),
+            space: lines(this.page),
+            "ctrl+a": () => document.selectAll(),
         };
-        const letra = decodePrintableKey(datos) ?? datos;
-        const accion =
-            letra === "]"
-                ? () => this.saltar(1)
-                : letra === "["
-                  ? () => this.saltar(-1)
-                  : tecla && acciones[tecla.replace("shift+", "")];
-        if (accion) {
-            accion();
-            this.seguirCursor = true;
+        const letter = decodePrintableKey(data) ?? data;
+        const action =
+            letter === "]"
+                ? () => this.skip(1)
+                : letter === "["
+                  ? () => this.skip(-1)
+                  : key && actions[key.replace("shift+", "")];
+        if (action) {
+            action();
+            this.followCursor = true;
             return true;
         }
-        if (tecla === "ctrl+c" && documento.seleccion()) {
-            this.opciones.copiar(documento.seleccionado());
+        if (key === "ctrl+c" && document.selection()) {
+            this.options.copy(document.selected());
             return true;
         }
         return false;
     }
 
     // Al principio del cambio siguiente o del anterior: un grupo de líneas seguidas.
-    private saltar(paso: 1 | -1) {
-        const { lineas, documento } = this.leido!;
-        const cambia = (i: number) => lineas[i]?.tipo === "mas" || lineas[i]?.tipo === "menos";
-        for (let i = documento.cursor.linea + paso; i >= 0 && i < lineas.length; i += paso) {
-            if (cambia(i) && !cambia(i - 1)) {
-                documento.irA({ linea: i, col: 0 }, false);
+    private skip(step: 1 | -1) {
+        const { lines, document } = this.wasRead!;
+        const doesChange = (i: number) => lines[i]?.kind === "more" || lines[i]?.kind === "less";
+        for (let i = document.cursor.line + step; i >= 0 && i < lines.length; i += step) {
+            if (doesChange(i) && !doesChange(i - 1)) {
+                document.goTo({ line: i, col: 0 }, false);
                 return;
             }
         }
     }
 
     /** Con la posición contada desde la esquina de lo que dibuja `dibujar()`. */
-    handleMouse(evento: TuiMouseEvent): TuiMouseEventResult {
-        if (evento.type === "wheel" && evento.wheelDelta) {
-            this.desplazar(Math.sign(evento.wheelDelta) * RUEDA);
+    handleMouse(event: TuiMouseEvent): TuiMouseEventResult {
+        if (event.type === "wheel" && event.wheelDelta) {
+            this.scroll(Math.sign(event.wheelDelta) * WHEEL);
             return { handled: true };
         }
-        const { leido } = this;
-        if (evento.button !== "left" || !leido) {
+        const { wasRead } = this;
+        if (event.button !== "left" || !wasRead) {
             return { handled: true };
         }
-        const { documento } = leido;
-        const posicion = (): Posicion => {
-            const linea = Math.max(0, Math.min((this.arriba ?? 0) + evento.y - FILAS_ARRIBA, documento.total - 1));
-            const x = Math.max(0, evento.x - this.colTexto) + this.izquierda;
-            return { linea, col: posicionEn(documento.linea(linea), x) };
+        const { document } = wasRead;
+        const position = (): Position => {
+            const line = Math.max(0, Math.min((this.up ?? 0) + event.y - ROWS_ABOVE, document.total - 1));
+            const x = Math.max(0, event.x - this.textCol) + this.left;
+            return { line, col: positionAt(document.line(line), x) };
         };
-        if (evento.type === "press" && evento.y >= FILAS_ARRIBA && evento.y < FILAS_ARRIBA + this.alto) {
-            documento.irA(posicion(), evento.shift);
-            this.seguirCursor = true;
+        if (event.type === "press" && event.y >= ROWS_ABOVE && event.y < ROWS_ABOVE + this.height) {
+            document.goTo(position(), event.shift);
+            this.followCursor = true;
             return { handled: true, capture: true };
         }
-        if (evento.type === "drag") {
-            documento.irA(posicion(), true);
-            this.seguirCursor = true;
+        if (event.type === "drag") {
+            document.goTo(position(), true);
+            this.followCursor = true;
         }
         return { handled: true };
     }
 
     /** `alto` filas de `ancho` columnas. `activo` si tiene el teclado. */
-    dibujar(ancho: number, alto: number, activo: boolean): string[] {
-        const archivo = this.elegido?.archivo;
-        this.alto = Math.max(1, alto - FILAS_ARRIBA);
-        const lineas = [
-            archivo ? this.dibujarCabecera(archivo, ancho, activo) : "",
+    draw(width: number, height: number, isActive: boolean): string[] {
+        const file = this.picked?.file;
+        this.height = Math.max(1, height - ROWS_ABOVE);
+        const lines = [
+            file ? this.drawHeader(file, width, isActive) : "",
             "",
-            ...(archivo ? this.dibujarCuerpo(ancho, activo) : []),
+            ...(file ? this.drawBody(width, isActive) : []),
         ];
-        return Array.from({ length: alto }, (_, i) => ajustar(lineas[i] ?? "", ancho));
+        return Array.from({ length: height }, (_, i) => adjust(lines[i] ?? "", width));
     }
 
-    private dibujarCabecera(archivo: Archivo, ancho: number, activo: boolean) {
-        const { theme } = this.opciones;
-        const cuenta = pintarCuenta(theme, archivo);
-        const libre = Math.max(1, ancho - 2 - visibleWidth(cuenta) - 2);
-        const ruta = recortar(escaparLinea(archivo.ruta), libre, "inicio");
-        const antes =
-            archivo.antes === undefined
+    private drawHeader(file: File, width: number, isActive: boolean) {
+        const { theme } = this.options;
+        const counter = paintCounter(theme, file);
+        const isFree = Math.max(1, width - 2 - visibleWidth(counter) - 2);
+        const path = trim(escapeLine(file.path), isFree, "start");
+        const before =
+            file.before === undefined
                 ? ""
-                : recortar(`  ← ${escaparLinea(archivo.antes)}`, libre - visibleWidth(ruta), "final");
-        return aLosLados(
-            `${pintarTipo(theme, archivo)} ` +
-                theme.fg(activo ? "accent" : "text", theme.bold(ruta)) +
-                theme.fg("dim", antes),
-            cuenta,
-            ancho,
+                : trim(`  ← ${escapeLine(file.before)}`, isFree - visibleWidth(path), "end");
+        return onBothSides(
+            `${paintType(theme, file)} ` +
+                theme.fg(isActive ? "accent" : "text", theme.bold(path)) +
+                theme.fg("dim", before),
+            counter,
+            width,
         );
     }
 
-    private dibujarCuerpo(ancho: number, activo: boolean): string[] {
-        const { theme } = this.opciones;
-        const { leido } = this;
-        if (!leido) {
-            return [theme.fg("muted", recortar(textos().leyendo, ancho, "final"))];
+    private drawBody(width: number, isActive: boolean): string[] {
+        const { theme } = this.options;
+        const { wasRead } = this;
+        if (!wasRead) {
+            return [theme.fg("muted", trim(texts().isReading, width, "end"))];
         }
-        const { lineas, documento } = leido;
-        if (lineas.length === 0) {
-            return partir(leido.mensaje, ancho).map((fila) => theme.fg("muted", fila));
+        const { lines, document } = wasRead;
+        if (lines.length === 0) {
+            return split(wasRead.message, width).map((row) => theme.fg("muted", row));
         }
-        leido.colores ??= this.colorear(leido);
-        const { colores } = leido;
-        const cifras = String(lineas.reduce((mayor, { numero = 0 }) => Math.max(mayor, numero), 0)).length;
+        wasRead.colors ??= this.colorize(wasRead);
+        const { colors } = wasRead;
+        const figures = String(lines.reduce((larger, { num = 0 }) => Math.max(larger, num), 0)).length;
         // El número, y el signo entre dos espacios.
-        this.colTexto = cifras + 3;
-        this.ancho = Math.max(1, ancho - this.colTexto);
-        this.colocar(documento);
-        const arriba = this.arriba ?? 0;
-        return lineas.slice(arriba, arriba + this.alto).map(({ tipo, numero, texto }, i) => {
-            const indice = arriba + i;
-            const enCursor = activo && indice === documento.cursor.linea;
-            const signo = tipo === "mas" ? "+" : tipo === "menos" ? "-" : " ";
-            const { resaltado } = this;
-            const explicada = resaltado && indice >= resaltado.desde && indice <= resaltado.hasta;
-            const apagada = resaltado && !explicada;
-            const fondo = apagada ? undefined : FONDOS[tipo];
-            const contenido = pintarLinea({
+        this.textCol = figures + 3;
+        this.width = Math.max(1, width - this.textCol);
+        this.place(document);
+        const up = this.up ?? 0;
+        return lines.slice(up, up + this.height).map(({ kind, num, text }, i) => {
+            const index = up + i;
+            const atCursor = isActive && index === document.cursor.line;
+            const sign = kind === "more" ? "+" : kind === "less" ? "-" : " ";
+            const { highlightedOne } = this;
+            const explainedOne = highlightedOne && index >= highlightedOne.from && index <= highlightedOne.upTo;
+            const isOff = highlightedOne && !explainedOne;
+            const background = isOff ? undefined : BACKGROUNDS[kind];
+            const content = paintLine({
                 theme,
-                texto,
-                coloreada: apagada ? undefined : colores[indice],
-                color: apagada ? "dim" : tipo === "igual" ? "text" : COLORES[tipo],
-                fondo,
-                elegido: documento.elegidoEn(indice),
-                cursor: enCursor ? documento.cursor.col : undefined,
-                izquierda: this.izquierda,
-                ancho: this.ancho,
+                text,
+                colored: isOff ? undefined : colors[index],
+                color: isOff ? "dim" : kind === "equal" ? "text" : COLORS[kind],
+                background,
+                picked: document.pickedIn(index),
+                cursor: atCursor ? document.cursor.col : undefined,
+                left: this.left,
+                width: this.width,
             });
-            const relleno = " ".repeat(Math.max(0, this.ancho - visibleWidth(contenido)));
-            const numerada =
-                theme.fg(enCursor ? "accent" : "dim", String(numero ?? "").padStart(cifras)) +
-                (explicada ? theme.fg("accent", "▌") : " ") +
-                theme.fg(COLORES[tipo], `${signo} `);
+            const filler = " ".repeat(Math.max(0, this.width - visibleWidth(content)));
+            const numbered =
+                theme.fg(atCursor ? "accent" : "dim", String(num ?? "").padStart(figures)) +
+                (explainedOne ? theme.fg("accent", "▌") : " ") +
+                theme.fg(COLORS[kind], `${sign} `);
             // En un sitio mínimo no cabe ni el número.
-            return ancho > this.colTexto
-                ? (fondo ? theme.bg(fondo, numerada) : numerada) + contenido + (fondo ? theme.bg(fondo, relleno) : relleno)
-                : recortar(signo + mostrable(texto).replace(/\t/g, " "), ancho, "final");
+            return width > this.textCol
+                ? (background ? theme.bg(background, numbered) : numbered) + content + (background ? theme.bg(background, filler) : filler)
+                : trim(sign + showable(text).replace(/\t/g, " "), width, "end");
         });
     }
 
-    private colocar(documento: Documento) {
-        const { cursor } = documento;
-        this.arriba ??= cursor.linea - CONTEXTO;
-        if (this.seguirCursor) {
-            const x = columnaDe(documento.linea(cursor.linea), cursor.col);
-            this.arriba = Math.max(Math.min(this.arriba, cursor.linea), cursor.linea - this.alto + 1);
-            this.izquierda = Math.max(Math.min(this.izquierda, x), x - this.ancho + 1);
+    private place(document: EditorDocument) {
+        const { cursor } = document;
+        this.up ??= cursor.line - CONTEXT;
+        if (this.followCursor) {
+            const x = columnOf(document.line(cursor.line), cursor.col);
+            this.up = Math.max(Math.min(this.up, cursor.line), cursor.line - this.height + 1);
+            this.left = Math.max(Math.min(this.left, x), x - this.width + 1);
         }
-        this.arriba = Math.max(0, Math.min(this.arriba, documento.total - this.alto));
+        this.up = Math.max(0, Math.min(this.up, document.total - this.height));
     }
 
     // Cada lado aparte: juntas, las líneas de antes y las de ahora no son un programa.
-    private colorear({ lineas }: Leido): (string | undefined)[] {
-        const ruta = this.elegido!.archivo.ruta;
-        const colores = Array<string | undefined>(lineas.length).fill(undefined);
-        for (const lado of ["menos", "mas"] as const) {
-            const suyas = lineas.flatMap(({ tipo }, i) => (tipo === lado || tipo === "igual" ? [i] : []));
-            const texto = suyas.map((i) => mostrable(lineas[i]!.texto)).join("\n");
-            if (texto.length <= COLOREABLE && lineas.some(({ tipo }) => tipo === lado)) {
-                this.opciones.colorear(ruta, texto).forEach((linea, i) => {
-                    if (suyas[i] !== undefined) {
-                        colores[suyas[i]] = linea;
+    private colorize({ lines }: ReadResult): (string | undefined)[] {
+        const path = this.picked!.file.path;
+        const colors = Array<string | undefined>(lines.length).fill(undefined);
+        for (const side of ["less", "more"] as const) {
+            const theirMany = lines.flatMap(({ kind }, i) => (kind === side || kind === "equal" ? [i] : []));
+            const text = theirMany.map((i) => showable(lines[i]!.text)).join("\n");
+            if (text.length <= COLORABLE && lines.some(({ kind }) => kind === side)) {
+                this.options.colorize(path, text).forEach((line, i) => {
+                    if (theirMany[i] !== undefined) {
+                        colors[theirMany[i]] = line;
                     }
                 });
             }
         }
-        return colores;
+        return colors;
     }
 }
 
-function prepararLineas(diff: string[]): LineaDiff[] {
-    const lineas = leerLineas(diff.slice(0, LINEAS_MAXIMAS))
+function prepareLines(diff: string[]): DiffLine[] {
+    const lines = readLines(diff.slice(0, MAX_LINES))
         // Entre trozos, unos puntos; el primero no los necesita.
-        .filter(({ tipo, texto }, i) => i > 0 || tipo !== "trozo" || texto !== "")
-        .map((linea) => (linea.tipo === "trozo" ? { ...linea, texto: `⋯ ${linea.texto}`.trimEnd() } : linea));
-    const sobran = diff.length - LINEAS_MAXIMAS;
-    return sobran > 0 ? [...lineas, { tipo: "aviso", texto: textos().recortado(sobran) }] : lineas;
+        .filter(({ kind, text }, i) => i > 0 || kind !== "chunk" || text !== "")
+        .map((line) => (line.kind === "chunk" ? { ...line, text: `⋯ ${line.text}`.trimEnd() } : line));
+    const areLeftOver = diff.length - MAX_LINES;
+    return areLeftOver > 0 ? [...lines, { kind: "notice", text: texts().trimmed(areLeftOver) }] : lines;
 }

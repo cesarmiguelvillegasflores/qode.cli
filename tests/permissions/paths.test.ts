@@ -3,52 +3,52 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { ubicar } from "../../src/extensions/permissions/paths.ts";
-import { crearCarpetas } from "./folders.ts";
+import { locate } from "../../src/extensions/permissions/paths.ts";
+import { createFolders } from "./folders.ts";
 
 test("reconoce lo que queda dentro del proyecto", (t) => {
-    const { raiz, proyecto } = crearCarpetas(t);
-    const rutas = [
+    const { root, project } = createFolders(t);
+    const paths = [
         "src/a.ts",
         "nueva/carpeta/c.ts",
         "src/../src/a.ts",
         "../qode/src/a.ts",
         "..oculto",
         "interno/a.ts",
-        join(proyecto, "src/a.ts"),
-        pathToFileURL(join(proyecto, "src/a.ts")).href,
+        join(project, "src/a.ts"),
+        pathToFileURL(join(project, "src/a.ts")).href,
     ];
-    for (const ruta of rutas) {
-        assert.equal(ubicar(ruta, proyecto).tipo, "dentro", ruta);
+    for (const path of paths) {
+        assert.equal(locate(path, project).kind, "inside", path);
     }
     // El propio proyecto puede haberse abierto por un enlace.
-    assert.equal(ubicar("src/a.ts", join(raiz, "acceso")).tipo, "dentro");
+    assert.equal(locate("src/a.ts", join(root, "acceso")).kind, "inside");
 });
 
 test("reconoce lo que queda fuera y su destino real", (t) => {
-    const { raiz, proyecto, externa } = crearCarpetas(t);
-    const casos: [string, string][] = [
-        ["../c.ts", join(raiz, "c.ts")],
-        ["src/../../c.ts", join(raiz, "c.ts")],
-        ["../qode-otro/b.ts", join(externa, "b.ts")],
-        ["enlace.ts", join(externa, "b.ts")],
-        ["enlace/nueva/c.ts", join(externa, "nueva/c.ts")],
-        [join(externa, "b.ts"), join(externa, "b.ts")],
-        [pathToFileURL(join(externa, "b.ts")).href, join(externa, "b.ts")],
+    const { root, project, external } = createFolders(t);
+    const cases: [string, string][] = [
+        ["../c.ts", join(root, "c.ts")],
+        ["src/../../c.ts", join(root, "c.ts")],
+        ["../qode-otro/b.ts", join(external, "b.ts")],
+        ["enlace.ts", join(external, "b.ts")],
+        ["enlace/nueva/c.ts", join(external, "nueva/c.ts")],
+        [join(external, "b.ts"), join(external, "b.ts")],
+        [pathToFileURL(join(external, "b.ts")).href, join(external, "b.ts")],
     ];
-    for (const [ruta, destino] of casos) {
-        assert.deepEqual(ubicar(ruta, proyecto), { tipo: "fuera", destino }, ruta);
+    for (const [path, target] of cases) {
+        assert.deepEqual(locate(path, project), { kind: "outside", target }, path);
     }
-    assert.equal(ubicar("~", proyecto).tipo, "fuera");
-    assert.equal(ubicar("~/qode-no-existe", homedir()).tipo, "dentro");
+    assert.equal(locate("~", project).kind, "outside");
+    assert.equal(locate("~/qode-no-existe", homedir()).kind, "inside");
 });
 
 test("no da por buena una ruta que no puede comprobar", (t) => {
-    const { proyecto } = crearCarpetas(t);
+    const { project } = createFolders(t);
     // Windows no distingue una carpeta que falta de un archivo usado como carpeta: no deja escribir ahí.
-    const enUnArchivo = process.platform === "win32" ? [] : ["src/a.ts/c.ts"];
-    for (const ruta of ["roto.ts", "roto.ts/c.ts", ...enUnArchivo, "file://%"]) {
-        assert.equal(ubicar(ruta, proyecto).tipo, "incierta", ruta);
+    const inAFile = process.platform === "win32" ? [] : ["src/a.ts/c.ts"];
+    for (const path of ["roto.ts", "roto.ts/c.ts", ...inAFile, "file://%"]) {
+        assert.equal(locate(path, project).kind, "uncertain", path);
     }
-    assert.equal(ubicar("c.ts", proyecto, { debeExistir: true }).tipo, "incierta");
+    assert.equal(locate("c.ts", project, { mustExist: true }).kind, "uncertain");
 });

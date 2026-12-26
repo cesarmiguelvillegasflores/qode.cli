@@ -1,34 +1,34 @@
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import type { Archivo, TipoCambio } from "../../shared/changes.ts";
+import type { File, ChangeKind } from "../../shared/changes.ts";
 
 // Las letras de git.
-const LETRAS: Record<TipoCambio, [letra: string, color: ThemeColor]> = {
-    modificado: ["M", "warning"],
-    nuevo: ["A", "success"],
-    renombrado: ["R", "accent"],
-    borrado: ["D", "error"],
+const LETTERS: Record<ChangeKind, [letter: string, color: ThemeColor]> = {
+    modified: ["M", "warning"],
+    added: ["A", "success"],
+    renamed: ["R", "accent"],
+    deleted: ["D", "error"],
 };
 
-export function pintarTipo(theme: Theme, { tipo }: Pick<Archivo, "tipo">) {
-    const [letra, color] = LETRAS[tipo];
-    return theme.fg(color, letra);
+export function paintType(theme: Theme, { kind }: Pick<File, "kind">) {
+    const [letter, color] = LETTERS[kind];
+    return theme.fg(color, letter);
 }
 
 /** «+3 -1», o nada si no se pueden contar. */
-export function pintarCuenta(theme: Theme, { mas, menos, opaco }: Pick<Archivo, "mas" | "menos" | "opaco">) {
-    return opaco
+export function paintCounter(theme: Theme, { more, less, opaque }: Pick<File, "more" | "less" | "opaque">) {
+    return opaque
         ? ""
-        : `${theme.fg("toolDiffAdded", `+${mas}`)} ${theme.fg("toolDiffRemoved", `-${menos}`)}`;
+        : `${theme.fg("toolDiffAdded", `+${more}`)} ${theme.fg("toolDiffRemoved", `-${less}`)}`;
 }
 
 /** Un texto a cada lado; el de la derecha se quita si no cabe. */
-export function aLosLados(izquierda: string, derecha: string, ancho: number) {
-    const hueco = ancho - visibleWidth(izquierda) - visibleWidth(derecha);
-    return hueco < 1 ? izquierda : izquierda + " ".repeat(hueco) + derecha;
+export function onBothSides(left: string, right: string, width: number) {
+    const gap = width - visibleWidth(left) - visibleWidth(right);
+    return gap < 1 ? left : left + " ".repeat(gap) + right;
 }
 
 /** El texto, que ya cabe, relleno hasta `ancho`. */
-export function ajustar(texto: string, ancho: number) {
-    return texto + " ".repeat(Math.max(0, ancho - visibleWidth(texto)));
+export function adjust(text: string, width: number) {
+    return text + " ".repeat(Math.max(0, width - visibleWidth(text)));
 }

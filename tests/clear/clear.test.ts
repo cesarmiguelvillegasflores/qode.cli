@@ -1,45 +1,45 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { EVENTO_IDIOMA, ponerIdioma } from "../../src/shared/language.ts";
-import { limpiar } from "../../src/extensions/clear/index.ts";
-import { textos } from "../../src/extensions/clear/texts.ts";
+import { LANGUAGE_EVENT, setLanguage } from "../../src/shared/language.ts";
+import { clear } from "../../src/extensions/clear/index.ts";
+import { texts } from "../../src/extensions/clear/texts.ts";
 
-function abrir() {
-    const comandos = new Map<string, any>();
-    const oyentes = new Map<string, Function>();
-    limpiar({
-        registerCommand: (nombre: string, opciones: unknown) => comandos.set(nombre, opciones),
-        events: { on: (evento: string, funcion: Function) => oyentes.set(evento, funcion) },
+function open() {
+    const commands = new Map<string, any>();
+    const subscribers = new Map<string, Function>();
+    clear({
+        registerCommand: (name: string, options: unknown) => commands.set(name, options),
+        events: { on: (event: string, fn: Function) => subscribers.set(event, fn) },
     } as unknown as ExtensionAPI);
-    return { comandos, oyentes };
+    return { commands, subscribers };
 }
 
 test("/clear empieza una sesión nueva y avisa en ella de /resume", async () => {
-    const { comandos } = abrir();
-    const avisos: string[] = [];
-    let nuevas = 0;
-    await comandos.get("clear").handler("", {
+    const { commands } = open();
+    const notices: string[] = [];
+    let newOnes = 0;
+    await commands.get("clear").handler("", {
         ui: { notify: () => assert.fail("usa el ctx de la sesión anterior") },
-        newSession: async (opciones: any) => {
-            nuevas++;
-            await opciones.withSession({ ui: { notify: (texto: string) => avisos.push(texto) } });
+        newSession: async (options: any) => {
+            newOnes++;
+            await options.withSession({ ui: { notify: (text: string) => notices.push(text) } });
             return { cancelled: false };
         },
     });
-    assert.equal(nuevas, 1);
-    assert.deepEqual(avisos, [textos().listo]);
+    assert.equal(newOnes, 1);
+    assert.deepEqual(notices, [texts().ready]);
 });
 
 test("/clear vuelve a registrarse en el idioma nuevo", () => {
-    const { comandos, oyentes } = abrir();
-    const ingles = comandos.get("clear").description;
-    ponerIdioma("es");
+    const { commands, subscribers } = open();
+    const english = commands.get("clear").description;
+    setLanguage("es");
     try {
-        oyentes.get(EVENTO_IDIOMA)!();
-        assert.notEqual(comandos.get("clear").description, ingles);
-        assert.equal(comandos.get("clear").description, textos().descripcion);
+        subscribers.get(LANGUAGE_EVENT)!();
+        assert.notEqual(commands.get("clear").description, english);
+        assert.equal(commands.get("clear").description, texts().description);
     } finally {
-        ponerIdioma("en");
+        setLanguage("en");
     }
 });

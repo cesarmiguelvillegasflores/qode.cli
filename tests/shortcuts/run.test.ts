@@ -2,23 +2,23 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TuiAltScreen, TuiMainScreen, matchesKey } from "@earendil-works/pi-tui";
 import type { EditorComponent, KeyId, KeybindingsManager, TUI } from "@earendil-works/pi-tui";
-import { leerAtajos } from "../../src/extensions/shortcuts/catalog.ts";
-import { ejecutar, secuenciaDe } from "../../src/extensions/shortcuts/run.ts";
+import { readShortcuts } from "../../src/extensions/shortcuts/catalog.ts";
+import { execute, sequenceOf } from "../../src/extensions/shortcuts/run.ts";
 
-const { KeybindingsManager: TeclasDePi } = await import(
+const { KeybindingsManager: PiKeys } = await import(
     new URL("core/keybindings.js", import.meta.resolve("@earendil-works/pi-coding-agent")).href
 );
 
 test("Pi reconoce la secuencia de cada tecla de sus atajos", () => {
-    const dePi: KeybindingsManager = new TeclasDePi();
-    const teclas = leerAtajos((accion) => dePi.getKeys(accion as never), true)
-        .filter(({ escribe }) => escribe === undefined)
-        .flatMap((atajo) => atajo.teclas);
-    const mas = ["ctrl++", "super+f12", "f3", "alt+space", "shift+insert", "ctrl+shift+a", "esc"];
-    for (const tecla of [...teclas, ...mas]) {
-        assert.ok(matchesKey(secuenciaDe(tecla)!, tecla as KeyId), tecla);
+    const fromPi: KeybindingsManager = new PiKeys();
+    const keys = readShortcuts((action) => fromPi.getKeys(action as never), true)
+        .filter(({ writing }) => writing === undefined)
+        .flatMap((shortcut) => shortcut.keys);
+    const more = ["ctrl++", "super+f12", "f3", "alt+space", "shift+insert", "ctrl+shift+a", "esc"];
+    for (const key of [...keys, ...more]) {
+        assert.ok(matchesKey(sequenceOf(key)!, key as KeyId), key);
     }
-    assert.equal(secuenciaDe("clear"), undefined);
+    assert.equal(sequenceOf("clear"), undefined);
 });
 
 test("las dos TUI de Pi tienen el método por el que entran las teclas", () => {
@@ -27,16 +27,16 @@ test("las dos TUI de Pi tienen el método por el que entran las teclas", () => {
     }
 });
 
-function preparar(texto: string) {
-    const pulsadas: string[] = [];
-    const tui = { handleTerminalInput: (d: string) => pulsadas.push(d), requestRender() {} };
-    const editor = { getText: () => texto, setText: (nuevo: string) => (texto = nuevo) };
+function prepare(text: string) {
+    const pressedOnes: string[] = [];
+    const tui = { handleTerminalInput: (d: string) => pressedOnes.push(d), requestRender() {} };
+    const editor = { getText: () => text, setText: (added: string) => (text = added) };
     return {
-        pulsadas,
-        texto: () => texto,
-        ejecutar: (atajo: { teclas: string[]; escribe?: string }) =>
-            ejecutar(
-                { grupo: "", titulo: "", ...atajo },
+        pressedOnes,
+        text: () => text,
+        execute: (shortcut: { keys: string[]; writing?: string }) =>
+            execute(
+                { group: "", title: "", ...shortcut },
                 tui as unknown as TUI,
                 editor as unknown as EditorComponent,
             ),
@@ -44,18 +44,18 @@ function preparar(texto: string) {
 }
 
 test("pulsa la primera tecla del atajo", () => {
-    const t = preparar("hola");
-    t.ejecutar({ teclas: ["ctrl+l", "f2"] });
-    assert.deepEqual(t.pulsadas, ["\x1b[108;5u"]);
-    assert.equal(t.texto(), "hola");
+    const t = prepare("hola");
+    t.execute({ keys: ["ctrl+l", "f2"] });
+    assert.deepEqual(t.pressedOnes, ["\x1b[108;5u"]);
+    assert.equal(t.text(), "hola");
 });
 
 test("los que empiezan el mensaje se teclean, o van delante del borrador", () => {
-    const vacio = preparar("");
-    vacio.ejecutar({ teclas: ["!!"], escribe: "!!" });
-    assert.deepEqual(vacio.pulsadas, ["!", "!"]);
-    const conTexto = preparar("ls");
-    conTexto.ejecutar({ teclas: ["!"], escribe: "!" });
-    assert.equal(conTexto.texto(), "!ls");
-    assert.deepEqual(conTexto.pulsadas, []);
+    const empty = prepare("");
+    empty.execute({ keys: ["!!"], writing: "!!" });
+    assert.deepEqual(empty.pressedOnes, ["!", "!"]);
+    const withText = prepare("ls");
+    withText.execute({ keys: ["!"], writing: "!" });
+    assert.equal(withText.text(), "!ls");
+    assert.deepEqual(withText.pressedOnes, []);
 });

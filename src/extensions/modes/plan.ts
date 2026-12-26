@@ -1,25 +1,26 @@
 import { defineTool, getMarkdownTheme } from "@earendil-works/pi-coding-agent";
 import { Container, Markdown, Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
-import { HERRAMIENTA_PLAN, modoActual } from "../../shared/mode.ts";
-import type { Modo } from "../../shared/mode.ts";
-import { HERRAMIENTA_TAREAS } from "../../shared/tasks.ts";
-import { escapar } from "../../shared/text.ts";
-import { textos } from "./texts.ts";
+import { fromOldSession } from "../../shared/legacy.ts";
+import { PLAN_TOOL, currentMode } from "../../shared/mode.ts";
+import type { Mode } from "../../shared/mode.ts";
+import { TASKS_TOOL } from "../../shared/tasks.ts";
+import { escapeText } from "../../shared/text.ts";
+import { texts } from "./texts.ts";
 
 // El modo con el que se aprobó, o undefined si el usuario quiere seguir planeando.
-interface Detalles {
-    aprobado?: Exclude<Modo, "plan">;
+interface Details {
+    approved?: Exclude<Mode, "plan">;
     // Los pasos del plan aprobado, con los que se recuperan los todos al
     // reanudar la sesión.
-    pasos?: string[];
+    steps?: string[];
 }
 
-const TODOS =
-    ` The steps are now the todo list the user sees: keep it up to date with ${HERRAMIENTA_TAREAS} as you go.`;
+const ALL =
+    ` The steps are now the todo list the user sees: keep it up to date with ${TASKS_TOOL} as you go.`;
 
 // Lo que lee el modelo va en inglés y no se traduce.
-const APROBADO: Record<Exclude<Modo, "plan">, string> = {
+const APPROVED: Record<Exclude<Mode, "plan">, string> = {
     manual:
         "The user approved the plan. Plan mode is off and manual mode is on: the user is asked before " +
         "each change and command. Carry out the plan now.",
@@ -33,9 +34,9 @@ const APROBADO: Record<Exclude<Modo, "plan">, string> = {
  * Solo está activa en el modo plan, y con ella entran y salen del prompt las
  * reglas del modo, también a mitad de un turno.
  */
-export function herramientaPlan(alAprobar: (modo: Exclude<Modo, "plan">, pasos: string[]) => void) {
-    return defineTool<ReturnType<typeof crearParametros>, Detalles>({
-        name: HERRAMIENTA_PLAN,
+export function planTool(onApprove: (mode: Exclude<Mode, "plan">, steps: string[]) => void) {
+    return defineTool<ReturnType<typeof createParameters>, Details>({
+        name: PLAN_TOOL,
         label: "Plan",
         description:
             "Show the user your complete plan and ask them to approve it. Plan mode is on: you may only " +
@@ -47,29 +48,29 @@ export function herramientaPlan(alAprobar: (modo: Exclude<Modo, "plan">, pasos: 
                 "that is not read-only are blocked until the user approves a plan",
             "In plan mode, explore with read, grep, find, ls and simple read-only commands such as git " +
                 "status, git diff or git log. If something important is ambiguous, ask the user with ask_user before planning",
-            `When the request needs changes, finish by calling ${HERRAMIENTA_PLAN} with the whole plan, ` +
+            `When the request needs changes, finish by calling ${PLAN_TOOL} with the whole plan, ` +
                 "instead of writing it as a message or asking for approval yourself. If it needs no " +
                 "changes, such as a question, just answer",
         ],
-        parameters: crearParametros(),
+        parameters: createParameters(),
         defaultActive: false,
         // No a la vez que otras: cambia el modo.
         executionMode: "sequential",
-        async execute(_id, { steps }, signal, _avance, ctx) {
-            if (modoActual() !== "plan") {
+        async execute(_id, { steps }, signal, _progress, ctx) {
+            if (currentMode() !== "plan") {
                 return {
                     content: [{ type: "text", text: "Plan mode is already off: go on with the request." }],
                     details: {},
                 };
             }
-            const t = textos().plan;
-            const respuesta = await ctx.ui.select(t.pregunta, [t.manual, t.auto, t.seguir], {
+            const t = texts().plan;
+            const reply = await ctx.ui.select(t.question, [t.manual, t.auto, t.follow], {
                 blockedKind: "permission",
                 ...(signal && { signal }),
             });
-            const aprobado =
-                respuesta === t.manual ? "manual" : respuesta === t.auto ? "auto" : undefined;
-            if (!aprobado) {
+            const approved =
+                reply === t.manual ? "manual" : reply === t.auto ? "auto" : undefined;
+            if (!approved) {
                 // Incluye Esc. El agente se detiene y el usuario escribe qué cambiar.
                 return {
                     content: [
@@ -82,26 +83,26 @@ export function herramientaPlan(alAprobar: (modo: Exclude<Modo, "plan">, pasos: 
                     terminate: true,
                 };
             }
-            alAprobar(aprobado, steps);
+            onApprove(approved, steps);
             return {
-                content: [{ type: "text", text: APROBADO[aprobado] + TODOS }],
-                details: { aprobado, pasos: steps },
+                content: [{ type: "text", text: APPROVED[approved] + ALL }],
+                details: { approved, steps: steps },
             };
         },
         renderCall({ plan }, theme) {
-            const caja = new Container();
-            caja.addChild(new Text(theme.fg("toolTitle", theme.bold(textos().plan.titulo)), 0, 0));
+            const box = new Container();
+            box.addChild(new Text(theme.fg("toolTitle", theme.bold(texts().plan.title)), 0, 0));
             // Aún no está mientras el modelo empieza a escribirlo.
             if (plan) {
-                caja.addChild(new Markdown(`\n${escapar(plan)}`, 0, 0, getMarkdownTheme()));
+                box.addChild(new Markdown(`\n${escapeText(plan)}`, 0, 0, getMarkdownTheme()));
             }
-            return caja;
+            return box;
         },
-        renderResult(resultado, _opciones, theme) {
-            const t = textos().plan;
-            const aprobado = resultado.details?.aprobado;
+        renderResult(result, _options, theme) {
+            const t = texts().plan;
+            const approved = fromOldSession(result.details)?.approved;
             return new Text(
-                aprobado ? theme.fg("success", t.aprobado(aprobado)) : theme.fg("muted", t.pendiente),
+                approved ? theme.fg("success", t.approved(approved)) : theme.fg("muted", t.pending),
                 0,
                 0,
             );
@@ -109,7 +110,7 @@ export function herramientaPlan(alAprobar: (modo: Exclude<Modo, "plan">, pasos: 
     });
 }
 
-function crearParametros() {
+function createParameters() {
     return Type.Object({
         plan: Type.String({
             description:

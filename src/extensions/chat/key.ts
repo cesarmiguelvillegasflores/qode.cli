@@ -1,27 +1,27 @@
 import { Key, isKeyRelease, matchesKey, parseKey } from "@earendil-works/pi-tui";
-import { teclasDeAccion } from "../../shared/shortcuts.ts";
+import { actionKeys } from "../../shared/shortcuts.ts";
 
 // Lo que hace una tecla en la portada: «empezar» muestra el chat y se queda
 // la tecla; «abrir» lo muestra y la deja seguir, para que se escriba o haga lo
 // suyo; con «pasar» el chat sigue escondido.
-export type Efecto = "empezar" | "abrir" | "pasar";
+export type Effect = "start" | "open" | "pass";
 
 // Las que cierran o suspenden qode no necesitan el chat.
-const AJENAS = ["app.clear", "app.exit", "app.suspend"];
-const PEGADO = "\x1b[200~";
+const FOREIGN = ["app.clear", "app.exit", "app.suspend"];
+const PASTE = "\x1b[200~";
 
-export function efectoDe(datos: string): Efecto {
-    if (isKeyRelease(datos) || matchesKey(datos, Key.escape)) {
-        return "pasar";
+export function effectOf(data: string): Effect {
+    if (isKeyRelease(data) || matchesKey(data, Key.escape)) {
+        return "pass";
     }
-    if (matchesKey(datos, Key.enter)) {
-        return "empezar";
+    if (matchesKey(data, Key.enter)) {
+        return "start";
     }
-    if (AJENAS.some((accion) => teclasDeAccion(accion).some((tecla) => matchesKey(datos, tecla)))) {
-        return "pasar";
+    if (FOREIGN.some((action) => actionKeys(action).some((key) => matchesKey(data, key)))) {
+        return "pass";
     }
     // Lo que no es una tecla ni texto: el ratón, el foco de la ventana o una
     // respuesta de la terminal.
-    const desconocida = datos.startsWith("\x1b") && parseKey(datos) === undefined;
-    return desconocida && !datos.startsWith(PEGADO) ? "pasar" : "abrir";
+    const unknownOne = data.startsWith("\x1b") && parseKey(data) === undefined;
+    return unknownOne && !data.startsWith(PASTE) ? "pass" : "open";
 }

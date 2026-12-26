@@ -1,67 +1,67 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { ponerIdioma } from "../../src/shared/language.ts";
-import type { Tarea } from "../../src/shared/tasks.ts";
-import { ANCHO } from "../../src/extensions/sidebar/box.ts";
-import { FILAS_MINIMAS, anchoAlLado, dibujarColumna, hayHueco } from "../../src/extensions/sidebar/column.ts";
-import type { Contenido } from "../../src/extensions/sidebar/column.ts";
-import type { Estado } from "../../src/extensions/sidebar/status.ts";
-import type { ArchivoVisto } from "../../src/extensions/sidebar/changes.ts";
+import { setLanguage } from "../../src/shared/language.ts";
+import type { Task } from "../../src/shared/tasks.ts";
+import { WIDTH } from "../../src/extensions/sidebar/box.ts";
+import { MIN_ROWS, widthBeside, drawColumn, hasRoom } from "../../src/extensions/sidebar/column.ts";
+import type { Content } from "../../src/extensions/sidebar/column.ts";
+import type { Status } from "../../src/extensions/sidebar/status.ts";
+import type { SeenFile } from "../../src/extensions/sidebar/changes.ts";
 
-afterEach(() => ponerIdioma("en"));
+afterEach(() => setLanguage("en"));
 
 const theme = {
-    fg: (_c: string, texto: string) => texto,
-    bg: (_c: string, texto: string) => `\x1b[7m${texto}\x1b[27m`,
-    bold: (texto: string) => texto,
-    strikethrough: (texto: string) => `~${texto}~`,
+    fg: (_c: string, text: string) => text,
+    bg: (_c: string, text: string) => `\x1b[7m${text}\x1b[27m`,
+    bold: (text: string) => text,
+    strikethrough: (text: string) => `~${text}~`,
 } as any;
 
-const ESTADO: Estado = {
-    proyecto: "proyecto",
-    carpeta: "~/código/proyecto",
-    rama: "main",
-    modelo: "modelo-a",
-    nivel: "high",
-    modo: "plan",
-    sesion: "Arreglar el login",
-    mcp: [{ nombre: "docs", estado: "lista" }, { nombre: "sentry", estado: "caida" }],
-    plugins: [{ nombre: "omarchy", estado: "lista" }],
+const STATUS: Status = {
+    project: "proyecto",
+    folder: "~/código/proyecto",
+    branch: "main",
+    model: "modelo-a",
+    level: "high",
+    mode: "plan",
+    session: "Arreglar el login",
+    mcp: [{ name: "docs", status: "list" }, { name: "sentry", status: "down" }],
+    plugins: [{ name: "omarchy", status: "list" }],
 };
 
-const pasos = (n: number, actual: number): Tarea[] =>
+const steps = (n: number, current: number): Task[] =>
     Array.from({ length: n }, (_, i) => ({
-        titulo: `Paso ${i + 1}.`,
-        estado: i < actual ? "completed" : i === actual ? "in_progress" : "pending",
+        title: `Paso ${i + 1}.`,
+        status: i < current ? "completed" : i === current ? "in_progress" : "pending",
     }));
 
-const ARCHIVOS: ArchivoVisto[] = Array.from({ length: 5 }, (_, i) => ({
-    ruta: `/p/${i}.ts`,
+const FILES: SeenFile[] = Array.from({ length: 5 }, (_, i) => ({
+    path: `/p/${i}.ts`,
     visible: `${i}.ts`,
-    deLaIa: i < 2,
-    cambio: { ruta: `${i}.ts`, tipo: "modificado", mas: i, menos: 0 },
+    byAi: i < 2,
+    change: { path: `${i}.ts`, kind: "modified", more: i, less: 0 },
 }));
 
 // Las filas de la columna en la terminal más baja con paneles.
-const ALTO_MINIMO = FILAS_MINIMAS - 2;
+const MIN_HEIGHT = MIN_ROWS - 2;
 
-function dibujar(cambio: Partial<Estado> = {}, tareas: Tarea[] = [], alto = 50, mas: Partial<Contenido> = {}) {
-    const contenido: Contenido = { estado: { ...ESTADO, ...cambio }, tareas, procesos: [], archivos: ARCHIVOS, ...mas };
-    const columna = dibujarColumna(contenido, alto, theme, (t) => t);
-    assert.ok(columna.lineas.length <= alto, `${columna.lineas.length} filas en ${alto}`);
-    const lineas = columna.lineas.map(stripTerminalSequences);
-    for (const linea of lineas) {
-        assert.equal(visibleWidth(linea), ANCHO, JSON.stringify(linea));
+function draw(change: Partial<Status> = {}, tasks: Task[] = [], height = 50, more: Partial<Content> = {}) {
+    const content: Content = { status: { ...STATUS, ...change }, tasks, processes: [], files: FILES, ...more };
+    const column = drawColumn(content, height, theme, (t) => t);
+    assert.ok(column.lines.length <= height, `${column.lines.length} filas en ${height}`);
+    const lines = column.lines.map(stripTerminalSequences);
+    for (const line of lines) {
+        assert.equal(visibleWidth(line), WIDTH, JSON.stringify(line));
     }
-    return { ...columna, crudo: columna.lineas.join("\n"), lineas, texto: lineas.join("\n") };
+    return { ...column, raw: column.lines.join("\n"), lines, text: lines.join("\n") };
 }
 
 test("STATS enseña el proyecto, la sesión y las integraciones", () => {
-    const lineas = dibujar().lineas;
-    const inicio = lineas.findIndex((linea) => linea.startsWith("╭"));
-    const fin = lineas.findIndex((linea) => linea.startsWith("╰")) + 1;
-    assert.deepEqual(lineas.slice(inicio, fin), [
+    const lines = draw().lines;
+    const start = lines.findIndex((line) => line.startsWith("╭"));
+    const end = lines.findIndex((line) => line.startsWith("╰")) + 1;
+    assert.deepEqual(lines.slice(start, end), [
         "╭─ ■ STATS ────────────────────────────────────────╮",
         "│ Project  proyecto                                │",
         "│ Path     ~/código/proyecto                       │",
@@ -76,28 +76,28 @@ test("STATS enseña el proyecto, la sesión y las integraciones", () => {
 });
 
 test("los títulos de los paneles se traducen", () => {
-    ponerIdioma("es");
-    const { texto } = dibujar({}, pasos(3, 1));
-    assert.match(texto, /■ ESTADO ─[^]*■ CAMBIOS ─[^]*■ TAREAS ─+ 1 de 3 ─╮/);
+    setLanguage("es");
+    const { text } = draw({}, steps(3, 1));
+    assert.match(text, /■ ESTADO ─[^]*■ CAMBIOS ─[^]*■ TAREAS ─+ 1 de 3 ─╮/);
 });
 
 test("empiezan arriba, haya los paneles que haya", () => {
-    for (const tareas of [[], pasos(3, 1)]) {
-        assert.match(dibujar({}, tareas).lineas[0]!, /STATS/);
+    for (const tasks of [[], steps(3, 1)]) {
+        assert.match(draw({}, tasks).lines[0]!, /STATS/);
     }
 });
 
 test("todos los paneles se ven siempre que hay columna", () => {
-    for (const idioma of ["en", "es"] as const) {
-        ponerIdioma(idioma);
-        for (let alto = ALTO_MINIMO; alto < 60; alto++) {
-            for (const tareas of [[], pasos(1, 0), pasos(12, 5)]) {
-                for (const archivos of [undefined, [], ARCHIVOS]) {
-                    const ids = dibujar({}, tareas, alto, { archivos }).zonas.map(({ id }) => id);
-                    for (const zona of ["estado", "sesion", "cambios"]) {
-                        assert.ok(ids.includes(zona), `${zona} en ${alto}`);
+    for (const language of ["en", "es"] as const) {
+        setLanguage(language);
+        for (let height = MIN_HEIGHT; height < 60; height++) {
+            for (const tasks of [[], steps(1, 0), steps(12, 5)]) {
+                for (const files of [undefined, [], FILES]) {
+                    const ids = draw({}, tasks, height, { files }).zones.map(({ id }) => id);
+                    for (const zone of ["status", "session", "changes"]) {
+                        assert.ok(ids.includes(zone), `${zone} en ${height}`);
                     }
-                    assert.equal(ids.includes("tareas"), tareas.length > 0);
+                    assert.equal(ids.includes("tasks"), tasks.length > 0);
                 }
             }
         }
@@ -105,152 +105,152 @@ test("todos los paneles se ven siempre que hay columna", () => {
 });
 
 test("cada zona empieza en su título", () => {
-    const { lineas, zonas } = dibujar({}, pasos(2, 0));
-    const trozo = (id: string) => {
-        const { fila, col, ancho } = zonas.find((zona) => zona.id === id)!;
-        return lineas[fila]!.slice(col, col + ancho);
+    const { lines, zones } = draw({}, steps(2, 0));
+    const chunk = (id: string) => {
+        const { row, col, width } = zones.find((zone) => zone.id === id)!;
+        return lines[row]!.slice(col, col + width);
     };
-    assert.match(trozo("estado"), /STATS/);
-    assert.match(trozo("sesion"), /Session/);
-    assert.match(trozo("integraciones"), /MCP/);
-    assert.match(trozo("tareas"), /TASKS/);
+    assert.match(chunk("status"), /STATS/);
+    assert.match(chunk("session"), /Session/);
+    assert.match(chunk("integrations"), /MCP/);
+    assert.match(chunk("tasks"), /TASKS/);
 });
 
 test("sin repositorio o sin modelo lo dice o lo omite", () => {
-    const fuera = dibujar({ rama: undefined, modelo: undefined }).texto;
-    assert.doesNotMatch(fuera, /Branch|high/);
-    assert.match(fuera, /none · \/login/);
-    assert.match(dibujar({ mcp: [] }).texto, /MCP +none/);
+    const outside = draw({ branch: undefined, model: undefined }).text;
+    assert.doesNotMatch(outside, /Branch|high/);
+    assert.match(outside, /none · \/login/);
+    assert.match(draw({ mcp: [] }).text, /MCP +none/);
 });
 
 test("cuenta las integraciones que no caben", () => {
-    const mcp = Array.from({ length: 30 }, (_, i) => ({ nombre: `servidor-${i}`, estado: "lista" as const }));
-    const { texto } = dibujar({ mcp });
-    const vistas = texto.match(/servidor-/g)!.length;
-    assert.match(texto, new RegExp(`\\+${30 - vistas} more`));
+    const mcp = Array.from({ length: 30 }, (_, i) => ({ name: `servidor-${i}`, status: "list" as const }));
+    const { text } = draw({ mcp });
+    const views = text.match(/servidor-/g)!.length;
+    assert.match(text, new RegExp(`\\+${30 - views} more`));
 });
 
 test("nada se sale aunque los nombres sean larguísimos o anchos, en los dos idiomas", () => {
-    const largo = "日x".repeat(60);
-    for (const idioma of ["en", "es"] as const) {
-        ponerIdioma(idioma);
-        dibujar(
+    const long = "日x".repeat(60);
+    for (const language of ["en", "es"] as const) {
+        setLanguage(language);
+        draw(
             {
-                proyecto: largo,
-                carpeta: largo,
-                rama: largo,
-                modelo: largo,
-                sesion: largo,
-                nivel: "minimal",
-                mcp: [{ nombre: largo, estado: "lista" }, { nombre: `a\x1b[2J${largo}`, estado: "caida" }],
+                project: long,
+                folder: long,
+                branch: long,
+                model: long,
+                session: long,
+                level: "minimal",
+                mcp: [{ name: long, status: "list" }, { name: `a\x1b[2J${long}`, status: "down" }],
             },
-            [{ titulo: largo, estado: "in_progress", nota: largo }, { titulo: "a\nb\x1b[31m", estado: "pending" }],
+            [{ title: long, status: "in_progress", note: long }, { title: "a\nb\x1b[31m", status: "pending" }],
         );
     }
 });
 
 test("los todos tachan lo hecho y llevan la cuenta", () => {
-    const tareas = pasos(3, 1);
-    tareas[1]!.nota = "a medias";
-    const { texto } = dibujar({}, tareas);
-    assert.match(texto, /■ TASKS ─+ 1 of 3 ─╮/);
-    assert.match(texto, /✓ ~Paso 1\.~[^]*◐ Paso 2\. · a medias[^]*○ Paso 3\./);
+    const tasks = steps(3, 1);
+    tasks[1]!.note = "a medias";
+    const { text } = draw({}, tasks);
+    assert.match(text, /■ TASKS ─+ 1 of 3 ─╮/);
+    assert.match(text, /✓ ~Paso 1\.~[^]*◐ Paso 2\. · a medias[^]*○ Paso 3\./);
 });
 
 test("los paneles van pegados, con lo que hay en cada uno en su esquina", () => {
-    const { lineas, texto } = dibujar({}, pasos(3, 1));
-    assert.ok(lineas.every((linea) => linea.trim() !== ""));
-    assert.match(texto, /■ CHANGES ─+ 5 files · alt\+a ─╮/);
-    assert.match(dibujar({}, [], 50, { archivos: [] }).texto, /■ CHANGES ─+ alt\+a ─╮/);
+    const { lines, text } = draw({}, steps(3, 1));
+    assert.ok(lines.every((line) => line.trim() !== ""));
+    assert.match(text, /■ CHANGES ─+ 5 files · alt\+a ─╮/);
+    assert.match(draw({}, [], 50, { files: [] }).text, /■ CHANGES ─+ alt\+a ─╮/);
 });
 
-const servidores = (n: number) =>
-    Array.from({ length: n }, (_, i) => ({ pid: i, inicio: i, comando: `npm run dev${i}`, desde: Date.now() - 119_000, pausado: false }));
+const servers = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ pid: i, start: i, command: `npm run dev${i}`, from: Date.now() - 119_000, isPaused: false }));
 
 test("los procesos dicen qué son y cuánto llevan, y sin ellos no está su panel", () => {
-    const { texto } = dibujar({}, pasos(2, 0), 50, { procesos: servidores(2) });
-    assert.match(texto, /■ CHANGES [^]*■ PROCESSES ─+ 2 running · alt\+s ─╮\n│ ● npm run dev0 +2m │\n│ ● npm run dev1 +2m │[^]*■ TASKS /);
-    assert.doesNotMatch(dibujar().texto, /PROCESSES/);
-    const largo = [{ pid: 1, inicio: 1, pausado: false, comando: `a\x1b[2J\n${"日x".repeat(60)}`, desde: 0 }];
-    dibujar({}, [], 50, { procesos: largo });
+    const { text } = draw({}, steps(2, 0), 50, { processes: servers(2) });
+    assert.match(text, /■ CHANGES [^]*■ PROCESSES ─+ 2 running · alt\+s ─╮\n│ ● npm run dev0 +2m │\n│ ● npm run dev1 +2m │[^]*■ TASKS /);
+    assert.doesNotMatch(draw().text, /PROCESSES/);
+    const long = [{ pid: 1, start: 1, isPaused: false, command: `a\x1b[2J\n${"日x".repeat(60)}`, from: 0 }];
+    draw({}, [], 50, { processes: long });
 });
 
 test("uno en pausa lo dice y no cuenta, y cada uno abre el suyo", () => {
-    const [uno, dos] = servidores(2);
-    const { texto, botones } = dibujar({}, [], 50, { procesos: [uno!, { ...dos!, pausado: true }] });
-    assert.match(texto, /1 running[^]*● npm run dev0 +2m │\n│ ○ npm run dev1 +paused │/);
-    const suyos = botones.flatMap(({ accion }) => (accion.tipo === "procesos" ? [accion.pid] : []));
-    assert.deepEqual(suyos, [0, 1]);
+    const [oneItem, two] = servers(2);
+    const { text, buttons } = draw({}, [], 50, { processes: [oneItem!, { ...two!, isPaused: true }] });
+    assert.match(text, /1 running[^]*● npm run dev0 +2m │\n│ ○ npm run dev1 +paused │/);
+    const theirItems = buttons.flatMap(({ action }) => (action.kind === "processes" ? [action.pid] : []));
+    assert.deepEqual(theirItems, [0, 1]);
 });
 
 test("los cuatro paneles caben en la terminal más baja, y dice cuántos procesos faltan", () => {
-    const { texto, zonas } = dibujar({}, pasos(12, 5), ALTO_MINIMO, { procesos: servidores(9) });
-    for (const zona of ["estado", "cambios", "procesos", "tareas"]) {
-        assert.ok(zonas.some(({ id }) => id === zona), zona);
+    const { text, zones } = draw({}, steps(12, 5), MIN_HEIGHT, { processes: servers(9) });
+    for (const zone of ["status", "changes", "processes", "tasks"]) {
+        assert.ok(zones.some(({ id }) => id === zone), zone);
     }
-    assert.match(texto, /9 running/);
-    assert.match(dibujar({}, [], 24, { procesos: servidores(30) }).texto, /dev0 [^]*↓ \d+ more/);
+    assert.match(text, /9 running/);
+    assert.match(draw({}, [], 24, { processes: servers(30) }).text, /dev0 [^]*↓ \d+ more/);
 });
 
 test("los todos van debajo de los demás, y sin pasos no están", () => {
-    const ids = (tareas: Tarea[]) =>
-        dibujar({}, tareas).zonas.map(({ id }) => id).filter((id) => ["estado", "cambios", "tareas"].includes(id));
-    assert.deepEqual(ids([]), ["estado", "cambios"]);
-    assert.deepEqual(ids(pasos(2, 0)), ["estado", "cambios", "tareas"]);
+    const ids = (tasks: Task[]) =>
+        draw({}, tasks).zones.map(({ id }) => id).filter((id) => ["status", "changes", "tasks"].includes(id));
+    assert.deepEqual(ids([]), ["status", "changes"]);
+    assert.deepEqual(ids(steps(2, 0)), ["status", "changes", "tasks"]);
 });
 
 test("una sesión sin mensajes es nueva, y una larga deja sitio a su atajo", () => {
-    assert.match(dibujar({ sesion: "" }).texto, /│ Session  New session +alt\+r │/);
-    assert.match(dibujar({ sesion: "a".repeat(90) }).texto, /│ Session  a+…  alt\+r │/);
+    assert.match(draw({ session: "" }).text, /│ Session  New session +alt\+r │/);
+    assert.match(draw({ session: "a".repeat(90) }).text, /│ Session  a+…  alt\+r │/);
 });
 
 test("los botones caen en la sesión y en cada cambio, y los títulos no se pulsan", () => {
-    for (const alto of [ALTO_MINIMO, 60]) {
-        const { botones, lineas } = dibujar({}, pasos(3, 1), alto);
-        const trozos = botones.map(({ accion, fila, alto }) => [
-            accion.tipo === "cambio" ? accion.opcion : accion.tipo,
-            lineas.slice(fila, fila + alto).join("\n"),
+    for (const height of [MIN_HEIGHT, 60]) {
+        const { buttons, lines } = draw({}, steps(3, 1), height);
+        const chunks = buttons.map(({ action, row, height }) => [
+            action.kind === "change" ? action.option : action.kind,
+            lines.slice(row, row + height).join("\n"),
         ]);
-        const de = new Map(trozos as [string, string][]);
-        assert.match(de.get("sesiones")!, /Session[^]*Arreglar el/);
+        const de = new Map(chunks as [string, string][]);
+        assert.match(de.get("sessions")!, /Session[^]*Arreglar el/);
         assert.match(de.get("/p/0.ts")!, /✦ 0\.ts/);
         assert.match(de.get("all")!, /ctrl\+r/);
-        assert.ok(trozos.every(([, trozo]) => !trozo!.includes("■")));
+        assert.ok(chunks.every(([, chunk]) => !chunk!.includes("■")));
     }
 });
 
 test("el cambio elegido siempre está a la vista y resaltado", () => {
-    for (const { ruta, visible } of ARCHIVOS) {
-        const { crudo } = dibujar({}, [], ALTO_MINIMO, { foco: { opcion: ruta } });
-        assert.match(crudo, new RegExp(`\\x1b\\[7m. ${visible}`));
+    for (const { path, visible } of FILES) {
+        const { raw } = draw({}, [], MIN_HEIGHT, { focus: { option: path } });
+        assert.match(raw, new RegExp(`\\x1b\\[7m. ${visible}`));
     }
 });
 
 test("si no caben todos los pasos, enseña los de alrededor del actual", () => {
-    const { texto } = dibujar({}, pasos(30, 15), 26);
-    assert.match(texto, /◐ Paso 16\./);
-    const antes = Number(/↑ (\d+) more/.exec(texto)![1]);
-    const despues = Number(/↓ (\d+) more/.exec(texto)![1]);
-    assert.equal(antes + despues + texto.match(/Paso/g)!.length, 30);
-    assert.match(dibujar({}, pasos(30, 30), 26).texto, /Paso 30\./);
+    const { text } = draw({}, steps(30, 15), 26);
+    assert.match(text, /◐ Paso 16\./);
+    const before = Number(/↑ (\d+) more/.exec(text)![1]);
+    const after = Number(/↓ (\d+) more/.exec(text)![1]);
+    assert.equal(before + after + text.match(/Paso/g)!.length, 30);
+    assert.match(draw({}, steps(30, 30), 26).text, /Paso 30\./);
 });
 
 test("con poco alto resume el estado antes que los todos, y nunca se pasa", () => {
-    assert.doesNotMatch(dibujar({}, pasos(2, 0), ALTO_MINIMO).texto, /Plugins/);
-    assert.match(dibujar({}, pasos(2, 0), ALTO_MINIMO).texto, /Paso 2\./);
-    for (let alto = 0; alto < 60; alto++) {
-        dibujar({}, pasos(12, 5), alto);
+    assert.doesNotMatch(draw({}, steps(2, 0), MIN_HEIGHT).text, /Plugins/);
+    assert.match(draw({}, steps(2, 0), MIN_HEIGHT).text, /Paso 2\./);
+    for (let height = 0; height < 60; height++) {
+        draw({}, steps(12, 5), height);
     }
 });
 
 test("lo demás se estrecha una sola vez, aunque unas partes midan otras", () => {
-    const ancho = anchoAlLado(130, 130);
-    assert.ok(ancho + ANCHO < 130);
-    assert.equal(anchoAlLado(ancho, 130), ancho);
+    const width = widthBeside(130, 130);
+    assert.ok(width + WIDTH < 130);
+    assert.equal(widthBeside(width, 130), width);
 });
 
 test("solo se ve con sitio", () => {
-    assert.equal(hayHueco(114, 21), true);
-    assert.equal(hayHueco(113, 50), false);
-    assert.equal(hayHueco(200, 15), false);
+    assert.equal(hasRoom(114, 21), true);
+    assert.equal(hasRoom(113, 50), false);
+    assert.equal(hasRoom(200, 15), false);
 });

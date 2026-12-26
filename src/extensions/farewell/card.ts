@@ -1,89 +1,89 @@
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { formatearCosto, formatearTiempo, formatearTokens } from "../../shared/format.ts";
-import { ANCHO_PET, PET } from "../../shared/pet.ts";
-import { escaparLinea, recortar } from "../../shared/text.ts";
-import type { Actividad } from "./data.ts";
-import { textos } from "./texts.ts";
+import { formatCost, formatTime, formatTokens } from "../../shared/format.ts";
+import { PET_WIDTH, PET } from "../../shared/pet.ts";
+import { escapeLine, trim } from "../../shared/text.ts";
+import type { Activity } from "./data.ts";
+import { texts } from "./texts.ts";
 
-export interface Resumen extends Actividad {
+export interface Summary extends Activity {
     // Lo que estuvo abierto qode.cli, en milisegundos.
-    duracion: number;
-    modelo?: string | undefined;
-    carpeta: string;
-    rama?: string | undefined;
+    duration: number;
+    model?: string | undefined;
+    folder: string;
+    branch?: string | undefined;
     // Sin él, la sesión no se guardó.
-    comando?: string | undefined;
+    command?: string | undefined;
 }
 
-export type Pintar = (color: "logo" | "etiqueta" | "valor", texto: string) => string;
+export type Paint = (color: "logo" | "label" | "value", text: string) => string;
 
-const SEPARACION = 4;
-const TRAS_ETIQUETA = 2;
-const PUNTO = " · ";
+const SEPARATION = 4;
+const AFTER_LABEL = 2;
+const DOT = " · ";
 // Con menos sitio a la derecha de null, los datos van debajo.
-const MINIMO_AL_LADO = 42;
+const MIN_BESIDE = 42;
 // Con menos sitio para la carpeta, se recorta la fila entera.
-const MINIMO_CARPETA = 8;
+const MIN_FOLDER = 8;
 
-interface Fila {
-    etiqueta: string;
+interface Row {
+    label: string;
     // El valor, sin pintar, en las columnas que hay.
-    valor: (sitio: number) => string;
+    value: (spot: number) => string;
 }
 
-const alFinal = (texto: string) => (sitio: number) => recortar(texto, sitio, "final");
+const atEnd = (text: string) => (spot: number) => trim(text, spot, "end");
 
 // De una ruta importa el final, y la rama se conserva entera mientras quepa.
-function carpetaYRama(carpeta: string, rama: string | undefined) {
-    const ruta = escaparLinea(carpeta);
-    const resto = rama === undefined ? "" : PUNTO + escaparLinea(rama);
-    return (sitio: number) => {
-        const paraRuta = sitio - visibleWidth(resto);
-        return paraRuta < Math.min(MINIMO_CARPETA, visibleWidth(ruta))
-            ? recortar(ruta + resto, sitio, "final")
-            : recortar(ruta, paraRuta, "inicio") + resto;
+function folderAndBranch(folder: string, branch: string | undefined) {
+    const path = escapeLine(folder);
+    const rest = branch === undefined ? "" : DOT + escapeLine(branch);
+    return (spot: number) => {
+        const forPath = spot - visibleWidth(rest);
+        return forPath < Math.min(MIN_FOLDER, visibleWidth(path))
+            ? trim(path + rest, spot, "end")
+            : trim(path, forPath, "start") + rest;
     };
 }
 
-function filasDe(resumen: Resumen): Fila[] {
-    const t = textos();
-    const { titulo, duracion, mensajes, herramientas, modelo, consumo, carpeta, rama } = resumen;
-    const tokens = `↑${formatearTokens(consumo.entrada)} ↓${formatearTokens(consumo.salida)}`;
+function rowsOf(summary: Summary): Row[] {
+    const t = texts();
+    const { title, duration, messages, tools, model, consumption, folder, branch } = summary;
+    const tokens = `↑${formatTokens(consumption.entry)} ↓${formatTokens(consumption.output)}`;
     return [
-        ...(titulo ? [{ etiqueta: t.sesion, valor: alFinal(escaparLinea(titulo)) }] : []),
-        { etiqueta: t.duracion, valor: alFinal(formatearTiempo(duracion)) },
+        ...(title ? [{ label: t.session, value: atEnd(escapeLine(title)) }] : []),
+        { label: t.duration, value: atEnd(formatTime(duration)) },
         {
-            etiqueta: t.actividad,
-            valor: alFinal(t.mensajes(mensajes) + PUNTO + t.herramientas(herramientas)),
+            label: t.activity,
+            value: atEnd(t.messages(messages) + DOT + t.tools(tools)),
         },
-        ...(modelo
+        ...(model
             ? [
                   {
-                      etiqueta: t.modelo,
-                      valor: alFinal(
-                          [escaparLinea(modelo), formatearCosto(consumo.costo), tokens].join(PUNTO),
+                      label: t.model,
+                      value: atEnd(
+                          [escapeLine(model), formatCost(consumption.cost), tokens].join(DOT),
                       ),
                   },
               ]
             : []),
-        { etiqueta: t.carpeta, valor: carpetaYRama(carpeta, rama) },
+        { label: t.folder, value: folderAndBranch(folder, branch) },
     ];
 }
 
-function textoDeNull(resumen: Resumen | undefined, ancho: number, pintar: Pintar) {
-    const gracias = wrapTextWithAnsi(textos().gracias, ancho).map((l) => pintar("logo", l));
-    if (!resumen) {
-        return gracias;
+function nullText(summary: Summary | undefined, width: number, paint: Paint) {
+    const thanks = wrapTextWithAnsi(texts().thanks, width).map((l) => paint("logo", l));
+    if (!summary) {
+        return thanks;
     }
-    const filas = filasDe(resumen);
-    const anchoEtiqueta =
-        Math.max(...filas.map(({ etiqueta }) => visibleWidth(etiqueta))) + TRAS_ETIQUETA;
-    const datos = filas.map(({ etiqueta, valor }) => {
-        const texto = valor(Math.max(0, ancho - anchoEtiqueta));
-        const hueco = " ".repeat(anchoEtiqueta - visibleWidth(etiqueta));
-        return pintar("etiqueta", etiqueta) + hueco + pintar("valor", texto);
+    const rows = rowsOf(summary);
+    const labelWidth =
+        Math.max(...rows.map(({ label }) => visibleWidth(label))) + AFTER_LABEL;
+    const data = rows.map(({ label, value }) => {
+        const text = value(Math.max(0, width - labelWidth));
+        const gap = " ".repeat(labelWidth - visibleWidth(label));
+        return paint("label", label) + gap + paint("value", text);
     });
-    return [...gracias, "", ...datos];
+    return [...thanks, "", ...data];
 }
 
 /**
@@ -93,28 +93,28 @@ function textoDeNull(resumen: Resumen | undefined, ancho: number, pintar: Pintar
  * copiarlo con un triple clic. Si supera `ancho`, la terminal lo parte: Pi ya
  * no dibuja.
  */
-export function dibujarDespedida(resumen: Resumen | undefined, ancho: number, pintar: Pintar) {
-    const mascota = PET.map((linea) => pintar("logo", linea));
-    const alLado = ancho - ANCHO_PET - SEPARACION;
-    let lineas: string[];
-    if (alLado >= MINIMO_AL_LADO) {
-        const texto = textoDeNull(resumen, alLado, pintar);
-        const alto = Math.max(mascota.length, texto.length);
-        const de = (bloque: string[], i: number) =>
-            bloque[i - Math.floor((alto - bloque.length) / 2)] ?? "";
-        lineas = Array.from({ length: alto }, (_, i) => {
-            const derecha = de(texto, i);
-            const izquierda = de(mascota, i) || " ".repeat(ANCHO_PET);
-            return derecha ? izquierda + " ".repeat(SEPARACION) + derecha : izquierda;
+export function drawFarewell(summary: Summary | undefined, width: number, paint: Paint) {
+    const mascot = PET.map((line) => paint("logo", line));
+    const beside = width - PET_WIDTH - SEPARATION;
+    let lines: string[];
+    if (beside >= MIN_BESIDE) {
+        const text = nullText(summary, beside, paint);
+        const height = Math.max(mascot.length, text.length);
+        const lineOf = (block: string[], i: number) =>
+            block[i - Math.floor((height - block.length) / 2)] ?? "";
+        lines = Array.from({ length: height }, (_, i) => {
+            const right = lineOf(text, i);
+            const left = lineOf(mascot, i) || " ".repeat(PET_WIDTH);
+            return right ? left + " ".repeat(SEPARATION) + right : left;
         });
     } else {
-        lineas = [
-            ...(ancho >= ANCHO_PET ? [...mascota, ""] : []),
-            ...textoDeNull(resumen, Math.max(1, ancho), pintar),
+        lines = [
+            ...(width >= PET_WIDTH ? [...mascot, ""] : []),
+            ...nullText(summary, Math.max(1, width), paint),
         ];
     }
-    const comando = resumen?.comando
-        ? ["", pintar("etiqueta", textos().retomar), resumen.comando]
+    const command = summary?.command
+        ? ["", paint("label", texts().resumeSession), summary.command]
         : [];
-    return ["", ...lineas, ...comando, ""];
+    return ["", ...lines, ...command, ""];
 }

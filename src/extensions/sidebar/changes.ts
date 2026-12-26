@@ -2,88 +2,88 @@ import { lstatSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { TECLA_CAMBIOS, nombreDeTecla } from "../../shared/shortcuts.ts";
-import { sumar } from "../../shared/changes.ts";
-import type { Archivo, Cambios } from "../../shared/changes.ts";
-import { abreviarCarpeta } from "../../shared/folder.ts";
-import { resolver } from "../../shared/edits.ts";
-import { existe } from "../../shared/paths.ts";
-import { escaparLinea, recortar } from "../../shared/text.ts";
-import { INTERIOR } from "./box.ts";
-import { aLosLados } from "./list.ts";
-import type { Lista } from "./list.ts";
-import { textos } from "./texts.ts";
+import { CHANGES_KEY, keyName } from "../../shared/shortcuts.ts";
+import { addUp } from "../../shared/changes.ts";
+import type { File, Changes } from "../../shared/changes.ts";
+import { abbreviateFolder } from "../../shared/folder.ts";
+import { resolveIt } from "../../shared/edits.ts";
+import { exists } from "../../shared/paths.ts";
+import { escapeLine, trim } from "../../shared/text.ts";
+import { INNER } from "./box.ts";
+import { onBothSides } from "./list.ts";
+import type { List } from "./list.ts";
+import { texts } from "./texts.ts";
 
-export interface ArchivoVisto {
+export interface SeenFile {
     // Absoluta y sin enlaces.
-    ruta: string;
+    path: string;
     visible: string;
     // Lo editó el agente en esta sesión.
-    deLaIa: boolean;
+    byAi: boolean;
     // Lo que tiene sin confirmar, si hay git.
-    cambio?: Archivo;
+    change?: File;
 }
 
 // Los que enseña el panel; los demás se ven en la vista de cambios.
-const ULTIMOS = 5;
+const LAST = 5;
 
 // Lo que se puede elegir además de un archivo.
-export const VER_CAMBIOS = "all";
+export const VIEW_CHANGES = "all";
 
 // Cuándo cambió. Uno borrado ya no lo dice, y va al final.
-function momento(ruta: string) {
-    return lstatSync(ruta, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+function moment(path: string) {
+    return lstatSync(path, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 }
 
 /**
  * Lo que hay sin confirmar, del último cambio al primero: al confirmarlo se va. Sin
  * git no se sabe, y son los que editó el agente.
  */
-export function reunir(deLaIa: readonly string[], cambios: Cambios | undefined, proyecto: string): ArchivoVisto[] {
-    const real = resolver(proyecto, proyecto) ?? proyecto;
-    const suyos = new Set(deLaIa);
-    const vistos = cambios
-        ? cambios.archivos.map((cambio): ArchivoVisto => {
-              const ruta = join(cambios.raiz, cambio.ruta);
-              return { ruta, visible: relative(real, ruta), deLaIa: suyos.has(ruta), cambio };
+export function collect(byAi: readonly string[], changes: Changes | undefined, project: string): SeenFile[] {
+    const real = resolveIt(project, project) ?? project;
+    const theirItems = new Set(byAi);
+    const seenItems = changes
+        ? changes.files.map((change): SeenFile => {
+              const path = join(changes.root, change.path);
+              return { path, visible: relative(real, path), byAi: theirItems.has(path), change };
           })
         : // Uno que creó y ya no está no se puede ver ni editar.
-          deLaIa.filter(existe).map((ruta): ArchivoVisto => {
-              const visible = relative(real, ruta);
-              return { ruta, visible: visible.startsWith("..") ? abreviarCarpeta(ruta) : visible, deLaIa: true };
+          byAi.filter(exists).map((path): SeenFile => {
+              const visible = relative(real, path);
+              return { path, visible: visible.startsWith("..") ? abbreviateFolder(path) : visible, byAi: true };
           });
-    const momentos = new Map(vistos.map(({ ruta }) => [ruta, momento(ruta)]));
-    return vistos.sort((a, b) => momentos.get(b.ruta)! - momentos.get(a.ruta)!);
+    const moments = new Map(seenItems.map(({ path }) => [path, moment(path)]));
+    return seenItems.sort((a, b) => moments.get(b.path)! - moments.get(a.path)!);
 }
 
-export function listaDeCambios(archivos: readonly ArchivoVisto[] | undefined, theme: Theme): Lista {
-    const t = textos();
-    const sinConfirmar = (archivos ?? []).flatMap(({ cambio }) => cambio ?? []);
+export function changeList(files: readonly SeenFile[] | undefined, theme: Theme): List {
+    const t = texts();
+    const uncommitted = (files ?? []).flatMap(({ change }) => change ?? []);
     return {
-        medio: (archivos ?? []).slice(0, ULTIMOS).map(({ ruta, visible, deLaIa, cambio }) => {
-            const lineas = cambio && !cambio.opaco ? pintarLineas(cambio, theme) : "";
-            const nombre = recortar(escaparLinea(visible), INTERIOR - 2 - visibleWidth(lineas) - 2, "inicio");
-            const marca = deLaIa ? theme.fg("accent", "✦") : " ";
-            const pintado =
-                cambio?.tipo === "borrado"
-                    ? theme.fg("dim", theme.strikethrough(nombre))
-                    : theme.fg(cambio ? "text" : "muted", nombre);
-            return { id: ruta, linea: aLosLados(`${marca} ${pintado}`, lineas) };
+        half: (files ?? []).slice(0, LAST).map(({ path, visible, byAi, change }) => {
+            const lines = change && !change.opaque ? paintLines(change, theme) : "";
+            const name = trim(escapeLine(visible), INNER - 2 - visibleWidth(lines) - 2, "start");
+            const marker = byAi ? theme.fg("accent", "✦") : " ";
+            const painted =
+                change?.kind === "deleted"
+                    ? theme.fg("dim", theme.strikethrough(name))
+                    : theme.fg(change ? "text" : "muted", name);
+            return { id: path, line: onBothSides(`${marker} ${painted}`, lines) };
         }),
-        abajo: sinConfirmar.length > 0 ? [{ id: VER_CAMBIOS, linea: pintarTotal(sinConfirmar, theme) }] : [],
-        vacia: theme.fg("dim", archivos ? t.sinCambios : t.leyendo),
+        down: uncommitted.length > 0 ? [{ id: VIEW_CHANGES, line: paintTotal(uncommitted, theme) }] : [],
+        blank: theme.fg("dim", files ? t.noChanges : t.isReading),
     };
 }
 
-function pintarTotal(sinConfirmar: readonly Archivo[], theme: Theme) {
-    const total = pintarLineas(sumar(sinConfirmar), theme);
-    const texto = textos().verCambios(nombreDeTecla(TECLA_CAMBIOS));
-    return aLosLados(theme.fg("dim", recortar(texto, INTERIOR - visibleWidth(total) - 1, "final")), total);
+function paintTotal(uncommitted: readonly File[], theme: Theme) {
+    const total = paintLines(addUp(uncommitted), theme);
+    const text = texts().viewChanges(keyName(CHANGES_KEY));
+    return onBothSides(theme.fg("dim", trim(text, INNER - visibleWidth(total) - 1, "end")), total);
 }
 
-function pintarLineas({ mas, menos }: { mas: number; menos: number }, theme: Theme) {
+function paintLines({ more, less }: { more: number; less: number }, theme: Theme) {
     return [
-        ...(mas > 0 ? [theme.fg("toolDiffAdded", `+${mas}`)] : []),
-        ...(menos > 0 ? [theme.fg("toolDiffRemoved", `-${menos}`)] : []),
+        ...(more > 0 ? [theme.fg("toolDiffAdded", `+${more}`)] : []),
+        ...(less > 0 ? [theme.fg("toolDiffRemoved", `-${less}`)] : []),
     ].join(" ");
 }

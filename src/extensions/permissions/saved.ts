@@ -1,128 +1,133 @@
 // Los permisos que se recuerdan entre sesiones. Van en la carpeta del agente,
 // nunca en el proyecto: uno clonado podría traer los suyos.
 
-import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
-export const ARCHIVO_PERMISOS = "qode-permisos.json";
+export const PERMISSIONS_FILE = "qode-permissions.json";
+// The name it had before. Its rules, denials included, must not be lost.
+export const OLD_PERMISSIONS_FILE = "qode-permisos.json";
 
-export interface Lista {
+export interface RuleList {
     // Reglas de comandos (reglas.ts).
     bash: string[];
     // Nombres exactos de herramientas.
     tools: string[];
 }
 
-export interface Permisos {
-    allow: Lista;
-    deny: Lista;
+export interface Permissions {
+    allow: RuleList;
+    deny: RuleList;
 }
 
-interface Archivo extends Permisos {
-    projects: Record<string, Permisos>;
+interface File extends Permissions {
+    projects: Record<string, Permissions>;
 }
 
-export function rutaDePermisos() {
-    return join(getAgentDir(), ARCHIVO_PERMISOS);
+// The old file stays in use while there is no new one: nothing is moved.
+export function permissionsPath(folder = getAgentDir()) {
+    const path = join(folder, PERMISSIONS_FILE);
+    const old = join(folder, OLD_PERMISSIONS_FILE);
+    return !existsSync(path) && existsSync(old) ? old : path;
 }
 
-function objeto(valor: unknown): Record<string, unknown> {
-    if (valor === undefined) {
+function obj(value: unknown): Record<string, unknown> {
+    if (value === undefined) {
         return {};
     }
-    if (typeof valor !== "object" || valor === null || Array.isArray(valor)) {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
         throw new Error("invalid permissions file");
     }
-    return valor as Record<string, unknown>;
+    return value as Record<string, unknown>;
 }
 
-function textos(valor: unknown): string[] {
-    if (valor === undefined) {
+function texts(value: unknown): string[] {
+    if (value === undefined) {
         return [];
     }
-    if (!Array.isArray(valor) || !valor.every((v) => typeof v === "string")) {
+    if (!Array.isArray(value) || !value.every((v) => typeof v === "string")) {
         throw new Error("invalid permissions file");
     }
-    return valor;
+    return value;
 }
 
-function lista(valor: unknown): Lista {
-    const { bash, tools } = objeto(valor);
-    return { bash: textos(bash), tools: textos(tools) };
+function list(value: unknown): RuleList {
+    const { bash, tools } = obj(value);
+    return { bash: texts(bash), tools: texts(tools) };
 }
 
-function permisos(valor: unknown): Permisos {
-    const { allow, deny } = objeto(valor);
-    return { allow: lista(allow), deny: lista(deny) };
+function permissions(value: unknown): Permissions {
+    const { allow, deny } = obj(value);
+    return { allow: list(allow), deny: list(deny) };
 }
 
 // Falla si el archivo está dañado: no se autoriza nada con él ni se sobrescribe.
-function leer(ruta: string): Archivo {
-    let texto: string;
+function read(path: string): File {
+    let text: string;
     try {
-        texto = readFileSync(ruta, "utf8");
+        text = readFileSync(path, "utf8");
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-            texto = "{}";
+            text = "{}";
         } else {
             throw error;
         }
     }
-    const datos = objeto(JSON.parse(texto));
+    const data = obj(JSON.parse(text));
     return {
-        ...permisos(datos),
+        ...permissions(data),
         projects: Object.fromEntries(
-            Object.entries(objeto(datos["projects"])).map(([carpeta, valor]) => [carpeta, permisos(valor)]),
+            Object.entries(obj(data["projects"])).map(([folder, value]) => [folder, permissions(value)]),
         ),
     };
 }
 
-const unir = (a: Lista, b: Lista | undefined): Lista => ({
+const combine = (a: RuleList, b: RuleList | undefined): RuleList => ({
     bash: [...a.bash, ...(b?.bash ?? [])],
     tools: [...a.tools, ...(b?.tools ?? [])],
 });
 
 // Lo que vale en un proyecto: lo global y lo suyo. undefined si está dañado.
-export function leerPermisos(ruta: string, proyecto: string): Permisos | undefined {
+export function readPermissions(path: string, project: string): Permissions | undefined {
     try {
-        const archivo = leer(ruta);
-        const suyo = archivo.projects[realpathSync(proyecto)];
-        return { allow: unir(archivo.allow, suyo?.allow), deny: unir(archivo.deny, suyo?.deny) };
+        const file = read(path);
+        const theirs = file.projects[realpathSync(project)];
+        return { allow: combine(file.allow, theirs?.allow), deny: combine(file.deny, theirs?.deny) };
     } catch {
         return undefined;
     }
 }
 
 // Solo lo del proyecto, que es lo que /permissions muestra y quita.
-export function permisosDelProyecto(ruta: string, proyecto: string): Permisos {
-    return leer(ruta).projects[realpathSync(proyecto)] ?? permisos({});
+export function projectPermissions(path: string, project: string): Permissions {
+    return read(path).projects[realpathSync(project)] ?? permissions({});
 }
 
-function cambiar(ruta: string, proyecto: string, cambio: (suyo: Permisos) => void) {
-    const archivo = leer(ruta);
-    const carpeta = realpathSync(proyecto);
-    const suyo = (archivo.projects[carpeta] ??= permisos({}));
-    cambio(suyo);
-    mkdirSync(dirname(ruta), { recursive: true });
+function change(path: string, project: string, change: (theirs: Permissions) => void) {
+    const file = read(path);
+    const folder = realpathSync(project);
+    const theirs = (file.projects[folder] ??= permissions({}));
+    change(theirs);
+    mkdirSync(dirname(path), { recursive: true });
     // Escribir aparte y renombrar: quien lea nunca ve un archivo a medias.
-    const temporal = `${ruta}.${process.pid}.tmp`;
-    writeFileSync(temporal, `${JSON.stringify(archivo, null, 2)}\n`, { mode: 0o600 });
-    renameSync(temporal, ruta);
+    const temporary = `${path}.${process.pid}.tmp`;
+    writeFileSync(temporary, `${JSON.stringify(file, null, 2)}\n`, { mode: 0o600 });
+    renameSync(temporary, path);
 }
 
-export function permitirSiempre(ruta: string, proyecto: string, tipo: keyof Lista, reglas: readonly string[]) {
-    cambiar(ruta, proyecto, ({ allow }) => {
-        allow[tipo] = [...new Set([...allow[tipo], ...reglas])];
+export function allowAlways(path: string, project: string, kind: keyof RuleList, rules: readonly string[]) {
+    change(path, project, ({ allow }) => {
+        allow[kind] = [...new Set([...allow[kind], ...rules])];
     });
 }
 
-export function quitarRegla(
-    ruta: string,
-    proyecto: string,
-    { decision, tipo, regla }: { decision: keyof Permisos; tipo: keyof Lista; regla: string },
+export function removeRule(
+    path: string,
+    project: string,
+    { decision, kind, rule }: { decision: keyof Permissions; kind: keyof RuleList; rule: string },
 ) {
-    cambiar(ruta, proyecto, (suyo) => {
-        suyo[decision][tipo] = suyo[decision][tipo].filter((otra) => otra !== regla);
+    change(path, project, (theirs) => {
+        theirs[decision][kind] = theirs[decision][kind].filter((another) => another !== rule);
     });
 }

@@ -1,68 +1,68 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Input, getKeybindings, visibleWidth } from "@earendil-works/pi-tui";
 import type { TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import type { Contenido } from "../../shared/null/bubble.ts";
-import { recortar } from "../../shared/text.ts";
-import { textos } from "./texts.ts";
+import type { Content } from "../../shared/null/bubble.ts";
+import { trim } from "../../shared/text.ts";
+import { texts } from "./texts.ts";
 
-const MARGEN = 2;
+const MARGIN = 2;
 
-export interface Opciones {
+export interface Options {
     theme: Theme;
-    enviar: (pregunta: string) => void;
-    cerrar: () => void;
+    send: (question: string) => void;
+    close: () => void;
 }
 
 // El globo de null con un campo, para preguntarle por lo que acaba de explicar.
-export class Pregunta implements Contenido {
-    readonly ancho = 52;
-    private readonly opciones: Opciones;
-    private readonly campo: Input;
+export class Question implements Content {
+    readonly width = 52;
+    private readonly options: Options;
+    private readonly field: Input;
 
-    constructor(opciones: Opciones) {
-        this.opciones = opciones;
-        this.campo = new Input({
-            prompt: opciones.theme.fg("accent", "› "),
-            placeholder: textos().escribir,
-            placeholderStyle: (texto) => opciones.theme.fg("muted", texto),
+    constructor(options: Options) {
+        this.options = options;
+        this.field = new Input({
+            prompt: options.theme.fg("accent", "› "),
+            placeholder: texts().write,
+            placeholderStyle: (text) => options.theme.fg("muted", text),
         });
     }
 
     get focused() {
-        return this.campo.focused;
+        return this.field.focused;
     }
 
-    set focused(valor: boolean) {
-        this.campo.focused = valor;
+    set focused(value: boolean) {
+        this.field.focused = value;
     }
 
-    dibujar(ancho: number, alto: number) {
-        const { theme } = this.opciones;
-        const margen = Math.min(MARGEN, Math.floor(ancho / 4));
-        const dentro = Math.max(1, ancho - 2 * margen);
-        const linea = (texto = "") =>
-            " ".repeat(margen) + texto + " ".repeat(Math.max(0, ancho - margen - visibleWidth(texto)));
-        const t = textos();
-        const campo = linea(this.campo.render(dentro)[0] ?? "");
-        const ayuda = linea(theme.fg("dim", recortar(t.ayudaPregunta, dentro, "final")));
-        return alto < 5 ? [campo, ayuda] : [linea(), campo, linea(), ayuda];
+    draw(width: number, height: number) {
+        const { theme } = this.options;
+        const margin = Math.min(MARGIN, Math.floor(width / 4));
+        const inside = Math.max(1, width - 2 * margin);
+        const line = (text = "") =>
+            " ".repeat(margin) + text + " ".repeat(Math.max(0, width - margin - visibleWidth(text)));
+        const t = texts();
+        const field = line(this.field.render(inside)[0] ?? "");
+        const help = line(theme.fg("dim", trim(t.questionHelp, inside, "end")));
+        return height < 5 ? [field, help] : [line(), field, line(), help];
     }
 
-    handleInput(datos: string) {
-        const teclas = getKeybindings();
-        if (teclas.matches(datos, "tui.select.cancel")) {
-            this.opciones.cerrar();
-        } else if (teclas.matches(datos, "tui.select.confirm")) {
-            const pregunta = this.campo.getValue().trim();
-            if (pregunta !== "") {
-                this.opciones.enviar(pregunta);
+    handleInput(data: string) {
+        const keys = getKeybindings();
+        if (keys.matches(data, "tui.select.cancel")) {
+            this.options.close();
+        } else if (keys.matches(data, "tui.select.confirm")) {
+            const question = this.field.getValue().trim();
+            if (question !== "") {
+                this.options.send(question);
             }
         } else {
-            this.campo.handleInput(datos);
+            this.field.handleInput(data);
         }
     }
 
-    handleMouse(_evento: TuiMouseEvent): TuiMouseEventResult {
+    handleMouse(_event: TuiMouseEvent): TuiMouseEventResult {
         return { handled: true };
     }
 }

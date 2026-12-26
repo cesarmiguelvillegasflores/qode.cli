@@ -1,69 +1,69 @@
 // Que el aviso de un trabajo terminado llegue al agente. No basta con mandarlo: con Esc,
 // Pi vacía lo que tiene en cola, y durante una compactación no puede empezar un turno.
 
-import type { Fin } from "./jobs.ts";
+import type { JobEnd } from "./jobs.ts";
 
-const REINTENTO = 1000;
+const RETRY = 1000;
 
-export interface Destino {
+export interface Target {
     // `despertar` empieza un turno si el agente está parado.
-    enviar: (fin: Fin, despertar: boolean) => void;
+    send: (end: JobEnd, wake: boolean) => void;
     // Ni trabajando ni compactando.
-    ocioso: () => boolean;
+    idle: () => boolean;
 }
 
-export class Entrega {
-    private readonly destino: Destino;
-    private trabajando = false;
+export class Delivery {
+    private readonly target: Target;
+    private working = false;
     // Mandados a despertar y aún sin ver en la conversación.
-    private readonly enCamino = new Map<number, Fin>();
-    private readonly relojes = new Set<NodeJS.Timeout>();
+    private readonly onTheWay = new Map<number, JobEnd>();
+    private readonly clocks = new Set<NodeJS.Timeout>();
 
-    constructor(destino: Destino) {
-        this.destino = destino;
+    constructor(target: Target) {
+        this.target = target;
     }
 
-    entregar(fin: Fin) {
+    deliver(end: JobEnd) {
         // Ya sabe el usuario que lo terminó: se cuenta con el siguiente turno.
-        if (fin.estado === "detenido") {
-            this.destino.enviar(fin, false);
+        if (end.status === "stopped") {
+            this.target.send(end, false);
             return;
         }
         // Parado y sin estar libre, está compactando.
-        if (!this.trabajando && !this.destino.ocioso()) {
-            const reloj = setTimeout(() => {
-                this.relojes.delete(reloj);
-                this.entregar(fin);
-            }, REINTENTO).unref();
-            this.relojes.add(reloj);
+        if (!this.working && !this.target.idle()) {
+            const clock = setTimeout(() => {
+                this.clocks.delete(clock);
+                this.deliver(end);
+            }, RETRY).unref();
+            this.clocks.add(clock);
             return;
         }
-        this.enCamino.set(fin.id, fin);
-        this.destino.enviar(fin, true);
+        this.onTheWay.set(end.id, end);
+        this.target.send(end, true);
     }
 
-    empieza() {
-        this.trabajando = true;
+    starts() {
+        this.working = true;
     }
 
-    llego(id: number) {
-        this.enCamino.delete(id);
+    arrived(id: number) {
+        this.onTheWay.delete(id);
     }
 
-    asienta(interrumpido: boolean) {
-        this.trabajando = false;
-        if (!interrumpido) {
+    settles(interrupted: boolean) {
+        this.working = false;
+        if (!interrupted) {
             return;
         }
         // Se perdieron con la cola. Sin despertarlo, que el usuario acaba de pararlo.
-        for (const fin of this.enCamino.values()) {
-            this.destino.enviar(fin, false);
+        for (const end of this.onTheWay.values()) {
+            this.target.send(end, false);
         }
-        this.enCamino.clear();
+        this.onTheWay.clear();
     }
 
-    cerrar() {
-        this.relojes.forEach(clearTimeout);
-        this.relojes.clear();
+    close() {
+        this.clocks.forEach(clearTimeout);
+        this.clocks.clear();
     }
 }

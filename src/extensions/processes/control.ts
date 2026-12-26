@@ -1,90 +1,90 @@
-import { setTimeout as esperar } from "node:timers/promises";
-import type { Proceso } from "../../shared/processes.ts";
-import type { Sistema } from "./platforms/types.ts";
+import { setTimeout as wait } from "node:timers/promises";
+import type { ProcessInfo } from "../../shared/processes.ts";
+import type { System } from "./platforms/types.ts";
 
 // Lo que se le deja para cerrar bien antes de matarlo.
-const PLAZO = 3000;
-const CADA = 100;
+const DEADLINE = 3000;
+const EVERY = 100;
 // Al parar un árbol pueden nacer hijos que no estaban en la primera lectura.
-const PASADAS = 3;
+const PASSES = 3;
 
-type Quien = Pick<Proceso, "pid" | "inicio">;
+type Who = Pick<ProcessInfo, "pid" | "start">;
 
 /**
  * Un proceso con todo lo que lanzó, de arriba abajo. Vacío si ya no está: otro puede
  * tener ahora su número, pero no su momento de inicio.
  */
-async function leerArbol({ pid, inicio }: Quien, sistema: Sistema): Promise<Quien[]> {
-    const estados = await sistema.estados();
-    if (estados.get(pid)?.inicio !== inicio) {
+async function readTree({ pid, start }: Who, system: System): Promise<Who[]> {
+    const statuses = await system.statuses();
+    if (statuses.get(pid)?.start !== start) {
         return [];
     }
-    const arbol: Quien[] = [{ pid, inicio }];
+    const tree: Who[] = [{ pid, start }];
     // Crece mientras se recorre.
-    for (const { pid: padre } of arbol) {
-        for (const [hijo, estado] of estados) {
-            if (estado.padre === padre && !arbol.some((uno) => uno.pid === hijo)) {
-                arbol.push({ pid: hijo, inicio: estado.inicio });
+    for (const { pid: parent } of tree) {
+        for (const [child, status] of statuses) {
+            if (status.parent === parent && !tree.some((candidate) => candidate.pid === child)) {
+                tree.push({ pid: child, start: status.start });
             }
         }
     }
-    return arbol;
+    return tree;
 }
 
 /** Lo congela donde está: conserva la memoria y los puertos, pero no avanza. */
-export async function pausar(proceso: Quien, sistema: Sistema) {
-    const parados = new Set<number>();
-    let bien = true;
-    for (let pasada = 0; pasada < PASADAS; pasada++) {
-        const nuevos = (await leerArbol(proceso, sistema)).filter(({ pid }) => !parados.has(pid));
-        if (nuevos.length === 0) {
+export async function pause(proc: Who, system: System) {
+    const haltedOnes = new Set<number>();
+    let ok = true;
+    for (let passedOne = 0; passedOne < PASSES; passedOne++) {
+        const freshItems = (await readTree(proc, system)).filter(({ pid }) => !haltedOnes.has(pid));
+        if (freshItems.length === 0) {
             break;
         }
-        for (const uno of nuevos) {
-            parados.add(uno.pid);
-            bien = (await sistema.avisar(uno.pid, "SIGSTOP")) && bien;
+        for (const candidate of freshItems) {
+            haltedOnes.add(candidate.pid);
+            ok = (await system.announce(candidate.pid, "SIGSTOP")) && ok;
         }
     }
-    return bien;
+    return ok;
 }
 
 /** Sigue por donde iba. */
-export async function reanudar(proceso: Quien, sistema: Sistema) {
+export async function resume(proc: Who, system: System) {
     // Los hijos primero, para que quien los espera los encuentre en marcha.
-    const arbol = (await leerArbol(proceso, sistema)).reverse();
-    const avisados = await Promise.all(arbol.map(({ pid }) => sistema.avisar(pid, "SIGCONT")));
-    return avisados.every(Boolean);
+    const tree = (await readTree(proc, system)).reverse();
+    const warnedOnes = await Promise.all(tree.map(({ pid }) => system.announce(pid, "SIGCONT")));
+    return warnedOnes.every(Boolean);
 }
 
 /** Le pide que se cierre y, si no lo hace a tiempo, lo mata. Devuelve si ya no queda nada. */
-export async function terminar(proceso: Quien, sistema: Sistema, plazo = PLAZO) {
-    const arbol = await leerArbol(proceso, sistema);
-    for (const { pid } of arbol) {
-        await sistema.avisar(pid, "SIGTERM");
+export async function terminate(proc: Who, system: System, deadline = DEADLINE) {
+    const tree = await readTree(proc, system);
+    for (const { pid } of tree) {
+        await system.announce(pid, "SIGTERM");
         // En pausa no se entera hasta que sigue.
-        await sistema.avisar(pid, "SIGCONT");
+        await system.announce(pid, "SIGCONT");
     }
-    if ((await esperarA(arbol, sistema, plazo)).length === 0) {
+    if ((await waitFor(tree, system, deadline)).length === 0) {
         return true;
     }
-    await Promise.all((await quedan(arbol, sistema)).map(({ pid }) => sistema.avisar(pid, "SIGKILL")));
-    return (await esperarA(arbol, sistema, PLAZO)).length === 0;
+    await Promise.all((await stillLeft(tree, system)).map(({ pid }) => system.announce(pid, "SIGKILL")));
+    return (await waitFor(tree, system, DEADLINE)).length === 0;
 }
 
-async function quedan(arbol: readonly Quien[], sistema: Sistema) {
-    const estados = await sistema.estados();
-    return arbol.filter(({ pid, inicio }) => {
-        const estado = estados.get(pid);
-        return estado?.inicio === inicio && !estado.acabado;
+async function stillLeft(tree: readonly Who[], system: System) {
+    const statuses = await system.statuses();
+    return tree.filter(({ pid, start }) => {
+        const status = statuses.get(pid);
+        return status?.start === start && !status.finished;
     });
 }
 
-async function esperarA(arbol: readonly Quien[], sistema: Sistema, plazo: number) {
-    const fin = Date.now() + plazo;
-    let vivos = await quedan(arbol, sistema);
-    while (vivos.length > 0 && Date.now() < fin) {
-        await esperar(CADA);
-        vivos = await quedan(arbol, sistema);
+async function waitFor(tree: readonly Who[], system: System, deadline: number) {
+    const end = Date.now() + deadline;
+    let alive = await stillLeft(tree, system);
+    while (alive.length > 0 && Date.now() < end) {
+        await wait(EVERY);
+        alive = await stillLeft(tree, system);
     }
-    return vivos;
+    return alive;
 }

@@ -1,34 +1,34 @@
 // /permissions: las reglas guardadas de este proyecto, para quitar la que se elija.
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { escaparLinea } from "../../shared/text.ts";
-import { permisosDelProyecto, quitarRegla, rutaDePermisos } from "./saved.ts";
-import { textos } from "./texts.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { projectPermissions, removeRule, permissionsPath } from "./saved.ts";
+import { texts } from "./texts.ts";
 
-export async function gestionar(ctx: ExtensionCommandContext) {
-    const t = textos().reglas;
-    const ruta = rutaDePermisos();
+export async function manage(ctx: ExtensionCommandContext) {
+    const t = texts().rules;
+    const path = permissionsPath();
     try {
-        const suyo = permisosDelProyecto(ruta, ctx.cwd);
-        const reglas = (["allow", "deny"] as const).flatMap((decision) =>
-            (["bash", "tools"] as const).flatMap((tipo) =>
-                suyo[decision][tipo].map((regla) => ({ decision, tipo, regla })),
+        const theirs = projectPermissions(path, ctx.cwd);
+        const rules = (["allow", "deny"] as const).flatMap((decision) =>
+            (["bash", "tools"] as const).flatMap((kind) =>
+                theirs[decision][kind].map((rule) => ({ decision, kind, rule })),
             ),
         );
-        if (reglas.length === 0) {
-            ctx.ui.notify(t.ninguna, "info");
+        if (rules.length === 0) {
+            ctx.ui.notify(t.noneOf, "info");
             return;
         }
         // Numeradas, para distinguir dos que se vean igual.
-        const opciones = reglas.map(
-            ({ decision, regla }, i) => `${i + 1}. ${t[decision]} · ${escaparLinea(regla)}`,
+        const options = rules.map(
+            ({ decision, rule }, i) => `${i + 1}. ${t[decision]} · ${escapeLine(rule)}`,
         );
-        const elegida = reglas[opciones.indexOf((await ctx.ui.select(t.titulo, opciones)) ?? "")];
-        if (elegida) {
-            quitarRegla(ruta, ctx.cwd, elegida);
-            ctx.ui.notify(t.quitada(escaparLinea(elegida.regla)), "info");
+        const chosen = rules[options.indexOf((await ctx.ui.select(t.title, options)) ?? "")];
+        if (chosen) {
+            removeRule(path, ctx.cwd, chosen);
+            ctx.ui.notify(t.removedOne(escapeLine(chosen.rule)), "info");
         }
     } catch {
-        ctx.ui.notify(t.danado(ruta), "error");
+        ctx.ui.notify(t.damaged(path), "error");
     }
 }

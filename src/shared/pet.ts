@@ -39,8 +39,8 @@ export const PET = [
     "     ▀▀   ▀▀  ",
 ];
 
-export const ANCHO_PET = 14;
+export const PET_WIDTH = 14;
 
 // Columnas de null en miniatura, junto al chat: el sprite a la mitad, con un
 // punto por cada dos píxeles (null/tamano.ts).
-export const ANCHO_MINI = 7;
+export const MINI_WIDTH = 7;

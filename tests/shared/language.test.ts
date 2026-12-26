@@ -1,24 +1,24 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { crearTextos, esIdioma, ponerIdioma } from "../../src/shared/language.ts";
+import { createTexts, isLanguage, setLanguage } from "../../src/shared/language.ts";
 
-afterEach(() => ponerIdioma("en"));
+afterEach(() => setLanguage("en"));
 
 test("los textos siguen al idioma activo, sin volver a crearlos", () => {
-    const textos = crearTextos({ en: { hola: "hello" }, es: { hola: "hola" } });
-    assert.equal(textos().hola, "hello");
-    ponerIdioma("es");
-    assert.equal(textos().hola, "hola");
+    const texts = createTexts({ en: { hello: "hello" }, es: { hello: "hola" } });
+    assert.equal(texts().hello, "hello");
+    setLanguage("es");
+    assert.equal(texts().hello, "hola");
 });
 
 test("el typecheck rechaza una traducción incompleta", () => {
     // @ts-expect-error falta «b» en español
-    crearTextos({ en: { a: "a", b: "b" }, es: { a: "a" } });
+    createTexts({ en: { a: "a", b: "b" }, es: { a: "a" } });
 });
 
 test("solo reconoce los idiomas que hay", () => {
-    assert.ok(esIdioma("es"));
-    for (const valor of ["fr", "", undefined, null, 1]) {
-        assert.equal(esIdioma(valor), false);
+    assert.ok(isLanguage("es"));
+    for (const value of ["fr", "", undefined, null, 1]) {
+        assert.equal(isLanguage(value), false);
     }
 });

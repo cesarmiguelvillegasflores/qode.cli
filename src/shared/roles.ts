@@ -1,67 +1,67 @@
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
-import { buscarContenedor, esEditor } from "./tui.ts";
+import { findContainer, isEditor } from "./tui.ts";
 
 // Elementos propios de qode.cli cuyo color puede elegir cada tema: los tokens de
 // Pi no los distinguen, y una paleta sola los pintaría iguales.
-export interface Papeles {
+export interface Roles {
     // El principal: «qode.cli» y null, en cualquier parte. «borde» es el del
     // chat, que cambia con el modo bash.
-    logo: ThemeColor | "borde";
+    logo: ThemeColor | "border";
     // El resumen de la pantalla de inicio.
-    etiqueta: ThemeColor;
-    dato: ThemeColor;
-    valor: ThemeColor;
+    label: ThemeColor;
+    datum: ThemeColor;
+    value: ThemeColor;
     // Lo gastado en la sesión, en la barra superior.
-    costo: ThemeColor;
+    cost: ThemeColor;
 }
 
-export type Papel = keyof Papeles;
+export type Role = keyof Roles;
 
-const COMUNES: Papeles = {
+const COMMON: Roles = {
     logo: "accent",
-    etiqueta: "accent",
-    dato: "muted",
-    valor: "muted",
-    costo: "text",
+    label: "accent",
+    datum: "muted",
+    value: "muted",
+    cost: "text",
 };
 
-const QODE: Papeles = {
-    logo: "borde",
-    etiqueta: "muted",
-    dato: "syntaxNumber",
-    valor: "text",
-    costo: "mdLink",
+const QODE: Roles = {
+    logo: "border",
+    label: "muted",
+    datum: "syntaxNumber",
+    value: "text",
+    cost: "mdLink",
 };
 
-const PROPIOS = new Map<string | undefined, Papeles>([
+const OWN = new Map<string | undefined, Roles>([
     ["qode-theme-dark", QODE],
-    ["qode-theme-light", { ...QODE, costo: "syntaxNumber" }],
+    ["qode-theme-light", { ...QODE, cost: "syntaxNumber" }],
 ]);
 
 // Atenuado, el borde del chat parece más fino, pero la terminal lo mezcla con el
 // fondo: sobre el crema del tema claro queda blanquecino, y con él el logo.
-const SIN_ATENUAR = new Set<string | undefined>(["qode-theme-light"]);
+const UNDIMMED = new Set<string | undefined>(["qode-theme-light"]);
 
-export function atenuaElBorde(tema: string | undefined): boolean {
-    return !SIN_ATENUAR.has(tema);
+export function dimsBorder(topic: string | undefined): boolean {
+    return !UNDIMMED.has(topic);
 }
 
-export function papelesDe(tema: string | undefined): Papeles {
-    return PROPIOS.get(tema) ?? COMUNES;
+export function rolesOf(topic: string | undefined): Roles {
+    return OWN.get(topic) ?? COMMON;
 }
 
 /**
  * Pinta con un papel, según el tema, o directamente con un token de Pi. El
  * borde del chat se lee cada vez: quien guarde lo pintado debe comprobarlo.
  */
-export function pintarCon(tui: TUI, tema: Theme, color: Papel | ThemeColor, texto: string): string {
-    const papeles = papelesDe(tema.name);
-    const token = color in papeles ? papeles[color as Papel] : (color as ThemeColor);
-    if (token !== "borde") {
-        return tema.fg(token, texto);
+export function paintWith(tui: TUI, topic: Theme, color: Role | ThemeColor, text: string): string {
+    const roles = rolesOf(topic.name);
+    const token = color in roles ? roles[color as Role] : (color as ThemeColor);
+    if (token !== "border") {
+        return topic.fg(token, text);
     }
     // Con un menú abierto, el editor sigue en el contenedor (paneles).
-    const editor = buscarContenedor(tui)?.children.find(esEditor);
-    return editor?.borderColor?.(texto) ?? tema.fg("border", texto);
+    const editor = findContainer(tui)?.children.find(isEditor);
+    return editor?.borderColor?.(text) ?? topic.fg("border", text);
 }

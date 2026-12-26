@@ -1,25 +1,25 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 
-const MARCA = "■";
+const MARKER = "■";
 
 /**
  * El borde de arriba de una caja (╭─ ■ TÍTULO ──── dato ─╮), con el título y, en la
  * esquina derecha, un dato o un atajo. Los dos van pintados, y el dato se quita si no
  * cabe.
  */
-export function bordeConTitulo(
+export function titledBorder(
     theme: Theme,
-    borde: (texto: string) => string,
-    ancho: number,
-    titulo: string,
-    dato?: string,
+    border: (text: string) => string,
+    width: number,
+    title: string,
+    datum?: string,
 ) {
-    const cabecera = ` ${theme.fg("accent", MARCA)} ${titulo} `;
-    const libre = ancho - 4 - visibleWidth(cabecera);
-    if (libre < 0) {
-        return borde(`╭${"─".repeat(Math.max(0, ancho - 2))}╮`);
+    const header = ` ${theme.fg("accent", MARKER)} ${title} `;
+    const isFree = width - 4 - visibleWidth(header);
+    if (isFree < 0) {
+        return border(`╭${"─".repeat(Math.max(0, width - 2))}╮`);
     }
-    const esquina = dato === undefined || visibleWidth(dato) + 2 > libre ? "" : ` ${dato} `;
-    return `${borde("╭─")}${cabecera}${borde("─".repeat(libre - visibleWidth(esquina)))}${esquina}${borde("─╮")}`;
+    const corner = datum === undefined || visibleWidth(datum) + 2 > isFree ? "" : ` ${datum} `;
+    return `${border("╭─")}${header}${border("─".repeat(isFree - visibleWidth(corner)))}${corner}${border("─╮")}`;
 }

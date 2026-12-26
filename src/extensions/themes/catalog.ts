@@ -1,51 +1,51 @@
 import { join } from "node:path";
-import { textos } from "./texts.ts";
+import { texts } from "./texts.ts";
 
 // Carpeta con un JSON de Pi por tema; Pi la carga desde `resources_discover`.
-export const CARPETA_PALETAS = join(import.meta.dirname, "palettes");
+export const PALETTES_FOLDER = join(import.meta.dirname, "palettes");
 
 // Tema integrado de Pi que toma los colores de la terminal.
-export const SISTEMA = "system";
+export const SYSTEM = "system";
 
-export interface Tema {
-    nombre: string;
-    titulo: string;
+export interface ThemeEntry {
+    name: string;
+    title: string;
 }
 
 // En el orden en que aparecen en /theme, después de system.
-export const TEMAS: readonly Tema[] = [
-    { nombre: "qode-theme-dark", titulo: "Qode Theme Dark" },
-    { nombre: "qode-theme-light", titulo: "Qode Theme Light" },
-    { nombre: "catppuccin-mocha", titulo: "Catppuccin Mocha" },
-    { nombre: "catppuccin-macchiato", titulo: "Catppuccin Macchiato" },
-    { nombre: "catppuccin-frappe", titulo: "Catppuccin Frappé" },
-    { nombre: "catppuccin-latte", titulo: "Catppuccin Latte" },
-    { nombre: "tokyo-night", titulo: "Tokyo Night" },
-    { nombre: "everforest", titulo: "Everforest" },
-    { nombre: "rose-pine", titulo: "Rosé Pine" },
-    { nombre: "dracula", titulo: "Dracula" },
-    { nombre: "gruvbox", titulo: "Gruvbox" },
-    { nombre: "nord", titulo: "Nord" },
-    { nombre: "one-dark", titulo: "One Dark" },
-    { nombre: "kanagawa", titulo: "Kanagawa" },
+export const THEMES: readonly ThemeEntry[] = [
+    { name: "qode-theme-dark", title: "Qode Theme Dark" },
+    { name: "qode-theme-light", title: "Qode Theme Light" },
+    { name: "catppuccin-mocha", title: "Catppuccin Mocha" },
+    { name: "catppuccin-macchiato", title: "Catppuccin Macchiato" },
+    { name: "catppuccin-frappe", title: "Catppuccin Frappé" },
+    { name: "catppuccin-latte", title: "Catppuccin Latte" },
+    { name: "tokyo-night", title: "Tokyo Night" },
+    { name: "everforest", title: "Everforest" },
+    { name: "rose-pine", title: "Rosé Pine" },
+    { name: "dracula", title: "Dracula" },
+    { name: "gruvbox", title: "Gruvbox" },
+    { name: "nord", title: "Nord" },
+    { name: "one-dark", title: "One Dark" },
+    { name: "kanagawa", title: "Kanagawa" },
 ];
 
-const TITULOS = new Map(TEMAS.map(({ nombre, titulo }) => [nombre, titulo]));
+const TITLES = new Map(THEMES.map(({ name, title }) => [name, title]));
 
-export function tituloDe(nombre: string): string {
-    if (nombre === SISTEMA) {
-        return textos().sistema;
+export function titleOf(name: string): string {
+    if (name === SYSTEM) {
+        return texts().system;
     }
-    return TITULOS.get(nombre) ?? nombre;
+    return TITLES.get(name) ?? name;
 }
 
 // system primero, luego los de qode en su orden y al final el resto (los de
 // Pi y los del usuario) por nombre. Solo los que Pi tiene cargados.
-export function ordenarTemas(disponibles: readonly string[]): string[] {
-    const hay = new Set(disponibles);
-    const propios = [SISTEMA, ...TEMAS.map(({ nombre }) => nombre)];
-    const resto = [...hay]
-        .filter((nombre) => !propios.includes(nombre))
+export function sortThemes(availableOnes: readonly string[]): string[] {
+    const thereIs = new Set(availableOnes);
+    const ownItems = [SYSTEM, ...THEMES.map(({ name }) => name)];
+    const rest = [...thereIs]
+        .filter((name) => !ownItems.includes(name))
         .sort((a, b) => a.localeCompare(b));
-    return [...propios.filter((nombre) => hay.has(nombre)), ...resto];
+    return [...ownItems.filter((name) => thereIs.has(name)), ...rest];
 }

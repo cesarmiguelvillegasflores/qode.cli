@@ -1,89 +1,89 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Historial } from "../../src/extensions/help/state.ts";
-import type { Estado, Pantalla } from "../../src/extensions/help/state.ts";
-import { Guion } from "../../src/extensions/help/script.ts";
-import type { PasoLeccion } from "../../src/extensions/help/lessons.ts";
+import { History } from "../../src/extensions/help/state.ts";
+import type { State, Screen } from "../../src/extensions/help/state.ts";
+import { Script } from "../../src/extensions/help/script.ts";
+import type { LessonStep } from "../../src/extensions/help/lessons.ts";
 
-const decir = (texto: string) => () => texto;
+const say = (text: string) => () => text;
 
-function estado(pantalla: Pantalla = "chat", historial = new Historial(), chat = ""): Estado {
-    return { pantalla, chat, trabajando: false, modo: "manual", historial };
+function status(screen: Screen = "chat", history = new History(), chat = ""): State {
+    return { screen, chat, working: false, mode: "manual", history };
 }
 
 // Como la lección de proveedor.
-const PASOS: PasoLeccion[] = [
-    { texto: decir("que") },
-    { texto: decir("login"), hecho: (e) => e.historial.vio("login") },
-    { texto: decir("en login"), hecho: (e) => e.pantalla !== "login", en: ["login"] },
-    { texto: decir("claves") },
+const STEPS: LessonStep[] = [
+    { text: say("what") },
+    { text: say("login"), done: (e) => e.history.saw("login") },
+    { text: say("en login"), done: (e) => e.screen !== "login", onScreens: ["login"] },
+    { text: say("secrets") },
 ];
 
-const dice = (guion: Guion) => guion.paso?.texto({} as never, estado());
+const says = (script: Script) => script.step?.text({} as never, status());
 
 test("el historial sabe qué vio, qué envió y qué respondió el agente después", () => {
-    const h = new Historial();
-    assert.equal(h.vio("login"), false);
-    h.agregar({ tipo: "pantalla", pantalla: "login" });
-    h.agregar({ tipo: "respuesta" });
-    h.agregar({ tipo: "envio", texto: " /skill:pdf hazlo" });
-    assert.equal(h.vio("login"), true);
-    assert.equal(h.envio(), true);
-    assert.equal(h.envio("/skill:"), true);
-    assert.equal(h.envio("/mcp"), false);
+    const h = new History();
+    assert.equal(h.saw("login"), false);
+    h.append({ kind: "screen", screen: "login" });
+    h.append({ kind: "reply" });
+    h.append({ kind: "sending", text: " /skill:pdf hazlo" });
+    assert.equal(h.saw("login"), true);
+    assert.equal(h.sending(), true);
+    assert.equal(h.sending("/skill:"), true);
+    assert.equal(h.sending("/mcp"), false);
     // La respuesta fue antes del envío.
-    assert.equal(h.respuestaTrasEnvio("/skill:"), false);
-    h.agregar({ tipo: "respuesta" });
-    assert.equal(h.respuestaTrasEnvio("/skill:"), true);
-    assert.equal(h.hubo("modelo"), false);
+    assert.equal(h.replyAfterSend("/skill:"), false);
+    h.append({ kind: "reply" });
+    assert.equal(h.replyAfterSend("/skill:"), true);
+    assert.equal(h.happened("model"), false);
 });
 
 test("los pasos de explicar siguen con Enter y los de hacer, con lo que pasa", () => {
-    const h = new Historial();
-    const guion = new Guion(PASOS);
-    assert.equal(guion.avanzar(estado("chat", h)), false);
-    assert.equal(guion.esManual, true);
-    guion.seguir();
-    assert.equal(dice(guion), "login");
+    const h = new History();
+    const script = new Script(STEPS);
+    assert.equal(script.advance(status("chat", h)), false);
+    assert.equal(script.isManual, true);
+    script.follow();
+    assert.equal(says(script), "login");
     // Enter no termina un paso de hacer.
-    guion.seguir();
-    assert.equal(dice(guion), "login");
+    script.follow();
+    assert.equal(says(script), "login");
     // Abre /login: el paso se cumple y null comenta la lista mientras se ve.
-    h.agregar({ tipo: "pantalla", pantalla: "login" });
-    guion.avanzar(estado("login", h));
-    assert.equal(dice(guion), "en login");
+    h.append({ kind: "screen", screen: "login" });
+    script.advance(status("login", h));
+    assert.equal(says(script), "en login");
     // Al cerrarla, sigue.
-    guion.avanzar(estado("chat", h));
-    assert.equal(dice(guion), "claves");
+    script.advance(status("chat", h));
+    assert.equal(says(script), "secrets");
 });
 
 test("si el usuario se adelanta, null lo alcanza", () => {
-    const h = new Historial();
-    const guion = new Guion(PASOS);
+    const h = new History();
+    const script = new Script(STEPS);
     // Abrió y cerró /login mientras null aún explicaba.
-    h.agregar({ tipo: "pantalla", pantalla: "login" });
-    guion.avanzar(estado("chat", h));
-    assert.equal(dice(guion), "que");
-    guion.seguir();
-    guion.avanzar(estado("chat", h));
-    assert.equal(dice(guion), "claves");
+    h.append({ kind: "screen", screen: "login" });
+    script.advance(status("chat", h));
+    assert.equal(says(script), "what");
+    script.follow();
+    script.advance(status("chat", h));
+    assert.equal(says(script), "secrets");
 });
 
 test("atrás vuelve al paso de explicar anterior; → salta cualquiera", () => {
-    const h = new Historial();
-    const guion = new Guion(PASOS);
-    guion.seguir();
-    guion.saltar();
-    assert.equal(dice(guion), "en login");
-    guion.atras();
-    assert.equal(dice(guion), "que");
-    guion.saltar();
-    guion.saltar();
-    guion.saltar();
-    guion.saltar();
-    assert.equal(guion.terminado, true);
-    guion.saltar();
-    assert.equal(guion.numero, 4);
-    guion.avanzar(estado("chat", h));
-    assert.equal(guion.terminado, true);
+    const h = new History();
+    const script = new Script(STEPS);
+    script.follow();
+    script.skip();
+    assert.equal(says(script), "en login");
+    script.back();
+    assert.equal(says(script), "what");
+    script.skip();
+    script.skip();
+    script.skip();
+    script.skip();
+    assert.equal(script.ended, true);
+    script.skip();
+    assert.equal(script.num, 4);
+    script.advance(status("chat", h));
+    assert.equal(script.ended, true);
 });

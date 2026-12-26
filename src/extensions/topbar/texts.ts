@@ -1,6 +1,6 @@
-import { crearTextos } from "../../shared/language.ts";
+import { createTexts } from "../../shared/language.ts";
 
-export const textos = crearTextos({
-    en: { sinModelo: "no model", contexto: "ctx", uso: "usage" },
-    es: { sinModelo: "sin modelo", contexto: "ctx", uso: "uso" },
+export const texts = createTexts({
+    en: { noModel: "no model", context: "ctx", usage: "usage" },
+    es: { noModel: "sin modelo", context: "ctx", usage: "uso" },
 });

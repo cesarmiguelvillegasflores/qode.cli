@@ -1,98 +1,98 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
-import type { Papel } from "../../shared/roles.ts";
-import { recortar } from "../../shared/text.ts";
+import type { Role } from "../../shared/roles.ts";
+import { trim } from "../../shared/text.ts";
 import { LOGO } from "./logo.ts";
-import { ANCHO_PET, PET } from "../../shared/pet.ts";
-import type { Zona } from "../../shared/zones.ts";
+import { PET_WIDTH, PET } from "../../shared/pet.ts";
+import type { Zone } from "../../shared/zones.ts";
 
-export interface Atajo {
+export interface Shortcut {
     // Lo señala en las zonas: la acción que se ve cambia con el idioma.
     id: string;
-    tecla: string;
-    accion: string;
+    key: string;
+    action: string;
 }
 
 // Una fila de la columna izquierda del resumen: la versión, la carpeta…
-export interface Dato {
-    etiqueta: string;
-    valor: string;
+export interface Datum {
+    label: string;
+    value: string;
     // Por dónde se recorta el valor si no cabe: una ruta, por el principio.
-    recorte?: "inicio" | "final";
+    trimming?: "start" | "end";
     // Con el color de los datos, no el de los demás valores.
-    destacado?: boolean;
+    highlighted?: boolean;
 }
 
 // Cómo se dibuja la mascota: «sin-mascota» deja su hueco (mientras viaja hasta
 // el chat) y «solo-logo» centra «qode.cli» solo (cuando ya está allí).
-export type EstadoTarjeta = "completa" | "sin-mascota" | "solo-logo";
+export type CardStatus = "complete" | "no-mascot" | "logo-only";
 
 // La línea que invita a empezar, con la tecla resaltada.
-export interface Invitacion {
-    antes: string;
-    tecla: string;
-    despues: string;
+export interface Invitation {
+    before: string;
+    key: string;
+    after: string;
 }
 
-export interface Datos {
+export interface Data {
     version: string;
     // La columna izquierda del resumen; los atajos van en la derecha.
-    info: Dato[];
-    atajos: Atajo[];
-    mascota?: EstadoTarjeta;
+    info: Datum[];
+    shortcuts: Shortcut[];
+    mascot?: CardStatus;
     // Solo en la portada; después su sitio queda vacío, para que la tarjeta
     // no se mueva.
-    invitacion?: Invitacion;
+    invitation?: Invitation;
 }
 
-type Color = "accent" | "muted" | Exclude<Papel, "costo">;
-export type Pintar = (color: Color, texto: string) => string;
+type Color = "accent" | "muted" | Exclude<Role, "cost">;
+export type Paint = (color: Color, text: string) => string;
 
 // La mascota a la izquierda del logo.
-const SEPARACION = 4;
-const ARTE = juntar(PET, LOGO, SEPARACION);
+const SEPARATION = 4;
+const ART = gather(PET, LOGO, SEPARATION);
 // La misma disposición con el hueco de la mascota.
-const ARTE_SIN_MASCOTA = juntar(
-    PET.map((linea) => " ".repeat(visibleWidth(linea))),
+const ART_WITHOUT_MASCOT = gather(
+    PET.map((line) => " ".repeat(visibleWidth(line))),
     LOGO,
-    SEPARACION,
+    SEPARATION,
 );
 
 // La línea entre el dibujo y el resumen, la que hay antes de la invitación y la
 // suya, y una línea de aire arriba y otra abajo: Pi deja una vacía sobre el
 // editor. Las filas del resumen se suman.
-const LINEAS_FIJAS = 5;
+const FIXED_LINES = 5;
 
 // Espacios tras la etiqueta más larga, tras la tecla más larga y entre las
 // dos columnas del resumen.
-const TRAS_ETIQUETA = 2;
-const TRAS_TECLA = 3;
-const ENTRE_COLUMNAS = 6;
+const AFTER_LABEL = 2;
+const AFTER_KEY = 3;
+const BETWEEN_COLUMNS = 6;
 
-function anchoDe(lineas: string[]) {
-    return Math.max(0, ...lineas.map(visibleWidth));
+function widthOf(lines: string[]) {
+    return Math.max(0, ...lines.map(visibleWidth));
 }
 
 // Pone un bloque al lado del otro, centrados en vertical entre sí.
-function juntar(izquierda: string[], derecha: string[], separacion: number) {
-    const alto = Math.max(izquierda.length, derecha.length);
-    const anchoIzquierda = anchoDe(izquierda);
-    const anchoDerecha = anchoDe(derecha);
-    const fila = (bloque: string[], i: number) =>
-        bloque[i - Math.floor((alto - bloque.length) / 2)] ?? "";
-    return Array.from({ length: alto }, (_, i) => {
-        const a = fila(izquierda, i);
-        const b = fila(derecha, i);
+function gather(left: string[], right: string[], separation: number) {
+    const height = Math.max(left.length, right.length);
+    const leftWidth = widthOf(left);
+    const rightWidth = widthOf(right);
+    const row = (block: string[], i: number) =>
+        block[i - Math.floor((height - block.length) / 2)] ?? "";
+    return Array.from({ length: height }, (_, i) => {
+        const a = row(left, i);
+        const b = row(right, i);
         return (
             a +
-            " ".repeat(anchoIzquierda - visibleWidth(a) + separacion) +
+            " ".repeat(leftWidth - visibleWidth(a) + separation) +
             b +
-            " ".repeat(anchoDerecha - visibleWidth(b))
+            " ".repeat(rightWidth - visibleWidth(b))
         );
     });
 }
 
-function filasDe(datos: Datos) {
-    return Math.max(datos.info.length, datos.atajos.length);
+function rowsOf(data: Data) {
+    return Math.max(data.info.length, data.shortcuts.length);
 }
 
 // El resumen en dos columnas: a la izquierda cada dato con su etiqueta y a la
@@ -100,85 +100,85 @@ function filasDe(datos: Datos) {
 // centrarlas queden alineadas, y nunca más que `ancho`: los valores se
 // recortan, y si ni así cabe, se quitan los atajos. `zonas` da la fila y la
 // columna de los datos y de cada atajo dentro del bloque.
-function resumen(datos: Datos, ancho: number, pintar: Pintar) {
-    const anchoEtiqueta = anchoDe(datos.info.map(({ etiqueta }) => etiqueta)) + TRAS_ETIQUETA;
-    const anchoTecla = anchoDe(datos.atajos.map(({ tecla }) => tecla)) + TRAS_TECLA;
-    const anchoAtajos = anchoDe(datos.atajos.map(({ accion }) => accion)) + anchoTecla;
-    const conAtajos =
-        datos.atajos.length > 0 && anchoEtiqueta + 1 + ENTRE_COLUMNAS + anchoAtajos <= ancho;
-    const derecha = conAtajos ? ENTRE_COLUMNAS + anchoAtajos : 0;
+function summary(data: Data, width: number, paint: Paint) {
+    const labelWidth = widthOf(data.info.map(({ label }) => label)) + AFTER_LABEL;
+    const keyWidth = widthOf(data.shortcuts.map(({ key }) => key)) + AFTER_KEY;
+    const shortcutsWidth = widthOf(data.shortcuts.map(({ action }) => action)) + keyWidth;
+    const withShortcuts =
+        data.shortcuts.length > 0 && labelWidth + 1 + BETWEEN_COLUMNS + shortcutsWidth <= width;
+    const right = withShortcuts ? BETWEEN_COLUMNS + shortcutsWidth : 0;
 
-    const sitio = Math.max(0, ancho - anchoEtiqueta - derecha);
-    const valores = datos.info.map(({ valor, recorte }) => recortar(valor, sitio, recorte ?? "final"));
+    const spot = Math.max(0, width - labelWidth - right);
+    const values = data.info.map(({ value, trimming }) => trim(value, spot, trimming ?? "end"));
     // La tarjeta solo se dibuja con sitio para el dibujo, más ancho que las
     // etiquetas.
-    const izquierda = anchoEtiqueta + anchoDe(valores);
+    const left = labelWidth + widthOf(values);
 
-    const lineas: string[] = [];
-    const pintadas: string[] = [];
+    const lines: string[] = [];
+    const paintedOnes: string[] = [];
     // Los datos de la izquierda, juntos: la bienvenida los explica de una vez.
-    const zonas: Zona[] = [
-        { id: "datos", fila: 0, col: 0, ancho: izquierda, alto: datos.info.length },
+    const zones: Zone[] = [
+        { id: "data", row: 0, col: 0, width: left, height: data.info.length },
     ];
-    for (let i = 0; i < filasDe(datos); i++) {
-        const dato = datos.info[i];
-        let linea = "";
-        let pintada = "";
-        if (dato) {
-            const hueco = " ".repeat(anchoEtiqueta - visibleWidth(dato.etiqueta));
-            linea = dato.etiqueta + hueco + valores[i];
-            pintada =
-                pintar("etiqueta", dato.etiqueta) +
-                hueco +
-                pintar(dato.destacado ? "dato" : "valor", valores[i]!);
+    for (let i = 0; i < rowsOf(data); i++) {
+        const datum = data.info[i];
+        let line = "";
+        let paintedOne = "";
+        if (datum) {
+            const gap = " ".repeat(labelWidth - visibleWidth(datum.label));
+            line = datum.label + gap + values[i];
+            paintedOne =
+                paint("label", datum.label) +
+                gap +
+                paint(datum.highlighted ? "datum" : "value", values[i]!);
         }
-        const relleno = " ".repeat(izquierda - visibleWidth(linea));
-        linea += relleno;
-        pintada += relleno;
+        const filler = " ".repeat(left - visibleWidth(line));
+        line += filler;
+        paintedOne += filler;
 
-        const atajo = datos.atajos[i];
-        if (conAtajos) {
-            const separacion = " ".repeat(ENTRE_COLUMNAS);
-            const hueco = atajo ? " ".repeat(anchoTecla - visibleWidth(atajo.tecla)) : "";
-            const texto = atajo ? atajo.tecla + hueco + atajo.accion : "";
-            const resto = " ".repeat(anchoAtajos - visibleWidth(texto));
-            if (atajo) {
-                zonas.push({
-                    id: `atajo:${atajo.id}`,
-                    fila: i,
-                    col: izquierda + ENTRE_COLUMNAS,
-                    ancho: visibleWidth(texto),
-                    alto: 1,
+        const shortcut = data.shortcuts[i];
+        if (withShortcuts) {
+            const separation = " ".repeat(BETWEEN_COLUMNS);
+            const gap = shortcut ? " ".repeat(keyWidth - visibleWidth(shortcut.key)) : "";
+            const text = shortcut ? shortcut.key + gap + shortcut.action : "";
+            const rest = " ".repeat(shortcutsWidth - visibleWidth(text));
+            if (shortcut) {
+                zones.push({
+                    id: `shortcut:${shortcut.id}`,
+                    row: i,
+                    col: left + BETWEEN_COLUMNS,
+                    width: visibleWidth(text),
+                    height: 1,
                 });
             }
-            linea += separacion + texto + resto;
-            pintada +=
-                separacion +
-                (atajo ? pintar("accent", atajo.tecla) + hueco + pintar("valor", atajo.accion) : "") +
-                resto;
+            line += separation + text + rest;
+            paintedOne +=
+                separation +
+                (shortcut ? paint("accent", shortcut.key) + gap + paint("value", shortcut.action) : "") +
+                rest;
         }
-        lineas.push(linea);
-        pintadas.push(pintada);
+        lines.push(line);
+        paintedOnes.push(paintedOne);
     }
-    return { lineas, pintadas, zonas };
+    return { lines, paintedOnes, zones };
 }
 
-function margenCentrado(texto: string, ancho: number) {
-    return Math.floor((ancho - visibleWidth(texto)) / 2);
+function centeredMargin(text: string, width: number) {
+    return Math.floor((width - visibleWidth(text)) / 2);
 }
 
-function centrar(texto: string, ancho: number) {
-    const izquierda = margenCentrado(texto, ancho);
-    const derecha = ancho - visibleWidth(texto) - izquierda;
-    return " ".repeat(izquierda) + texto + " ".repeat(derecha);
+function center(text: string, width: number) {
+    const left = centeredMargin(text, width);
+    const right = width - visibleWidth(text) - left;
+    return " ".repeat(left) + text + " ".repeat(right);
 }
 
 // La invitación centrada; si no cabe, recortada y sin resaltar.
-function invitar({ antes, tecla, despues }: Invitacion, ancho: number, pintar: Pintar) {
-    const texto = antes + tecla + despues;
-    return visibleWidth(texto) > ancho
-        ? pintar("muted", recortar(texto, ancho, "final"))
-        : centrar(pintar("muted", antes) + pintar("accent", tecla) + pintar("muted", despues), ancho);
+function invite({ before, key, after }: Invitation, width: number, paint: Paint) {
+    const text = before + key + after;
+    return visibleWidth(text) > width
+        ? paint("muted", trim(text, width, "end"))
+        : center(paint("muted", before) + paint("accent", key) + paint("muted", after), width);
 }
 
 // Centrado en horizontal y en vertical. Pi falla si una línea supera el ancho
@@ -187,85 +187,85 @@ function invitar({ antes, tecla, despues }: Invitacion, ancho: number, pintar: P
 // Las zonas (la mascota, el logo, el resumen, sus datos y cada atajo) tienen la fila dentro de esas
 // líneas, y no dependen de si la mascota está o no: si cabe se decide siempre
 // con la tarjeta completa.
-function componer(datos: Datos, ancho: number, alto: number, pintar: Pintar) {
-    if (anchoDe(ARTE) > ancho || ARTE.length + LINEAS_FIJAS + filasDe(datos) > alto) {
-        const contenido = [
-            centrar(
-                pintar("logo", recortar(`qode.cli v${datos.version}`, ancho, "final")),
-                ancho,
+function compose(data: Data, width: number, height: number, paint: Paint) {
+    if (widthOf(ART) > width || ART.length + FIXED_LINES + rowsOf(data) > height) {
+        const content = [
+            center(
+                paint("logo", trim(`qode.cli v${data.version}`, width, "end")),
+                width,
             ),
-            ...(datos.invitacion && alto >= 4 ? ["", invitar(datos.invitacion, ancho, pintar)] : []),
+            ...(data.invitation && height >= 4 ? ["", invite(data.invitation, width, paint)] : []),
         ];
-        return { lineas: conAire(contenido, alto), zonas: [] };
+        return { lines: withPadding(content, height), zones: [] };
     }
 
-    const { lineas, pintadas, zonas: partes } = resumen(datos, ancho, pintar);
-    const estado = datos.mascota ?? "completa";
+    const { lines, paintedOnes, zones: parts } = summary(data, width, paint);
+    const status = data.mascot ?? "complete";
     // Todas las líneas de cada dibujo miden lo mismo: al centrarlas no se
     // desalinean. Los tres miden lo mismo de alto, así que el pie no se mueve.
-    const arte =
-        estado === "completa" ? ARTE : estado === "sin-mascota" ? ARTE_SIN_MASCOTA : LOGO;
-    const contenido = [
-        ...arte.map((l) => centrar(pintar("logo", l), ancho)),
+    const art =
+        status === "complete" ? ART : status === "no-mascot" ? ART_WITHOUT_MASCOT : LOGO;
+    const content = [
+        ...art.map((l) => center(paint("logo", l), width)),
         "",
-        ...pintadas.map((pintada) => centrar(pintada, ancho)),
+        ...paintedOnes.map((paintedOne) => center(paintedOne, width)),
         "",
-        datos.invitacion ? invitar(datos.invitacion, ancho, pintar) : "",
+        data.invitation ? invite(data.invitation, width, paint) : "",
     ];
-    const arriba = aireArriba(contenido, alto);
-    const izquierdaResumen = margenCentrado(lineas[0] ?? "", ancho);
-    const filaResumen = arriba + ARTE.length + 1;
-    const zonas: Zona[] = [
+    const up = topPadding(content, height);
+    const summaryLeft = centeredMargin(lines[0] ?? "", width);
+    const summaryRow = up + ART.length + 1;
+    const zones: Zone[] = [
         // Donde está la mascota en la tarjeta completa: de donde sale.
         {
-            id: "mascota",
-            fila: arriba + Math.floor((ARTE.length - PET.length) / 2),
-            col: margenCentrado(ARTE[0] ?? "", ancho),
-            ancho: ANCHO_PET,
-            alto: PET.length,
+            id: "mascot",
+            row: up + Math.floor((ART.length - PET.length) / 2),
+            col: centeredMargin(ART[0] ?? "", width),
+            width: PET_WIDTH,
+            height: PET.length,
         },
         // Donde queda «qode.cli» solo y centrado.
         {
             id: "logo",
-            fila: arriba + Math.floor((ARTE.length - LOGO.length) / 2),
-            col: margenCentrado(LOGO[0] ?? "", ancho),
-            ancho: anchoDe(LOGO),
-            alto: LOGO.length,
+            row: up + Math.floor((ART.length - LOGO.length) / 2),
+            col: centeredMargin(LOGO[0] ?? "", width),
+            width: widthOf(LOGO),
+            height: LOGO.length,
         },
         // El resumen entero: la bienvenida pone la mascota debajo, sin taparlo.
         {
-            id: "resumen",
-            fila: filaResumen,
-            col: izquierdaResumen,
-            ancho: anchoDe(lineas),
-            alto: lineas.length,
+            id: "summary",
+            row: summaryRow,
+            col: summaryLeft,
+            width: widthOf(lines),
+            height: lines.length,
         },
-        ...partes.map((zona) => ({
-            ...zona,
-            fila: zona.fila + filaResumen,
-            col: zona.col + izquierdaResumen,
+        ...parts.map((zone) => ({
+            ...zone,
+            row: zone.row + summaryRow,
+            col: zone.col + summaryLeft,
         })),
     ];
-    return { lineas: conAire(contenido, alto), zonas };
+    return { lines: withPadding(content, height), zones };
 }
 
-function aireArriba(contenido: string[], alto: number) {
-    return Math.max(0, Math.floor((alto - contenido.length) / 2));
+function topPadding(content: string[], height: number) {
+    return Math.max(0, Math.floor((height - content.length) / 2));
 }
 
-function conAire(contenido: string[], alto: number) {
-    return [...Array<string>(aireArriba(contenido, alto)).fill(""), ...contenido];
+function withPadding(content: string[], height: number) {
+    return [...Array<string>(topPadding(content, height)).fill(""), ...content];
 }
 
-export function dibujarTarjeta(
-    datos: Datos,
-    ancho: number,
-    alto: number,
-    pintar: Pintar,
+export function drawCard(
+    data: Data,
+    width: number,
+    height: number,
+    paint: Paint,
 ) {
-    return componer(datos, ancho, alto, pintar).lineas;
+    return compose(data, width, height, paint).lines;
 }
 
-export function zonasDeTarjeta(datos: Datos, ancho: number, alto: number) {
-    return componer(datos, ancho, alto, (_color, texto) => texto).zonas;
+export function cardZones(data: Data, width: number, height: number) {
+    return compose(data, width, height, (_color, text) => text).zones;
 }

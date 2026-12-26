@@ -1,11 +1,11 @@
-import type { Idioma } from "../../shared/language.ts";
+import type { Language } from "../../shared/language.ts";
 
 // El idioma de los mensajes del sistema, por orden de prioridad en POSIX. Sin
 // esas variables (Windows), el que detecta Node.
-export function idiomaDelSistema(
-    entorno: Readonly<Record<string, string | undefined>>,
-    detectado = Intl.DateTimeFormat().resolvedOptions().locale,
-): Idioma {
-    const valor = entorno["LC_ALL"] || entorno["LC_MESSAGES"] || entorno["LANG"] || detectado;
-    return /^es(?![a-z])/i.test(valor) ? "es" : "en";
+export function systemLanguage(
+    environment: Readonly<Record<string, string | undefined>>,
+    detected = Intl.DateTimeFormat().resolvedOptions().locale,
+): Language {
+    const value = environment["LC_ALL"] || environment["LC_MESSAGES"] || environment["LANG"] || detected;
+    return /^es(?![a-z])/i.test(value) ? "es" : "en";
 }

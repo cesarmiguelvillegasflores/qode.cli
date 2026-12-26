@@ -2,44 +2,44 @@ import { getSelectListTheme } from "@earendil-works/pi-coding-agent";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { SelectList, truncateToWidth } from "@earendil-works/pi-tui";
 import type { Component, SelectItem } from "@earendil-works/pi-tui";
-import { textos } from "./texts.ts";
+import { texts } from "./texts.ts";
 
-const FILAS_VISIBLES = 12;
+const VISIBLE_ROWS = 12;
 
 // Lista de temas para `ctx.ui.custom()`: avisa al moverse para la vista
 // previa, y termina con el tema elegido o undefined si se cancela.
-export function crearSelector(
-    temas: SelectItem[],
-    actual: string,
-    temaActivo: () => Theme,
-    alMover: (nombre: string) => void,
-    terminar: (nombre: string | undefined) => void,
+export function createSelector(
+    themes: SelectItem[],
+    current: string,
+    activeTheme: () => Theme,
+    onMove: (name: string) => void,
+    terminate: (name: string | undefined) => void,
 ): Component {
-    const lista = new SelectList(temas, FILAS_VISIBLES, getSelectListTheme());
-    lista.setSelectedIndex(
+    const list = new SelectList(themes, VISIBLE_ROWS, getSelectListTheme());
+    list.setSelectedIndex(
         Math.max(
             0,
-            temas.findIndex(({ value }) => value === actual),
+            themes.findIndex(({ value }) => value === current),
         ),
     );
-    lista.onSelectionChange = ({ value }) => alMover(value);
-    lista.onSelect = ({ value }) => terminar(value);
-    lista.onCancel = () => terminar(undefined);
+    list.onSelectionChange = ({ value }) => onMove(value);
+    list.onSelect = ({ value }) => terminate(value);
+    list.onCancel = () => terminate(undefined);
 
     return {
         // La vista previa cambia el tema mientras la lista está abierta: se
         // usa el activo en cada fotograma, no el de cuando se abrió.
-        render: (ancho) => {
-            const theme = temaActivo();
+        render: (width) => {
+            const theme = activeTheme();
             return [
-                theme.fg("accent", theme.bold(textos().titulo)),
+                theme.fg("accent", theme.bold(texts().title)),
                 "",
-                ...lista.render(ancho),
+                ...list.render(width),
                 "",
-                theme.fg("dim", textos().ayuda),
-            ].map((linea) => truncateToWidth(linea, ancho));
+                theme.fg("dim", texts().help),
+            ].map((line) => truncateToWidth(line, width));
         },
-        handleInput: (datos) => lista.handleInput(datos),
-        invalidate: () => lista.invalidate(),
+        handleInput: (data) => list.handleInput(data),
+        invalidate: () => list.invalidate(),
     };
 }

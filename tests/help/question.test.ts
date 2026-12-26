@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { crearPregunta } from "../../src/extensions/help/question.ts";
-import { buscarTema } from "../../src/extensions/help/topics.ts";
+import { createQuestion } from "../../src/extensions/help/question.ts";
+import { findTopic } from "../../src/extensions/help/topics.ts";
 
 test("la pregunta libre va tal cual", () => {
-    const pregunta = "¿Cómo deshago\nlo último?";
-    const texto = crearPregunta(pregunta, "es");
-    assert.ok(texto.startsWith(`The user opened qode.cli's help and asks: ${pregunta}\n`));
-    assert.match(texto, /Spanish/);
+    const question = "¿Cómo deshago\nlo último?";
+    const text = createQuestion(question, "es");
+    assert.ok(text.startsWith(`The user opened qode.cli's help and asks: ${question}\n`));
+    assert.match(text, /Spanish/);
     // Con todos los datos, para no inventar.
-    assert.ok(texto.includes(buscarTema("sesiones")!.datos));
+    assert.ok(text.includes(findTopic("sessions")!.data));
 });

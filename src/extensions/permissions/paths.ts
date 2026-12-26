@@ -1,40 +1,40 @@
 import { realpathSync } from "node:fs";
 import { isAbsolute, relative, sep } from "node:path";
-import { existe, resolverComoPi, rutaReal } from "../../shared/paths.ts";
+import { exists, resolveLikePi, realPath } from "../../shared/paths.ts";
 
-export type Ubicacion =
-    | { tipo: "dentro" | "fuera"; destino: string }
+export type Location =
+    | { kind: "inside" | "outside"; target: string }
     // No se pudo comprobar: debe tratarse con la misma cautela que "fuera".
-    | { tipo: "incierta" };
+    | { kind: "uncertain" };
 
 // La carpeta del proyecto, sin enlaces.
-export function raizReal(proyecto: string) {
-    return realpathSync(proyecto);
+export function realRoot(project: string) {
+    return realpathSync(project);
 }
 
-function contiene(carpeta: string, ruta: string) {
-    const relativa = relative(carpeta, ruta);
+function contains(folder: string, path: string) {
+    const relativeOne = relative(folder, path);
     return (
-        relativa !== ".." &&
-        !relativa.startsWith(`..${sep}`) &&
-        !isAbsolute(relativa)
+        relativeOne !== ".." &&
+        !relativeOne.startsWith(`..${sep}`) &&
+        !isAbsolute(relativeOne)
     );
 }
 
-export function ubicar(
-    ruta: string,
-    proyecto: string,
-    { debeExistir = false } = {},
-): Ubicacion {
+export function locate(
+    path: string,
+    project: string,
+    { mustExist = false } = {},
+): Location {
     try {
-        const absoluta = resolverComoPi(ruta, proyecto);
-        if (debeExistir && !existe(absoluta)) {
-            return { tipo: "incierta" };
+        const absolute = resolveLikePi(path, project);
+        if (mustExist && !exists(absolute)) {
+            return { kind: "uncertain" };
         }
-        const destino = rutaReal(absoluta);
-        const tipo = contiene(raizReal(proyecto), destino) ? "dentro" : "fuera";
-        return { tipo, destino };
+        const target = realPath(absolute);
+        const kind = contains(realRoot(project), target) ? "inside" : "outside";
+        return { kind, target };
     } catch {
-        return { tipo: "incierta" };
+        return { kind: "uncertain" };
     }
 }

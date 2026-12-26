@@ -1,44 +1,44 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isKeyRelease, matchesKey } from "@earendil-works/pi-tui";
-import { TECLA_MAS_RAZONAMIENTO, TECLA_MENOS_RAZONAMIENTO } from "../../shared/shortcuts.ts";
-import { modeloReal } from "../../shared/model.ts";
-import { escaparLinea } from "../../shared/text.ts";
-import { componenteConFoco, esEditor, obtenerTui } from "../../shared/tui.ts";
-import { moverNivel } from "./levels.ts";
-import type { Direccion } from "./levels.ts";
-import { textos } from "./texts.ts";
+import { MORE_THINKING_KEY, LESS_THINKING_KEY } from "../../shared/shortcuts.ts";
+import { realModel } from "../../shared/model.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { focusedComponent, isEditor, getTui } from "../../shared/tui.ts";
+import { moveLevel } from "./levels.ts";
+import type { Direction } from "./levels.ts";
+import { texts } from "./texts.ts";
 
 // Shift+↑ y Shift+↓ suben y bajan cuánto piensa el modelo. El nivel se ve en la
 // barra superior, que lo cambia al momento.
-export function razonamiento(pi: ExtensionAPI) {
+export function reasoning(pi: ExtensionAPI) {
     pi.on("session_start", (_e, ctx) => {
         if (ctx.mode !== "tui") {
             return;
         }
-        const tui = obtenerTui(ctx);
+        const tui = getTui(ctx);
         // No con `registerShortcut()`: `liberarTeclas()` pone estas teclas en la
         // acción de Pi que recorre los niveles, y Pi rechazaría el atajo.
-        ctx.ui.onTerminalInput((datos) => {
-            const direccion = direccionDe(datos);
+        ctx.ui.onTerminalInput((data) => {
+            const direction = directionOf(data);
             // En los menús las teclas son suyas.
-            if (!direccion || isKeyRelease(datos) || !esEditor(componenteConFoco(tui))) {
+            if (!direction || isKeyRelease(data) || !isEditor(focusedComponent(tui))) {
                 return undefined;
             }
-            const modelo = modeloReal(ctx);
-            if (modelo?.reasoning) {
-                moverNivel(pi, direccion);
+            const model = realModel(ctx);
+            if (model?.reasoning) {
+                moveLevel(pi, direction);
             } else {
-                const t = textos();
-                ctx.ui.notify(modelo ? t.sinNiveles(escaparLinea(modelo.id)) : t.sinModelo, "info");
+                const t = texts();
+                ctx.ui.notify(model ? t.noLevels(escapeLine(model.id)) : t.noModel, "info");
             }
             return { consume: true };
         });
     });
 }
 
-function direccionDe(datos: string): Direccion | undefined {
-    if (matchesKey(datos, TECLA_MAS_RAZONAMIENTO)) {
+function directionOf(data: string): Direction | undefined {
+    if (matchesKey(data, MORE_THINKING_KEY)) {
         return 1;
     }
-    return matchesKey(datos, TECLA_MENOS_RAZONAMIENTO) ? -1 : undefined;
+    return matchesKey(data, LESS_THINKING_KEY) ? -1 : undefined;
 }

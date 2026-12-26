@@ -1,120 +1,120 @@
 import { keyText } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Component, TUI } from "@earendil-works/pi-tui";
-import { ATAJO_AYUDA, ATAJO_COMANDOS } from "../../shared/shortcuts.ts";
-import { abreviarCarpeta } from "../../shared/folder.ts";
-import { leerRama } from "../../shared/git.ts";
-import { pintarCon } from "../../shared/roles.ts";
-import { escaparLinea } from "../../shared/text.ts";
-import { filasAntesDe } from "../../shared/tui.ts";
-import { EVENTO_CHAT, EVENTO_ZONAS, claveDeZonas } from "../../shared/zones.ts";
-import type { AvisoChat, AvisoZonas, EstadoChat } from "../../shared/zones.ts";
-import { dibujarTarjeta, zonasDeTarjeta } from "./card.ts";
-import type { Atajo, Dato, Datos, EstadoTarjeta } from "./card.ts";
-import { textos } from "./texts.ts";
+import { HELP_SHORTCUT, COMMANDS_SHORTCUT } from "../../shared/shortcuts.ts";
+import { abbreviateFolder } from "../../shared/folder.ts";
+import { readBranch } from "../../shared/git.ts";
+import { paintWith } from "../../shared/roles.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { rowsBefore } from "../../shared/tui.ts";
+import { CHAT_EVENT, ZONES_EVENT, zonesKey } from "../../shared/zones.ts";
+import type { ChatNotice, ZonesNotice, ChatStatus } from "../../shared/zones.ts";
+import { drawCard, cardZones } from "./card.ts";
+import type { Shortcut, Datum, Data, CardStatus } from "./card.ts";
+import { texts } from "./texts.ts";
 
 // Filas que ocupan la barra superior y, abajo, el editor (3) y el pie (1) de
 // Pi: la pantalla de inicio se centra en las demás.
-const FILAS_OCUPADAS = 5;
+const TAKEN_ROWS = 5;
 
 // La cabecera empieza con una fila vacía, que tapa la barra superior.
-const FILAS_ANTES = 1;
+const ROWS_BEFORE = 1;
 
 // null está en la tarjeta en la portada; al aparecer el chat sale de ella y,
 // cuando llega a su lado, «qode.cli» queda solo y centrado.
-const TARJETAS: Record<EstadoChat, EstadoTarjeta> = {
-    portada: "completa",
-    abriendo: "sin-mascota",
-    abierto: "solo-logo",
+const CARDS: Record<ChatStatus, CardStatus> = {
+    cover: "complete",
+    opening: "no-mascot",
+    open: "logo-only",
 };
 
 // Salvo las del menú de comandos y la ayuda, que son de qode, las teclas
 // salen de la configuración de Pi, que el usuario puede cambiar.
-function leerAtajos(): Atajo[] {
-    const { comandos, parar, ayuda, salir } = textos();
+function readShortcuts(): Shortcut[] {
+    const { commands, stop, help, exit } = texts();
     return [
-        { id: "commands", tecla: ATAJO_COMANDOS, accion: comandos },
-        { id: "stop", tecla: keyText("app.interrupt"), accion: parar },
-        { id: "help", tecla: ATAJO_AYUDA, accion: ayuda },
-        { id: "exit", tecla: keyText("app.exit"), accion: salir },
-    ].filter(({ tecla }) => tecla !== "");
+        { id: "commands", key: COMMANDS_SHORTCUT, action: commands },
+        { id: "stop", key: keyText("app.interrupt"), action: stop },
+        { id: "help", key: HELP_SHORTCUT, action: help },
+        { id: "exit", key: keyText("app.exit"), action: exit },
+    ].filter(({ key }) => key !== "");
 }
 
 // La columna izquierda del resumen.
-function leerInfo(version: string, carpeta: string, rama: string | undefined, herramientas: number): Dato[] {
-    const t = textos();
+function readInfo(version: string, folder: string, branch: string | undefined, tools: number): Datum[] {
+    const t = texts();
     return [
-        { etiqueta: t.version, valor: `v${version}`, destacado: true },
-        { etiqueta: t.ruta, valor: escaparLinea(carpeta), recorte: "inicio" },
-        { etiqueta: t.git, valor: rama === undefined ? t.sinRama : escaparLinea(rama) },
-        { etiqueta: t.herramientas, valor: t.activas(herramientas), destacado: true },
+        { label: t.version, value: `v${version}`, highlighted: true },
+        { label: t.path, value: escapeLine(folder), trimming: "start" },
+        { label: t.git, value: branch === undefined ? t.noBranch : escapeLine(branch) },
+        { label: t.tools, value: t.activeOnes(tools), highlighted: true },
     ];
 }
 
-export function inicio(version: string) {
+export function start(version: string) {
     return (pi: ExtensionAPI) => {
-        let chat: EstadoChat = "abierto";
-        let redibujar = () => {};
-        pi.events.on(EVENTO_CHAT, (datos) => {
-            chat = (datos as AvisoChat).estado;
-            redibujar();
+        let chat: ChatStatus = "open";
+        let redraw = () => {};
+        pi.events.on(CHAT_EVENT, (data) => {
+            chat = (data as ChatNotice).status;
+            redraw();
         });
 
         pi.on("session_start", (_e, ctx) => {
-            redibujar = () => {};
+            redraw = () => {};
             if (ctx.mode !== "tui") {
                 return;
             }
-            let zonasAvisadas = "";
-            const carpeta = abreviarCarpeta(ctx.cwd);
+            let announcedZones = "";
+            const folder = abbreviateFolder(ctx.cwd);
             // Basta leerla una vez: la tarjeta se va con el primer mensaje.
-            let rama: string | undefined;
-            void leerRama(pi.exec.bind(pi), ctx.cwd).then((leida) => {
-                rama = leida;
-                redibujar();
+            let branch: string | undefined;
+            void readBranch(pi.exec.bind(pi), ctx.cwd).then((found) => {
+                branch = found;
+                redraw();
             });
 
             // Dice dónde están la mascota, el logo y cada atajo, solo cuando
             // cambia. Cuentan desde el principio de la conversación: quien las
             // usa les resta lo desplazado.
-            function avisarZonas(tui: TUI, cabecera: Component, datos: Datos, ancho: number) {
-                const filas = tui.terminal.rows;
-                const antes = (filasAntesDe(tui, cabecera, ancho) ?? 0) + FILAS_ANTES;
-                const zonas = zonasDeTarjeta(datos, ancho, filas - FILAS_OCUPADAS).map((zona) => ({
-                    ...zona,
-                    fila: zona.fila + antes,
+            function announceZones(tui: TUI, header: Component, data: Data, width: number) {
+                const rows = tui.terminal.rows;
+                const before = (rowsBefore(tui, header, width) ?? 0) + ROWS_BEFORE;
+                const zones = cardZones(data, width, rows - TAKEN_ROWS).map((zone) => ({
+                    ...zone,
+                    row: zone.row + before,
                 }));
-                const clave = claveDeZonas(zonas);
-                if (clave !== zonasAvisadas) {
-                    zonasAvisadas = clave;
-                    pi.events.emit(EVENTO_ZONAS, { origen: "inicio", zonas } satisfies AvisoZonas);
+                const settingKey = zonesKey(zones);
+                if (settingKey !== announcedZones) {
+                    announcedZones = settingKey;
+                    pi.events.emit(ZONES_EVENT, { origin: "start", zones } satisfies ZonesNotice);
                 }
             }
 
             ctx.ui.setHeader((tui, theme) => {
-                redibujar = () => tui.requestRender();
-                const cabecera: Component = {
+                redraw = () => tui.requestRender();
+                const header: Component = {
                     // La primera fila queda bajo la barra superior.
-                    render: (ancho: number) => {
-                        const datos: Datos = {
+                    render: (width: number) => {
+                        const data: Data = {
                             version,
-                            info: leerInfo(version, carpeta, rama, pi.getActiveTools().length),
-                            atajos: leerAtajos(),
-                            mascota: TARJETAS[chat],
-                            ...(chat === "portada" && { invitacion: textos().empezar }),
+                            info: readInfo(version, folder, branch, pi.getActiveTools().length),
+                            shortcuts: readShortcuts(),
+                            mascot: CARDS[chat],
+                            ...(chat === "cover" && { invitation: texts().start }),
                         };
-                        const filas = tui.terminal.rows;
-                        avisarZonas(tui, cabecera, datos, ancho);
+                        const rows = tui.terminal.rows;
+                        announceZones(tui, header, data, width);
                         return [
                             "",
-                            ...dibujarTarjeta(datos, ancho, filas - FILAS_OCUPADAS, (color, texto) =>
-                                pintarCon(tui, theme, color, texto),
+                            ...drawCard(data, width, rows - TAKEN_ROWS, (color, text) =>
+                                paintWith(tui, theme, color, text),
                             ),
                         ];
                     },
                     invalidate() {},
                 };
-                return cabecera;
+                return header;
             });
         });
     };

@@ -4,36 +4,36 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
-import { guardarIdioma, leerIdioma } from "../../src/extensions/language/setting.ts";
+import { saveLanguage, readLanguage } from "../../src/extensions/language/setting.ts";
 
-function carpeta(t: TestContext) {
-    const ruta = mkdtempSync(join(tmpdir(), "qode-"));
-    t.after(() => rmSync(ruta, { recursive: true }));
-    return ruta;
+function folder(t: TestContext) {
+    const path = mkdtempSync(join(tmpdir(), "qode-"));
+    t.after(() => rmSync(path, { recursive: true }));
+    return path;
 }
 
 test("guarda y lee el idioma, creando la carpeta si falta", (t) => {
-    const ruta = join(carpeta(t), "nueva", "qode.json");
-    assert.equal(leerIdioma(ruta), undefined);
-    guardarIdioma(ruta, "es");
-    assert.equal(leerIdioma(ruta), "es");
+    const path = join(folder(t), "new", "qode.json");
+    assert.equal(readLanguage(path), undefined);
+    saveLanguage(path, "es");
+    assert.equal(readLanguage(path), "es");
 });
 
 test("conserva las demás claves", (t) => {
-    const ruta = join(carpeta(t), "qode.json");
-    writeFileSync(ruta, '{"otra": [1], "language": "en"}');
-    guardarIdioma(ruta, "es");
-    assert.deepEqual(JSON.parse(readFileSync(ruta, "utf8")), { otra: [1], language: "es" });
+    const path = join(folder(t), "qode.json");
+    writeFileSync(path, '{"other": [1], "language": "en"}');
+    saveLanguage(path, "es");
+    assert.deepEqual(JSON.parse(readFileSync(path, "utf8")), { other: [1], language: "es" });
 });
 
 test("un archivo dañado se ignora al leer y no se sobrescribe", (t) => {
-    const ruta = join(carpeta(t), "qode.json");
-    for (const contenido of ["{roto", "[]", "null", ""]) {
-        writeFileSync(ruta, contenido);
-        assert.equal(leerIdioma(ruta), undefined);
-        assert.throws(() => guardarIdioma(ruta, "es"));
-        assert.equal(readFileSync(ruta, "utf8"), contenido);
+    const path = join(folder(t), "qode.json");
+    for (const content of ["{roto", "[]", "null", ""]) {
+        writeFileSync(path, content);
+        assert.equal(readLanguage(path), undefined);
+        assert.throws(() => saveLanguage(path, "es"));
+        assert.equal(readFileSync(path, "utf8"), content);
     }
-    writeFileSync(ruta, '{"language": "fr"}');
-    assert.equal(leerIdioma(ruta), undefined);
+    writeFileSync(path, '{"language": "fr"}');
+    assert.equal(readLanguage(path), undefined);
 });

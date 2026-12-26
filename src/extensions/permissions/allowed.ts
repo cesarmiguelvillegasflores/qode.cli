@@ -1,39 +1,39 @@
 // Lo que ya está permitido sin preguntar: en el archivo, en la sesión o con
 // --allow.
 
-import { ejecutaComandos } from "../../shared/shell.ts";
-import type { Lista } from "./saved.ts";
-import { cumple, prohibe } from "./rules.ts";
+import { runsCommands } from "../../shared/shell.ts";
+import type { RuleList } from "./saved.ts";
+import { meets, forbids } from "./rules.ts";
 
-export type Llamada = { toolName: string; input: unknown };
+export type Call = { toolName: string; input: unknown };
 
-const comandoDe = ({ toolName, input }: Llamada) =>
-    ejecutaComandos(toolName) ? String((input as { command?: unknown }).command ?? "") : undefined;
+const commandOf = ({ toolName, input }: Call) =>
+    runsCommands(toolName) ? String((input as { command?: unknown }).command ?? "") : undefined;
 
-export function permite(lista: Lista, llamada: Llamada) {
-    const comando = comandoDe(llamada);
-    return comando === undefined ? lista.tools.includes(llamada.toolName) : cumple(comando, lista.bash);
+export function allows(list: RuleList, call: Call) {
+    const command = commandOf(call);
+    return command === undefined ? list.tools.includes(call.toolName) : meets(command, list.bash);
 }
 
-export function deniega(lista: Lista, llamada: Llamada) {
-    const comando = comandoDe(llamada);
+export function denies(list: RuleList, call: Call) {
+    const command = commandOf(call);
     // Prohibir la herramienta bash prohíbe ejecutar comandos, con esa o con otra.
     return (
-        lista.tools.includes(llamada.toolName) ||
-        (comando !== undefined && (lista.tools.includes("bash") || prohibe(comando, lista.bash)))
+        list.tools.includes(call.toolName) ||
+        (command !== undefined && (list.tools.includes("bash") || forbids(command, list.bash)))
     );
 }
 
 // «--allow "edit,npm test"»: edit es editar dentro del proyecto, los nombres
 // que empiezan por mcp__ son herramientas y lo demás, comandos.
-export function leerBandera(valor: unknown): { editar: boolean; lista: Lista } {
-    const partes = typeof valor === "string" ? valor.split(",").map((p) => p.trim()) : [];
-    const otras = partes.filter((p) => p !== "" && p !== "edit");
+export function readFlag(value: unknown): { edit: boolean; list: RuleList } {
+    const parts = typeof value === "string" ? value.split(",").map((p) => p.trim()) : [];
+    const others = parts.filter((p) => p !== "" && p !== "edit");
     return {
-        editar: partes.includes("edit"),
-        lista: {
-            bash: otras.filter((p) => !p.startsWith("mcp__")),
-            tools: otras.filter((p) => p.startsWith("mcp__")),
+        edit: parts.includes("edit"),
+        list: {
+            bash: others.filter((p) => !p.startsWith("mcp__")),
+            tools: others.filter((p) => p.startsWith("mcp__")),
         },
     };
 }

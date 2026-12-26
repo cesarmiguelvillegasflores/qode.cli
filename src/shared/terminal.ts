@@ -4,13 +4,13 @@ import type { TUI } from "@earendil-works/pi-tui";
 const WINDOWS = process.platform === "win32";
 
 // Lo que se escribe en la otra no queda al volver.
-const OTRA_PANTALLA = "\x1b[?1049h";
-const PANTALLA_NORMAL = "\x1b[?1049l";
+const OTHER_SCREEN = "\x1b[?1049h";
+const NORMAL_SCREEN = "\x1b[?1049l";
 
-export interface Programa {
-    programa: string;
+export interface Program {
+    program: string;
     args: readonly string[];
-    carpeta: string;
+    folder: string;
 }
 
 /**
@@ -19,17 +19,17 @@ export interface Programa {
  *
  * `mensaje` es lo que se lee mientras, si el programa no dibuja en ella.
  */
-export async function prestarTerminal(tui: TUI, programa: Programa, mensaje?: string): Promise<string | undefined> {
+export async function lendTerminal(tui: TUI, program: Program, message?: string): Promise<string | undefined> {
     // Sin volcar la conversación, que volverá a estar en su sitio.
     tui.stop({ preserveScreen: true });
-    if (mensaje !== undefined) {
-        tui.terminal.write(`${OTRA_PANTALLA}\x1b[2J\x1b[H${mensaje}`);
+    if (message !== undefined) {
+        tui.terminal.write(`${OTHER_SCREEN}\x1b[2J\x1b[H${message}`);
     }
     try {
-        return await lanzar(programa, "inherit");
+        return await launch(program, "inherit");
     } finally {
-        if (mensaje !== undefined) {
-            tui.terminal.write(PANTALLA_NORMAL);
+        if (message !== undefined) {
+            tui.terminal.write(NORMAL_SCREEN);
         }
         tui.start();
         tui.requestRender(true);
@@ -37,20 +37,20 @@ export async function prestarTerminal(tui: TUI, programa: Programa, mensaje?: st
 }
 
 /** Abre un programa con ventana propia, que sigue aunque se cierre qode. Devuelve lo mismo. */
-export function abrirVentana(programa: Programa) {
-    return lanzar(programa, "ignore");
+export function openWindow(program: Program) {
+    return launch(program, "ignore");
 }
 
-function lanzar({ programa, args, carpeta }: Programa, stdio: "inherit" | "ignore"): Promise<string | undefined> {
-    return new Promise((resolver) => {
+function launch({ program, args, folder }: Program, stdio: "inherit" | "ignore"): Promise<string | undefined> {
+    return new Promise((resolveIt) => {
         // En Windows muchos son un .cmd, que solo abre su consola.
-        const proceso = WINDOWS
-            ? spawn([programa, ...args].map((parte) => `"${parte}"`).join(" "), { cwd: carpeta, stdio, shell: true })
-            : spawn(programa, args, { cwd: carpeta, stdio, detached: stdio === "ignore" });
+        const proc = WINDOWS
+            ? spawn([program, ...args].map((part) => `"${part}"`).join(" "), { cwd: folder, stdio, shell: true })
+            : spawn(program, args, { cwd: folder, stdio, detached: stdio === "ignore" });
         if (stdio === "ignore") {
-            proceso.unref();
+            proc.unref();
         }
-        proceso.on("error", (error) => resolver(error.message));
-        proceso.on("close", (codigo, senal) => resolver(codigo === 0 ? undefined : String(codigo ?? senal)));
+        proc.on("error", (error) => resolveIt(error.message));
+        proc.on("close", (code, signalFlag) => resolveIt(code === 0 ? undefined : String(code ?? signalFlag)));
     });
 }

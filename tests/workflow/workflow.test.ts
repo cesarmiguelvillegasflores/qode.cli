@@ -5,93 +5,93 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { flujo } from "../../src/extensions/workflow/index.ts";
-import { CARPETA_SKILLS, leerReglas } from "../../src/extensions/workflow/methodology.ts";
+import { workflow } from "../../src/extensions/workflow/index.ts";
+import { SKILLS_FOLDER, readRules } from "../../src/extensions/workflow/methodology.ts";
 
 // Carga la extensión con un Pi mínimo y los ajustes en una carpeta aparte.
-function abrir(t: TestContext) {
-    const carpeta = mkdtempSync(join(tmpdir(), "qode-flujo-"));
-    const anterior = process.env["PI_CODING_AGENT_DIR"];
-    process.env["PI_CODING_AGENT_DIR"] = carpeta;
+function open(t: TestContext) {
+    const folder = mkdtempSync(join(tmpdir(), "qode-flujo-"));
+    const previous = process.env["PI_CODING_AGENT_DIR"];
+    process.env["PI_CODING_AGENT_DIR"] = folder;
     t.after(() => {
-        if (anterior === undefined) delete process.env["PI_CODING_AGENT_DIR"];
-        else process.env["PI_CODING_AGENT_DIR"] = anterior;
-        rmSync(carpeta, { recursive: true, force: true });
+        if (previous === undefined) delete process.env["PI_CODING_AGENT_DIR"];
+        else process.env["PI_CODING_AGENT_DIR"] = previous;
+        rmSync(folder, { recursive: true, force: true });
     });
 
-    const manejadores = new Map<string, Function>();
-    let comando!: Function;
-    const notas: string[] = [];
-    flujo({
-        on: (evento: string, funcion: Function) => manejadores.set(evento, funcion),
-        registerCommand: (_nombre: string, { handler }: { handler: Function }) => (comando = handler),
+    const handlers = new Map<string, Function>();
+    let command!: Function;
+    const notes: string[] = [];
+    workflow({
+        on: (event: string, fn: Function) => handlers.set(event, fn),
+        registerCommand: (_name: string, { handler }: { handler: Function }) => (command = handler),
         events: { on: () => {} },
     } as unknown as ExtensionAPI);
 
-    const ejecutar = (argumentos: string, respuesta?: (opciones: string[]) => string | undefined) =>
-        comando(argumentos, {
+    const execute = (args: string, reply?: (options: string[]) => string | undefined) =>
+        command(args, {
             ui: {
-                notify: (texto: string) => notas.push(texto),
-                select: async (_titulo: string, opciones: string[]) => respuesta?.(opciones),
+                notify: (text: string) => notes.push(text),
+                select: async (_title: string, options: string[]) => reply?.(options),
             },
         });
-    const reglas = () => {
+    const rules = () => {
         const sections: Record<string, string> = {};
-        manejadores.get("before_agent_start")!({ systemPromptOptions: { sections } });
+        handlers.get("before_agent_start")!({ systemPromptOptions: { sections } });
         return sections["workflow"];
     };
-    const skills = () => manejadores.get("resources_discover")!({}) as { skillPaths: string[] } | undefined;
-    return { carpeta, ejecutar, reglas, skills, notas };
+    const skills = () => handlers.get("resources_discover")!({}) as { skillPaths: string[] } | undefined;
+    return { folder, execute, rules, skills, notes };
 }
 
 test("las reglas van en el prompt y las skills se ofrecen, salvo que se apague", async (t) => {
-    const { carpeta, ejecutar, reglas, skills } = abrir(t);
+    const { folder, execute, rules, skills } = open(t);
 
-    assert.equal(reglas(), leerReglas());
-    assert.deepEqual(skills(), { skillPaths: [CARPETA_SKILLS] });
+    assert.equal(rules(), readRules());
+    assert.deepEqual(skills(), { skillPaths: [SKILLS_FOLDER] });
 
-    await ejecutar("off");
-    assert.equal(reglas(), undefined);
+    await execute("off");
+    assert.equal(rules(), undefined);
     assert.equal(skills(), undefined);
-    assert.equal(JSON.parse(readFileSync(join(carpeta, "qode.json"), "utf8")).workflow, false);
+    assert.equal(JSON.parse(readFileSync(join(folder, "qode.json"), "utf8")).workflow, false);
 
-    await ejecutar("", (opciones) => opciones[0]);
-    assert.equal(reglas(), leerReglas());
+    await execute("", (options) => options[0]);
+    assert.equal(rules(), readRules());
 });
 
 test("cerrar el menú o escribir otra cosa no cambia nada", async (t) => {
-    const { ejecutar, reglas, notas } = abrir(t);
-    await ejecutar("", () => undefined);
-    await ejecutar("quizá");
-    assert.equal(reglas(), leerReglas());
-    assert.equal(notas.length, 1);
+    const { execute, rules, notes } = open(t);
+    await execute("", () => undefined);
+    await execute("quizá");
+    assert.equal(rules(), readRules());
+    assert.equal(notes.length, 1);
 });
 
 test("un ajuste dañado no se sobrescribe", async (t) => {
-    const { carpeta, ejecutar, notas } = abrir(t);
-    writeFileSync(join(carpeta, "qode.json"), "{roto");
-    await ejecutar("off");
-    assert.equal(readFileSync(join(carpeta, "qode.json"), "utf8"), "{roto");
-    assert.match(notas[0]!, /could not be saved/);
+    const { folder, execute, notes } = open(t);
+    writeFileSync(join(folder, "qode.json"), "{roto");
+    await execute("off");
+    assert.equal(readFileSync(join(folder, "qode.json"), "utf8"), "{roto");
+    assert.match(notes[0]!, /could not be saved/);
 });
 
 test("las reglas son cortas: van en cada petición", () => {
-    assert.ok(leerReglas().split(/\s+/).length <= 600);
+    assert.ok(readRules().split(/\s+/).length <= 600);
 });
 
 test("cada skill tiene el nombre de su carpeta y una descripción", () => {
-    const carpetas = readdirSync(CARPETA_SKILLS);
-    assert.ok(carpetas.length > 0);
-    for (const carpeta of carpetas) {
-        const [, cabecera = ""] = readFileSync(join(CARPETA_SKILLS, carpeta, "SKILL.md"), "utf8").split("---\n");
-        assert.match(cabecera, new RegExp(`^name: ${carpeta}$`, "m"));
-        assert.match(cabecera, /^description: \S/m);
+    const folders = readdirSync(SKILLS_FOLDER);
+    assert.ok(folders.length > 0);
+    for (const folder of folders) {
+        const [, header = ""] = readFileSync(join(SKILLS_FOLDER, folder, "SKILL.md"), "utf8").split("---\n");
+        assert.match(header, new RegExp(`^name: ${folder}$`, "m"));
+        assert.match(header, /^description: \S/m);
     }
 });
 
 test("las reglas nombran las skills que existen", () => {
-    const skills = readdirSync(CARPETA_SKILLS);
-    for (const [, nombre] of leerReglas().matchAll(/\b(qode-[a-z-]+) skill/g)) {
-        assert.ok(skills.includes(nombre!), nombre);
+    const skills = readdirSync(SKILLS_FOLDER);
+    for (const [, name] of readRules().matchAll(/\b(qode-[a-z-]+) skill/g)) {
+        assert.ok(skills.includes(name!), name);
     }
 });

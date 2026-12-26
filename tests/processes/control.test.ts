@@ -5,114 +5,114 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
-import { setTimeout as esperar } from "node:timers/promises";
-import { pausar, reanudar, terminar } from "../../src/extensions/processes/control.ts";
-import { leerProcesos } from "../../src/extensions/processes/list.ts";
-import { entornoDelUsuario, marcar } from "../../src/extensions/processes/marker.ts";
-import { sistema } from "../../src/extensions/processes/platforms/index.ts";
+import { setTimeout as wait } from "node:timers/promises";
+import { pause, resume, terminate } from "../../src/extensions/processes/control.ts";
+import { readProcesses } from "../../src/extensions/processes/list.ts";
+import { userEnvironment, mark } from "../../src/extensions/processes/marker.ts";
+import { system } from "../../src/extensions/processes/platforms/index.ts";
 
 // Con procesos de verdad, en el sistema en el que se ejecuten las pruebas.
-const suyo = sistema!;
-const AQUI = { skip: sistema === undefined };
+const theirs = system!;
+const HERE = { skip: system === undefined };
 const WINDOWS = process.platform === "win32";
 
 // Un programa que no acaba, lanzado por otro que escribe el número del suyo.
-const HIJO = "setInterval(() => {}, 1000)";
-const PADRE = `
-    const hijo = require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(HIJO)}], { stdio: "ignore" });
+const CHILD = "setInterval(() => {}, 1000)";
+const PARENT = `
+    const hijo = require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(CHILD)}], { stdio: "ignore" });
     process.on("SIGTERM", () => process.env.TERCO || process.exit());
     console.log(hijo.pid);
     setInterval(() => {}, 1000);
 `;
 
-async function lanzar(t: TestContext, { terco = false, proyecto = "/p" } = {}) {
-    const env = entornoDelUsuario({ ...process.env, ...(terco && { TERCO: "1" }) }, "/programas");
+async function launch(t: TestContext, { stubborn = false, project = "/p" } = {}) {
+    const env = userEnvironment({ ...process.env, ...(stubborn && { STUBBORN: "1" }) }, "/programas");
     // El de un qode ya cerrado: si no, sería un comando sin acabar.
-    marcar(env, { qode: 2 ** 30, proyecto });
-    const proceso = spawn(process.execPath, ["-e", PADRE], {
+    mark(env, { qode: 2 ** 30, project });
+    const proc = spawn(process.execPath, ["-e", PARENT], {
         env,
         stdio: ["ignore", "pipe", "ignore"],
         // Con su propio grupo, como los lanza Pi. En Windows abriría una ventana.
         detached: !WINDOWS,
     });
-    const pid = proceso.pid!;
-    const hijo = Number(await new Promise((resolver) => proceso.stdout.once("data", resolver)));
+    const pid = proc.pid!;
+    const child = Number(await new Promise((resolveIt) => proc.stdout.once("data", resolveIt)));
     t.after(() => {
-        for (const uno of [hijo, pid]) {
+        for (const oneItem of [child, pid]) {
             try {
-                process.kill(uno, "SIGKILL");
+                process.kill(oneItem, "SIGKILL");
             } catch {
                 // Ya no está.
             }
         }
     });
-    const inicio = (await suyo.estados()).get(pid)!.inicio;
-    const comoEstan = async () => {
-        await esperar(50);
-        const estados = await suyo.estados();
-        return [pid, hijo].map((uno) => {
-            const estado = estados.get(uno);
-            return !estado || estado.acabado ? "acabado" : estado.pausado ? "en pausa" : "en marcha";
+    const start = (await theirs.statuses()).get(pid)!.start;
+    const asTheyAre = async () => {
+        await wait(50);
+        const statuses = await theirs.statuses();
+        return [pid, child].map((oneItem) => {
+            const status = statuses.get(oneItem);
+            return !status || status.finished ? "acabado" : status.isPaused ? "en pausa" : "en marcha";
         });
     };
-    return { quien: { pid, inicio }, comoEstan };
+    return { who: { pid, start }, asTheyAre };
 }
 
-test("encuentra un comando con lo que lanzó, en una carpeta con espacios y tildes", AQUI, async (t) => {
-    const proyecto = await realpath(await mkdtemp(join(tmpdir(), "qode mi añadido ")));
-    t.after(() => rm(proyecto, { recursive: true }));
-    const { quien } = await lanzar(t, { proyecto });
-    const [uno, ...otros] = await leerProcesos(proyecto, suyo);
-    assert.deepEqual(otros, []);
-    assert.equal(uno!.pid, quien.pid);
-    assert.match(uno!.comando, /^node -e /);
-    assert.ok(Math.abs(Date.now() - uno!.desde) < 10_000);
-    assert.equal(uno!.pausado, false);
-    await pausar(quien, suyo);
-    assert.equal((await leerProcesos(proyecto, suyo))[0]!.pausado, true);
+test("encuentra un comando con lo que lanzó, en una carpeta con espacios y tildes", HERE, async (t) => {
+    const project = await realpath(await mkdtemp(join(tmpdir(), "qode mi añadido ")));
+    t.after(() => rm(project, { recursive: true }));
+    const { who } = await launch(t, { project });
+    const [oneItem, ...others] = await readProcesses(project, theirs);
+    assert.deepEqual(others, []);
+    assert.equal(oneItem!.pid, who.pid);
+    assert.match(oneItem!.command, /^node -e /);
+    assert.ok(Math.abs(Date.now() - oneItem!.from) < 10_000);
+    assert.equal(oneItem!.isPaused, false);
+    await pause(who, theirs);
+    assert.equal((await readProcesses(project, theirs))[0]!.isPaused, true);
 });
 
-test("pausa y reanuda el proceso con lo que lanzó", AQUI, async (t) => {
-    const { quien, comoEstan } = await lanzar(t);
-    assert.equal(await pausar(quien, suyo), true);
-    assert.deepEqual(await comoEstan(), ["en pausa", "en pausa"]);
-    assert.equal(await reanudar(quien, suyo), true);
-    assert.deepEqual(await comoEstan(), ["en marcha", "en marcha"]);
+test("pausa y reanuda el proceso con lo que lanzó", HERE, async (t) => {
+    const { who, asTheyAre } = await launch(t);
+    assert.equal(await pause(who, theirs), true);
+    assert.deepEqual(await asTheyAre(), ["en pausa", "en pausa"]);
+    assert.equal(await resume(who, theirs), true);
+    assert.deepEqual(await asTheyAre(), ["en marcha", "en marcha"]);
 });
 
-test("termina también uno en pausa, y a la fuerza el que no hace caso", AQUI, async (t) => {
-    const suave = await lanzar(t);
-    await pausar(suave.quien, suyo);
-    assert.equal(await terminar(suave.quien, suyo), true);
-    assert.deepEqual(await suave.comoEstan(), ["acabado", "acabado"]);
+test("termina también uno en pausa, y a la fuerza el que no hace caso", HERE, async (t) => {
+    const soft = await launch(t);
+    await pause(soft.who, theirs);
+    assert.equal(await terminate(soft.who, theirs), true);
+    assert.deepEqual(await soft.asTheyAre(), ["acabado", "acabado"]);
 
-    const terco = await lanzar(t, { terco: true });
-    assert.equal(await terminar(terco.quien, suyo, 200), true);
-    assert.deepEqual(await terco.comoEstan(), ["acabado", "acabado"]);
+    const stubborn = await launch(t, { stubborn: true });
+    assert.equal(await terminate(stubborn.who, theirs, 200), true);
+    assert.deepEqual(await stubborn.asTheyAre(), ["acabado", "acabado"]);
 });
 
-test("no toca a otro que tenga ahora el mismo número", AQUI, async (t) => {
-    const { quien, comoEstan } = await lanzar(t);
-    const otro = { ...quien, inicio: quien.inicio - 1 };
-    assert.equal(await terminar(otro, suyo, 100), true);
-    await pausar(otro, suyo);
-    assert.deepEqual(await comoEstan(), ["en marcha", "en marcha"]);
+test("no toca a otro que tenga ahora el mismo número", HERE, async (t) => {
+    const { who, asTheyAre } = await launch(t);
+    const other = { ...who, start: who.start - 1 };
+    assert.equal(await terminate(other, theirs, 100), true);
+    await pause(other, theirs);
+    assert.deepEqual(await asTheyAre(), ["en marcha", "en marcha"]);
 });
 
-test("un bucle lanzado con & sale cuando acaba su comando", { skip: !sistema || WINDOWS }, async (t) => {
-    const proyecto = "/p/bucle";
-    const env = entornoDelUsuario(process.env, "/programas");
+test("un bucle lanzado con & sale cuando acaba su comando", { skip: !system || WINDOWS }, async (t) => {
+    const project = "/p/bucle";
+    const env = userEnvironment(process.env, "/programas");
     delete env["PI_SESSION_ID"];
-    marcar(env, { qode: process.pid, proyecto });
+    mark(env, { qode: process.pid, project });
     // Con node dentro: macOS no enseña las variables de bash.
-    const orden = `(while true; do "${process.execPath}" -e "${HIJO}"; done) > /dev/null 2>&1 & echo $!; read x`;
-    const shell = spawn("/bin/bash", ["-c", orden], { env, detached: true, stdio: ["pipe", "pipe", "ignore"] });
-    const pid = Number(await new Promise((resolver) => shell.stdout.once("data", resolver)));
-    t.after(async () => terminar({ pid, inicio: (await suyo.estados()).get(pid)?.inicio ?? 0 }, suyo));
-    await esperar(300);
-    assert.deepEqual(await leerProcesos(proyecto, suyo), []);
-    const fin = new Promise((resolver) => shell.once("exit", resolver));
+    const shellCommand = `(while true; do "${process.execPath}" -e "${CHILD}"; done) > /dev/null 2>&1 & echo $!; read x`;
+    const shell = spawn("/bin/bash", ["-c", shellCommand], { env, detached: true, stdio: ["pipe", "pipe", "ignore"] });
+    const pid = Number(await new Promise((resolveIt) => shell.stdout.once("data", resolveIt)));
+    t.after(async () => terminate({ pid, start: (await theirs.statuses()).get(pid)?.start ?? 0 }, theirs));
+    await wait(300);
+    assert.deepEqual(await readProcesses(project, theirs), []);
+    const end = new Promise((resolveIt) => shell.once("exit", resolveIt));
     shell.stdin.end("\n");
-    await fin;
-    assert.deepEqual((await leerProcesos(proyecto, suyo)).map((uno) => uno.pid), [pid]);
+    await end;
+    assert.deepEqual((await readProcesses(project, theirs)).map((oneItem) => oneItem.pid), [pid]);
 });

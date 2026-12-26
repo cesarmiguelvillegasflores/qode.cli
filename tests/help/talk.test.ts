@@ -2,18 +2,18 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { ponerIdioma } from "../../src/shared/language.ts";
-import { Charla } from "../../src/extensions/help/talk.ts";
-import type { Eleccion } from "../../src/extensions/help/talk.ts";
-import { opciones } from "../../src/extensions/help/topics.ts";
-import { textos } from "../../src/extensions/help/texts.ts";
+import { setLanguage } from "../../src/shared/language.ts";
+import { Talk } from "../../src/extensions/help/talk.ts";
+import type { Selection } from "../../src/extensions/help/talk.ts";
+import { options } from "../../src/extensions/help/topics.ts";
+import { texts } from "../../src/extensions/help/texts.ts";
 
-const ABAJO = "\x1b[B";
-const ARRIBA = "\x1b[A";
+const DOWN = "\x1b[B";
+const UP = "\x1b[A";
 const ENTER = "\r";
 const ESC = "\x1b";
 
-afterEach(() => ponerIdioma("en"));
+afterEach(() => setLanguage("en"));
 
 const theme = {
     fg: (_c: string, t: string) => t,
@@ -21,43 +21,43 @@ const theme = {
     bold: (t: string) => t,
 } as unknown as Theme;
 
-function crear({ modelo = true } = {}) {
-    const elegidas: Eleccion[] = [];
-    let cerrada = false;
-    const charla = new Charla({
-        opciones: opciones(),
+function create({ model = true } = {}) {
+    const chosenOnes: Selection[] = [];
+    let closed = false;
+    const talk = new Talk({
+        options: options(),
         theme,
-        hayModelo: () => modelo,
+        hasModel: () => model,
         // Como «agente»: las demás lecciones no lo necesitan.
-        necesitaModelo: (tema) => tema === "agente",
-        entorno: {},
-        alElegir: (e) => void elegidas.push(e),
-        cerrar: () => (cerrada = true),
+        needsModel: (topic) => topic === "agent",
+        environment: {},
+        onChoose: (e) => void chosenOnes.push(e),
+        close: () => (closed = true),
     });
-    const pulsar = (...teclas: string[]) => teclas.forEach((t) => charla.handleInput(t));
-    const globo = () => plano(charla.textoDelGlobo());
-    return { charla, elegidas, pulsar, globo, cerrada: () => cerrada };
+    const press = (...keys: string[]) => keys.forEach((t) => talk.handleInput(t));
+    const balloon = () => plain(talk.balloonText());
+    return { talk, chosenOnes, press, balloon, closed: () => closed };
 }
 
-const plano = (texto: string) => texto.replace(/\s+/g, " ");
+const plain = (text: string) => text.replace(/\s+/g, " ");
 
 // Dentro de los bordes del globo.
-const ANCHO = 56;
+const WIDTH = 56;
 
 test("cada línea mide el ancho y no pasa del alto que le dan", () => {
-    for (const idioma of ["en", "es"] as const) {
-        ponerIdioma(idioma);
-        for (const modo of ["temas", "pregunta"]) {
-            const { charla, pulsar } = crear();
-            if (modo === "pregunta") {
-                pulsar(ARRIBA, ENTER);
+    for (const language of ["en", "es"] as const) {
+        setLanguage(language);
+        for (const mode of ["topics", "question"]) {
+            const { talk, press } = create();
+            if (mode === "question") {
+                press(UP, ENTER);
             }
-            for (const alto of [3, 4, 5, 8, 13, 14, 20, 60]) {
-                for (const ancho of [18, 38, ANCHO, 118]) {
-                    const lineas = charla.dibujar(ancho, alto);
-                    assert.ok(lineas.length <= alto, `${modo} ${ancho}x${alto}: ${lineas.length}`);
-                    for (const linea of lineas) {
-                        assert.equal(visibleWidth(linea), ancho, `${modo} ${ancho}x${alto}`);
+            for (const height of [3, 4, 5, 8, 13, 14, 20, 60]) {
+                for (const width of [18, 38, WIDTH, 118]) {
+                    const lines = talk.draw(width, height);
+                    assert.ok(lines.length <= height, `${mode} ${width}x${height}: ${lines.length}`);
+                    for (const line of lines) {
+                        assert.equal(visibleWidth(line), width, `${mode} ${width}x${height}`);
                     }
                 }
             }
@@ -66,108 +66,108 @@ test("cada línea mide el ancho y no pasa del alto que le dan", () => {
 });
 
 test("la lista no salta al moverse ni al buscar, y la pregunta encoge el globo", () => {
-    const { charla, pulsar } = crear();
-    const alto = charla.dibujar(ANCHO, 30).length;
-    const fila = () => charla.dibujar(ANCHO, 30).findIndex((l) => l.includes("Basics"));
-    const primera = fila();
-    const ancho = charla.ancho;
-    pulsar(ABAJO);
-    assert.equal(fila(), primera);
-    pulsar(..."mcp");
-    assert.equal(charla.ancho, ancho);
-    assert.equal(charla.dibujar(ANCHO, 30).length, alto);
-    pulsar(ARRIBA, ENTER);
-    assert.ok(charla.dibujar(ANCHO, 30).length < alto);
+    const { talk, press } = create();
+    const height = talk.draw(WIDTH, 30).length;
+    const row = () => talk.draw(WIDTH, 30).findIndex((l) => l.includes("Basics"));
+    const first = row();
+    const width = talk.width;
+    press(DOWN);
+    assert.equal(row(), first);
+    press(..."mcp");
+    assert.equal(talk.width, width);
+    assert.equal(talk.draw(WIDTH, 30).length, height);
+    press(UP, ENTER);
+    assert.ok(talk.draw(WIDTH, 30).length < height);
 });
 
 test("con pocas filas, el aviso de que falta un modelo se sigue viendo", () => {
-    const { charla, pulsar } = crear({ modelo: false });
-    pulsar(ENTER);
-    assert.match(charla.dibujar(ANCHO, 7).join(" "), /For this I need the agent/);
+    const { talk, press } = create({ model: false });
+    press(ENTER);
+    assert.match(talk.draw(WIDTH, 7).join(" "), /For this I need the agent/);
 });
 
 test("solo enseña las opciones, con el mismo margen por todos los lados", () => {
-    for (const idioma of ["en", "es"] as const) {
-        ponerIdioma(idioma);
-        const { charla, globo, pulsar } = crear();
-        pulsar(ABAJO);
-        assert.equal(globo(), "");
-        const lineas = charla.dibujar(charla.ancho, 35);
+    for (const language of ["en", "es"] as const) {
+        setLanguage(language);
+        const { talk, balloon, press } = create();
+        press(DOWN);
+        assert.equal(balloon(), "");
+        const lines = talk.draw(talk.width, 35);
         // Se ven todas, y nada más que ellas, el campo y el pie.
-        for (const { titulo } of opciones()) {
-            assert.ok(lineas.some((l) => l.includes(titulo)), titulo);
+        for (const { title } of options()) {
+            assert.ok(lines.some((l) => l.includes(title)), title);
         }
-        assert.ok(!lineas.some((l) => /\d+\/\d+/.test(l)));
-        assert.equal(lineas[0]!.trim(), "");
-        assert.ok(lineas[1]!.includes(opciones()[0]!.grupo));
-        assert.notEqual(lineas.at(-2)!.trim(), "");
-        assert.equal(lineas.at(-1)!.trim(), "");
+        assert.ok(!lines.some((l) => /\d+\/\d+/.test(l)));
+        assert.equal(lines[0]!.trim(), "");
+        assert.ok(lines[1]!.includes(options()[0]!.group));
+        assert.notEqual(lines.at(-2)!.trim(), "");
+        assert.equal(lines.at(-1)!.trim(), "");
         // La línea más larga deja a la derecha lo mismo que a la izquierda.
-        assert.equal(Math.min(...lineas.map((l) => l.length - l.trimEnd().length)), 3);
+        assert.equal(Math.min(...lines.map((l) => l.length - l.trimEnd().length)), 3);
     }
 });
 
 test("si no caben todas, dice por cuál va", () => {
-    const { charla } = crear();
-    assert.ok(charla.dibujar(charla.ancho, 17).some((l) => l.includes(`1/${opciones().length}`)));
+    const { talk } = create();
+    assert.ok(talk.draw(talk.width, 17).some((l) => l.includes(`1/${options().length}`)));
 });
 
 test("moverse con las flechas y elegir", () => {
-    const t = crear();
-    t.pulsar(ABAJO, ENTER);
-    assert.deepEqual(t.elegidas, [{ tipo: "tema", id: "modelo" }]);
+    const t = create();
+    t.press(DOWN, ENTER);
+    assert.deepEqual(t.chosenOnes, [{ kind: "topic", id: "model" }]);
 });
 
 test("en español, buscar y elegir un tema", () => {
-    ponerIdioma("es");
-    const t = crear();
-    t.pulsar(..."mcp", ENTER);
-    assert.deepEqual(t.elegidas, [{ tipo: "tema", id: "mcp" }]);
+    setLanguage("es");
+    const t = create();
+    t.press(..."mcp", ENTER);
+    assert.deepEqual(t.chosenOnes, [{ kind: "topic", id: "mcp" }]);
 });
 
 test("preguntar otra cosa abre el campo, esc vuelve y enter envía", () => {
-    const t = crear();
-    t.pulsar(ARRIBA, ENTER);
-    assert.ok(t.globo().includes(plano(textos().preguntaLibre)));
-    t.pulsar(ESC);
-    assert.equal(t.cerrada(), false);
-    assert.equal(t.globo(), "");
-    t.pulsar(ENTER);
-    t.pulsar(ENTER);
-    assert.deepEqual(t.elegidas, []);
-    t.pulsar(..."hola");
-    t.pulsar(ENTER);
-    assert.deepEqual(t.elegidas, [{ tipo: "pregunta", texto: "hola" }]);
+    const t = create();
+    t.press(UP, ENTER);
+    assert.ok(t.balloon().includes(plain(texts().freeQuestion)));
+    t.press(ESC);
+    assert.equal(t.closed(), false);
+    assert.equal(t.balloon(), "");
+    t.press(ENTER);
+    t.press(ENTER);
+    assert.deepEqual(t.chosenOnes, []);
+    t.press(..."hola");
+    t.press(ENTER);
+    assert.deepEqual(t.chosenOnes, [{ kind: "question", text: "hola" }]);
 });
 
 test("lo buscado sin temas pasa a ser la pregunta", () => {
-    const t = crear();
-    t.pulsar(..."zzzz", ENTER, ENTER);
-    assert.deepEqual(t.elegidas, [{ tipo: "pregunta", texto: "zzzz" }]);
+    const t = create();
+    t.press(..."zzzz", ENTER, ENTER);
+    assert.deepEqual(t.chosenOnes, [{ kind: "question", text: "zzzz" }]);
 });
 
 test("sin modelo, null avisa y no envía", () => {
-    const t = crear({ modelo: false });
-    t.pulsar(ENTER);
-    assert.deepEqual(t.elegidas, []);
-    assert.ok(t.globo().includes(plano(textos().sinModelo)));
-    t.pulsar(ARRIBA, ENTER, ..."hola", ENTER);
-    assert.deepEqual(t.elegidas, []);
-    assert.ok(t.globo().includes(plano(textos().sinModelo)));
+    const t = create({ model: false });
+    t.press(ENTER);
+    assert.deepEqual(t.chosenOnes, []);
+    assert.ok(t.balloon().includes(plain(texts().noModel)));
+    t.press(UP, ENTER, ..."hola", ENTER);
+    assert.deepEqual(t.chosenOnes, []);
+    assert.ok(t.balloon().includes(plain(texts().noModel)));
 });
 
 test("el 0x08 borra lo buscado y, con la búsqueda vacía, cierra", () => {
-    const t = crear();
-    t.pulsar("m", "\x08");
-    assert.equal(t.cerrada(), false);
-    t.pulsar("\x08");
-    assert.equal(t.cerrada(), true);
+    const t = create();
+    t.press("m", "\x08");
+    assert.equal(t.closed(), false);
+    t.press("\x08");
+    assert.equal(t.closed(), true);
 });
 
 test("un clic en un tema lo elige", () => {
-    const t = crear();
-    const lineas = t.charla.dibujar(ANCHO, 40);
-    const y = lineas.findIndex((l) => l.includes("What is a provider?"));
-    t.charla.handleMouse({ type: "click", button: "left", x: 10, y } as never);
-    assert.deepEqual(t.elegidas, [{ tipo: "tema", id: "proveedor" }]);
+    const t = create();
+    const lines = t.talk.draw(WIDTH, 40);
+    const y = lines.findIndex((l) => l.includes("What is a provider?"));
+    t.talk.handleMouse({ type: "click", button: "left", x: 10, y } as never);
+    assert.deepEqual(t.chosenOnes, [{ kind: "topic", id: "provider" }]);
 });

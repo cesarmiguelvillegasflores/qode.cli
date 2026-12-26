@@ -1,12 +1,12 @@
-import { crearTextos } from "../../shared/language.ts";
+import { createTexts } from "../../shared/language.ts";
 
-export const textos = crearTextos({
+export const texts = createTexts({
     en: {
-        sinModelo: "There's no model yet: connect one with /login",
-        sinNiveles: (modelo: string) => `${modelo} doesn't let you choose how much it thinks`,
+        noModel: "There's no model yet: connect one with /login",
+        noLevels: (model: string) => `${model} doesn't let you choose how much it thinks`,
     },
     es: {
-        sinModelo: "Todavía no hay un modelo: conecta uno con /login",
-        sinNiveles: (modelo) => `${modelo} no deja elegir cuánto piensa`,
+        noModel: "Todavía no hay un modelo: conecta uno con /login",
+        noLevels: (model) => `${model} no deja elegir cuánto piensa`,
     },
 });

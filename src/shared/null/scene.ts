@@ -1,556 +1,556 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import type { OverlayHandle, TUI, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { pintarCon } from "../roles.ts";
-import { ANCHO_PET } from "../pet.ts";
-import type { Colita } from "../frame.ts";
-import { marcar, transparentar } from "../transparency.ts";
-import type { LugarNull, Zona } from "../zones.ts";
-import { DURACION_APARICION, dibujarAparicion, nitidez } from "./appearance.ts";
-import { sitioDelBocadillo } from "./bubble.ts";
-import { FOTOGRAMA, FOTOGRAMA_VIAJE, abrirCapa, mover } from "./layer.ts";
-import type { Capa } from "./layer.ts";
-import { dibujarGlobo } from "./balloon.ts";
-import type { BotonGlobo, Pie } from "./balloon.ts";
+import { paintWith } from "../roles.ts";
+import { PET_WIDTH } from "../pet.ts";
+import type { Tail } from "../frame.ts";
+import { mark, makeTransparent } from "../transparency.ts";
+import type { NullPlace, Zone } from "../zones.ts";
+import { APPEARANCE_DURATION, drawAppearance, sharpness } from "./appearance.ts";
+import { bubbleSpot } from "./bubble.ts";
+import { FRAME_IMAGE, TRAVEL_FRAME, openLayer, move } from "./layer.ts";
+import type { Layer } from "./layer.ts";
+import { drawBalloon } from "./balloon.ts";
+import type { BalloonButton, Footer } from "./balloon.ts";
 import {
-    ALTO_MASCOTA,
-    dibujarPose,
-    duracionDe,
-    enCamino,
-    flotacion,
-    medidaBloque,
-    poseEn,
-    posicionGlobo,
-    ubicar,
+    MASCOT_HEIGHT,
+    drawPose,
+    durationOf,
+    onTheWay,
+    floating,
+    blockMeasure,
+    poseAt,
+    balloonPosition,
+    locate,
 } from "./motion.ts";
-import type { Medida, Pantalla, Pose, Punto } from "./motion.ts";
-import { marco } from "./parts.ts";
-import type { Pieza } from "./parts.ts";
-import { TAMANO_ENTERO, trazoDe } from "./size.ts";
+import type { Measure, Screen, Pose, Point } from "./motion.ts";
+import { frame } from "./parts.ts";
+import type { Piece } from "./parts.ts";
+import { FULL_SIZE, strokeOf } from "./size.ts";
 
 // Columnas que necesita null con su globo para ponerse al lado de un panel:
 // como mínimo (con un globo estrecho) y lo que conviene reservarle.
-export const MINIMO_AL_LADO = ANCHO_PET + 1 + 21;
-export const RESERVA_AL_LADO = ANCHO_PET + 1 + 33;
+export const MIN_BESIDE = PET_WIDTH + 1 + 21;
+export const RESERVED_BESIDE = PET_WIDTH + 1 + 33;
 
 // Lo que null explica en un momento dado.
-export interface Escenario {
-    texto: string;
-    pie: Pie;
+export interface Stage {
+    text: string;
+    footer: Footer;
     // Lo que se explica: null va junto a ella y la enmarca.
-    zona?: Zona;
+    zone?: Zone;
     // Se señala sin marco (el logo, que ya destaca solo).
-    sinMarco?: boolean;
+    noFrame?: boolean;
     // null y el globo van debajo de esta otra zona, para no taparla, aunque
     // tengan que tapar lo de abajo; en horizontal, centrados con `zona`.
-    debajoDe?: Zona;
+    under?: Zone;
     // null se pone junto a esta zona en vez de junto a `zona`, que sigue
     // enmarcada: por ejemplo, debajo de un menú abierto.
-    junto?: Zona;
+    next?: Zone;
     // null se pone al lado de esta zona (un panel abierto), a su izquierda o
     // a su derecha, con el globo estrecho si hace falta. Si no cabe, va
     // debajo o encima, como con `junto`.
-    alLado?: Zona;
+    beside?: Zone;
     // null habla desde su casa, en miniatura, sin moverse: el globo sale hacia
     // arriba (o abajo) de esta zona, que es él con lo que el globo no debe
     // tapar, como el chat escrito a su lado.
-    enCasa?: Zona;
+    atHome?: Zone;
     // Sin zona, dónde se pone: en el centro (por defecto), arriba a la
     // derecha o abajo en el centro.
-    lugar?: "centro" | "arriba" | "abajo";
+    place?: "middle" | "up" | "down";
     // El globo resalta: null tiene el teclado.
-    destacado?: boolean;
+    highlighted?: boolean;
     // null se queda flotando donde está, sin globo ni marco: habla en otro
     // globo que sale de él (bocadillo.ts).
-    callado?: boolean;
+    quiet?: boolean;
 }
 
-export interface OpcionesEscena {
+export interface SceneOptions {
     tui: TUI;
-    tema: () => Theme;
+    topic: () => Theme;
     // Lo que se muestra ahora. Se pide en cada fotograma; sin escenario
     // (por ejemplo, mientras se esperan las zonas) no se dibuja nada.
-    escenario: () => Escenario | undefined;
+    stage: () => Stage | undefined;
     // Su sitio (junto al chat), si está en pantalla: null sale de él al empezar
     // y vuelve a él al terminar.
-    casa?: () => Zona | undefined;
+    home?: () => Zone | undefined;
     // null ya está fuera, donde lo dejó otra escena: sale de ahí y no de su
     // casa, a la que vuelve igual al terminar.
-    desde?: Pose;
+    from?: Pose;
     // null se forma en espiral donde va a hablar, en vez de salir de su casa. Si al
     // terminar no tiene adónde volver, se deshace igual.
-    aparicion?: boolean;
+    appearance?: boolean;
     // Si se ve; por defecto, siempre.
     visible?: () => boolean;
     // Dónde está null en cada momento, para que no se vea también en su sitio.
-    avisar?: (lugar: LugarNull) => void;
+    announce?: (place: NullPlace) => void;
     // Al terminar, se cierre o vuelva a casa.
-    alCerrar?: () => void;
+    onClose?: () => void;
     // Un clic en un botón del pie del globo (Pie.acciones). Pi solo manda el
     // puntero en pantalla completa, y lo manda al overlay que está encima
     // aunque no tenga el foco: el menú abierto sigue con el teclado.
-    alPulsar?: (accion: string) => void;
+    onPress?: (action: string) => void;
 }
 
-const iguales = (a: Pose, b: Pose) => a.fila === b.fila && a.col === b.col && a.tamano === b.tamano;
+const equals = (a: Pose, b: Pose) => a.row === b.row && a.col === b.col && a.size === b.size;
 
 // Si tiene casa, null sale de ella al empezar («saliendo»), explica y vuelve a
 // ella al terminar («volviendo»). Si su casa es la miniatura, crece al salir y
 // encoge al volver. Entre medias puede hablar desde ella (Escenario.enCasa).
-type Fase = "apareciendo" | "saliendo" | "explicando" | "volviendo" | "deshaciendose";
+type Phase = "appearing" | "leaving" | "explaining" | "returning" | "vanishing";
 
 // null en escena: flota sobre la pantalla, viaja junto a lo que explica, lo
 // enmarca y habla en un globo. Son overlays sin foco, así que no toma las
 // teclas: quien la usa decide cuándo cambia el escenario.
-export class Escena {
-    private readonly o: OpcionesEscena;
-    private readonly trazo = trazoDe(process.env);
+export class Scene {
+    private readonly o: SceneOptions;
+    private readonly stroke = strokeOf(process.env);
     // Desde cuándo flota.
-    private comienzo = Date.now();
-    private reloj: ReturnType<typeof setInterval> | undefined;
-    private ritmo = 0;
-    private fase: Fase = "explicando";
-    private casa: Zona | undefined;
-    private preparada = false;
+    private beginning = Date.now();
+    private clock: ReturnType<typeof setInterval> | undefined;
+    private rhythm = 0;
+    private phase: Phase = "explaining";
+    private home: Zone | undefined;
+    private prepared = false;
     // Habla desde su casa, o va hacia ella para hacerlo.
-    private enCasa = false;
+    private atHome = false;
     // Ya está en ella: la miniatura la dibuja quien la tiene, no la escena.
-    private quieta = false;
-    private lugar: LugarNull = "en-casa";
-    private desde: Pose | undefined;
-    private hasta: Pose | undefined;
-    private inicioViaje = 0;
-    private dibujado = "";
-    private clavePiezas = "";
-    private ultimasPiezas: Pieza[] = [];
-    private piezas: OverlayHandle[] = [];
-    private mascota: Capa;
-    private globo: Capa;
-    private cerrada = false;
+    private stillOne = false;
+    private place: NullPlace = "at-home";
+    private from: Pose | undefined;
+    private upTo: Pose | undefined;
+    private travelStart = 0;
+    private drawn = "";
+    private partsKey = "";
+    private lastPieces: Piece[] = [];
+    private pieces: OverlayHandle[] = [];
+    private mascot: Layer;
+    private balloon: Layer;
+    private closed = false;
     // Los botones del globo tal como se dibujó por última vez, y si se ve.
-    private botones: BotonGlobo[] = [];
-    private globoVisible = false;
+    private buttons: BalloonButton[] = [];
+    private balloonVisible = false;
 
-    constructor(opciones: OpcionesEscena) {
-        this.o = opciones;
+    constructor(options: SceneOptions) {
+        this.o = options;
         // Fuera de la silueta de null y de los bordes se ve lo de debajo.
-        transparentar(opciones.tui);
-        this.mascota = abrirCapa(opciones.tui, true, undefined, this.o.visible);
-        this.globo = abrirCapa(opciones.tui, true, (evento) => this.ratonEnGlobo(evento), this.o.visible);
+        makeTransparent(options.tui);
+        this.mascot = openLayer(options.tui, true, undefined, this.o.visible);
+        this.balloon = openLayer(options.tui, true, (event) => this.mouseInBalloon(event), this.o.visible);
         // El primer fotograma lo pide quien la crea, cuando ya puede dar su
         // escenario.
-        this.ponerRitmo(FOTOGRAMA);
+        this.setRhythm(FRAME_IMAGE);
     }
 
-    get abierta() {
-        return !this.cerrada;
+    get opened() {
+        return !this.closed;
     }
 
-    get apareciendo() {
-        return !this.preparada ? this.o.aparicion === true : this.fase === "apareciendo";
+    get appearing() {
+        return !this.prepared ? this.o.appearance === true : this.phase === "appearing";
     }
 
-    get volviendo() {
-        return this.fase === "volviendo" || this.fase === "deshaciendose";
+    get returning() {
+        return this.phase === "returning" || this.phase === "vanishing";
     }
 
     // Dónde flota null, o adónde está llegando; nada si está en su casa.
     get pose(): Pose | undefined {
-        return this.enCasa ? undefined : this.hasta;
+        return this.atHome ? undefined : this.upTo;
     }
 
     // Para el siguiente fotograma: la pantalla se volvió a dibujar entera.
-    invalidar() {
-        this.dibujado = "";
-        this.clavePiezas = "";
+    invalidateCache() {
+        this.drawn = "";
+        this.partsKey = "";
     }
 
     // Vuelve a abrir sus overlays para quedar delante de los que se abrieron
     // después, como un menú.
-    alFrente() {
-        if (this.cerrada) {
+    inFront() {
+        if (this.closed) {
             return;
         }
         const { tui } = this.o;
-        for (const capa of [this.mascota, this.globo]) {
-            capa.handle.hide();
+        for (const layer of [this.mascot, this.balloon]) {
+            layer.handle.hide();
         }
-        this.mascota = abrirCapa(tui, true, undefined, this.o.visible);
-        this.globo = abrirCapa(tui, true, (evento) => this.ratonEnGlobo(evento), this.o.visible);
-        const piezas = this.ultimasPiezas;
-        this.clavePiezas = "";
-        this.ponerPiezas(piezas);
-        this.dibujado = "";
-        this.actualizar();
+        this.mascot = openLayer(tui, true, undefined, this.o.visible);
+        this.balloon = openLayer(tui, true, (event) => this.mouseInBalloon(event), this.o.visible);
+        const pieces = this.lastPieces;
+        this.partsKey = "";
+        this.setPieces(pieces);
+        this.drawn = "";
+        this.update();
     }
 
-    actualizar(ahora = Date.now()) {
-        if (this.cerrada) {
+    update(now = Date.now()) {
+        if (this.closed) {
             return;
         }
         const { tui } = this.o;
-        const escenario = this.o.escenario();
-        if (!escenario) {
+        const stage = this.o.stage();
+        if (!stage) {
             return;
         }
-        const pantalla = { filas: tui.terminal.rows, columnas: tui.terminal.columns };
+        const screen = { rows: tui.terminal.rows, columnCount: tui.terminal.columns };
         // La primera vez que se dibuja: si null está en su sitio, sale
         // de él.
-        if (!this.preparada) {
-            this.preparada = true;
-            this.casa = this.o.casa?.();
-            if (this.o.aparicion) {
-                this.fase = "apareciendo";
-                this.comienzo = ahora;
-            } else if (this.o.desde) {
-                this.desde = this.hasta = this.o.desde;
-            } else if (this.casa) {
-                this.fase = "saliendo";
-                this.desde = this.hasta = this.poseCasa(pantalla);
+        if (!this.prepared) {
+            this.prepared = true;
+            this.home = this.o.home?.();
+            if (this.o.appearance) {
+                this.phase = "appearing";
+                this.beginning = now;
+            } else if (this.o.from) {
+                this.from = this.upTo = this.o.from;
+            } else if (this.home) {
+                this.phase = "leaving";
+                this.from = this.upTo = this.homePose(screen);
             }
         }
         // Callado sigue donde estaba.
-        if (!escenario.callado) {
-            this.enCasa = escenario.enCasa !== undefined && this.casa !== undefined;
+        if (!stage.quiet) {
+            this.atHome = stage.atHome !== undefined && this.home !== undefined;
         }
-        if (this.volviendo || this.fase === "apareciendo") {
-            this.enCasa = false;
-        } else if (this.quieta && !this.enCasa) {
-            this.fase = "saliendo";
+        if (this.returning || this.phase === "appearing") {
+            this.atHome = false;
+        } else if (this.stillOne && !this.atHome) {
+            this.phase = "leaving";
         }
 
-        const tema = this.o.tema();
-        const lado = escenario.alLado ? ladoLibre(escenario.alLado, pantalla) : undefined;
-        let botones: BotonGlobo[] = [];
-        const dibujar = (anchoTexto?: number, colita?: Colita) =>
-            dibujarGlobo(
-                escenario.texto,
-                escenario.pie,
-                colita ? pantalla.columnas : (lado?.columnas ?? pantalla.columnas) - ANCHO_PET - 1,
-                (color, texto) => tema.fg(color, texto),
-                anchoTexto,
+        const topic = this.o.topic();
+        const side = stage.beside ? freeSide(stage.beside, screen) : undefined;
+        let buttons: BalloonButton[] = [];
+        const draw = (textWidth?: number, tail?: Tail) =>
+            drawBalloon(
+                stage.text,
+                stage.footer,
+                tail ? screen.columnCount : (side?.columnCount ?? screen.columnCount) - PET_WIDTH - 1,
+                (color, text) => topic.fg(color, text),
+                textWidth,
                 {
-                    ...(escenario.destacado && { destacado: true }),
-                    ...(colita && { colita }),
-                    botones: (botones = []),
+                    ...(stage.highlighted && { highlighted: true }),
+                    ...(tail && { tail }),
+                    buttons: (buttons = []),
                 },
             );
-        const medir = (lineas: string[]) =>
-            medidaBloque({ ancho: Math.max(0, ...lineas.map(visibleWidth)), alto: lineas.length });
-        let lineasGlobo = dibujar();
-        let bloque = medir(lineasGlobo);
+        const measureIt = (lines: string[]) =>
+            blockMeasure({ width: Math.max(0, ...lines.map(visibleWidth)), height: lines.length });
+        let balloonLines = draw();
+        let block = measureIt(balloonLines);
         // Si no cabe debajo de su ancla, el globo se ensancha para ocupar
         // menos filas.
-        const ancla = escenario.debajoDe;
-        if (ancla && bloque.alto > pantalla.filas - ancla.fila - ancla.alto) {
-            lineasGlobo = dibujar(pantalla.columnas);
-            bloque = medir(lineasGlobo);
+        const anchorId = stage.under;
+        if (anchorId && block.height > screen.rows - anchorId.row - anchorId.height) {
+            balloonLines = draw(screen.columnCount);
+            block = measureIt(balloonLines);
         }
-        let puntoGlobo: Punto | undefined;
-        if (this.enCasa && escenario.enCasa) {
-            ({ lineas: lineasGlobo, punto: puntoGlobo } = globoEnCasa(escenario.enCasa, pantalla, dibujar));
+        let balloonPoint: Point | undefined;
+        if (this.atHome && stage.atHome) {
+            ({ lines: balloonLines, dot: balloonPoint } = balloonAtHome(stage.atHome, screen, draw));
         }
-        const destino: Pose =
-            this.fase === "volviendo" || this.enCasa
-                ? this.poseCasa(pantalla)
-                : (escenario.callado || this.fase === "deshaciendose") && this.hasta
-                  ? dentroDe(this.hasta, pantalla)
-                  : { ...ubicarEscenario(escenario, bloque, pantalla), tamano: TAMANO_ENTERO };
-        if (!this.hasta || !this.desde || this.fase === "apareciendo") {
-            this.desde = this.hasta = destino;
-        } else if (this.quieta && this.enCasa) {
+        const target: Pose =
+            this.phase === "returning" || this.atHome
+                ? this.homePose(screen)
+                : (stage.quiet || this.phase === "vanishing") && this.upTo
+                  ? insideOf(this.upTo, screen)
+                  : { ...locateStage(stage, block, screen), size: FULL_SIZE };
+        if (!this.upTo || !this.from || this.phase === "appearing") {
+            this.from = this.upTo = target;
+        } else if (this.stillOne && this.atHome) {
             // Su sitio se movió con el chat: ya está en él, no viaja.
-            this.desde = this.hasta = destino;
-        } else if (!iguales(destino, this.hasta)) {
-            this.desde = enCamino(this.desde, this.hasta, ahora - this.inicioViaje);
-            this.hasta = destino;
-            this.inicioViaje = ahora;
+            this.from = this.upTo = target;
+        } else if (!equals(target, this.upTo)) {
+            this.from = onTheWay(this.from, this.upTo, now - this.travelStart);
+            this.upTo = target;
+            this.travelStart = now;
         }
-        if (this.fase === "apareciendo" || this.fase === "deshaciendose") {
-            const pasado = ahora - this.comienzo;
-            if (pasado < DURACION_APARICION) {
-                this.dibujarEspiral(this.hasta, this.fase === "apareciendo" ? pasado : DURACION_APARICION - pasado, pantalla);
+        if (this.phase === "appearing" || this.phase === "vanishing") {
+            const past = now - this.beginning;
+            if (past < APPEARANCE_DURATION) {
+                this.drawSpiral(this.upTo, this.phase === "appearing" ? past : APPEARANCE_DURATION - past, screen);
                 return;
             }
-            if (this.fase === "deshaciendose") {
-                this.cerrar();
+            if (this.phase === "vanishing") {
+                this.close();
                 return;
             }
-            this.fase = "explicando";
-            this.comienzo = ahora;
+            this.phase = "explaining";
+            this.beginning = now;
         }
-        const viajando = ahora - this.inicioViaje < duracionDe(this.desde, this.hasta);
-        const pose = enCamino(this.desde, this.hasta, ahora - this.inicioViaje);
-        this.ponerRitmo(viajando ? FOTOGRAMA_VIAJE : FOTOGRAMA);
+        const travelling = now - this.travelStart < durationOf(this.from, this.upTo);
+        const pose = onTheWay(this.from, this.upTo, now - this.travelStart);
+        this.setRhythm(travelling ? TRAVEL_FRAME : FRAME_IMAGE);
 
-        if (!viajando && this.fase === "volviendo") {
+        if (!travelling && this.phase === "returning") {
             // Ya está en su sitio, donde se vuelve a dibujar.
-            this.cerrar();
+            this.close();
             return;
         }
-        if (!viajando && this.fase === "saliendo") {
-            this.fase = "explicando";
-            this.comienzo = ahora;
+        if (!travelling && this.phase === "leaving") {
+            this.phase = "explaining";
+            this.beginning = now;
         }
-        this.quieta = this.enCasa && !viajando;
-        this.decir(
-            this.quieta
-                ? "en-casa"
-                : this.enCasa || this.fase === "volviendo"
-                  ? "volviendo"
-                  : this.fase === "saliendo"
-                    ? "saliendo"
-                    : "fuera",
+        this.stillOne = this.atHome && !travelling;
+        this.say(
+            this.stillOne
+                ? "at-home"
+                : this.atHome || this.phase === "returning"
+                  ? "returning"
+                  : this.phase === "leaving"
+                    ? "leaving"
+                    : "outside",
         );
 
         // Solo flota cuando ya está fuera: sale y vuelve a su sitio en reposo.
-        const subida = this.fase === "explicando" && !this.enCasa ? flotacion(ahora - this.comienzo) : 0;
-        const { punto, lineas } = dibujarPose(pose, subida, this.trazo);
-        mover(
-            this.mascota,
-            punto,
-            lineas.map((l) => pintarCon(this.o.tui, tema, "logo", l)),
+        const lift = this.phase === "explaining" && !this.atHome ? floating(now - this.beginning) : 0;
+        const { dot, lines } = drawPose(pose, lift, this.stroke);
+        move(
+            this.mascot,
+            dot,
+            lines.map((l) => paintWith(this.o.tui, topic, "logo", l)),
         );
-        mover(this.globo, puntoGlobo ?? posicionGlobo(this.hasta), lineasGlobo);
-        marcar(this.mascota.lineas);
-        marcar(lineasGlobo);
-        this.botones = botones;
+        move(this.balloon, balloonPoint ?? balloonPosition(this.upTo), balloonLines);
+        mark(this.mascot.lines);
+        mark(balloonLines);
+        this.buttons = buttons;
         // El globo y el marco, solo mientras null explica algo.
-        const explicando = this.fase === "explicando" && !viajando && !escenario.callado;
-        this.ponerPiezas(
-            escenario.zona && this.fase === "explicando" && !escenario.sinMarco && !escenario.callado
-                ? marco(escenario.zona, pantalla.filas, pantalla.columnas)
+        const explaining = this.phase === "explaining" && !travelling && !stage.quiet;
+        this.setPieces(
+            stage.zone && this.phase === "explaining" && !stage.noFrame && !stage.quiet
+                ? frame(stage.zone, screen.rows, screen.columnCount)
                 : [],
         );
 
-        const clave = JSON.stringify([
-            this.mascota.opciones,
-            this.mascota.lineas,
-            this.globo.opciones,
-            lineasGlobo,
-            explicando,
-            this.quieta,
+        const settingKey = JSON.stringify([
+            this.mascot.options,
+            this.mascot.lines,
+            this.balloon.options,
+            balloonLines,
+            explaining,
+            this.stillOne,
         ]);
-        this.globoVisible = explicando;
-        if (clave !== this.dibujado) {
-            this.dibujado = clave;
-            this.mascota.handle.setHidden(this.quieta);
-            this.globo.handle.setHidden(!explicando);
+        this.balloonVisible = explaining;
+        if (settingKey !== this.drawn) {
+            this.drawn = settingKey;
+            this.mascot.handle.setHidden(this.stillOne);
+            this.balloon.handle.setHidden(!explaining);
             tui.requestRender();
         }
     }
 
     // null a medio formar, aún sin globo ni marco.
-    private dibujarEspiral(pose: Pose, ms: number, pantalla: Pantalla) {
-        const tema = this.o.tema();
-        const claro = nitidez(ms);
-        const { punto, lineas } = dibujarAparicion(pose, ms, this.trazo, pantalla);
-        mover(
-            this.mascota,
-            punto,
-            lineas.map((l) =>
-                claro < 0.8 ? tema.fg(claro < 0.5 ? "dim" : "muted", l) : pintarCon(this.o.tui, tema, "logo", l),
+    private drawSpiral(pose: Pose, ms: number, screen: Screen) {
+        const topic = this.o.topic();
+        const light = sharpness(ms);
+        const { dot, lines } = drawAppearance(pose, ms, this.stroke, screen);
+        move(
+            this.mascot,
+            dot,
+            lines.map((l) =>
+                light < 0.8 ? topic.fg(light < 0.5 ? "dim" : "muted", l) : paintWith(this.o.tui, topic, "logo", l),
             ),
         );
-        marcar(this.mascota.lineas);
-        this.ponerRitmo(FOTOGRAMA_VIAJE);
-        this.ponerPiezas([]);
-        this.decir("fuera");
-        this.globoVisible = false;
-        this.globo.handle.setHidden(true);
-        this.mascota.handle.setHidden(false);
-        this.dibujado = "";
+        mark(this.mascot.lines);
+        this.setRhythm(TRAVEL_FRAME);
+        this.setPieces([]);
+        this.say("outside");
+        this.balloonVisible = false;
+        this.balloon.handle.setHidden(true);
+        this.mascot.handle.setHidden(false);
+        this.drawn = "";
         this.o.tui.requestRender();
     }
 
     // Termina: si null salió de su sitio, antes vuelve a él.
-    volver() {
-        if (this.cerrada || this.volviendo) {
+    goBack() {
+        if (this.closed || this.returning) {
             return;
         }
         // Si su sitio ya no se ve (la terminal encogió), no hay adónde volver.
         // Y si ya está en él, tampoco.
-        if (this.quieta || !this.casa || (this.o.casa && !this.o.casa())) {
-            if (this.o.aparicion && this.hasta && !this.quieta) {
-                this.fase = "deshaciendose";
-                this.comienzo = Date.now();
-                this.actualizar();
+        if (this.stillOne || !this.home || (this.o.home && !this.o.home())) {
+            if (this.o.appearance && this.upTo && !this.stillOne) {
+                this.phase = "vanishing";
+                this.beginning = Date.now();
+                this.update();
             } else {
-                this.cerrar();
+                this.close();
             }
             return;
         }
-        this.fase = "volviendo";
-        this.actualizar();
+        this.phase = "returning";
+        this.update();
     }
 
     // Quita todo en el acto.
-    cerrar() {
-        if (this.cerrada) {
+    close() {
+        if (this.closed) {
             return;
         }
-        this.cerrada = true;
-        clearInterval(this.reloj);
-        for (const handle of [this.mascota.handle, this.globo.handle, ...this.piezas]) {
+        this.closed = true;
+        clearInterval(this.clock);
+        for (const handle of [this.mascot.handle, this.balloon.handle, ...this.pieces]) {
             handle.hide();
         }
-        this.decir("en-casa");
-        this.o.alCerrar?.();
+        this.say("at-home");
+        this.o.onClose?.();
     }
 
     // Avisa de dónde está null, si cambió.
-    private decir(lugar: LugarNull) {
-        if (lugar !== this.lugar) {
-            this.lugar = lugar;
-            this.o.avisar?.(lugar);
+    private say(place: NullPlace) {
+        if (place !== this.place) {
+            this.place = place;
+            this.o.announce?.(place);
         }
     }
 
     // Un clic en un botón del pie. Se atiende al soltar (Pi lo manda como
     // «click»); al pulsar solo se dice que es nuestro, para recibir el clic.
-    private ratonEnGlobo(evento: TuiMouseEvent): TuiMouseEventResult | undefined {
-        if (!this.globoVisible || evento.button !== "left") {
+    private mouseInBalloon(event: TuiMouseEvent): TuiMouseEventResult | undefined {
+        if (!this.balloonVisible || event.button !== "left") {
             return undefined;
         }
-        const boton = this.botones.find(
-            ({ fila, col, ancho }) => evento.y === fila && evento.x >= col && evento.x < col + ancho,
+        const button = this.buttons.find(
+            ({ row, col, width }) => event.y === row && event.x >= col && event.x < col + width,
         );
-        if (!boton || (evento.type !== "press" && evento.type !== "click")) {
+        if (!button || (event.type !== "press" && event.type !== "click")) {
             return undefined;
         }
-        if (evento.type === "click") {
-            this.o.alPulsar?.(boton.accion);
+        if (event.type === "click") {
+            this.o.onPress?.(button.action);
         }
         return { handled: true };
     }
 
-    private ponerPiezas(nuevas: Pieza[]) {
-        const clave = JSON.stringify(nuevas);
-        if (clave === this.clavePiezas) {
+    private setPieces(newOnes: Piece[]) {
+        const settingKey = JSON.stringify(newOnes);
+        if (settingKey === this.partsKey) {
             return;
         }
-        this.clavePiezas = clave;
-        this.ultimasPiezas = nuevas;
-        for (const handle of this.piezas) {
+        this.partsKey = settingKey;
+        this.lastPieces = newOnes;
+        for (const handle of this.pieces) {
             handle.hide();
         }
-        const tema = this.o.tema();
-        this.piezas = nuevas.map((pieza) => {
-            const capa = abrirCapa(this.o.tui, false, undefined, this.o.visible);
-            const lineas = pieza.lineas.map((l) => tema.fg("borderAccent", l));
+        const topic = this.o.topic();
+        this.pieces = newOnes.map((piece) => {
+            const layer = openLayer(this.o.tui, false, undefined, this.o.visible);
+            const lines = piece.lines.map((l) => topic.fg("borderAccent", l));
             // Las líneas del marco van sobre el fondo de lo que enmarcan.
-            marcar(lineas);
-            mover(capa, pieza, lineas);
-            return capa.handle;
+            mark(lines);
+            move(layer, piece, lines);
+            return layer.handle;
         });
     }
 
     // Cada cuánto se dibuja: más a menudo mientras viaja.
-    private ponerRitmo(ms: number) {
-        if (ms === this.ritmo) {
+    private setRhythm(ms: number) {
+        if (ms === this.rhythm) {
             return;
         }
-        this.ritmo = ms;
-        clearInterval(this.reloj);
-        this.reloj = setInterval(() => this.actualizar(), ms);
-        this.reloj.unref();
+        this.rhythm = ms;
+        clearInterval(this.clock);
+        this.clock = setInterval(() => this.update(), ms);
+        this.clock.unref();
     }
 
-    private poseCasa(pantalla: Pantalla) {
-        return poseEn(this.o.casa?.() ?? this.casa!, pantalla);
+    private homePose(screen: Screen) {
+        return poseAt(this.o.home?.() ?? this.home!, screen);
     }
 }
 
-function limitar(valor: number, maximo: number) {
-    return Math.max(0, Math.min(valor, maximo));
+function limitTo(value: number, maximum: number) {
+    return Math.max(0, Math.min(value, maximum));
 }
 
 // El globo que sale de null en su casa. Dónde va la colita depende de lo que
 // mida. Si no cabe, se ensancha para ocupar menos filas.
-function globoEnCasa(
-    zona: Zona,
-    pantalla: Pantalla,
-    dibujar: (anchoTexto: number | undefined, colita: Colita) => string[],
-): { lineas: string[]; punto: Punto } {
-    const con = (anchoTexto?: number) => {
-        const ancho = Math.max(0, ...dibujar(anchoTexto, { lado: "abajo", col: 1 }).map(visibleWidth));
-        const sitio = sitioDelBocadillo(zona, pantalla, ancho);
-        return { sitio, lineas: dibujar(anchoTexto, sitio.colita) };
+function balloonAtHome(
+    zone: Zone,
+    screen: Screen,
+    draw: (textWidth: number | undefined, tail: Tail) => string[],
+): { lines: string[]; dot: Point } {
+    const withValue = (textWidth?: number) => {
+        const width = Math.max(0, ...draw(textWidth, { side: "down", col: 1 }).map(visibleWidth));
+        const spot = bubbleSpot(zone, screen, width);
+        return { spot, lines: draw(textWidth, spot.tail) };
     };
-    let { sitio, lineas } = con();
-    if (lineas.length > sitio.altoMaximo) {
-        ({ sitio, lineas } = con(pantalla.columnas));
+    let { spot, lines } = withValue();
+    if (lines.length > spot.maxHeight) {
+        ({ spot, lines } = withValue(screen.columnCount));
     }
-    const fila = sitio.colita.lado === "abajo" ? zona.fila - lineas.length : zona.fila + zona.alto;
-    return { lineas, punto: { fila: Math.max(0, fila), col: sitio.col } };
+    const row = spot.tail.side === "down" ? zone.row - lines.length : zone.row + zone.height;
+    return { lines, dot: { row: Math.max(0, row), col: spot.col } };
 }
 
 // La misma pose, o lo más cerca que quepa si la terminal encogió.
-function dentroDe(pose: Pose, pantalla: Pantalla): Pose {
+function insideOf(pose: Pose, screen: Screen): Pose {
     return {
-        fila: limitar(pose.fila, pantalla.filas - ALTO_MASCOTA),
-        col: limitar(pose.col, pantalla.columnas - ANCHO_PET),
-        tamano: TAMANO_ENTERO,
+        row: limitTo(pose.row, screen.rows - MASCOT_HEIGHT),
+        col: limitTo(pose.col, screen.columnCount - PET_WIDTH),
+        size: FULL_SIZE,
     };
 }
 
 // Dónde va el bloque de null y el globo.
-export function ubicarEscenario(escenario: Escenario, bloque: Medida, pantalla: Pantalla): Punto {
-    const { zona, debajoDe, junto, alLado, lugar = "centro" } = escenario;
-    if (alLado) {
-        const lado = ladoLibre(alLado, pantalla);
-        if (!lado) {
-            return ubicar(alLado, false, bloque, pantalla);
+export function locateStage(stage: Stage, block: Measure, screen: Screen): Point {
+    const { zone, under, next, beside, place = "middle" } = stage;
+    if (beside) {
+        const side = freeSide(beside, screen);
+        if (!side) {
+            return locate(beside, false, block, screen);
         }
         // A la altura de la parte de arriba del panel, donde se busca.
-        const fila = limitar(alLado.fila, pantalla.filas - bloque.alto);
+        const row = limitTo(beside.row, screen.rows - block.height);
         const col =
-            lado.lado === "izquierda"
-                ? Math.max(0, alLado.col - 1 - bloque.ancho)
-                : alLado.col + alLado.ancho + 1;
-        return { fila, col };
+            side.side === "left"
+                ? Math.max(0, beside.col - 1 - block.width)
+                : beside.col + beside.width + 1;
+        return { row, col };
     }
-    if (junto) {
-        return ubicar(junto, false, bloque, pantalla);
+    if (next) {
+        return locate(next, false, block, screen);
     }
-    if (zona) {
-        const junto = ubicar(zona, false, bloque, pantalla);
-        if (!debajoDe) {
-            return junto;
+    if (zone) {
+        const next = locate(zone, false, block, screen);
+        if (!under) {
+            return next;
         }
         // Debajo del ancla, pero centrado con su propia zona.
-        const debajo = ubicar(debajoDe, false, bloque, pantalla, true);
-        return { fila: debajo.fila, col: junto.col };
+        const underneath = locate(under, false, block, screen, true);
+        return { row: underneath.row, col: next.col };
     }
-    if (lugar === "arriba") {
+    if (place === "up") {
         // Bajo la barra superior, a la derecha.
         return {
-            fila: limitar(1, pantalla.filas - bloque.alto),
-            col: limitar(pantalla.columnas - bloque.ancho - 1, pantalla.columnas - bloque.ancho),
+            row: limitTo(1, screen.rows - block.height),
+            col: limitTo(screen.columnCount - block.width - 1, screen.columnCount - block.width),
         };
     }
-    if (lugar === "abajo") {
+    if (place === "down") {
         return {
-            fila: limitar(pantalla.filas - bloque.alto, pantalla.filas - bloque.alto),
-            col: limitar(Math.floor((pantalla.columnas - bloque.ancho) / 2), pantalla.columnas - bloque.ancho),
+            row: limitTo(screen.rows - block.height, screen.rows - block.height),
+            col: limitTo(Math.floor((screen.columnCount - block.width) / 2), screen.columnCount - block.width),
         };
     }
-    return ubicar(undefined, false, bloque, pantalla);
+    return locate(undefined, false, block, screen);
 }
 
 // El lado de una zona donde cabe null con su globo, y cuántas columnas tiene:
 // la izquierda si cabe, si no la derecha.
-export function ladoLibre(
-    zona: Zona,
-    pantalla: Pantalla,
-): { lado: "izquierda" | "derecha"; columnas: number } | undefined {
-    const izquierda = zona.col - 1;
-    const derecha = pantalla.columnas - (zona.col + zona.ancho) - 1;
-    if (izquierda >= MINIMO_AL_LADO) {
-        return { lado: "izquierda", columnas: izquierda };
+export function freeSide(
+    zone: Zone,
+    screen: Screen,
+): { side: "left" | "right"; columnCount: number } | undefined {
+    const left = zone.col - 1;
+    const right = screen.columnCount - (zone.col + zone.width) - 1;
+    if (left >= MIN_BESIDE) {
+        return { side: "left", columnCount: left };
     }
-    if (derecha >= MINIMO_AL_LADO) {
-        return { lado: "derecha", columnas: derecha };
+    if (right >= MIN_BESIDE) {
+        return { side: "right", columnCount: right };
     }
     return undefined;
 }

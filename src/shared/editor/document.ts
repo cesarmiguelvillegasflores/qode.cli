@@ -1,398 +1,398 @@
-import { columnaDe, posicionEn } from "./cells.ts";
+import { columnOf, positionAt } from "./cells.ts";
 
-const segmentador = new Intl.Segmenter();
+const segmenter = new Intl.Segmenter();
 
-export interface Posicion {
-    linea: number;
+export interface Position {
+    line: number;
     // En el texto de la línea, no en la terminal.
     col: number;
 }
 
-interface Linea {
-    texto: string;
+interface Line {
+    text: string;
     // Su propio final (\n, \r\n o \r): un archivo puede mezclarlos. La última no
     // tiene.
-    fin: string;
+    end: string;
 }
 
-interface Cambio {
-    desde: Posicion;
+interface Change {
+    from: Position;
     // Por líneas y no como texto: un \r y un \n de líneas distintas que quedaran
     // juntos se leerían como un solo salto.
-    quitado: Linea[];
-    puesto: Linea[];
-    cursorAntes: Posicion;
+    removed: Line[];
+    placed: Line[];
+    cursorBefore: Position;
     // Identifica el estado del documento después del cambio.
     version: number;
     // Aún puede crecer con lo que se siga escribiendo.
-    abierto: boolean;
+    open: boolean;
 }
 
 // Qué líneas cambiaron: desde cuál, cuántas había y cuántas hay.
-export type AlCambiar = (desde: number, habia: number, hay: number) => void;
+export type OnChange = (from: number, had: number, thereIs: number) => void;
 
-const antes = (a: Posicion, b: Posicion) => a.linea < b.linea || (a.linea === b.linea && a.col < b.col);
+const before = (a: Position, b: Position) => a.line < b.line || (a.line === b.line && a.col < b.col);
 
-function partir(texto: string): Linea[] {
-    const lineas: Linea[] = [];
-    let desde = 0;
-    for (const { 0: fin, index } of texto.matchAll(/\r\n|\n|\r/g)) {
-        lineas.push({ texto: texto.slice(desde, index), fin });
-        desde = index + fin.length;
+function split(text: string): Line[] {
+    const lines: Line[] = [];
+    let from = 0;
+    for (const { 0: end, index } of text.matchAll(/\r\n|\n|\r/g)) {
+        lines.push({ text: text.slice(from, index), end });
+        from = index + end.length;
     }
-    return [...lineas, { texto: texto.slice(desde), fin: "" }];
+    return [...lines, { text: text.slice(from), end: "" }];
 }
 
-const unir = (lineas: readonly Linea[]) => lineas.map(({ texto, fin }) => texto + fin).join("");
+const combine = (lines: readonly Line[]) => lines.map(({ text, end }) => text + end).join("");
 
 /**
  * El texto de un archivo mientras se edita: cursor, selección y deshacer. Lo que no
  * se toca queda igual, también los tabuladores y el final de cada línea.
  */
-export class Documento {
-    cursor: Posicion = { linea: 0, col: 0 };
+export class EditorDocument {
+    cursor: Position = { line: 0, col: 0 };
     // El otro extremo de la selección.
-    ancla: Posicion | undefined;
-    alCambiar: AlCambiar = () => {};
-    private readonly marca: string;
-    private readonly lineas: Linea[];
-    private hechos: Cambio[] = [];
-    private deshechos: Cambio[] = [];
-    private versiones = 0;
-    private guardada = 0;
+    anchorId: Position | undefined;
+    onChange: OnChange = () => {};
+    private readonly marker: string;
+    private readonly lines: Line[];
+    private doneItems: Change[] = [];
+    private undone: Change[] = [];
+    private versionList = 0;
+    private savedOne = 0;
     // La columna de la terminal que se intenta mantener al subir y bajar.
-    private deseada: number | undefined;
+    private desired: number | undefined;
 
-    constructor(contenido: string) {
+    constructor(content: string) {
         // La marca de orden de bytes no se ve, pero se conserva.
-        this.marca = contenido.startsWith("\ufeff") ? "\ufeff" : "";
-        this.lineas = partir(contenido.slice(this.marca.length));
+        this.marker = content.startsWith("\ufeff") ? "\ufeff" : "";
+        this.lines = split(content.slice(this.marker.length));
     }
 
     get total() {
-        return this.lineas.length;
+        return this.lines.length;
     }
 
-    linea(indice: number) {
-        return this.lineas[indice]?.texto ?? "";
+    line(index: number) {
+        return this.lines[index]?.text ?? "";
     }
 
-    contenido() {
-        return this.marca + unir(this.lineas);
+    content() {
+        return this.marker + combine(this.lines);
     }
 
     /** El texto de cada línea, sin sus finales. */
-    textos() {
-        return this.lineas.map(({ texto }) => texto);
+    texts() {
+        return this.lines.map(({ text }) => text);
     }
 
     private get version() {
-        return this.hechos.at(-1)?.version ?? 0;
+        return this.doneItems.at(-1)?.version ?? 0;
     }
 
-    get modificado() {
-        return this.version !== this.guardada;
+    get modified() {
+        return this.version !== this.savedOne;
     }
 
     /** Lo que se está guardando: `confirmar()` lo da por guardado si sale bien. */
-    prepararGuardado() {
-        this.cerrarGrupo();
+    prepareSave() {
+        this.closeGroup();
         const { version } = this;
-        return { contenido: this.contenido(), confirmar: () => (this.guardada = version) };
+        return { content: this.content(), confirm: () => (this.savedOne = version) };
     }
 
-    seleccion(): [desde: Posicion, hasta: Posicion] | undefined {
-        const { ancla, cursor } = this;
-        if (!ancla || (ancla.linea === cursor.linea && ancla.col === cursor.col)) {
+    selection(): [from: Position, upTo: Position] | undefined {
+        const { anchorId, cursor } = this;
+        if (!anchorId || (anchorId.line === cursor.line && anchorId.col === cursor.col)) {
             return undefined;
         }
-        return antes(ancla, cursor) ? [ancla, cursor] : [cursor, ancla];
+        return before(anchorId, cursor) ? [anchorId, cursor] : [cursor, anchorId];
     }
 
     /** Lo seleccionado de esa línea, con su salto; `hasta` no entra. */
-    elegidoEn(indice: number): { desde: number; hasta: number } {
-        const rango = this.seleccion();
-        if (!rango || indice < rango[0].linea || indice > rango[1].linea) {
-            return { desde: 0, hasta: 0 };
+    pickedIn(index: number): { from: number; upTo: number } {
+        const range = this.selection();
+        if (!range || index < range[0].line || index > range[1].line) {
+            return { from: 0, upTo: 0 };
         }
         return {
-            desde: indice === rango[0].linea ? rango[0].col : 0,
-            hasta: indice === rango[1].linea ? rango[1].col : Infinity,
+            from: index === range[0].line ? range[0].col : 0,
+            upTo: index === range[1].line ? range[1].col : Infinity,
         };
     }
 
-    seleccionado() {
-        const rango = this.seleccion();
-        return rango ? unir(this.entre(...rango)) : "";
+    selected() {
+        const range = this.selection();
+        return range ? combine(this.between(...range)) : "";
     }
 
-    seleccionarTodo() {
-        this.irA(this.final(), false);
-        this.ancla = { linea: 0, col: 0 };
+    selectAll() {
+        this.goTo(this.end(), false);
+        this.anchorId = { line: 0, col: 0 };
     }
 
-    irA(posicion: Posicion, seleccionando: boolean) {
-        this.colocar(posicion, seleccionando);
-        this.deseada = undefined;
+    goTo(position: Position, selecting: boolean) {
+        this.place(position, selecting);
+        this.desired = undefined;
     }
 
-    mover(a: "izquierda" | "derecha" | "palabraAntes" | "palabraDespues" | "inicio" | "fin" | "principio" | "final", seleccionando: boolean) {
-        const rango = this.seleccion();
-        if (rango && !seleccionando && (a === "izquierda" || a === "derecha")) {
-            this.irA(a === "izquierda" ? rango[0] : rango[1], false);
+    move(a: "left" | "right" | "wordBefore" | "wordAfter" | "lineStart" | "lineEnd" | "documentStart" | "documentEnd", selecting: boolean) {
+        const range = this.selection();
+        if (range && !selecting && (a === "left" || a === "right")) {
+            this.goTo(a === "left" ? range[0] : range[1], false);
             return;
         }
         const { cursor } = this;
-        const texto = this.linea(cursor.linea);
-        const destinos: Record<typeof a, () => Posicion> = {
-            izquierda: () => this.anterior(cursor),
-            derecha: () => this.siguiente(cursor),
-            palabraAntes: () => this.palabraAntes(cursor),
-            palabraDespues: () => this.palabraDespues(cursor),
-            inicio: () => {
+        const text = this.line(cursor.line);
+        const targets: Record<typeof a, () => Position> = {
+            left: () => this.previous(cursor),
+            right: () => this.next(cursor),
+            wordBefore: () => this.wordBefore(cursor),
+            wordAfter: () => this.wordAfter(cursor),
+            lineStart: () => {
                 // Primero, donde empieza el texto; después, el principio.
-                const sangria = /^\s*/.exec(texto)![0].length;
-                return { linea: cursor.linea, col: cursor.col === sangria ? 0 : sangria };
+                const indentation = /^\s*/.exec(text)![0].length;
+                return { line: cursor.line, col: cursor.col === indentation ? 0 : indentation };
             },
-            fin: () => ({ linea: cursor.linea, col: texto.length }),
-            principio: () => ({ linea: 0, col: 0 }),
-            final: () => this.final(),
+            lineEnd: () => ({ line: cursor.line, col: text.length }),
+            documentStart: () => ({ line: 0, col: 0 }),
+            documentEnd: () => this.end(),
         };
-        this.irA(destinos[a](), seleccionando);
+        this.goTo(targets[a](), selecting);
     }
 
-    moverLineas(lineas: number, seleccionando: boolean) {
+    moveLines(lines: number, selecting: boolean) {
         const { cursor } = this;
-        const x = this.deseada ?? columnaDe(this.linea(cursor.linea), cursor.col);
-        const linea = cursor.linea + lineas;
-        if (linea < 0 || linea >= this.total) {
-            this.irA(linea < 0 ? { linea: 0, col: 0 } : this.final(), seleccionando);
+        const x = this.desired ?? columnOf(this.line(cursor.line), cursor.col);
+        const line = cursor.line + lines;
+        if (line < 0 || line >= this.total) {
+            this.goTo(line < 0 ? { line: 0, col: 0 } : this.end(), selecting);
             return;
         }
-        this.colocar({ linea, col: posicionEn(this.linea(linea), x) }, seleccionando);
-        this.deseada = x;
+        this.place({ line, col: positionAt(this.line(line), x) }, selecting);
+        this.desired = x;
     }
 
     /** Pone un texto en el cursor, o en lugar de lo seleccionado. */
-    escribir(texto: string) {
-        const nuevo = partir(texto.replace(/\r\n|\r|\n/g, this.finDeLinea()));
-        const esLetra = nuevo.length === 1 && /^\S$/u.test(nuevo[0]!.texto);
-        const [desde, hasta] = this.seleccion() ?? [this.cursor, this.cursor];
-        const ultimo = this.hechos.at(-1);
-        const sigue =
-            ultimo?.abierto &&
-            !this.seleccion() &&
-            esLetra &&
-            this.igual(this.tras(ultimo.desde, ultimo.puesto), desde);
-        if (sigue) {
+    write(text: string) {
+        const added = split(text.replace(/\r\n|\r|\n/g, this.lineEnding()));
+        const isLetter = added.length === 1 && /^\S$/u.test(added[0]!.text);
+        const [from, upTo] = this.selection() ?? [this.cursor, this.cursor];
+        const latest = this.doneItems.at(-1);
+        const continues =
+            latest?.open &&
+            !this.selection() &&
+            isLetter &&
+            this.equal(this.endOf(latest.from, latest.placed), from);
+        if (continues) {
             // Una palabra se deshace entera, no letra a letra.
-            this.reemplazar(desde, hasta, nuevo);
-            ultimo.puesto.at(-1)!.texto += nuevo[0]!.texto;
-            ultimo.version = ++this.versiones;
-            this.deshechos = [];
-            this.irA(this.tras(desde, nuevo), false);
+            this.replaceIt(from, upTo, added);
+            latest.placed.at(-1)!.text += added[0]!.text;
+            latest.version = ++this.versionList;
+            this.undone = [];
+            this.goTo(this.endOf(from, added), false);
             return;
         }
-        this.cambiar(desde, hasta, nuevo, esLetra);
+        this.change(from, upTo, added, isLetter);
     }
 
     /** Una línea nueva con la sangría de la actual. */
-    saltar() {
-        const [desde] = this.seleccion() ?? [this.cursor];
-        const sangria = /^[ \t]*/.exec(this.linea(desde.linea).slice(0, desde.col))![0];
-        this.escribir(`\n${sangria}`);
+    skip() {
+        const [from] = this.selection() ?? [this.cursor];
+        const indentation = /^[ \t]*/.exec(this.line(from.line).slice(0, from.col))![0];
+        this.write(`\n${indentation}`);
     }
 
-    borrar(que: "antes" | "despues" | "palabraAntes" | "palabraDespues") {
-        const rango = this.seleccion();
+    erase(what: "before" | "after" | "wordBefore" | "wordAfter") {
+        const range = this.selection();
         const { cursor } = this;
-        const [desde, hasta] =
-            rango ??
-            (que === "antes"
-                ? [this.anterior(cursor), cursor]
-                : que === "despues"
-                  ? [cursor, this.siguiente(cursor)]
-                  : que === "palabraAntes"
-                    ? [this.palabraAntes(cursor), cursor]
-                    : [cursor, this.palabraDespues(cursor)]);
-        if (!this.igual(desde, hasta)) {
-            this.cambiar(desde, hasta, partir(""), false);
+        const [from, upTo] =
+            range ??
+            (what === "before"
+                ? [this.previous(cursor), cursor]
+                : what === "after"
+                  ? [cursor, this.next(cursor)]
+                  : what === "wordBefore"
+                    ? [this.wordBefore(cursor), cursor]
+                    : [cursor, this.wordAfter(cursor)]);
+        if (!this.equal(from, upTo)) {
+            this.change(from, upTo, split(""), false);
         }
     }
 
     /** Tab: con varias líneas seleccionadas las mete hacia dentro. */
-    sangrar() {
-        const rango = this.seleccion();
-        if (rango && rango[0].linea !== rango[1].linea) {
-            const unidad = this.unidadDeSangria();
-            this.cambiarLineas((texto) => (texto === "" ? texto : unidad + texto));
+    indent() {
+        const range = this.selection();
+        if (range && range[0].line !== range[1].line) {
+            const unit = this.indentUnit();
+            this.changeLines((text) => (text === "" ? text : unit + text));
         } else {
-            const unidad = this.unidadDeSangria();
-            const [desde] = rango ?? [this.cursor];
-            const x = columnaDe(this.linea(desde.linea), desde.col);
-            this.escribir(unidad === "\t" ? unidad : " ".repeat(unidad.length - (x % unidad.length)));
+            const unit = this.indentUnit();
+            const [from] = range ?? [this.cursor];
+            const x = columnOf(this.line(from.line), from.col);
+            this.write(unit === "\t" ? unit : " ".repeat(unit.length - (x % unit.length)));
         }
     }
 
-    dessangrar() {
-        const unidad = this.unidadDeSangria();
-        const espacios = unidad === "\t" ? 4 : unidad.length;
-        this.cambiarLineas((texto) => texto.replace(new RegExp(`^(\\t| {1,${espacios}})`), ""));
+    unindent() {
+        const unit = this.indentUnit();
+        const spaces = unit === "\t" ? 4 : unit.length;
+        this.changeLines((text) => text.replace(new RegExp(`^(\\t| {1,${spaces}})`), ""));
     }
 
-    deshacer() {
-        const cambio = this.hechos.pop();
-        if (cambio) {
-            this.reemplazar(cambio.desde, this.tras(cambio.desde, cambio.puesto), cambio.quitado);
-            this.deshechos.push({ ...cambio, abierto: false });
-            this.irA(cambio.cursorAntes, false);
+    undo() {
+        const change = this.doneItems.pop();
+        if (change) {
+            this.replaceIt(change.from, this.endOf(change.from, change.placed), change.removed);
+            this.undone.push({ ...change, open: false });
+            this.goTo(change.cursorBefore, false);
         }
-        return cambio !== undefined;
+        return change !== undefined;
     }
 
-    rehacer() {
-        const cambio = this.deshechos.pop();
-        if (cambio) {
-            this.reemplazar(cambio.desde, this.tras(cambio.desde, cambio.quitado), cambio.puesto);
-            this.hechos.push(cambio);
-            this.irA(this.tras(cambio.desde, cambio.puesto), false);
+    redo() {
+        const change = this.undone.pop();
+        if (change) {
+            this.replaceIt(change.from, this.endOf(change.from, change.removed), change.placed);
+            this.doneItems.push(change);
+            this.goTo(this.endOf(change.from, change.placed), false);
         }
-        return cambio !== undefined;
+        return change !== undefined;
     }
 
-    private cambiar(desde: Posicion, hasta: Posicion, puesto: Linea[], abierto: boolean) {
-        const quitado = this.entre(desde, hasta);
-        this.cerrarGrupo();
-        this.hechos.push({ desde, quitado, puesto, cursorAntes: this.cursor, version: ++this.versiones, abierto });
-        this.deshechos = [];
-        this.reemplazar(desde, hasta, puesto);
-        this.irA(this.tras(desde, puesto), false);
+    private change(from: Position, upTo: Position, placed: Line[], isOpen: boolean) {
+        const removed = this.between(from, upTo);
+        this.closeGroup();
+        this.doneItems.push({ from, removed, placed, cursorBefore: this.cursor, version: ++this.versionList, open: isOpen });
+        this.undone = [];
+        this.replaceIt(from, upTo, placed);
+        this.goTo(this.endOf(from, placed), false);
     }
 
     // Cambia el principio de las líneas seleccionadas en un solo paso, sin perder
     // la selección.
-    private cambiarLineas(cambio: (texto: string) => string) {
-        const [desde, hasta] = this.seleccion() ?? [this.cursor, this.cursor];
+    private changeLines(change: (text: string) => string) {
+        const [from, upTo] = this.selection() ?? [this.cursor, this.cursor];
         // Una línea de la que solo está seleccionado el salto anterior no cuenta.
-        const ultima = hasta.linea > desde.linea && hasta.col === 0 ? hasta.linea - 1 : hasta.linea;
-        const inicio = { linea: desde.linea, col: 0 };
-        const final = { linea: ultima, col: this.linea(ultima).length };
-        const lineas = this.entre(inicio, final);
-        const nuevo = lineas.map(({ texto, fin }) => ({ texto: cambio(texto), fin }));
-        if (nuevo.every(({ texto }, i) => texto === lineas[i]!.texto)) {
+        const lastOne = upTo.line > from.line && upTo.col === 0 ? upTo.line - 1 : upTo.line;
+        const start = { line: from.line, col: 0 };
+        const end = { line: lastOne, col: this.line(lastOne).length };
+        const lines = this.between(start, end);
+        const added = lines.map(({ text, end }) => ({ text: change(text), end }));
+        if (added.every(({ text }, i) => text === lines[i]!.text)) {
             return;
         }
-        const { cursor, ancla } = this;
-        const corridas = new Map(lineas.map(({ texto }, i) => [desde.linea + i, cambio(texto).length - texto.length]));
-        const correr = ({ linea, col }: Posicion) => ({
-            linea,
-            col: Math.max(0, col + (col === 0 && this.seleccion() ? 0 : (corridas.get(linea) ?? 0))),
+        const { cursor, anchorId } = this;
+        const runs = new Map(lines.map(({ text }, i) => [from.line + i, change(text).length - text.length]));
+        const runIt = ({ line, col }: Position) => ({
+            line,
+            col: Math.max(0, col + (col === 0 && this.selection() ? 0 : (runs.get(line) ?? 0))),
         });
-        const destinos = [correr(cursor), ancla && correr(ancla)] as const;
-        this.cambiar(inicio, final, nuevo, false);
-        this.irA(destinos[0], false);
-        this.ancla = destinos[1];
+        const targets = [runIt(cursor), anchorId && runIt(anchorId)] as const;
+        this.change(start, end, added, false);
+        this.goTo(targets[0], false);
+        this.anchorId = targets[1];
     }
 
-    private cerrarGrupo() {
-        const ultimo = this.hechos.at(-1);
-        if (ultimo) {
-            ultimo.abierto = false;
+    private closeGroup() {
+        const latest = this.doneItems.at(-1);
+        if (latest) {
+            latest.open = false;
         }
     }
 
-    private colocar(posicion: Posicion, seleccionando: boolean) {
-        this.ancla = seleccionando ? (this.ancla ?? this.cursor) : undefined;
-        const linea = Math.max(0, Math.min(posicion.linea, this.total - 1));
-        const texto = this.linea(linea);
-        const col = Math.max(0, Math.min(posicion.col, texto.length));
+    private place(position: Position, selecting: boolean) {
+        this.anchorId = selecting ? (this.anchorId ?? this.cursor) : undefined;
+        const line = Math.max(0, Math.min(position.line, this.total - 1));
+        const text = this.line(line);
+        const col = Math.max(0, Math.min(position.col, text.length));
         // Nunca en medio de un carácter de varias unidades, como un emoji.
-        this.cursor = { linea, col: segmentador.segment(texto).containing(col)?.index ?? col };
+        this.cursor = { line, col: segmenter.segment(text).containing(col)?.index ?? col };
     }
 
-    private reemplazar(desde: Posicion, hasta: Posicion, nuevo: readonly Linea[]) {
-        const nuevas = nuevo.map((linea) => ({ ...linea }));
-        const ultima = this.lineas[hasta.linea]!;
-        nuevas[0]!.texto = this.linea(desde.linea).slice(0, desde.col) + nuevas[0]!.texto;
-        const final = nuevas.at(-1)!;
-        final.texto += ultima.texto.slice(hasta.col);
-        final.fin = ultima.fin;
-        const habia = hasta.linea - desde.linea + 1;
-        this.lineas.splice(desde.linea, habia, ...nuevas);
-        this.alCambiar(desde.linea, habia, nuevas.length);
+    private replaceIt(from: Position, upTo: Position, added: readonly Line[]) {
+        const newOnes = added.map((line) => ({ ...line }));
+        const lastOne = this.lines[upTo.line]!;
+        newOnes[0]!.text = this.line(from.line).slice(0, from.col) + newOnes[0]!.text;
+        const end = newOnes.at(-1)!;
+        end.text += lastOne.text.slice(upTo.col);
+        end.end = lastOne.end;
+        const had = upTo.line - from.line + 1;
+        this.lines.splice(from.line, had, ...newOnes);
+        this.onChange(from.line, had, newOnes.length);
     }
 
     // Un trozo del documento: su última línea no lleva final, como al partir un texto.
-    private entre(desde: Posicion, hasta: Posicion): Linea[] {
-        return this.lineas.slice(desde.linea, hasta.linea + 1).map(({ texto, fin }, i) => {
-            const esUltima = desde.linea + i === hasta.linea;
+    private between(from: Position, upTo: Position): Line[] {
+        return this.lines.slice(from.line, upTo.line + 1).map(({ text, end }, i) => {
+            const isLast = from.line + i === upTo.line;
             return {
-                texto: texto.slice(i === 0 ? desde.col : 0, esUltima ? hasta.col : undefined),
-                fin: esUltima ? "" : fin,
+                text: text.slice(i === 0 ? from.col : 0, isLast ? upTo.col : undefined),
+                end: isLast ? "" : end,
             };
         });
     }
 
     // Dónde acaba un trozo que empieza en esa posición.
-    private tras(desde: Posicion, lineas: readonly Linea[]): Posicion {
-        const { length } = lineas.at(-1)!.texto;
-        return lineas.length === 1
-            ? { linea: desde.linea, col: desde.col + length }
-            : { linea: desde.linea + lineas.length - 1, col: length };
+    private endOf(from: Position, lines: readonly Line[]): Position {
+        const { length } = lines.at(-1)!.text;
+        return lines.length === 1
+            ? { line: from.line, col: from.col + length }
+            : { line: from.line + lines.length - 1, col: length };
     }
 
-    private final(): Posicion {
-        const linea = this.total - 1;
-        return { linea, col: this.linea(linea).length };
+    private end(): Position {
+        const line = this.total - 1;
+        return { line, col: this.line(line).length };
     }
 
-    private igual(a: Posicion, b: Posicion) {
-        return a.linea === b.linea && a.col === b.col;
+    private equal(a: Position, b: Position) {
+        return a.line === b.line && a.col === b.col;
     }
 
-    private anterior({ linea, col }: Posicion): Posicion {
+    private previous({ line, col }: Position): Position {
         if (col > 0) {
-            return { linea, col: segmentador.segment(this.linea(linea)).containing(col - 1)!.index };
+            return { line, col: segmenter.segment(this.line(line)).containing(col - 1)!.index };
         }
-        return linea > 0 ? { linea: linea - 1, col: this.linea(linea - 1).length } : { linea, col };
+        return line > 0 ? { line: line - 1, col: this.line(line - 1).length } : { line, col };
     }
 
-    private siguiente({ linea, col }: Posicion): Posicion {
-        const letra = segmentador.segment(this.linea(linea)).containing(col);
-        if (letra) {
-            return { linea, col: letra.index + letra.segment.length };
+    private next({ line, col }: Position): Position {
+        const letter = segmenter.segment(this.line(line)).containing(col);
+        if (letter) {
+            return { line, col: letter.index + letter.segment.length };
         }
-        return linea < this.total - 1 ? { linea: linea + 1, col: 0 } : { linea, col };
+        return line < this.total - 1 ? { line: line + 1, col: 0 } : { line, col };
     }
 
-    private palabraAntes(posicion: Posicion): Posicion {
-        const { linea, col } = posicion;
+    private wordBefore(position: Position): Position {
+        const { line, col } = position;
         if (col === 0) {
-            return this.anterior(posicion);
+            return this.previous(position);
         }
-        const resto = this.linea(linea).slice(0, col).replace(/([\p{L}\p{M}\p{N}_]+|[^\p{L}\p{M}\p{N}_\s]+|^)\s*$/u, "");
-        return { linea, col: resto.length };
+        const rest = this.line(line).slice(0, col).replace(/([\p{L}\p{M}\p{N}_]+|[^\p{L}\p{M}\p{N}_\s]+|^)\s*$/u, "");
+        return { line, col: rest.length };
     }
 
-    private palabraDespues(posicion: Posicion): Posicion {
-        const { linea, col } = posicion;
-        const resto = this.linea(linea).slice(col);
-        if (resto === "") {
-            return this.siguiente(posicion);
+    private wordAfter(position: Position): Position {
+        const { line, col } = position;
+        const rest = this.line(line).slice(col);
+        if (rest === "") {
+            return this.next(position);
         }
-        return { linea, col: col + /^\s*([\p{L}\p{M}\p{N}_]+|[^\p{L}\p{M}\p{N}_\s]+|$)/u.exec(resto)![0].length };
+        return { line, col: col + /^\s*([\p{L}\p{M}\p{N}_]+|[^\p{L}\p{M}\p{N}_\s]+|$)/u.exec(rest)![0].length };
     }
 
     // Los que ya usa el archivo.
-    private finDeLinea() {
-        return this.lineas[0]!.fin || "\n";
+    private lineEnding() {
+        return this.lines[0]!.end || "\n";
     }
 
-    private unidadDeSangria() {
-        for (const { texto } of this.lineas) {
-            const sangria = /^(\t| {2,8}(?=\S))/.exec(texto)?.[0];
-            if (sangria) {
-                return sangria;
+    private indentUnit() {
+        for (const { text } of this.lines) {
+            const indentation = /^(\t| {2,8}(?=\S))/.exec(text)?.[0];
+            if (indentation) {
+                return indentation;
             }
         }
         return "    ";

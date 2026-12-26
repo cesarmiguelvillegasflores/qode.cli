@@ -5,7 +5,7 @@
 // "git commit -m clean" ni con "git status && npm run clean".
 const GIT = String.raw`\bgit(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+`;
 
-const PATRONES = [
+const PATTERNS = [
     /\b(sudo|doas)\b/,
     // rm recursivo, con o sin -f: sin terminal, rm tampoco pide confirmación.
     /\brm\b[^]*?(?<![\w-])(-[a-z]*r|--r)/i,
@@ -35,16 +35,16 @@ const PATRONES = [
     /\b(npm|pnpm|yarn|bun)\b[^;&|\n]*?\spublish(?![\w:-])/,
 ];
 
-export function esPeligroso(comando: string) {
-    const unido = comando.replace(/\\\n/g, "");
+export function isDangerous(command: string) {
+    const joined = command.replace(/\\\n/g, "");
     // Una ruta con espacios entre comillas es un solo argumento, pero
     // bash -c "git clean" es un comando: se prueban las dos lecturas.
-    const agrupado = unido.replace(/"[^"]*"|'[^']*'|\\\s/g, (texto) =>
-        texto.replace(/\s/g, "_"),
+    const grouped = joined.replace(/"[^"]*"|'[^']*'|\\\s/g, (text) =>
+        text.replace(/\s/g, "_"),
     );
-    return [unido, agrupado].some((lectura) => {
+    return [joined, grouped].some((reading) => {
         // Quita comillas y barras: "rm", \rm o r''m son rm.
-        const normalizado = lectura.replace(/["'\\]/g, "");
-        return PATRONES.some((patron) => patron.test(normalizado));
+        const normalized = reading.replace(/["'\\]/g, "");
+        return PATTERNS.some((pattern) => pattern.test(normalized));
     });
 }

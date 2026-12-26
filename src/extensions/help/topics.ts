@@ -1,23 +1,23 @@
 import { fuzzyFilter } from "@earendil-works/pi-tui";
-import type { Elemento } from "../../shared/rows.ts";
-import { textos } from "./texts.ts";
-import type { IdGrupo, IdTema } from "./texts.ts";
+import type { Item } from "../../shared/rows.ts";
+import { texts } from "./texts.ts";
+import type { GroupId, TopicId } from "./texts.ts";
 
-export interface Tema {
-    id: IdTema;
-    grupo: IdGrupo;
+export interface Topic {
+    id: TopicId;
+    group: GroupId;
     // Lo que el modelo debe saber de Pi y de qode para dar la lección sin
     // inventar. Sale de la documentación de Pi (node_modules/@earendil-works/
     // pi-coding-agent/docs/) y de CLAUDE.md: revísalo al actualizar Pi.
-    datos: string;
+    data: string;
 }
 
 // Los temas, en el orden en que se muestran.
-export const TEMAS: readonly Tema[] = [
+export const TOPICS: readonly Topic[] = [
     {
-        id: "agente",
-        grupo: "basicos",
-        datos:
+        id: "agent",
+        group: "basics",
+        data:
             "qode.cli is a coding agent built on pi. An agent is a loop: the user's message goes to " +
             "a model, the model answers with text and tool calls (read files, run bash commands, " +
             "edit or write files), qode.cli runs the tools and sends the results back, turn after " +
@@ -26,9 +26,9 @@ export const TEMAS: readonly Tema[] = [
             "every tool except read, grep, find and ls asks the user for permission first.",
     },
     {
-        id: "modelo",
-        grupo: "basicos",
-        datos:
+        id: "model",
+        group: "basics",
+        data:
             "The model (an LLM) is the AI that reads the conversation and writes the answers; the " +
             "agent is the program around it. /model or Ctrl+L opens the model selector; " +
             "/scoped-models chooses which models to cycle through. The current " +
@@ -38,9 +38,9 @@ export const TEMAS: readonly Tema[] = [
             "connected (/login).",
     },
     {
-        id: "proveedor",
-        grupo: "basicos",
-        datos:
+        id: "provider",
+        group: "basics",
+        data:
             "A provider is the company or server that runs the model: Anthropic, OpenAI, Google " +
             "Gemini, OpenRouter, GitHub Copilot, Mistral, Groq… or a local server such as Ollama, " +
             "LM Studio or vLLM. /login [provider] signs in through the browser (to use a " +
@@ -51,9 +51,9 @@ export const TEMAS: readonly Tema[] = [
             "added in models.json in the agent directory. After /login, pick a model with /model.",
     },
     {
-        id: "contexto",
-        grupo: "basicos",
-        datos:
+        id: "context",
+        group: "basics",
+        data:
             "Models read and write text as tokens, pieces of words (in English roughly four " +
             "characters each). Providers charge per token. The context window is the maximum number " +
             "of tokens a model can take in one request: the system prompt, context files " +
@@ -65,9 +65,9 @@ export const TEMAS: readonly Tema[] = [
             "with an empty context.",
     },
     {
-        id: "razonamiento",
-        grupo: "basicos",
-        datos:
+        id: "reasoning",
+        group: "basics",
+        data:
             "The thinking level sets how much the model reasons before answering: off, minimal, " +
             "low, medium, high, and on some models xhigh or max. More thinking helps with hard " +
             "problems but is slower and uses more tokens. /thinking selects the level and " +
@@ -76,9 +76,9 @@ export const TEMAS: readonly Tema[] = [
             "bar shows the current level next to the model, in a color that changes with it. Models without reasoning have no levels.",
     },
     {
-        id: "herramientas",
-        grupo: "usar",
-        datos:
+        id: "tools",
+        group: "use",
+        data:
             "Tools are the actions the model can request. pi enables read, bash, edit and write by " +
             "default, and qode.cli also enables grep, find and ls, unless the defaultTools setting " +
             "in settings.json removes them (for example [\"-grep\"]) or lists the tools to use; " +
@@ -109,9 +109,9 @@ export const TEMAS: readonly Tema[] = [
             "output.",
     },
     {
-        id: "sesiones",
-        grupo: "usar",
-        datos:
+        id: "sessions",
+        group: "use",
+        data:
             "A session is a saved conversation (a JSONL file under ~/.pi/agent/sessions/, grouped by " +
             "folder). /new starts an empty session; /resume opens a picker of earlier ones; Alt+R, /qode:sessions or a click on the session in the STATS panel (ESTADO in Spanish) opens this project's sessions, where Enter opens one and Tab renames it; " +
             "`qode --continue` reopens the latest one in the current folder. A session is a tree: " +
@@ -122,9 +122,9 @@ export const TEMAS: readonly Tema[] = [
             "for an unrelated task keeps the context small and focused.",
     },
     {
-        id: "compactar",
-        grupo: "usar",
-        datos:
+        id: "compaction",
+        group: "use",
+        data:
             "Compaction summarizes older messages to free context: pi adds a summary and keeps the " +
             "recent messages, and the original entries stay in the session file. It happens " +
             "automatically when the context approaches the model's limit, or manually with " +
@@ -132,9 +132,9 @@ export const TEMAS: readonly Tema[] = [
             "database`. A summary loses details, so for a new unrelated task /new is often better.",
     },
     {
-        id: "comandos",
-        grupo: "usar",
-        datos:
+        id: "commands",
+        group: "use",
+        data:
             "Slash commands are typed in the chat starting with /. In qode.cli: Ctrl+P opens the " +
             "command menu (type to filter, Enter runs, Tab writes the command to add arguments); " +
             "Ctrl+K or F1, or /hotkeys, opens the keyboard shortcuts panel; Ctrl+H or /help opens " +
@@ -146,9 +146,9 @@ export const TEMAS: readonly Tema[] = [
             "`!!` runs it without sending the output.",
     },
     {
-        id: "flujo",
-        grupo: "usar",
-        datos:
+        id: "workflow",
+        group: "use",
+        data:
             "qode.cli has a workflow the model follows on every request: it changes files only when " +
             "asked, explores first, asks the user only what only they can decide, and sizes the task. " +
             "A task is small when someone could finish it from the request and git diff alone: it " +
@@ -163,8 +163,8 @@ export const TEMAS: readonly Tema[] = [
     },
     {
         id: "skills",
-        grupo: "ampliar",
-        datos:
+        group: "extend",
+        data:
             "A skill is a folder with a SKILL.md file: frontmatter with `name` and `description`, " +
             "then instructions; it can bundle scripts, references and assets. pi lists only each " +
             "skill's name and description in the system prompt and the model reads the full " +
@@ -176,8 +176,8 @@ export const TEMAS: readonly Tema[] = [
     },
     {
         id: "mcp",
-        grupo: "ampliar",
-        datos:
+        group: "extend",
+        data:
             "MCP (Model Context Protocol) is a standard way to connect an agent to external " +
             "programs (servers) that provide tools and resources: databases, browsers, issue " +
             "trackers, documentation… Servers run locally over stdio or remotely over HTTP; a server " +
@@ -194,9 +194,9 @@ export const TEMAS: readonly Tema[] = [
             "tool call.",
     },
     {
-        id: "plantillas",
-        grupo: "ampliar",
-        datos:
+        id: "templates",
+        group: "extend",
+        data:
             "A prompt template is a Markdown file whose name becomes a command: " +
             "~/.pi/agent/prompts/review.md is /review (project templates go in .pi/prompts/). " +
             "Optional frontmatter has `description` and `argument-hint`. The body can use " +
@@ -206,9 +206,9 @@ export const TEMAS: readonly Tema[] = [
             "longer instructions with supporting files.",
     },
     {
-        id: "extensiones",
-        grupo: "ampliar",
-        datos:
+        id: "extensions",
+        group: "extend",
+        data:
             "Extensions are TypeScript modules that add behavior to pi: commands, keyboard " +
             "shortcuts, tools, interface elements and reactions to events. qode.cli itself is pi " +
             "plus its own extensions (permissions, start screen, top bar, side panels, changes, themes, welcome, command " +
@@ -219,9 +219,9 @@ export const TEMAS: readonly Tema[] = [
             "Project extensions load only after the project is trusted (/trust).",
     },
     {
-        id: "archivos-contexto",
-        grupo: "ampliar",
-        datos:
+        id: "context-files",
+        group: "extend",
+        data:
             "Context files are Markdown instructions added to every request: AGENTS.md or " +
             "CLAUDE.md in the working folder and in its parent folders, plus AGENTS.md in " +
             "~/.pi/agent/ for every project. They are the place for project conventions: how to " +
@@ -232,31 +232,31 @@ export const TEMAS: readonly Tema[] = [
     },
 ];
 
-export function buscarTema(id: string) {
-    return TEMAS.find((tema) => tema.id === id);
+export function findTopic(id: string) {
+    return TOPICS.find((topic) => topic.id === id);
 }
 
 // Lo que se elige en la charla: un tema o escribir una pregunta.
-export interface Opcion extends Elemento {
-    id: IdTema | "otra";
+export interface Option extends Item {
+    id: TopicId | "other";
 }
 
-export function opciones(): Opcion[] {
-    const t = textos();
+export function options(): Option[] {
+    const t = texts();
     return [
-        ...TEMAS.map(({ id, grupo }) => ({ id, grupo: t.grupos[grupo], titulo: t.temas[id].titulo })),
-        { id: "otra", grupo: t.grupos.otra, titulo: t.otra },
+        ...TOPICS.map(({ id, group }) => ({ id, group: t.groups[group], title: t.topics[id].title })),
+        { id: "other", group: t.groups.other, title: t.other },
     ];
 }
 
 // Busca por el título y por el id. «Preguntar otra cosa» sale siempre, al
 // final: lo buscado puede no ser un tema.
-export function filtrarOpciones(lista: Opcion[], busqueda: string) {
-    const texto = busqueda.trim();
-    if (texto === "") {
-        return lista;
+export function filterOptions(list: Option[], search: string) {
+    const text = search.trim();
+    if (text === "") {
+        return list;
     }
-    const temas = lista.filter(({ id }) => id !== "otra");
-    const otra = lista.filter(({ id }) => id === "otra");
-    return [...fuzzyFilter(temas, texto, ({ id, titulo }) => `${titulo} ${id}`), ...otra];
+    const topics = list.filter(({ id }) => id !== "other");
+    const another = list.filter(({ id }) => id === "other");
+    return [...fuzzyFilter(topics, text, ({ id, title }) => `${title} ${id}`), ...another];
 }

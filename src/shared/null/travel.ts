@@ -1,55 +1,55 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
-import { pintarCon } from "../roles.ts";
-import { marcar, transparentar } from "../transparency.ts";
-import type { Zona } from "../zones.ts";
-import { FOTOGRAMA_VIAJE, abrirCapa, mover } from "./layer.ts";
-import { dibujarPose, duracionDe, enCamino, poseEn } from "./motion.ts";
-import { trazoDe } from "./size.ts";
+import { paintWith } from "../roles.ts";
+import { mark, makeTransparent } from "../transparency.ts";
+import type { Zone } from "../zones.ts";
+import { TRAVEL_FRAME, openLayer, move } from "./layer.ts";
+import { drawPose, durationOf, onTheWay, poseAt } from "./motion.ts";
+import { strokeOf } from "./size.ts";
 
-export interface OpcionesViaje {
+export interface TravelOptions {
     tui: TUI;
-    tema: () => Theme;
-    desde: Zona;
+    topic: () => Theme;
+    from: Zone;
     // Se pide en cada fotograma: la terminal puede cambiar de tamaño.
-    hasta: () => Zona;
-    alLlegar: () => void;
+    upTo: () => Zone;
+    onArrive: () => void;
 }
 
 // null se desliza, sin hablar, de un dibujo suyo a otro, cambiando de tamaño
 // por el camino. Devuelve cómo interrumpirlo: entonces no llega.
-export function viajar({ tui, tema, desde, hasta, alLlegar }: OpcionesViaje): () => void {
-    transparentar(tui);
-    const capa = abrirCapa(tui);
-    const trazo = trazoDe(process.env);
-    const comienzo = Date.now();
+export function travel({ tui, topic, from, upTo, onArrive }: TravelOptions): () => void {
+    makeTransparent(tui);
+    const layer = openLayer(tui);
+    const stroke = strokeOf(process.env);
+    const beginning = Date.now();
 
-    function dibujar() {
-        const pantalla = { filas: tui.terminal.rows, columnas: tui.terminal.columns };
-        const salida = poseEn(desde, pantalla);
-        const llegada = poseEn(hasta(), pantalla);
-        const ms = Date.now() - comienzo;
-        if (ms >= duracionDe(salida, llegada)) {
-            interrumpir();
-            alLlegar();
+    function draw() {
+        const screen = { rows: tui.terminal.rows, columnCount: tui.terminal.columns };
+        const output = poseAt(from, screen);
+        const arrival = poseAt(upTo(), screen);
+        const ms = Date.now() - beginning;
+        if (ms >= durationOf(output, arrival)) {
+            interrupt();
+            onArrive();
             return;
         }
-        const { punto, lineas } = dibujarPose(enCamino(salida, llegada, ms), 0, trazo);
-        mover(
-            capa,
-            punto,
-            lineas.map((linea) => pintarCon(tui, tema(), "logo", linea)),
+        const { dot, lines } = drawPose(onTheWay(output, arrival, ms), 0, stroke);
+        move(
+            layer,
+            dot,
+            lines.map((line) => paintWith(tui, topic(), "logo", line)),
         );
-        marcar(capa.lineas);
+        mark(layer.lines);
         tui.requestRender();
     }
-    function interrumpir() {
-        clearInterval(reloj);
-        capa.handle.hide();
+    function interrupt() {
+        clearInterval(clock);
+        layer.handle.hide();
     }
 
-    const reloj = setInterval(dibujar, FOTOGRAMA_VIAJE);
-    reloj.unref();
-    dibujar();
-    return interrumpir;
+    const clock = setInterval(draw, TRAVEL_FRAME);
+    clock.unref();
+    draw();
+    return interrupt;
 }

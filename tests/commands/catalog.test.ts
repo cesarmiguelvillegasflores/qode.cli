@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CombinedAutocompleteProvider } from "@earendil-works/pi-tui";
-import { filtrarComandos, leerComandos } from "../../src/extensions/commands/catalog.ts";
-import type { Origen } from "../../src/extensions/commands/catalog.ts";
+import { filterCommands, readCommands } from "../../src/extensions/commands/catalog.ts";
+import type { Origin } from "../../src/extensions/commands/catalog.ts";
 
-const proveedor = new CombinedAutocompleteProvider(
+const provider = new CombinedAutocompleteProvider(
     [
         { name: "quit", description: "Quit" },
         { name: "new", description: "Start a new session" },
@@ -15,30 +15,30 @@ const proveedor = new CombinedAutocompleteProvider(
     ],
     "/",
 );
-const ORIGENES = new Map<string, Origen>([
+const ORIGINS = new Map<string, Origin>([
     ["skill:revisar", "skill"],
     ["mia", "extension"],
 ]);
 
 test("agrupa y ordena todos los comandos, en una línea y sin secuencias", async () => {
-    assert.deepEqual(await leerComandos(proveedor, ORIGENES), [
-        { nombre: "model", grupo: "Suggested", titulo: "Switch model", detalle: "/model", accion: "app.model.select" },
-        { nombre: "new", grupo: "Suggested", titulo: "New session", detalle: "/new", accion: "app.session.new" },
-        { nombre: "quit", grupo: "System", titulo: "Exit the app", detalle: "/quit", accion: "app.exit" },
-        { nombre: "futuro", grupo: "Other", titulo: "/futuro", detalle: "De otra versión de Pi" },
-        { nombre: "mia", grupo: "Extensions", titulo: "/mia", detalle: "" },
-        { nombre: "skill:revisar", grupo: "Skills", titulo: "revisar", detalle: "Primera línea \\u001b[31m" },
+    assert.deepEqual(await readCommands(provider, ORIGINS), [
+        { name: "model", group: "Suggested", title: "Switch model", detail: "/model", action: "app.model.select" },
+        { name: "new", group: "Suggested", title: "New session", detail: "/new", action: "app.session.new" },
+        { name: "quit", group: "System", title: "Exit the app", detail: "/quit", action: "app.exit" },
+        { name: "futuro", group: "Other", title: "/futuro", detail: "De otra versión de Pi" },
+        { name: "mia", group: "Extensions", title: "/mia", detail: "" },
+        { name: "skill:revisar", group: "Skills", title: "revisar", detail: "Primera línea \\u001b[31m" },
     ]);
 });
 
 test("busca por título y por comando, con o sin barra", async () => {
-    const comandos = await leerComandos(proveedor, ORIGENES);
-    const nombres = (busqueda: string) =>
-        filtrarComandos(comandos, busqueda).map(({ nombre }) => nombre);
-    assert.equal(nombres("").length, 6);
-    assert.equal(nombres("/model")[0], "model");
-    assert.equal(nombres("exit")[0], "quit");
-    assert.equal(nombres("quit")[0], "quit");
-    assert.deepEqual(nombres("revisar"), ["skill:revisar"]);
-    assert.deepEqual(nombres("zzz"), []);
+    const commands = await readCommands(provider, ORIGINS);
+    const names = (search: string) =>
+        filterCommands(commands, search).map(({ name }) => name);
+    assert.equal(names("").length, 6);
+    assert.equal(names("/model")[0], "model");
+    assert.equal(names("exit")[0], "quit");
+    assert.equal(names("quit")[0], "quit");
+    assert.deepEqual(names("revisar"), ["skill:revisar"]);
+    assert.deepEqual(names("zzz"), []);
 });

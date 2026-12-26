@@ -1,31 +1,31 @@
-import { crearTextos } from "../../shared/language.ts";
+import { createTexts } from "../../shared/language.ts";
 
-export const textos = crearTextos({
+export const texts = createTexts({
     en: {
-        comandos: "commands",
-        parar: "stop",
-        ayuda: "help",
-        salir: "exit",
-        empezar: { antes: "Press ", tecla: "Enter", despues: " to start creating" },
+        commands: "commands",
+        stop: "stop",
+        help: "help",
+        exit: "exit",
+        start: { before: "Press ", key: "Enter", after: " to start creating" },
         version: "VERSION",
-        ruta: "PATH",
+        path: "PATH",
         git: "GIT",
-        herramientas: "TOOLS",
-        activas: (n: number) => `${n} active`,
+        tools: "TOOLS",
+        activeOnes: (n: number) => `${n} active`,
         // Sin repositorio o con HEAD separado.
-        sinRama: "—",
+        noBranch: "—",
     },
     es: {
-        comandos: "comandos",
-        parar: "parar",
-        ayuda: "ayuda",
-        salir: "salir",
-        empezar: { antes: "Pulsa ", tecla: "Enter", despues: " para empezar a crear" },
+        commands: "comandos",
+        stop: "parar",
+        help: "ayuda",
+        exit: "salir",
+        start: { before: "Pulsa ", key: "Enter", after: " para empezar a crear" },
         version: "VERSIÓN",
-        ruta: "RUTA",
+        path: "RUTA",
         git: "GIT",
-        herramientas: "HERRAMIENTAS",
-        activas: (n: number) => `${n} ${n === 1 ? "activa" : "activas"}`,
-        sinRama: "—",
+        tools: "HERRAMIENTAS",
+        activeOnes: (n: number) => `${n} ${n === 1 ? "activa" : "activas"}`,
+        noBranch: "—",
     },
 });

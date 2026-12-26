@@ -1,8 +1,8 @@
 // Con menos, el dato no es fiable: la respuesta llegó casi de golpe.
-const MINIMO_MS = 250;
+const MIN_MS = 250;
 
 // Lo que interesa de un mensaje terminado.
-export interface Respuesta {
+export interface Reply {
     stopReason?: string;
     usage?: { output?: number };
 }
@@ -11,31 +11,31 @@ export interface Respuesta {
 // reloj empieza con lo primero que escribe, así que no cuenta lo que tarda en
 // leer el mensaje. Una respuesta cortada, con error o que llega de golpe deja
 // la medida anterior.
-export function crearVelocimetro(ahora: () => number = () => performance.now()) {
-    let desde: number | undefined;
-    let velocidad: number | null = null;
+export function createSpeedometer(now: () => number = () => performance.now()) {
+    let from: number | undefined;
+    let speed: number | null = null;
     return {
-        get velocidad() {
-            return velocidad;
+        get speed() {
+            return speed;
         },
-        empezar() {
-            desde = undefined;
+        start() {
+            from = undefined;
         },
-        escribir() {
-            desde ??= ahora();
+        write() {
+            from ??= now();
         },
-        terminar({ stopReason, usage }: Respuesta) {
-            const ms = desde === undefined ? 0 : ahora() - desde;
+        terminate({ stopReason, usage }: Reply) {
+            const ms = from === undefined ? 0 : now() - from;
             const tokens = usage?.output ?? 0;
-            desde = undefined;
-            if (stopReason !== "error" && stopReason !== "aborted" && ms >= MINIMO_MS && tokens > 0) {
-                velocidad = tokens / (ms / 1000);
+            from = undefined;
+            if (stopReason !== "error" && stopReason !== "aborted" && ms >= MIN_MS && tokens > 0) {
+                speed = tokens / (ms / 1000);
             }
         },
         // Con otro modelo, la medida ya no vale.
-        olvidar() {
-            desde = undefined;
-            velocidad = null;
+        forget() {
+            from = undefined;
+            speed = null;
         },
     };
 }

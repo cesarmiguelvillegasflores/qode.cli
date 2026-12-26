@@ -1,30 +1,30 @@
 import { homedir } from "node:os";
 import { dirname, join, relative, isAbsolute } from "node:path";
 import { git } from "../../shared/git.ts";
-import type { Ejecutar } from "../../shared/git.ts";
-import { existe, rutaReal } from "../../shared/paths.ts";
+import type { Run } from "../../shared/git.ts";
+import { exists, realPath } from "../../shared/paths.ts";
 
 /**
  * Si tiene sentido ofrecer un repositorio nuevo en esa carpeta. No, si ya hay uno que git
  * no pudo leer, ni en la carpeta personal o por encima, que juntaría todo lo del usuario.
  */
-export function sePuedeCrear(carpeta: string, personal = homedir()) {
-    const real = rutaReal(carpeta);
-    const dentro = relative(real, rutaReal(personal));
-    if (dentro === "" || (!dentro.startsWith("..") && !isAbsolute(dentro))) {
+export function canBeCreated(folder: string, personal = homedir()) {
+    const real = realPath(folder);
+    const inside = relative(real, realPath(personal));
+    if (inside === "" || (!inside.startsWith("..") && !isAbsolute(inside))) {
         return false;
     }
-    for (let actual = real; ; actual = dirname(actual)) {
-        if (existe(join(actual, ".git"))) {
+    for (let current = real; ; current = dirname(current)) {
+        if (exists(join(current, ".git"))) {
             return false;
         }
-        if (actual === dirname(actual)) {
+        if (current === dirname(current)) {
             return true;
         }
     }
 }
 
 /** false si git falla o no está instalado. No confirma nada: solo crea `.git`. */
-export async function crearRepositorio(ejecutar: Ejecutar, carpeta: string) {
-    return (await git(ejecutar, carpeta, ["init", "--quiet"])) !== undefined;
+export async function createRepository(execute: Run, folder: string) {
+    return (await git(execute, folder, ["init", "--quiet"])) !== undefined;
 }

@@ -1,117 +1,117 @@
-import type { Actividad } from "../../shared/activity.ts";
-import { HERRAMIENTA_PLAN } from "../../shared/mode.ts";
-import { HERRAMIENTA_PREGUNTA } from "../../shared/question.ts";
-import { HERRAMIENTA_SEGUNDO_PLANO } from "../../shared/shell.ts";
-import { HERRAMIENTA_TAREAS } from "../../shared/tasks.ts";
+import type { Activity } from "../../shared/activity.ts";
+import { PLAN_TOOL } from "../../shared/mode.ts";
+import { QUESTION_TOOL } from "../../shared/question.ts";
+import { BACKGROUND_TOOL } from "../../shared/shell.ts";
+import { TASKS_TOOL } from "../../shared/tasks.ts";
 
 // Lo demás (subagentes, servidores MCP, otras extensiones) es «conectando».
-const POR_HERRAMIENTA = new Map<string, Actividad>([
-    ["read", "explorando"],
-    ["grep", "explorando"],
-    ["find", "explorando"],
-    ["ls", "explorando"],
-    ["write", "construyendo"],
-    ["edit", "construyendo"],
-    ["bash", "ejecutando"],
-    [HERRAMIENTA_SEGUNDO_PLANO, "ejecutando"],
+const BY_TOOL = new Map<string, Activity>([
+    ["read", "exploring"],
+    ["grep", "exploring"],
+    ["find", "exploring"],
+    ["ls", "exploring"],
+    ["write", "building"],
+    ["edit", "building"],
+    ["bash", "running"],
+    [BACKGROUND_TOOL, "running"],
     // Planear es pensar.
-    [HERRAMIENTA_PLAN, "pensando"],
-    [HERRAMIENTA_PREGUNTA, "pensando"],
-    [HERRAMIENTA_TAREAS, "pensando"],
+    [PLAN_TOOL, "thinking"],
+    [QUESTION_TOOL, "thinking"],
+    [TASKS_TOOL, "thinking"],
 ]);
 
-export function actividadDe(herramienta: string): Actividad {
-    return POR_HERRAMIENTA.get(herramienta) ?? "conectando";
+export function activityOf(tool: string): Activity {
+    return BY_TOOL.get(tool) ?? "connecting";
 }
 
 // Una lectura dura milisegundos: sin un mínimo, su estado no llegaría a leerse.
-export const MINIMO = 900;
+export const MINIMUM = 900;
 
 // Qué está haciendo el agente en cada momento. `avisar` recibe cada cambio.
-export class Seguimiento {
-    private readonly avisar: (actividad: Actividad | undefined) => void;
-    private visible: Actividad | undefined;
-    private readonly enCurso = new Map<string, Actividad>();
+export class Tracking {
+    private readonly announce: (activity: Activity | undefined) => void;
+    private visible: Activity | undefined;
+    private readonly inProgress = new Map<string, Activity>();
     // La herramienta cuya llamada escribe el modelo: en un archivo largo, casi
     // todo el tiempo se va en eso y no en ejecutarla.
-    private escribiendo: Actividad | undefined;
+    private writing: Activity | undefined;
     // Una herramienta que empezó mientras se mostraba otra cosa.
-    private sinMostrar: Actividad | undefined;
-    private espera: ReturnType<typeof setTimeout> | undefined;
+    private notShown: Activity | undefined;
+    private waiting: ReturnType<typeof setTimeout> | undefined;
 
-    constructor(avisar: (actividad: Actividad | undefined) => void) {
-        this.avisar = avisar;
+    constructor(announce: (activity: Activity | undefined) => void) {
+        this.announce = announce;
     }
 
-    empezar() {
-        this.terminar();
-        this.mostrar("pensando");
+    start() {
+        this.terminate();
+        this.show("thinking");
     }
 
-    terminar() {
-        clearTimeout(this.espera);
-        this.espera = undefined;
-        this.enCurso.clear();
-        this.escribiendo = undefined;
-        this.sinMostrar = undefined;
+    terminate() {
+        clearTimeout(this.waiting);
+        this.waiting = undefined;
+        this.inProgress.clear();
+        this.writing = undefined;
+        this.notShown = undefined;
         if (this.visible) {
             this.visible = undefined;
-            this.avisar(undefined);
+            this.announce(undefined);
         }
     }
 
     // El modelo piensa o responde.
-    responde() {
-        this.escribiendo = undefined;
-        this.actualizar();
+    answers() {
+        this.writing = undefined;
+        this.update();
     }
 
-    escribe(herramienta: string) {
-        this.escribiendo = actividadDe(herramienta);
-        this.anotar(this.escribiendo);
+    writes(tool: string) {
+        this.writing = activityOf(tool);
+        this.annotate(this.writing);
     }
 
-    usa(id: string, herramienta: string) {
-        const actividad = actividadDe(herramienta);
-        this.enCurso.set(id, actividad);
-        this.anotar(actividad);
+    uses(id: string, tool: string) {
+        const activity = activityOf(tool);
+        this.inProgress.set(id, activity);
+        this.annotate(activity);
     }
 
-    acaba(id: string) {
-        this.enCurso.delete(id);
-        this.escribiendo = undefined;
-        this.actualizar();
+    ends(id: string) {
+        this.inProgress.delete(id);
+        this.writing = undefined;
+        this.update();
     }
 
-    private anotar(actividad: Actividad) {
-        if (actividad !== this.visible) {
-            this.sinMostrar = actividad;
+    private annotate(activity: Activity) {
+        if (activity !== this.visible) {
+            this.notShown = activity;
         }
-        this.actualizar();
+        this.update();
     }
 
-    private actual(): Actividad {
-        return [...this.enCurso.values()].at(-1) ?? this.escribiendo ?? "pensando";
+    private current(): Activity {
+        return [...this.inProgress.values()].at(-1) ?? this.writing ?? "thinking";
     }
 
-    private actualizar() {
+    private update() {
         // Sin `visible` el agente no trabaja: es un evento que llegó tarde.
-        if (!this.visible || this.espera) {
+        if (!this.visible || this.waiting) {
             return;
         }
-        const siguiente = this.sinMostrar ?? this.actual();
-        this.sinMostrar = undefined;
-        if (siguiente !== this.visible) {
-            this.mostrar(siguiente);
+        const next = this.notShown ?? this.current();
+        this.notShown = undefined;
+        if (next !== this.visible) {
+            this.show(next);
         }
     }
 
-    private mostrar(actividad: Actividad) {
-        this.visible = actividad;
-        this.avisar(actividad);
-        this.espera = setTimeout(() => {
-            this.espera = undefined;
-            this.actualizar();
-        }, MINIMO);
+    private show(activity: Activity) {
+        this.visible = activity;
+        this.announce(activity);
+        this.waiting = setTimeout(() => {
+            this.waiting = undefined;
+            this.update();
+        }, MINIMUM);
     }
 }

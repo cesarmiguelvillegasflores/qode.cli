@@ -2,44 +2,44 @@ import { join } from "node:path";
 import { createLocalBashOperations, getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import { TECLA_PROCESOS } from "../../shared/shortcuts.ts";
-import { EVENTO_IDIOMA } from "../../shared/language.ts";
-import { desplazamientoX } from "../../shared/side.ts";
-import { EVENTO_PROCESOS, EVENTO_VER_PROCESOS } from "../../shared/processes.ts";
-import type { AvisoProcesos, AvisoVerProcesos, Proceso } from "../../shared/processes.ts";
-import { HERRAMIENTA_SEGUNDO_PLANO } from "../../shared/shell.ts";
-import { transparentar } from "../../shared/transparency.ts";
-import { buscarContenedor, componenteConFoco, esEditor, obtenerTui, sinPreguntas } from "../../shared/tui.ts";
-import { pausar, reanudar, terminar } from "./control.ts";
-import { Entrega } from "./delivery.ts";
-import { TIPO_AVISO, aviso, dibujarAviso, herramientaSegundoPlano } from "./tool.ts";
-import { leerProcesos } from "./list.ts";
-import { entornoDelUsuario, marcar } from "./marker.ts";
-import { sistema } from "./platforms/index.ts";
-import type { Sistema } from "./platforms/types.ts";
-import { textos } from "./texts.ts";
-import { Trabajos } from "./jobs.ts";
-import { ANCHO_VISTA, Vista } from "./view.ts";
-import type { Orden } from "./view.ts";
+import { PROCESSES_KEY } from "../../shared/shortcuts.ts";
+import { LANGUAGE_EVENT } from "../../shared/language.ts";
+import { scrollX } from "../../shared/side.ts";
+import { PROCESSES_EVENT, SHOW_PROCESSES_EVENT } from "../../shared/processes.ts";
+import type { ProcessesNotice, ShowProcessesNotice, ProcessInfo } from "../../shared/processes.ts";
+import { BACKGROUND_TOOL } from "../../shared/shell.ts";
+import { makeTransparent } from "../../shared/transparency.ts";
+import { findContainer, focusedComponent, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
+import { pause, resume, terminate } from "./control.ts";
+import { Delivery } from "./delivery.ts";
+import { NOTICE_TYPE, notice, drawNotice, backgroundTool } from "./tool.ts";
+import { readProcesses } from "./list.ts";
+import { userEnvironment, mark } from "./marker.ts";
+import { system } from "./platforms/index.ts";
+import type { System } from "./platforms/types.ts";
+import { texts } from "./texts.ts";
+import { Jobs } from "./jobs.ts";
+import { VIEW_WIDTH, View } from "./view.ts";
+import type { Order } from "./view.ts";
 
-const CADA = 2000;
+const EVERY = 2000;
 
 // Fuera de la función a propósito: con /new, /resume o /reload los trabajos siguen en
 // marcha.
-const trabajos = new Trabajos();
+const jobs = new Jobs();
 
-const HACER = { pausar, reanudar, terminar };
+const DO = { pause, resume, terminate };
 // Van al modelo, así que no se traducen.
-const HECHO: Record<Orden, string> = { pausar: "paused", reanudar: "resumed", terminar: "ended" };
+const DONE: Record<Order, string> = { pause: "paused", resume: "resumed", terminate: "ended" };
 
 // Van al modelo, así que no se traducen. Sin ellas espera a un servidor que no acaba.
-export const REGLA =
+export const RULE =
     "bash waits for the command to end, so run servers, watchers and anything else that keeps running in the " +
     "background, with its output in a file outside the project (npm run dev > /tmp/dev.log 2>&1 &), and read " +
     "that file to check that it started. The user sees what is running in a panel";
 // La que va cuando está bash_background.
-export const REGLA_TRABAJOS =
-    `bash waits for the command to end. Use ${HERRAMIENTA_SEGUNDO_PLANO} instead for anything that takes long ` +
+export const JOBS_RULE =
+    `bash waits for the command to end. Use ${BACKGROUND_TOOL} instead for anything that takes long ` +
     "(a test suite, a build, waiting for CI) or keeps running (a server, a watcher): it returns at once and you " +
     "get a notice when it ends, so never sleep or poll to wait for it. Read its output file to check that a " +
     "server started. The user sees what is running in a panel";
@@ -47,26 +47,26 @@ export const REGLA_TRABAJOS =
 // Lo que sigue en marcha después de que acabe su comando, como un servidor local, y los
 // comandos que el agente lanza sin esperarlos. Los dibuja la extensión `lateral`, y aquí
 // se administran: /qode:processes, Alt+S o un clic en su panel.
-export function procesos(pi: ExtensionAPI) {
-    let detener = () => {};
+export function processes(pi: ExtensionAPI) {
+    let stop = () => {};
     // Devuelve si se pudo.
-    let mirarYa = async () => false;
-    let lista: readonly Proceso[] = [];
-    let vista: Vista | undefined;
-    let contexto: ExtensionContext | undefined;
+    let checkNow = async () => false;
+    let list: readonly ProcessInfo[] = [];
+    let view: View | undefined;
+    let context: ExtensionContext | undefined;
     // Lo que el usuario hizo con ellos desde el último mensaje.
-    const hechos = new Map<string, Orden>();
-    let entrega: Entrega | undefined;
+    const doneItems = new Map<string, Order>();
+    let delivery: Delivery | undefined;
 
-    pi.registerTool(herramientaSegundoPlano(pi, trabajos));
-    pi.registerMessageRenderer(TIPO_AVISO, dibujarAviso);
-    pi.on("agent_start", () => entrega?.empieza());
-    pi.on("agent_settled", ({ aborted }) => entrega?.asienta(aborted === true));
+    pi.registerTool(backgroundTool(pi, jobs));
+    pi.registerMessageRenderer(NOTICE_TYPE, drawNotice);
+    pi.on("agent_start", () => delivery?.starts());
+    pi.on("agent_settled", ({ aborted }) => delivery?.settles(aborted === true));
     pi.on("message_start", ({ message }) => {
-        if (message.role === "custom" && message.customType === TIPO_AVISO) {
+        if (message.role === "custom" && message.customType === NOTICE_TYPE) {
             const id = (message.details as { id?: unknown } | undefined)?.id;
             if (typeof id === "number") {
-                entrega?.llego(id);
+                delivery?.arrived(id);
             }
         }
     });
@@ -75,70 +75,70 @@ export function procesos(pi: ExtensionAPI) {
         // Sin interfaz qode sale al responder, así que no habría a quién avisar. Y sin
         // el bash de Pi no se ofrece: no se ejecutan comandos, o los ejecuta otra
         // extensión a su manera, como en otra máquina o encerrados.
-        const activas = pi.getActiveTools();
+        const activeOnes = pi.getActiveTools();
         const bash = pi.getAllTools().find(({ name }) => name === "bash");
-        if (!ctx.hasUI || !activas.includes("bash") || bash?.sourceInfo.source !== "builtin") {
-            pi.setActiveTools(activas.filter((nombre) => nombre !== HERRAMIENTA_SEGUNDO_PLANO));
+        if (!ctx.hasUI || !activeOnes.includes("bash") || bash?.sourceInfo.source !== "builtin") {
+            pi.setActiveTools(activeOnes.filter((name) => name !== BACKGROUND_TOOL));
         }
-        const propia = new Entrega({
-            enviar: (fin, despertar) =>
-                pi.sendMessage(aviso(fin), { triggerTurn: despertar, deliverAs: "steer" }),
-            ocioso: () => ctx.isIdle(),
+        const ownOne = new Delivery({
+            send: (end, wake) =>
+                pi.sendMessage(notice(end), { triggerTurn: wake, deliverAs: "steer" }),
+            idle: () => ctx.isIdle(),
         });
-        entrega = propia;
-        trabajos.escuchar((fin) => propia.entregar(fin));
-        marcar(process.env, { qode: process.pid, proyecto: ctx.cwd });
-        detener();
-        lista = [];
+        delivery = ownOne;
+        jobs.listen((end) => ownOne.deliver(end));
+        mark(process.env, { qode: process.pid, project: ctx.cwd });
+        stop();
+        list = [];
         if (ctx.mode !== "tui") {
             return;
         }
-        contexto = ctx;
-        if (sistema) {
-            ({ detener, mirarYa } = vigilar(ctx.cwd, sistema, (procesos) => {
-                lista = procesos;
-                pi.events.emit(EVENTO_PROCESOS, { procesos } satisfies AvisoProcesos);
-                vista?.actualizar(procesos);
+        context = ctx;
+        if (system) {
+            ({ stop, checkNow } = watch(ctx.cwd, system, (processes) => {
+                list = processes;
+                pi.events.emit(PROCESSES_EVENT, { processes } satisfies ProcessesNotice);
+                view?.update(processes);
             }));
         }
-        const tui = obtenerTui(ctx);
-        ctx.ui.onTerminalInput((datos) => {
+        const tui = getTui(ctx);
+        ctx.ui.onTerminalInput((data) => {
             // En los menús las teclas son suyas.
-            if (!matchesKey(datos, TECLA_PROCESOS) || isKeyRelease(datos) || !esEditor(componenteConFoco(tui))) {
+            if (!matchesKey(data, PROCESSES_KEY) || isKeyRelease(data) || !isEditor(focusedComponent(tui))) {
                 return undefined;
             }
-            if (!isKeyRepeat(datos)) {
-                void abrir(ctx);
+            if (!isKeyRepeat(data)) {
+                void open(ctx);
             }
             return { consume: true };
         });
     });
     pi.on("session_shutdown", ({ reason }) => {
-        detener();
-        detener = () => {};
-        contexto = undefined;
-        entrega?.cerrar();
-        entrega = undefined;
-        trabajos.escuchar(undefined);
+        stop();
+        stop = () => {};
+        context = undefined;
+        delivery?.close();
+        delivery = undefined;
+        jobs.listen(undefined);
         if (reason === "quit") {
-            trabajos.cerrar();
+            jobs.close();
         } else if (reason !== "reload") {
-            trabajos.olvidar();
+            jobs.forget();
         }
     });
 
     pi.on("user_bash", () => {
         // Con otro shell elegido en los ajustes, lo ejecuta Pi, que sabe abrirlo.
-        if (!sistema || pi.getSettings().shellPath) {
+        if (!system || pi.getSettings().shellPath) {
             return undefined;
         }
         const local = createLocalBashOperations();
         return {
             operations: {
-                exec: (comando, carpeta, opciones) =>
-                    local.exec(comando, carpeta, {
-                        ...opciones,
-                        env: entornoDelUsuario(opciones.env ?? process.env, join(getAgentDir(), "bin")),
+                exec: (command, folder, options) =>
+                    local.exec(command, folder, {
+                        ...options,
+                        env: userEnvironment(options.env ?? process.env, join(getAgentDir(), "bin")),
                     }),
             },
         };
@@ -147,127 +147,127 @@ export function procesos(pi: ExtensionAPI) {
     pi.on("before_agent_start", ({ systemPromptOptions }) => {
         const { selectedTools, promptGuidelines } = systemPromptOptions;
         if (selectedTools.includes("bash")) {
-            promptGuidelines.push(selectedTools.includes(HERRAMIENTA_SEGUNDO_PLANO) ? REGLA_TRABAJOS : REGLA);
+            promptGuidelines.push(selectedTools.includes(BACKGROUND_TOOL) ? JOBS_RULE : RULE);
         }
-        if (hechos.size === 0) {
+        if (doneItems.size === 0) {
             return undefined;
         }
         // Si no, contaría con un servidor que ya no responde.
-        const cuales = [...hechos].map(([comando, orden]) => `- ${JSON.stringify(comando)}: ${HECHO[orden]}`).join("\n");
-        hechos.clear();
+        const whichOnes = [...doneItems].map(([command, shellCommand]) => `- ${JSON.stringify(command)}: ${DONE[shellCommand]}`).join("\n");
+        doneItems.clear();
         return {
             message: {
                 customType: "qode-processes",
-                content: `The user managed these background processes since your last turn. Don't start them again unless asked:\n${cuales}`,
+                content: `The user managed these background processes since your last turn. Don't start them again unless asked:\n${whichOnes}`,
                 display: false,
             },
         };
     });
 
-    async function hacer(orden: Orden, proceso: Proceso) {
-        const t = textos();
+    async function make(shellCommand: Order, proc: ProcessInfo) {
+        const t = texts();
         // Antes de terminarlo, que su final puede llegar enseguida.
-        const trabajo = orden === "terminar" ? proceso.trabajo : undefined;
-        if (trabajo !== undefined) {
-            trabajos.detener(trabajo);
+        const job = shellCommand === "terminate" ? proc.job : undefined;
+        if (job !== undefined) {
+            jobs.stop(job);
         }
-        const bien = sistema !== undefined && (await HACER[orden](proceso, sistema).catch(() => false));
-        if (trabajo !== undefined) {
+        const ok = system !== undefined && (await DO[shellCommand](proc, system).catch(() => false));
+        if (job !== undefined) {
             // Su aviso ya dice que lo terminó el usuario.
-            if (!bien) {
-                trabajos.detener(trabajo, false);
+            if (!ok) {
+                jobs.stop(job, false);
             }
-        } else if (bien && orden === "reanudar" && hechos.get(proceso.comando) === "pausar") {
+        } else if (ok && shellCommand === "resume" && doneItems.get(proc.command) === "pause") {
             // Está como lo dejó el agente.
-            hechos.delete(proceso.comando);
-        } else if (bien) {
-            hechos.set(proceso.comando, orden);
+            doneItems.delete(proc.command);
+        } else if (ok) {
+            doneItems.set(proc.command, shellCommand);
         }
-        await mirarYa();
-        return bien ? undefined : orden === "terminar" ? t.noTermina : t.noPudo;
+        await checkNow();
+        return ok ? undefined : shellCommand === "terminate" ? t.neverEnds : t.couldNot;
     }
 
-    async function abrir(ctx: ExtensionContext, pid?: number) {
-        if (vista || ctx.mode !== "tui") {
+    async function open(ctx: ExtensionContext, pid?: number) {
+        if (view || ctx.mode !== "tui") {
             return;
         }
-        if (lista.length === 0) {
-            const sePudo = await mirarYa();
-            if (lista.length === 0) {
-                ctx.ui.notify(sePudo ? textos().ninguno : textos().noSePuedenVer, "info");
+        if (list.length === 0) {
+            const wasAble = await checkNow();
+            if (list.length === 0) {
+                ctx.ui.notify(wasAble ? texts().noOne : texts().cannotBeSeen, "info");
                 return;
             }
-            if (vista) {
+            if (view) {
                 return;
             }
         }
-        const tuiActual = obtenerTui(ctx);
+        const currentTui = getTui(ctx);
         // Fuera del borde del panel se ve la conversación.
-        transparentar(tuiActual);
+        makeTransparent(currentTui);
         // El tiempo que llevan.
-        const reloj = setInterval(() => tuiActual.requestRender(), 1000).unref();
+        const clock = setInterval(() => currentTui.requestRender(), 1000).unref();
         try {
             await ctx.ui.custom<void>(
-                (tui, theme, _teclas, cerrar) => {
-                    const editor = buscarContenedor(tui)?.children.find(esEditor);
-                    vista = new Vista({
-                        procesos: lista,
-                        inicial: pid,
-                        hacer,
+                (tui, theme, _keys, close) => {
+                    const editor = findContainer(tui)?.children.find(isEditor);
+                    view = new View({
+                        processes: list,
+                        initial: pid,
+                        make,
                         theme,
-                        filasTerminal: () => tui.terminal.rows,
-                        borde: (texto) => editor?.borderColor?.(texto) ?? texto,
-                        redibujar: () => tui.requestRender(),
-                        cerrar: () => cerrar(),
+                        terminalRows: () => tui.terminal.rows,
+                        border: (text) => editor?.borderColor?.(text) ?? text,
+                        redraw: () => tui.requestRender(),
+                        close: () => close(),
                     });
-                    return vista;
+                    return view;
                 },
                 {
                     overlay: true,
                     overlayOptions: {
                         anchor: "center",
-                        width: ANCHO_VISTA,
-                        visible: sinPreguntas(tuiActual),
+                        width: VIEW_WIDTH,
+                        visible: noQuestions(currentTui),
                         // Durante una lección de la ayuda, null va a su izquierda.
-                        offsetX: desplazamientoX(ANCHO_VISTA, tuiActual.terminal.columns),
+                        offsetX: scrollX(VIEW_WIDTH, currentTui.terminal.columns),
                     },
                 },
             );
         } finally {
-            clearInterval(reloj);
-            vista = undefined;
+            clearInterval(clock);
+            view = undefined;
         }
     }
 
-    pi.events.on(EVENTO_VER_PROCESOS, (datos) => {
+    pi.events.on(SHOW_PROCESSES_EVENT, (data) => {
         // Con un clic se puede pedir también durante una pregunta.
-        if (contexto && sinPreguntas(obtenerTui(contexto))()) {
-            void abrir(contexto, (datos as AvisoVerProcesos).pid);
+        if (context && noQuestions(getTui(context))()) {
+            void open(context, (data as ShowProcessesNotice).pid);
         }
     });
 
-    function registrar() {
+    function register() {
         pi.registerCommand("qode:processes", {
-            description: textos().descripcion,
-            handler: (_argumentos, ctx) => abrir(ctx),
+            description: texts().description,
+            handler: (_args, ctx) => open(ctx),
         });
     }
-    registrar();
-    pi.events.on(EVENTO_IDIOMA, registrar);
+    register();
+    pi.events.on(LANGUAGE_EVENT, register);
 }
 
 // Avisa solo cuando la lista cambia.
-function vigilar(proyecto: string, sistema: Sistema, avisar: (lista: Proceso[]) => void) {
-    let activo = true;
-    let anterior = "";
-    let reloj: NodeJS.Timeout | undefined;
-    const leer = async () => {
+function watch(project: string, system: System, announce: (list: ProcessInfo[]) => void) {
+    let isActive = true;
+    let previous = "";
+    let clock: NodeJS.Timeout | undefined;
+    const read = async () => {
         try {
-            const lista = await leerProcesos(proyecto, sistema);
-            const clave = JSON.stringify(lista.map(({ pid, comando, pausado }) => [pid, comando, pausado]));
-            if (activo && clave !== anterior) {
-                anterior = clave;
-                avisar(lista);
+            const list = await readProcesses(project, system);
+            const settingKey = JSON.stringify(list.map(({ pid, command, isPaused }) => [pid, command, isPaused]));
+            if (isActive && settingKey !== previous) {
+                previous = settingKey;
+                announce(list);
             }
             return true;
         } catch {
@@ -275,19 +275,19 @@ function vigilar(proyecto: string, sistema: Sistema, avisar: (lista: Proceso[]) 
             return false;
         }
     };
-    const mirar = async () => {
-        await leer();
-        if (activo) {
+    const lookAt = async () => {
+        await read();
+        if (isActive) {
             // Que no impida a qode terminar.
-            reloj = setTimeout(mirar, CADA).unref();
+            clock = setTimeout(lookAt, EVERY).unref();
         }
     };
-    void mirar();
+    void lookAt();
     return {
-        detener: () => {
-            activo = false;
-            clearTimeout(reloj);
+        stop: () => {
+            isActive = false;
+            clearTimeout(clock);
         },
-        mirarYa: leer,
+        checkNow: read,
     };
 }

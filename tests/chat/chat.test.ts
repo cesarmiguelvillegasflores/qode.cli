@@ -4,300 +4,300 @@ import type { TestContext } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Container, Text, setKeybindings } from "@earendil-works/pi-tui";
 import type { Component, TuiMouseEvent } from "@earendil-works/pi-tui";
-import { EVENTO_ACTIVIDAD } from "../../src/shared/activity.ts";
-import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS } from "../../src/shared/zones.ts";
-import { ESTADO_MODO } from "../../src/shared/mode.ts";
+import { ACTIVITY_EVENT } from "../../src/shared/activity.ts";
+import { CHAT_EVENT, NULL_EVENT, ZONES_EVENT } from "../../src/shared/zones.ts";
+import { MODE_STATUS } from "../../src/shared/mode.ts";
 import { chat } from "../../src/extensions/chat/index.ts";
-import { paneles } from "../../src/extensions/panels/index.ts";
-import { relojFalso } from "../shared/clock.ts";
+import { panels } from "../../src/extensions/panels/index.ts";
+import { fakeClock } from "../shared/clock.ts";
 
 // Pi no lo exporta.
-const { KeybindingsManager: TeclasDePi } = await import(
+const { KeybindingsManager: PiKeys } = await import(
     new URL("core/keybindings.js", import.meta.resolve("@earendil-works/pi-coding-agent")).href
 );
 
-setKeybindings(new TeclasDePi());
+setKeybindings(new PiKeys());
 // Que la miniatura no dependa de la terminal donde se ejecutan.
-for (const variable of ["KITTY_WINDOW_ID", "KITTY_PID", "GHOSTTY_RESOURCES_DIR", "TERM"]) {
-    delete process.env[variable];
+for (const variableName of ["KITTY_WINDOW_ID", "KITTY_PID", "GHOSTTY_RESOURCES_DIR", "TERM"]) {
+    delete process.env[variableName];
 }
-const FILA_MINI = "⣿⡇⡢ ⠰⢸";
+const MINI_ROW = "⣿⡇⡢ ⠰⢸";
 
-function preparar({ mensajes = false, escrito = "", conTarjeta = true, columnas = 100 } = {}) {
-    const manejadores = new Map<string, Function[]>();
-    const oyentes = new Map<string, Function[]>();
-    const avisos: { evento: string; datos: any }[] = [];
-    const agregar = (mapa: Map<string, Function[]>) => (nombre: string, f: Function) =>
-        void mapa.set(nombre, [...(mapa.get(nombre) ?? []), f]);
-    const emitir = (evento: string, datos: unknown) => {
-        avisos.push({ evento, datos });
-        oyentes.get(evento)?.forEach((f) => f(datos));
+function prepare({ messages = false, written = "", withCard = true, columnCount = 100 } = {}) {
+    const handlers = new Map<string, Function[]>();
+    const subscribers = new Map<string, Function[]>();
+    const notices: { event: string; data: any }[] = [];
+    const append = (map: Map<string, Function[]>) => (name: string, f: Function) =>
+        void map.set(name, [...(map.get(name) ?? []), f]);
+    const emitNotice = (event: string, data: unknown) => {
+        notices.push({ event, data });
+        subscribers.get(event)?.forEach((f) => f(data));
     };
-    const pi = { on: agregar(manejadores), events: { on: agregar(oyentes), emit: emitir } } as unknown as ExtensionAPI;
+    const pi = { on: append(handlers), events: { on: append(subscribers), emit: emitNotice } } as unknown as ExtensionAPI;
     // Como en cli.ts: el chat dibuja por fuera de los paneles.
-    paneles(pi);
+    panels(pi);
     chat(pi);
 
-    const clics: TuiMouseEvent[] = [];
-    let texto = escrito;
+    const clicks: TuiMouseEvent[] = [];
+    let text = written;
     const editor = {
         actionHandlers: new Map(),
         onSubmit() {},
-        getText: () => texto,
-        render: (ancho: number) => ["─".repeat(ancho), "x".repeat(ancho), "─".repeat(ancho)],
-        handleMouse: (evento: TuiMouseEvent) => void clics.push(evento),
+        getText: () => text,
+        render: (width: number) => ["─".repeat(width), "x".repeat(width), "─".repeat(width)],
+        handleMouse: (event: TuiMouseEvent) => void clicks.push(event),
         invalidate() {},
     };
-    const contenedor = new Container();
-    contenedor.addChild(editor as unknown as Component);
-    const documento = new Container();
-    documento.addChild(new Text("CABECERA", 0, 0));
-    documento.addChild(new Text("AVISO DE PI", 0, 0));
-    const pie = new Text("PIE", 0, 0);
-    const estado = { foco: editor as unknown, libre: true };
+    const container = new Container();
+    container.addChild(editor as unknown as Component);
+    const document = new Container();
+    document.addChild(new Text("CABECERA", 0, 0));
+    document.addChild(new Text("AVISO DE PI", 0, 0));
+    const footer = new Text("PIE", 0, 0);
+    const status = { focus: editor as unknown, isFree: true };
     let overlays = 0;
     const tui = {
-        children: [documento, contenedor, new Container(), pie],
-        terminal: { rows: 40, columns: columnas },
+        children: [document, container, new Container(), footer],
+        terminal: { rows: 40, columns: columnCount },
         viewportTop: 0,
         requestRender() {},
-        getFocusedComponent: () => estado.foco,
+        getFocusedComponent: () => status.focus,
         showOverlay() {
             overlays++;
             return { hide: () => void overlays--, setHidden() {}, getBounds: () => undefined };
         },
     };
-    const teclas: Function[] = [];
+    const keys: Function[] = [];
     const theme = {
         fg: (_c: string, t: string) => t,
         getThinkingBorderColor: () => (t: string) => t,
     };
     const ctx = {
         mode: "tui",
-        isIdle: () => estado.libre,
-        sessionManager: { getEntries: () => (mensajes ? [{ type: "message" }] : []) },
+        isIdle: () => status.isFree,
+        sessionManager: { getEntries: () => (messages ? [{ type: "message" }] : []) },
         ui: {
             theme,
             // Bajo el chat, el modo ocupa 6 columnas.
             setFooter: (f: Function) =>
-                void f(tui, theme, { getExtensionStatuses: () => new Map([[ESTADO_MODO, "manual"]]) }),
-            onTerminalInput: (f: Function) => void teclas.push(f),
+                void f(tui, theme, { getExtensionStatuses: () => new Map([[MODE_STATUS, "manual"]]) }),
+            onTerminalInput: (f: Function) => void keys.push(f),
             custom: (f: Function) => void f(tui, theme, {}, () => {}),
         },
     };
-    const llamar = (nombre: string, datos: object = {}) => manejadores.get(nombre)?.forEach((f) => f(datos, ctx));
-    if (conTarjeta) {
-        emitir(EVENTO_ZONAS, { origen: "inicio", zonas: [{ id: "mascota", fila: 10, col: 20, ancho: 14, alto: 7 }] });
+    const callIt = (name: string, data: object = {}) => handlers.get(name)?.forEach((f) => f(data, ctx));
+    if (withCard) {
+        emitNotice(ZONES_EVENT, { origin: "start", zones: [{ id: "mascot", row: 10, col: 20, width: 14, height: 7 }] });
     }
     return {
-        iniciar: (reason = "startup") => llamar("session_start", { reason }),
-        llamar,
-        emitir,
-        tecla: (datos: string) => teclas.map((f) => f(datos)).find((r) => r),
-        abajo: () => [contenedor, tui.children[2]!, pie].flatMap((c) => c.render(columnas)),
-        arriba: () => documento.render(columnas).map((l) => l.trim()),
-        estados: () => avisos.filter((a) => a.evento === EVENTO_CHAT).map((a) => a.datos),
-        zonas: () => avisos.findLast((a) => a.evento === EVENTO_ZONAS)!.datos,
+        begin: (reason = "startup") => callIt("session_start", { reason }),
+        callIt,
+        emitNotice,
+        key: (data: string) => keys.map((f) => f(data)).find((r) => r),
+        down: () => [container, tui.children[2]!, footer].flatMap((c) => c.render(columnCount)),
+        up: () => document.render(columnCount).map((l) => l.trim()),
+        statuses: () => notices.filter((a) => a.event === CHAT_EVENT).map((a) => a.data),
+        zones: () => notices.findLast((a) => a.event === ZONES_EVENT)!.data,
         overlays: () => overlays,
-        contenedor,
-        estado,
-        clics,
+        container,
+        status,
+        clicks,
         editor,
         terminal: tui.terminal,
     };
 }
 
-function conReloj(t: TestContext) {
-    const reloj = relojFalso(t);
-    return (ms = 1000) => reloj.tick(ms);
+function withClock(t: TestContext) {
+    const clock = fakeClock(t);
+    return (ms = 1000) => clock.tick(ms);
 }
 
-const hayMini = (lineas: string[]) => lineas.some((l) => l.includes(FILA_MINI));
+const hasMini = (lines: string[]) => lines.some((l) => l.includes(MINI_ROW));
 
 test("la portada esconde el chat, el pie y los avisos de Pi, sin mover nada", () => {
-    const p = preparar();
-    p.iniciar();
-    assert.deepEqual(p.estados().map((e) => e.estado), ["portada"]);
-    assert.deepEqual(p.abajo(), ["", "", "", ""]);
-    assert.deepEqual(p.arriba(), ["CABECERA"]);
+    const p = prepare();
+    p.begin();
+    assert.deepEqual(p.statuses().map((e) => e.status), ["cover"]);
+    assert.deepEqual(p.down(), ["", "", "", ""]);
+    assert.deepEqual(p.up(), ["CABECERA"]);
     // Escondido, tampoco recibe el ratón.
-    p.contenedor.handleMouse({ type: "click", x: 20, y: 1, width: 100, height: 3 } as TuiMouseEvent);
-    assert.equal(p.clics.length, 0);
+    p.container.handleMouse({ type: "click", x: 20, y: 1, width: 100, height: 3 } as TuiMouseEvent);
+    assert.equal(p.clicks.length, 0);
 });
 
 test("Enter muestra el chat, null viaja y al llegar queda a su izquierda", (t) => {
-    const esperar = conReloj(t);
-    const p = preparar();
-    p.iniciar();
-    assert.deepEqual(p.tecla("\r"), { consume: true });
-    assert.deepEqual(p.estados().at(-1), { estado: "abriendo", conEnter: false });
+    const wait = withClock(t);
+    const p = prepare();
+    p.begin();
+    assert.deepEqual(p.key("\r"), { consume: true });
+    assert.deepEqual(p.statuses().at(-1), { status: "opening", withEnter: false });
     assert.equal(p.overlays(), 1);
-    assert.match(p.abajo()[0]!, /^ {10}╭─+╮$/);
-    assert.ok(!hayMini(p.abajo()));
-    assert.deepEqual(p.arriba(), ["CABECERA", "AVISO DE PI"]);
-    esperar();
-    assert.deepEqual(p.estados().at(-1), { estado: "abierto", conEnter: true });
+    assert.match(p.down()[0]!, /^ {10}╭─+╮$/);
+    assert.ok(!hasMini(p.down()));
+    assert.deepEqual(p.up(), ["CABECERA", "AVISO DE PI"]);
+    wait();
+    assert.deepEqual(p.statuses().at(-1), { status: "open", withEnter: true });
     assert.equal(p.overlays(), 0);
-    const lineas = p.abajo();
-    assert.equal(lineas.length, 4);
-    assert.match(lineas[1]!, new RegExp(`^  ${FILA_MINI}  │ x+ │$`));
-    assert.match(lineas[3]!, /^   ⠈⠁ ⠉ {3}PIE/);
+    const lines = p.down();
+    assert.equal(lines.length, 4);
+    assert.match(lines[1]!, new RegExp(`^  ${MINI_ROW}  │ x+ │$`));
+    assert.match(lines[3]!, /^   ⠈⠁ ⠉ {3}PIE/);
     // Ya no es la portada: Enter es del chat.
-    assert.equal(p.tecla("\r"), undefined);
+    assert.equal(p.key("\r"), undefined);
 });
 
 test("otra tecla abre el chat y sigue su camino; salir no lo abre", () => {
-    const p = preparar({ conTarjeta: false });
-    p.iniciar();
-    assert.equal(p.tecla("\x04"), undefined);
-    assert.equal(p.estados().at(-1).estado, "portada");
+    const p = prepare({ withCard: false });
+    p.begin();
+    assert.equal(p.key("\x04"), undefined);
+    assert.equal(p.statuses().at(-1).status, "cover");
     // Con un diálogo abierto las teclas son suyas.
-    p.estado.foco = {};
-    assert.equal(p.tecla("\r"), undefined);
-    assert.equal(p.estados().at(-1).estado, "portada");
-    p.estado.foco = p.editor;
-    assert.equal(p.tecla("h"), undefined);
+    p.status.focus = {};
+    assert.equal(p.key("\r"), undefined);
+    assert.equal(p.statuses().at(-1).status, "cover");
+    p.status.focus = p.editor;
+    assert.equal(p.key("h"), undefined);
     // Sin la tarjeta en pantalla no hay viaje.
-    assert.deepEqual(p.estados().at(-1), { estado: "abierto", conEnter: false });
+    assert.deepEqual(p.statuses().at(-1), { status: "open", withEnter: false });
 });
 
 test("un mensaje enviado desde fuera también lo abre", () => {
-    const p = preparar({ conTarjeta: false });
-    p.iniciar();
-    p.llamar("input");
-    assert.equal(p.estados().at(-1).estado, "abierto");
+    const p = prepare({ withCard: false });
+    p.begin();
+    p.callIt("input");
+    assert.equal(p.statuses().at(-1).status, "open");
 });
 
 test("sin portada si hay conversación, algo escrito o no es el arranque", () => {
-    for (const [opciones, razon] of [[{ mensajes: true }, "startup"], [{ escrito: "a" }, "startup"], [{}, "new"], [{}, "reload"]] as const) {
-        const p = preparar(opciones);
-        p.iniciar(razon);
-        assert.deepEqual(p.estados().map((e) => e.estado), ["abierto"]);
-        assert.ok(hayMini(p.abajo()));
+    for (const [options, ratio] of [[{ messages: true }, "startup"], [{ written: "a" }, "startup"], [{}, "new"], [{}, "reload"]] as const) {
+        const p = prepare(options);
+        p.begin(ratio);
+        assert.deepEqual(p.statuses().map((e) => e.status), ["open"]);
+        assert.ok(hasMini(p.down()));
     }
 });
 
 test("mientras null está fuera, su sitio queda vacío y el chat no se mueve", () => {
-    const p = preparar();
-    p.iniciar("new");
-    p.emitir(EVENTO_NULL, { lugar: "saliendo" });
-    assert.ok(!hayMini(p.abajo()));
-    assert.match(p.abajo()[0]!, /^ {10}╭/);
-    p.emitir(EVENTO_NULL, { lugar: "en-casa" });
-    assert.ok(hayMini(p.abajo()));
+    const p = prepare();
+    p.begin("new");
+    p.emitNotice(NULL_EVENT, { place: "leaving" });
+    assert.ok(!hasMini(p.down()));
+    assert.match(p.down()[0]!, /^ {10}╭/);
+    p.emitNotice(NULL_EVENT, { place: "at-home" });
+    assert.ok(hasMini(p.down()));
 });
 
 test("con un menú en un panel o una pregunta abajo, null sigue junto al chat", () => {
-    const p = preparar();
-    p.iniciar("new");
-    const poner = (c: Component) => {
-        p.contenedor.clear();
-        p.contenedor.addChild(c);
+    const p = prepare();
+    p.begin("new");
+    const put = (c: Component) => {
+        p.container.clear();
+        p.container.addChild(c);
     };
-    poner(new Text("MENÚ", 0, 0));
-    assert.match(p.abajo()[1]!, /│ x+ │$/);
-    assert.ok(hayMini(p.abajo()));
-    assert.ok(!p.abajo().join("").includes("MENÚ"));
+    put(new Text("MENÚ", 0, 0));
+    assert.match(p.down()[1]!, /│ x+ │$/);
+    assert.ok(hasMini(p.down()));
+    assert.ok(!p.down().join("").includes("MENÚ"));
     // Lo que no va en un panel, como un permiso, se dibuja en el sitio del chat.
-    p.estado.libre = false;
-    p.llamar("session_shutdown");
-    p.iniciar("new");
-    p.contenedor.clear();
-    p.contenedor.children.push(new Text("¿Permitir?\nSí\nNo", 0, 0));
-    assert.match(p.abajo()[1]!, new RegExp(`${FILA_MINI}  Sí`));
+    p.status.isFree = false;
+    p.callIt("session_shutdown");
+    p.begin("new");
+    p.container.clear();
+    p.container.children.push(new Text("¿Permitir?\nSí\nNo", 0, 0));
+    assert.match(p.down()[1]!, new RegExp(`${MINI_ROW}  Sí`));
 });
 
 test("el ratón llega al editor en su columna", () => {
-    const p = preparar();
-    p.iniciar("new");
-    p.abajo();
-    p.contenedor.handleMouse({ type: "click", x: 15, y: 1, width: 100, height: 3 } as TuiMouseEvent);
+    const p = prepare();
+    p.begin("new");
+    p.down();
+    p.container.handleMouse({ type: "click", x: 15, y: 1, width: 100, height: 3 } as TuiMouseEvent);
     // 10 de null, 1 del borde y 1 de aire.
-    assert.equal(p.clics[0]?.x, 3);
-    p.contenedor.handleMouse({ type: "click", x: 4, y: 1, width: 100, height: 3 } as TuiMouseEvent);
-    assert.equal(p.clics.length, 1);
+    assert.equal(p.clicks[0]?.x, 3);
+    p.container.handleMouse({ type: "click", x: 4, y: 1, width: 100, height: 3 } as TuiMouseEvent);
+    assert.equal(p.clicks.length, 1);
 });
 
 test("dice dónde están el chat y null", () => {
-    const p = preparar();
-    p.iniciar("new");
-    p.abajo();
-    assert.deepEqual(p.zonas(), {
-        origen: "chat",
-        zonas: [
-            { id: "editor", fila: 36, col: 10, ancho: 90, alto: 3, borde: "dentro" },
-            { id: "null", fila: 36, col: 1, ancho: 7, alto: 4 },
-            { id: "modo", fila: 39, col: 10, ancho: 6, alto: 1 },
+    const p = prepare();
+    p.begin("new");
+    p.down();
+    assert.deepEqual(p.zones(), {
+        origin: "chat",
+        zones: [
+            { id: "editor", row: 36, col: 10, width: 90, height: 3, border: "inside" },
+            { id: "null", row: 36, col: 1, width: 7, height: 4 },
+            { id: "mode", row: 39, col: 10, width: 6, height: 1 },
         ],
     });
 });
 
 test("en una terminal estrecha el chat ocupa todo el ancho, sin null", () => {
-    const p = preparar({ columnas: 50 });
-    p.iniciar("new");
-    assert.match(p.abajo()[0]!, /^╭─{48}╮$/);
-    assert.ok(!p.zonas().zonas.some((z: any) => z.id === "null"));
+    const p = prepare({ columnCount: 50 });
+    p.begin("new");
+    assert.match(p.down()[0]!, /^╭─{48}╮$/);
+    assert.ok(!p.zones().zones.some((z: any) => z.id === "null"));
 });
 
 test("al cerrar la sesión deja todo como estaba", () => {
-    const p = preparar();
-    p.iniciar();
-    p.llamar("session_shutdown");
-    assert.deepEqual(p.abajo().map((l) => l.trim()), ["─".repeat(100), "x".repeat(100), "─".repeat(100), "PIE"]);
-    assert.deepEqual(p.arriba(), ["CABECERA", "AVISO DE PI"]);
+    const p = prepare();
+    p.begin();
+    p.callIt("session_shutdown");
+    assert.deepEqual(p.down().map((l) => l.trim()), ["─".repeat(100), "x".repeat(100), "─".repeat(100), "PIE"]);
+    assert.deepEqual(p.up(), ["CABECERA", "AVISO DE PI"]);
 });
 
 test("mientras el agente trabaja, null lo representa y el chat le hace sitio", (t) => {
-    const esperar = conReloj(t);
-    const p = preparar();
-    p.iniciar("new");
-    p.emitir(EVENTO_ACTIVIDAD, { actividad: "pensando" });
-    const sangrias = Array.from({ length: 7 }, () => {
-        const col = p.abajo()[0]!.indexOf("╭");
-        esperar(25);
+    const wait = withClock(t);
+    const p = prepare();
+    p.begin("new");
+    p.emitNotice(ACTIVITY_EVENT, { activity: "thinking" });
+    const indents = Array.from({ length: 7 }, () => {
+        const col = p.down()[0]!.indexOf("╭");
+        wait(25);
         return col;
     });
     // De columna en columna, sin saltos.
-    assert.deepEqual(sangrias, [10, 11, 12, 13, 14, 15, 16]);
-    const antes = p.abajo().join("\n");
-    esperar(400);
-    assert.notEqual(p.abajo().join("\n"), antes);
-    assert.ok(p.abajo().every((linea) => linea.trimEnd().length <= 100));
-    p.emitir(EVENTO_ACTIVIDAD, { actividad: undefined });
-    esperar();
-    assert.equal(p.abajo()[0]!.indexOf("╭"), 10);
-    assert.ok(hayMini(p.abajo()));
+    assert.deepEqual(indents, [10, 11, 12, 13, 14, 15, 16]);
+    const before = p.down().join("\n");
+    wait(400);
+    assert.notEqual(p.down().join("\n"), before);
+    assert.ok(p.down().every((line) => line.trimEnd().length <= 100));
+    p.emitNotice(ACTIVITY_EVENT, { activity: undefined });
+    wait();
+    assert.equal(p.down()[0]!.indexOf("╭"), 10);
+    assert.ok(hasMini(p.down()));
 });
 
 test("null se queda quieto si el agente pregunta, y su objeto no sale si no cabe", (t) => {
-    const esperar = conReloj(t);
-    const p = preparar();
-    p.iniciar("new");
-    p.emitir(EVENTO_ACTIVIDAD, { actividad: "ejecutando" });
-    esperar();
-    assert.ok(!hayMini(p.abajo()));
-    const pregunta = new Text("¿Permitir?\nSí\nNo", 0, 0);
-    p.contenedor.children.splice(0, 1, pregunta);
-    p.estado.foco = pregunta;
-    esperar();
-    assert.match(p.abajo()[1]!, new RegExp(`${FILA_MINI}  Sí`));
+    const wait = withClock(t);
+    const p = prepare();
+    p.begin("new");
+    p.emitNotice(ACTIVITY_EVENT, { activity: "running" });
+    wait();
+    assert.ok(!hasMini(p.down()));
+    const question = new Text("¿Permitir?\nSí\nNo", 0, 0);
+    p.container.children.splice(0, 1, question);
+    p.status.focus = question;
+    wait();
+    assert.match(p.down()[1]!, new RegExp(`${MINI_ROW}  Sí`));
 
-    const estrecho = preparar({ columnas: 60 });
-    estrecho.iniciar("new");
-    estrecho.emitir(EVENTO_ACTIVIDAD, { actividad: "ejecutando" });
-    esperar();
-    assert.equal(estrecho.abajo()[0]!.indexOf("╭"), 10);
-    assert.ok(hayMini(estrecho.abajo()));
+    const narrow = prepare({ columnCount: 60 });
+    narrow.begin("new");
+    narrow.emitNotice(ACTIVITY_EVENT, { activity: "running" });
+    wait();
+    assert.equal(narrow.down()[0]!.indexOf("╭"), 10);
+    assert.ok(hasMini(narrow.down()));
 });
 
 test("al cerrar la sesión a medio trabajo la animación termina", (t) => {
-    const esperar = conReloj(t);
-    const p = preparar();
-    p.iniciar("new");
-    p.emitir(EVENTO_ACTIVIDAD, { actividad: "conectando" });
-    esperar();
-    p.llamar("session_shutdown");
-    p.iniciar("new");
-    esperar();
-    assert.equal(p.abajo()[0]!.indexOf("╭"), 10);
+    const wait = withClock(t);
+    const p = prepare();
+    p.begin("new");
+    p.emitNotice(ACTIVITY_EVENT, { activity: "connecting" });
+    wait();
+    p.callIt("session_shutdown");
+    p.begin("new");
+    wait();
+    assert.equal(p.down()[0]!.indexOf("╭"), 10);
 });

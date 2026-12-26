@@ -1,47 +1,47 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { EditorComponent } from "@earendil-works/pi-tui";
-import { atenderComando } from "../../src/extensions/shortcuts/send.ts";
+import { handleCommand } from "../../src/extensions/shortcuts/send.ts";
 
-function preparar() {
-    const enviados: string[] = [];
-    let atendidos = 0;
-    const dePi = (texto: string) => void enviados.push(texto);
-    const crear = () => ({ onSubmit: dePi, setText() {} }) as unknown as EditorComponent;
-    const envio = atenderComando("/hotkeys", () => atendidos++);
-    return { enviados, atendidos: () => atendidos, dePi, crear, envio };
+function prepare() {
+    const sentItems: string[] = [];
+    let handled = 0;
+    const fromPi = (text: string) => void sentItems.push(text);
+    const create = () => ({ onSubmit: fromPi, setText() {} }) as unknown as EditorComponent;
+    const sending = handleCommand("/hotkeys", () => handled++);
+    return { sentItems, handled: () => handled, fromPi, create, sending };
 }
 
 test("atiende el comando y deja pasar lo demás", () => {
-    const t = preparar();
-    const editor = t.crear();
-    t.envio.vigilar(editor);
-    t.envio.vigilar(editor);
+    const t = prepare();
+    const editor = t.create();
+    t.sending.watch(editor);
+    t.sending.watch(editor);
     editor.onSubmit!(" /hotkeys ");
     editor.onSubmit!("/hotkeys de Pi");
     editor.onSubmit!("hola");
-    assert.equal(t.atendidos(), 1);
-    assert.deepEqual(t.enviados, ["/hotkeys de Pi", "hola"]);
+    assert.equal(t.handled(), 1);
+    assert.deepEqual(t.sentItems, ["/hotkeys de Pi", "hola"]);
 });
 
 test("al deshacer, cada editor recupera el envío de Pi, también el copiado", () => {
-    const t = preparar();
-    const editor = t.crear();
-    t.envio.vigilar(editor);
-    const otro = t.crear();
-    otro.onSubmit = editor.onSubmit!;
-    t.envio.vigilar(otro);
-    t.envio.deshacer();
-    assert.equal(editor.onSubmit, t.dePi);
-    assert.equal(otro.onSubmit, t.dePi);
+    const t = prepare();
+    const editor = t.create();
+    t.sending.watch(editor);
+    const other = t.create();
+    other.onSubmit = editor.onSubmit!;
+    t.sending.watch(other);
+    t.sending.undo();
+    assert.equal(editor.onSubmit, t.fromPi);
+    assert.equal(other.onSubmit, t.fromPi);
 });
 
 test("vuelve a atenderlo si Pi cambia el envío", () => {
-    const t = preparar();
-    const editor = t.crear();
-    t.envio.vigilar(editor);
-    editor.onSubmit = t.dePi;
-    t.envio.vigilar(editor);
+    const t = prepare();
+    const editor = t.create();
+    t.sending.watch(editor);
+    editor.onSubmit = t.fromPi;
+    t.sending.watch(editor);
     editor.onSubmit!("/hotkeys");
-    assert.equal(t.atendidos(), 1);
+    assert.equal(t.handled(), 1);
 });

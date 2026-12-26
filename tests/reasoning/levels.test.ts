@@ -1,38 +1,38 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { moverNivel } from "../../src/extensions/reasoning/levels.ts";
+import { moveLevel } from "../../src/extensions/reasoning/levels.ts";
 
-const TODOS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+const ALL = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 // Ajusta el nivel pedido como Pi: al admitido más cercano hacia arriba y, si no
 // hay, hacia abajo.
-function modeloCon(admitidos: string[], nivel: string) {
-    const estado = { nivel };
+function modelWith(accepted: string[], level: string) {
+    const status = { level };
     const pi = {
-        getThinkingLevel: () => estado.nivel,
-        setThinkingLevel(pedido: string) {
-            const i = TODOS.indexOf(pedido);
-            const orden = [...TODOS.slice(i), ...TODOS.slice(0, i).reverse()];
-            estado.nivel = orden.find((n) => admitidos.includes(n))!;
+        getThinkingLevel: () => status.level,
+        setThinkingLevel(requested: string) {
+            const i = ALL.indexOf(requested);
+            const order = [...ALL.slice(i), ...ALL.slice(0, i).reverse()];
+            status.level = order.find((n) => accepted.includes(n))!;
         },
-    } as unknown as Parameters<typeof moverNivel>[0];
-    return { estado, pi };
+    } as unknown as Parameters<typeof moveLevel>[0];
+    return { status, pi };
 }
 
 test("sube y baja por los niveles que admite el modelo, sin dar la vuelta", () => {
-    for (const admitidos of [TODOS, ["off", "low", "high"], ["minimal", "medium", "max"], ["high"]]) {
-        const { estado, pi } = modeloCon(admitidos, admitidos[0]!);
-        for (const siguiente of admitidos.slice(1)) {
-            assert.equal(moverNivel(pi, 1), true);
-            assert.equal(estado.nivel, siguiente);
+    for (const accepted of [ALL, ["off", "low", "high"], ["minimal", "medium", "max"], ["high"]]) {
+        const { status, pi } = modelWith(accepted, accepted[0]!);
+        for (const next of accepted.slice(1)) {
+            assert.equal(moveLevel(pi, 1), true);
+            assert.equal(status.level, next);
         }
-        assert.equal(moverNivel(pi, 1), false);
-        assert.equal(estado.nivel, admitidos.at(-1));
-        for (const anterior of admitidos.slice(0, -1).reverse()) {
-            assert.equal(moverNivel(pi, -1), true);
-            assert.equal(estado.nivel, anterior);
+        assert.equal(moveLevel(pi, 1), false);
+        assert.equal(status.level, accepted.at(-1));
+        for (const previous of accepted.slice(0, -1).reverse()) {
+            assert.equal(moveLevel(pi, -1), true);
+            assert.equal(status.level, previous);
         }
-        assert.equal(moverNivel(pi, -1), false);
-        assert.equal(estado.nivel, admitidos[0]);
+        assert.equal(moveLevel(pi, -1), false);
+        assert.equal(status.level, accepted[0]);
     }
 });

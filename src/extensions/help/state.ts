@@ -1,4 +1,4 @@
-import type { Modo } from "../../shared/mode.ts";
+import type { Mode } from "../../shared/mode.ts";
 
 // Lo que pasa en qode.cli mientras dura una lección: qué se ve ahora y qué ha
 // hecho ya el usuario. Las lecciones avanzan según esto, no según el orden en
@@ -6,67 +6,67 @@ import type { Modo } from "../../shared/mode.ts";
 // desvíe.
 
 // Qué tiene delante el usuario: el chat o una pantalla de Pi o de qode.
-export type Pantalla =
+export type Screen =
     | "chat"
     | "login"
-    | "modelos"
-    | "razonamiento"
-    | "ajustes"
-    | "sesiones"
-    | "arbol"
+    | "models"
+    | "reasoning"
+    | "settings"
+    | "sessions"
+    | "tree"
     | "mcp"
-    | "comandos"
-    | "atajos"
-    | "permiso"
-    | "otra";
+    | "commands"
+    | "shortcuts"
+    | "permission"
+    | "other";
 
-export type Hecho =
-    | { tipo: "pantalla"; pantalla: Pantalla }
+export type Done =
+    | { kind: "screen"; screen: Screen }
     // Un mensaje o comando enviado desde el chat.
-    | { tipo: "envio"; texto: string }
+    | { kind: "sending"; text: string }
     // El agente terminó de responder.
-    | { tipo: "respuesta" }
-    | { tipo: "modelo" }
-    | { tipo: "razonamiento" };
+    | { kind: "reply" }
+    | { kind: "model" }
+    | { kind: "reasoning" };
 
 // Lo que ha hecho el usuario desde que empezó la lección, en orden.
-export class Historial {
-    private readonly hechos: Hecho[] = [];
+export class History {
+    private readonly doneItems: Done[] = [];
 
-    agregar(hecho: Hecho) {
-        this.hechos.push(hecho);
+    append(done: Done) {
+        this.doneItems.push(done);
     }
 
-    vio(pantalla: Pantalla) {
-        return this.hechos.some((h) => h.tipo === "pantalla" && h.pantalla === pantalla);
+    saw(screen: Screen) {
+        return this.doneItems.some((h) => h.kind === "screen" && h.screen === screen);
     }
 
     // Si envió algo que empieza así ("" = cualquier cosa).
-    envio(prefijo = "") {
-        return this.indiceDeEnvio(prefijo) >= 0;
+    sending(prefix = "") {
+        return this.sendIndex(prefix) >= 0;
     }
 
-    hubo(tipo: "respuesta" | "modelo" | "razonamiento") {
-        return this.hechos.some((h) => h.tipo === tipo);
+    happened(kind: "reply" | "model" | "reasoning") {
+        return this.doneItems.some((h) => h.kind === kind);
     }
 
     // Si el agente terminó de responder después de un envío que empieza así.
-    respuestaTrasEnvio(prefijo = "") {
-        const envio = this.indiceDeEnvio(prefijo);
-        return envio >= 0 && this.hechos.slice(envio + 1).some((h) => h.tipo === "respuesta");
+    replyAfterSend(prefix = "") {
+        const sending = this.sendIndex(prefix);
+        return sending >= 0 && this.doneItems.slice(sending + 1).some((h) => h.kind === "reply");
     }
 
-    private indiceDeEnvio(prefijo: string) {
-        return this.hechos.findIndex((h) => h.tipo === "envio" && h.texto.trimStart().startsWith(prefijo));
+    private sendIndex(prefix: string) {
+        return this.doneItems.findIndex((h) => h.kind === "sending" && h.text.trimStart().startsWith(prefix));
     }
 }
 
 // La foto de cada fotograma.
-export interface Estado {
-    pantalla: Pantalla;
+export interface State {
+    screen: Screen;
     // El texto del chat (el de la última vez que tuvo el foco).
     chat: string;
-    trabajando: boolean;
-    modo: Modo;
-    historial: Historial;
+    working: boolean;
+    mode: Mode;
+    history: History;
 }

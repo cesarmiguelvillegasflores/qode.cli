@@ -1,65 +1,65 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { INTERIOR } from "./box.ts";
-import type { Linea } from "./box.ts";
+import { INNER } from "./box.ts";
+import type { Line } from "./box.ts";
 
 // Una fila que se puede elegir con un clic o con el teclado.
-export interface Opcion {
+export interface Option {
     id: string;
-    linea: Linea;
+    line: Line;
 }
 
-export interface Lista {
-    medio: readonly Opcion[];
+export interface List {
+    half: readonly Option[];
     // Siempre a la vista, debajo de las que se desplazan.
-    abajo: readonly Opcion[];
+    down: readonly Option[];
     // Lo que dice cuando no hay nada que elegir.
-    vacia?: Linea;
+    blank?: Line;
 }
 
-const todas = ({ medio, abajo }: Lista) => [...medio, ...abajo];
+const all = ({ half, down }: List) => [...half, ...down];
 
-export const filasDe = (lista: Lista) => todas(lista).length || 1;
+export const rowsOf = (list: List) => all(list).length || 1;
 
 /** La opción que hay a `pasos` de la elegida, sin salirse de la lista. */
-export function mover(lista: Lista, elegida: string | undefined, pasos: number): string | undefined {
-    const opciones = todas(lista);
-    const actual = opciones.findIndex(({ id }) => id === elegida);
-    const indice = actual < 0 ? 0 : actual + pasos;
-    return opciones[Math.max(0, Math.min(indice, opciones.length - 1))]?.id;
+export function move(list: List, chosen: string | undefined, steps: number): string | undefined {
+    const options = all(list);
+    const current = options.findIndex(({ id }) => id === chosen);
+    const index = current < 0 ? 0 : current + steps;
+    return options[Math.max(0, Math.min(index, options.length - 1))]?.id;
 }
 
 /** La elegida, o la primera si ya no está. */
-export function vigente(lista: Lista, elegida: string | undefined): string | undefined {
-    const opciones = todas(lista);
-    return (opciones.find(({ id }) => id === elegida) ?? opciones[0])?.id;
+export function isCurrent(list: List, chosen: string | undefined): string | undefined {
+    const options = all(list);
+    return (options.find(({ id }) => id === chosen) ?? options[0])?.id;
 }
 
 /**
  * Las opciones que caben en `alto` filas, con la elegida entre ellas y resaltada.
  */
-export function dibujarLista(lista: Lista, alto: number, elegida: string | undefined, theme: Theme) {
-    const { medio, abajo, vacia } = lista;
-    if (vacia !== undefined && todas(lista).length === 0) {
-        return { lineas: [vacia].slice(0, Math.max(0, alto)), ids: [] };
+export function drawList(list: List, height: number, chosen: string | undefined, theme: Theme) {
+    const { half, down, blank } = list;
+    if (blank !== undefined && all(list).length === 0) {
+        return { lines: [blank].slice(0, Math.max(0, height)), ids: [] };
     }
-    const sitio = Math.max(0, alto - abajo.length);
-    const indice = medio.findIndex(({ id }) => id === elegida);
+    const spot = Math.max(0, height - down.length);
+    const index = half.findIndex(({ id }) => id === chosen);
     // La elegida, en el centro mientras haya más por los dos lados.
-    const desde = Math.max(0, Math.min(indice - Math.floor(sitio / 2), medio.length - sitio));
-    const visibles = [...medio.slice(desde, desde + sitio), ...abajo].slice(0, Math.max(0, alto));
+    const from = Math.max(0, Math.min(index - Math.floor(spot / 2), half.length - spot));
+    const visibleOnes = [...half.slice(from, from + spot), ...down].slice(0, Math.max(0, height));
     return {
-        lineas: visibles.map(({ id, linea }) =>
-            id === elegida
-                ? theme.bg("selectedBg", linea + " ".repeat(Math.max(0, INTERIOR - visibleWidth(linea))))
-                : linea,
+        lines: visibleOnes.map(({ id, line }) =>
+            id === chosen
+                ? theme.bg("selectedBg", line + " ".repeat(Math.max(0, INNER - visibleWidth(line))))
+                : line,
         ),
-        ids: visibles.map(({ id }) => id),
+        ids: visibleOnes.map(({ id }) => id),
     };
 }
 
 /** Un texto a cada lado de la fila; el de la izquierda ya tiene que caber. */
-export function aLosLados(izquierda: Linea, derecha: Linea): Linea {
-    const hueco = INTERIOR - visibleWidth(izquierda) - visibleWidth(derecha);
-    return izquierda + " ".repeat(Math.max(0, hueco)) + derecha;
+export function onBothSides(left: Line, right: Line): Line {
+    const gap = INNER - visibleWidth(left) - visibleWidth(right);
+    return left + " ".repeat(Math.max(0, gap)) + right;
 }

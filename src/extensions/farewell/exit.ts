@@ -6,11 +6,11 @@ import { SettingsManager } from "@earendil-works/pi-coding-agent";
  * ese es el valor por defecto, para que quede solo el resumen; quien elija
  * `transcript` en /settings conserva el volcado. No escribe en settings.json.
  */
-export function cerrarSinConversacion() {
+export function closeWithoutConversation() {
     SettingsManager.prototype.getFullscreenExitOutput = function (this: SettingsManager) {
-        const elegido =
+        const picked =
             this.getProjectSettings().fullscreenExitOutput ??
             this.getGlobalSettings().fullscreenExitOutput;
-        return elegido === "transcript" ? "transcript" : "resume-hint";
+        return picked === "transcript" ? "transcript" : "resume-hint";
     };
 }

@@ -4,109 +4,109 @@ import type { Component, EditorComponent, TUI } from "@earendil-works/pi-tui";
 
 // Pi solo da acceso a su TUI al crear un componente: este overlay termina
 // antes de mostrarse.
-export function obtenerTui(ctx: ExtensionContext): TUI {
-    let encontrada: TUI | undefined;
+export function getTui(ctx: ExtensionContext): TUI {
+    let foundOne: TUI | undefined;
     void ctx.ui.custom<void>(
-        (tui, _theme, _teclas, terminar) => {
-            encontrada = tui;
-            terminar();
+        (tui, _theme, _keys, terminate) => {
+            foundOne = tui;
+            terminate();
             return { render: () => [], invalidate() {} };
         },
         { overlay: true },
     );
-    return encontrada!;
+    return foundOne!;
 }
 
 // El editor de Pi o el de otra extensión que lo amplíe. Se reconoce por su
 // forma, como hace Pi: `instanceof` falla con las extensiones del usuario.
-export function esEditor(componente: Component | null | undefined): componente is EditorComponent {
+export function isEditor(component: Component | null | undefined): component is EditorComponent {
     return (
-        componente != null &&
-        "actionHandlers" in componente &&
-        "onSubmit" in componente &&
-        typeof componente.onSubmit === "function"
+        component != null &&
+        "actionHandlers" in component &&
+        "onSubmit" in component &&
+        typeof component.onSubmit === "function"
     );
 }
 
 // `getFocusedComponent()` existe en las dos TUI de Pi, pero no en el tipo público.
-export function componenteConFoco(tui: TUI) {
+export function focusedComponent(tui: TUI) {
     return (
         (tui as TUI & { getFocusedComponent?(): Component | null }).getFocusedComponent?.() ?? null
     );
 }
 
 // Pi usa el mismo contenedor toda la vida del proceso.
-const encontrados = new WeakMap<TUI, Container>();
+const found = new WeakMap<TUI, Container>();
 
 // El contenedor donde Pi pone el editor y, en su lugar, cada uno de sus menús.
 // Con /reload no tiene el editor al empezar la sesión: por eso se recuerda.
-export function buscarContenedor(tui: TUI) {
-    const contenedor =
-        encontrados.get(tui) ??
+export function findContainer(tui: TUI) {
+    const container =
+        found.get(tui) ??
         tui.children.find(
-            (hijo): hijo is Container => hijo instanceof Container && esEditor(hijo.children[0]),
+            (child): child is Container => child instanceof Container && isEditor(child.children[0]),
         );
-    if (contenedor) {
-        encontrados.set(tui, contenedor);
+    if (container) {
+        found.set(tui, container);
     }
-    return contenedor;
+    return container;
 }
 
 // Para la opción `visible` de un overlay que toma el teclado. Si llega una pregunta
 // del agente, como un permiso, Pi la pone en el sitio del editor y le da el foco:
 // con el overlay delante, una tecla la respondería sin verla. Mientras dura, el
 // overlay se esconde, y al terminar vuelve con su foco.
-export function sinPreguntas(tui: TUI) {
+export function noQuestions(tui: TUI) {
     return () => {
-        const enSuSitio = buscarContenedor(tui)?.children ?? [];
-        const foco = componenteConFoco(tui);
-        return enSuSitio.some(esEditor) || !enSuSitio.some((componente) => componente === foco);
+        const inPlace = findContainer(tui)?.children ?? [];
+        const focusTarget = focusedComponent(tui);
+        return inPlace.some(isEditor) || !inPlace.some((component) => component === focusTarget);
     };
 }
 
 // Donde Pi dibuja la cabecera y la conversación, por encima de todo lo demás.
-export function buscarDocumento(tui: TUI): Container | undefined {
-    const [documento] = tui.children;
-    return documento instanceof Container && documento !== buscarContenedor(tui) ? documento : undefined;
+export function findDocument(tui: TUI): Container | undefined {
+    const [document] = tui.children;
+    return document instanceof Container && document !== findContainer(tui) ? document : undefined;
 }
 
 // Las filas que hay debajo del editor: el pie de Pi, que puede tener una línea
 // o más, y lo que otras extensiones pongan ahí.
-export function filasBajoEditor(tui: TUI, ancho: number): number | undefined {
-    const contenedor = buscarContenedor(tui);
-    return contenedor
+export function rowsBelowEditor(tui: TUI, width: number): number | undefined {
+    const container = findContainer(tui);
+    return container
         ? tui.children
-              .slice(tui.children.indexOf(contenedor) + 1)
-              .reduce((total, hijo) => total + hijo.render(ancho).length, 0)
+              .slice(tui.children.indexOf(container) + 1)
+              .reduce((total, child) => total + child.render(width).length, 0)
         : undefined;
 }
 
 // Las filas que hay antes de un componente, contadas desde el principio de la
 // conversación. Lo que Pi pone encima cambia con sus ajustes. No dibuja el
 // componente ni lo que lo contiene, así que él mismo puede llamarla al dibujarse.
-export function filasAntesDe(
-    raiz: { children: Component[] },
-    componente: Component,
-    ancho: number,
+export function rowsBefore(
+    root: { children: Component[] },
+    component: Component,
+    width: number,
 ): number | undefined {
-    let filas = 0;
-    for (const hijo of raiz.children) {
-        if (hijo === componente) {
-            return filas;
+    let rows = 0;
+    for (const child of root.children) {
+        if (child === component) {
+            return rows;
         }
-        const dentro =
-            hijo instanceof Container ? filasAntesDe(hijo, componente, ancho) : undefined;
-        if (dentro !== undefined) {
-            return filas + dentro;
+        const inside =
+            child instanceof Container ? rowsBefore(child, component, width) : undefined;
+        if (inside !== undefined) {
+            return rows + inside;
         }
-        filas += hijo.render(ancho).length;
+        rows += child.render(width).length;
     }
     return undefined;
 }
 
 // Cuántas filas de la conversación quedaron por encima de la pantalla. Cada
 // TUI de Pi lo dice a su manera, y el tipo común no lo tiene.
-export function filasDesplazadas(tui: TUI): number {
+export function scrolledRowCount(tui: TUI): number {
     const { viewportTop, captureRenderState } = tui as TUI & {
         viewportTop?: number;
         captureRenderState?(): { previousViewportTop: number };

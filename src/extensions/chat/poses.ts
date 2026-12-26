@@ -1,7 +1,7 @@
-import type { Actividad } from "../../shared/activity.ts";
-import { TAMANO_MINI, reducir } from "../../shared/null/size.ts";
-import { ANCHO_MINI, SPRITE } from "../../shared/pet.ts";
-import type { Trazo } from "../../shared/dots.ts";
+import type { Activity } from "../../shared/activity.ts";
+import { MINI_SIZE, reduce } from "../../shared/null/size.ts";
+import { MINI_WIDTH, SPRITE } from "../../shared/pet.ts";
+import type { Stroke } from "../../shared/dots.ts";
 
 // null en miniatura con lo que lleva en cada actividad: una nube, una lupa, un
 // pico, un teclado o un enchufe. Son los dibujos del usuario a la mitad, un punto
@@ -10,91 +10,91 @@ import type { Trazo } from "../../shared/dots.ts";
 // las cuatro filas que null ya ocupa.
 
 // Columnas que añaden los objetos a la derecha de null.
-export const ANCHO_OBJETO = 6;
-const COLUMNAS = ANCHO_MINI + ANCHO_OBJETO;
-const FILAS = 4;
+export const OBJECT_WIDTH = 6;
+const COLUMNS = MINI_WIDTH + OBJECT_WIDTH;
+const ROWS = 4;
 
 // `#` es null y `O` el objeto.
-interface Pieza {
+interface Piece {
     x: number;
     y: number;
-    puntos: readonly string[];
+    dots: readonly string[];
 }
 
-interface Fotograma {
-    piezas: readonly Pieza[];
+interface FrameImage {
+    pieces: readonly Piece[];
     // Puntos que null se corre a la derecha y hacia abajo, entero: con más de uno,
     // chocaría con el objeto.
     dx?: 0 | 1;
     dy?: 0 | 1;
     // Puntos que bajan los ojos en la cara; en negativo, suben. A los lados no: el
     // derecho se pegaría al borde.
-    mirada?: -1 | 0 | 1;
+    glance?: -1 | 0 | 1;
 }
 
 interface Pose {
-    cuerpo: readonly string[];
+    body: readonly string[];
     // Lo que dura cada fotograma, en milisegundos.
     ms: number;
-    fotogramas: readonly Fotograma[];
+    frames: readonly FrameImage[];
 }
 
-function mover(piezas: readonly Pieza[], abajo: number): Pieza[] {
-    return piezas.map((pieza) => ({ ...pieza, y: pieza.y + abajo }));
+function move(pieces: readonly Piece[], down: number): Piece[] {
+    return pieces.map((piece) => ({ ...piece, y: piece.y + down }));
 }
 
-function cambiarFilas(sprite: readonly string[], cambios: Record<number, string>): string[] {
-    return sprite.map((fila, y) => cambios[y] ?? fila);
+function changeRows(sprite: readonly string[], changes: Record<number, string>): string[] {
+    return sprite.map((row, y) => changes[y] ?? row);
 }
 
 // Con el pie derecho levantado.
-const PIE_LEVANTADO = "..........####..............";
-const EN_UN_PIE = cambiarFilas(SPRITE, { 23: PIE_LEVANTADO, 24: PIE_LEVANTADO });
+const FOOT_RAISED = "..........####..............";
+const ON_ONE_FOOT = changeRows(SPRITE, { 23: FOOT_RAISED, 24: FOOT_RAISED });
 // Con el pie derecho adelantado, para hacer fuerza.
-const CADERA = "....########################";
-const PIE_ADELANTE = "..........####..........####";
-const APOYADO = cambiarFilas(SPRITE, { 21: CADERA, 22: CADERA, 23: PIE_ADELANTE, 24: PIE_ADELANTE });
+const HIP = "....########################";
+const FOOT_FORWARD = "..........####..........####";
+const RESTING = changeRows(SPRITE, { 21: HIP, 22: HIP, 23: FOOT_FORWARD, 24: FOOT_FORWARD });
 // Con el ojo derecho entrecerrado.
-const SIN_OJO = "....######..##............##";
-const CONCENTRADO = cambiarFilas(EN_UN_PIE, {
-    10: SIN_OJO,
-    11: SIN_OJO.replace("..##..", "...##."),
+const NO_EYE = "....######..##............##";
+const FOCUSED = changeRows(ON_ONE_FOOT, {
+    10: NO_EYE,
+    11: NO_EYE.replace("..##..", "...##."),
 });
 
-const RASTRO: Pieza[] = [
-    { x: 16, y: 8, puntos: ["OO", "OO"] },
-    { x: 15, y: 11, puntos: ["O"] },
+const TRAIL: Piece[] = [
+    { x: 16, y: 8, dots: ["OO", "OO"] },
+    { x: 15, y: 11, dots: ["O"] },
 ];
 
 // Con 0 a 3 puntos suspensivos.
-function nube(puntos: 0 | 1 | 2 | 3): Pieza[] {
-    const centro = ["OOOOOOOOOOO", "OO.OOOOOOOO", "OO.OO.OOOOO", "OO.OO.OO.OO"][puntos]!;
+function cloud(dots: 0 | 1 | 2 | 3): Piece[] {
+    const middle = ["OOOOOOOOOOO", "OO.OOOOOOOO", "OO.OO.OOOOO", "OO.OO.OO.OO"][dots]!;
     return [
         {
             x: 15,
             y: 0,
-            puntos: [
+            dots: [
                 "..OO.OOOO..",
                 ".OOOOOOOOO.",
                 "OOOOOOOOOOO",
-                centro,
+                middle,
                 "OOOOOOOOOOO",
                 ".OOOOOOOOO.",
                 "..OOOO.OO..",
             ],
         },
-        ...RASTRO,
+        ...TRAIL,
     ];
 }
 
 // `x` es cuánto alarga el brazo.
-function lupa(x: 0 | 1 | 2): Pieza[] {
+function magnifier(x: 0 | 1 | 2): Piece[] {
     return [
-        { x: 14, y: 8, puntos: ["#".repeat(x + 2), "#".repeat(x + 2)] },
+        { x: 14, y: 8, dots: ["#".repeat(x + 2), "#".repeat(x + 2)] },
         {
             x: 16 + x,
             y: 0,
-            puntos: [
+            dots: [
                 "...OOO..",
                 "..O...O.",
                 ".O...O.O",
@@ -109,20 +109,20 @@ function lupa(x: 0 | 1 | 2): Pieza[] {
     ];
 }
 
-const TECLADO: Pieza = {
+const KEYBOARD: Piece = {
     x: 8,
     y: 14,
-    puntos: ["..OO.OO.OO.OO.OO.", "OOOOOOOOOOOOOOOOO"],
+    dots: ["..OO.OO.OO.OO.OO.", "OOOOOOOOOOOOOOOOO"],
 };
 // El pie sobre la tecla que empieza en `x`.
-const pulsar = (x: number): Pieza[] => [{ x, y: 12, puntos: ["##", "##", "##"] }, TECLADO];
+const press = (x: number): Piece[] => [{ x, y: 12, dots: ["##", "##", "##"] }, KEYBOARD];
 
-const PICO_ARRIBA: Pieza[] = [
-    { x: 14, y: 8, puntos: ["####", "####"] },
+const BEAK_UP: Piece[] = [
+    { x: 14, y: 8, dots: ["####", "####"] },
     {
         x: 14,
         y: 1,
-        puntos: [
+        dots: [
             "...OOO...",
             ".OOOOOOO.",
             "OO..O..OO",
@@ -136,171 +136,171 @@ const PICO_ARRIBA: Pieza[] = [
         ],
     },
 ];
-const PICO_ABAJO: Pieza = {
+const BEAK_DOWN: Piece = {
     x: 14,
     y: 5,
-    puntos: ["OOOO...", ".OOOO..", "....OO.", "...OOOO", "..OO.OO", ".OO..OO", "OO....O", "O.....O"],
+    dots: ["OOOO...", ".OOOO..", "....OO.", "...OOOO", "..OO.OO", ".OO..OO", "OO....O", "O.....O"],
 };
-const ESQUIRLAS: Pieza = { x: 18, y: 10, puntos: [".....O.", "......."] };
-const ESQUIRLAS_LEJOS: Pieza = { x: 18, y: 7, puntos: ["......O", ".......", ".......", ".....O.", ".......", "......O"] };
+const SHARDS: Piece = { x: 18, y: 10, dots: [".....O.", "......."] };
+const FAR_SHARDS: Piece = { x: 18, y: 7, dots: ["......O", ".......", ".......", ".....O.", ".......", "......O"] };
 
 // `x` es cuánto avanza null hacia el zócalo con el enchufe.
-function enchufe(x: 0 | 2 | 3): Pieza[] {
+function plug(x: 0 | 2 | 3): Piece[] {
     return [
-        ...(x > 0 ? [{ x: 14, y: 6, puntos: ["#".repeat(x), "#".repeat(x)] }] : []),
-        { x: 14 + x, y: 4, puntos: ["OO..", "OOOO", "OO..", "OO..", "OOOO", "OO.."] },
+        ...(x > 0 ? [{ x: 14, y: 6, dots: ["#".repeat(x), "#".repeat(x)] }] : []),
+        { x: 14 + x, y: 4, dots: ["OO..", "OOOO", "OO..", "OO..", "OOOO", "OO.."] },
         // El cable cuelga del enchufe, sin que null lo pise al empujar.
-        { x: x === 3 ? 16 : 14, y: 10, puntos: [".O", "O.", "O.", "OO", ".O", ".O"] },
+        { x: x === 3 ? 16 : 14, y: 10, dots: [".O", "O.", "O.", "OO", ".O", ".O"] },
         {
             x: 20,
             y: 4,
-            puntos: ["OOO", x === 3 ? "OOO" : ".OO", "OOO", "OOO", x === 3 ? "OOO" : ".OO", "OOO", ".O.", ".O.", ".O.", ".O.", ".O.", ".O."],
+            dots: ["OOO", x === 3 ? "OOO" : ".OO", "OOO", "OOO", x === 3 ? "OOO" : ".OO", "OOO", ".O.", ".O.", ".O.", ".O.", ".O.", ".O."],
         },
     ];
 }
-const CHISPAS: Pieza = { x: 17, y: 0, puntos: ["...O...", "O..O..O", ".O...O."] };
+const SPARKS: Piece = { x: 17, y: 0, dots: ["...O...", "O..O..O", ".O...O."] };
 
-const POSES: Record<Actividad, Pose> = {
+const POSES: Record<Activity, Pose> = {
     // Flota despacio, y la nube va a contratiempo.
-    pensando: {
-        cuerpo: SPRITE,
+    thinking: {
+        body: SPRITE,
         ms: 350,
-        fotogramas: [
-            { piezas: mover(nube(0), 1), mirada: -1 },
-            { piezas: mover(nube(1), 1), mirada: -1 },
-            { piezas: nube(2), dy: 1, mirada: -1 },
-            { piezas: nube(3), dy: 1, mirada: -1 },
-            { piezas: mover(nube(3), 1), mirada: -1 },
-            { piezas: mover(nube(3), 1), mirada: -1 },
-            { piezas: nube(3), dy: 1, mirada: -1 },
-            { piezas: nube(0), dy: 1, mirada: -1 },
+        frames: [
+            { pieces: move(cloud(0), 1), glance: -1 },
+            { pieces: move(cloud(1), 1), glance: -1 },
+            { pieces: cloud(2), dy: 1, glance: -1 },
+            { pieces: cloud(3), dy: 1, glance: -1 },
+            { pieces: move(cloud(3), 1), glance: -1 },
+            { pieces: move(cloud(3), 1), glance: -1 },
+            { pieces: cloud(3), dy: 1, glance: -1 },
+            { pieces: cloud(0), dy: 1, glance: -1 },
         ],
     },
     // Se inclina tras la lupa y la sigue con los ojos.
-    explorando: {
-        cuerpo: EN_UN_PIE,
+    exploring: {
+        body: ON_ONE_FOOT,
         ms: 180,
-        fotogramas: [
-            { piezas: lupa(0), mirada: -1 },
-            { piezas: lupa(0), mirada: -1 },
-            { piezas: mover(lupa(1), 1), dy: 1, mirada: -1 },
-            { piezas: lupa(2), dx: 1, mirada: -1 },
-            { piezas: lupa(2), dx: 1, mirada: -1 },
-            { piezas: mover(lupa(2), 1), dx: 1, dy: 1 },
-            { piezas: mover(lupa(2), 1), dx: 1, dy: 1 },
-            { piezas: lupa(1), mirada: -1 },
+        frames: [
+            { pieces: magnifier(0), glance: -1 },
+            { pieces: magnifier(0), glance: -1 },
+            { pieces: move(magnifier(1), 1), dy: 1, glance: -1 },
+            { pieces: magnifier(2), dx: 1, glance: -1 },
+            { pieces: magnifier(2), dx: 1, glance: -1 },
+            { pieces: move(magnifier(2), 1), dx: 1, dy: 1 },
+            { pieces: move(magnifier(2), 1), dx: 1, dy: 1 },
+            { pieces: magnifier(1), glance: -1 },
         ],
     },
     // Toma impulso, se estira y cae con el golpe.
-    construyendo: {
-        cuerpo: APOYADO,
+    building: {
+        body: RESTING,
         ms: 130,
-        fotogramas: [
-            { piezas: mover(PICO_ARRIBA, 1), dy: 1, mirada: -1 },
-            { piezas: PICO_ARRIBA, mirada: -1 },
-            { piezas: mover(PICO_ARRIBA, -1), mirada: -1 },
-            { piezas: mover([PICO_ABAJO, ESQUIRLAS], 1), dy: 1 },
-            { piezas: mover([PICO_ABAJO, ESQUIRLAS_LEJOS], 1), dy: 1 },
-            { piezas: [PICO_ABAJO] },
+        frames: [
+            { pieces: move(BEAK_UP, 1), dy: 1, glance: -1 },
+            { pieces: BEAK_UP, glance: -1 },
+            { pieces: move(BEAK_UP, -1), glance: -1 },
+            { pieces: move([BEAK_DOWN, SHARDS], 1), dy: 1 },
+            { pieces: move([BEAK_DOWN, FAR_SHARDS], 1), dy: 1 },
+            { pieces: [BEAK_DOWN] },
         ],
     },
     // Se balancea entre dos teclas. Hacia abajo no puede: pisaría el teclado.
-    ejecutando: {
-        cuerpo: EN_UN_PIE,
+    running: {
+        body: ON_ONE_FOOT,
         ms: 130,
-        fotogramas: [
-            { piezas: [TECLADO], mirada: 1 },
-            { piezas: pulsar(10), mirada: 1 },
-            { piezas: [TECLADO], dx: 1, mirada: 1 },
-            { piezas: pulsar(12), dx: 1, mirada: 1 },
-            { piezas: [TECLADO], mirada: 1 },
-            { piezas: pulsar(10), mirada: 1 },
-            { piezas: [TECLADO] },
-            { piezas: [TECLADO], dx: 1 },
+        frames: [
+            { pieces: [KEYBOARD], glance: 1 },
+            { pieces: press(10), glance: 1 },
+            { pieces: [KEYBOARD], dx: 1, glance: 1 },
+            { pieces: press(12), dx: 1, glance: 1 },
+            { pieces: [KEYBOARD], glance: 1 },
+            { pieces: press(10), glance: 1 },
+            { pieces: [KEYBOARD] },
+            { pieces: [KEYBOARD], dx: 1 },
         ],
     },
     // Empuja el enchufe y, al conectar, vibra con las chispas.
-    conectando: {
-        cuerpo: CONCENTRADO,
+    connecting: {
+        body: FOCUSED,
         ms: 150,
-        fotogramas: [
-            { piezas: enchufe(0) },
-            { piezas: enchufe(0) },
-            { piezas: enchufe(2) },
-            { piezas: enchufe(3), dx: 1 },
-            { piezas: [...enchufe(3), CHISPAS] },
-            { piezas: enchufe(3), dx: 1 },
-            { piezas: [...enchufe(3), CHISPAS] },
-            { piezas: enchufe(3), dx: 1 },
-            { piezas: enchufe(2) },
+        frames: [
+            { pieces: plug(0) },
+            { pieces: plug(0) },
+            { pieces: plug(2) },
+            { pieces: plug(3), dx: 1 },
+            { pieces: [...plug(3), SPARKS] },
+            { pieces: plug(3), dx: 1 },
+            { pieces: [...plug(3), SPARKS] },
+            { pieces: plug(3), dx: 1 },
+            { pieces: plug(2) },
         ],
     },
 };
 
 // Qué puntos llena cada uno: null, el objeto o nadie.
-export type Lienzo = readonly (readonly ("null" | "objeto" | undefined)[])[];
+export type Canvas = readonly (readonly ("null" | "obj" | undefined)[])[];
 
 // Donde tiene los ojos la miniatura, en puntos.
-const OJOS = { x: 6, y: 5, ancho: 6, alto: 3 };
-const enOjos = (x: number, y: number) =>
-    x >= OJOS.x && x < OJOS.x + OJOS.ancho && y >= OJOS.y && y < OJOS.y + OJOS.alto;
+const EYES = { x: 6, y: 5, width: 6, height: 3 };
+const inEyes = (x: number, y: number) =>
+    x >= EYES.x && x < EYES.x + EYES.width && y >= EYES.y && y < EYES.y + EYES.height;
 
 // Mueve los ojos ya reducidos: en el sprite, un píxel los dejaría a medio punto y
 // perderían su forma.
-function mirar(puntos: boolean[][], abajo: number): boolean[][] {
-    return puntos.map((fila, y) =>
-        fila.map((lleno, x) =>
-            enOjos(x, y - abajo) ? puntos[y - abajo]![x]! : lleno && !enOjos(x, y),
+function lookAt(dots: boolean[][], down: number): boolean[][] {
+    return dots.map((row, y) =>
+        row.map((filled, x) =>
+            inEyes(x, y - down) ? dots[y - down]![x]! : filled && !inEyes(x, y),
         ),
     );
 }
 
-const cuerpos = new Map<Actividad, boolean[][]>();
+const bodies = new Map<Activity, boolean[][]>();
 
-export function dibujarPose(actividad: Actividad, transcurrido: number): Lienzo {
-    const { cuerpo, fotogramas } = POSES[actividad];
-    let puntos = cuerpos.get(actividad);
-    if (!puntos) {
-        puntos = reducir(cuerpo, TAMANO_MINI);
-        cuerpos.set(actividad, puntos);
+export function drawPose(activity: Activity, elapsed: number): Canvas {
+    const { body, frames } = POSES[activity];
+    let dots = bodies.get(activity);
+    if (!dots) {
+        dots = reduce(body, MINI_SIZE);
+        bodies.set(activity, dots);
     }
-    const { piezas, dx = 0, dy = 0, mirada = 0 } = fotogramas[fotogramaDe(actividad, transcurrido)]!;
-    const quieto = mirar(puntos, mirada);
-    const lienzo: ("null" | "objeto" | undefined)[][] = Array.from({ length: FILAS * 4 }, (_, y) =>
-        Array.from({ length: COLUMNAS * 2 }, (_, x) => (quieto[y - dy]?.[x - dx] ? "null" : undefined)),
+    const { pieces, dx = 0, dy = 0, glance = 0 } = frames[frameOf(activity, elapsed)]!;
+    const still = lookAt(dots, glance);
+    const canvas: ("null" | "obj" | undefined)[][] = Array.from({ length: ROWS * 4 }, (_, y) =>
+        Array.from({ length: COLUMNS * 2 }, (_, x) => (still[y - dy]?.[x - dx] ? "null" : undefined)),
     );
-    for (const pieza of piezas) {
-        pieza.puntos.forEach((fila, y) =>
-            [...fila].forEach((punto, x) => {
-                if (punto !== ".") {
-                    lienzo[pieza.y + y]![pieza.x + x] = punto === "#" ? "null" : "objeto";
+    for (const piece of pieces) {
+        piece.dots.forEach((row, y) =>
+            [...row].forEach((dot, x) => {
+                if (dot !== ".") {
+                    canvas[piece.y + y]![piece.x + x] = dot === "#" ? "null" : "obj";
                 }
             }),
         );
     }
-    return lienzo;
+    return canvas;
 }
 
-export function fotogramaDe(actividad: Actividad, transcurrido: number) {
-    const { ms, fotogramas } = POSES[actividad];
-    return Math.floor(transcurrido / ms) % fotogramas.length;
+export function frameOf(activity: Activity, elapsed: number) {
+    const { ms, frames } = POSES[activity];
+    return Math.floor(elapsed / ms) % frames.length;
 }
 
-type Pintar = (texto: string) => string;
+type Paint = (text: string) => string;
 
 // Las filas de la pose, cortadas a `columnas`. Una celda solo puede tener un color:
 // si comparten una null y el objeto, es el de quien tenga más puntos.
-export function pintarPose(lienzo: Lienzo, columnas: number, trazo: Trazo, deNull: Pintar, deObjeto: Pintar): string[] {
-    return Array.from({ length: FILAS }, (_, fila) =>
-        Array.from({ length: columnas }, (_, col) => {
+export function paintPose(canvas: Canvas, columnCount: number, stroke: Stroke, ofNull: Paint, ofAnObject: Paint): string[] {
+    return Array.from({ length: ROWS }, (_, row) =>
+        Array.from({ length: columnCount }, (_, col) => {
             let bits = 0;
-            let ventaja = 0;
+            let advantage = 0;
             for (let i = 0; i < 8; i++) {
-                const punto = lienzo[fila * 4 + (i >> 1)]![col * 2 + (i & 1)];
-                bits |= punto ? 1 << i : 0;
-                ventaja += punto === "null" ? 1 : punto === "objeto" ? -1 : 0;
+                const dot = canvas[row * 4 + (i >> 1)]![col * 2 + (i & 1)];
+                bits |= dot ? 1 << i : 0;
+                advantage += dot === "null" ? 1 : dot === "obj" ? -1 : 0;
             }
-            return bits === 0 ? " " : (ventaja >= 0 ? deNull : deObjeto)(trazo(bits));
+            return bits === 0 ? " " : (advantage >= 0 ? ofNull : ofAnObject)(stroke(bits));
         }).join(""),
     );
 }

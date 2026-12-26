@@ -1,51 +1,51 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { recortar } from "../../shared/text.ts";
-import { aLosLados } from "./line.ts";
+import { trim } from "../../shared/text.ts";
+import { onBothSides } from "./line.ts";
 
-export type Accion = "editar" | "enElSuyo" | "explicar" | "lazygit";
+export type Action = "edit" | "inItsOwn" | "explain" | "lazygit";
 
-export interface Boton {
-    accion: Accion;
+export interface Button {
+    action: Action;
     // La tecla y lo que hace.
-    texto: string;
+    text: string;
 }
 
 // Dónde quedó un botón, en columnas del pie; `hasta` no entra.
-export interface BotonPuesto {
-    accion: Accion;
-    desde: number;
-    hasta: number;
+export interface PlacedButton {
+    action: Action;
+    from: number;
+    upTo: number;
 }
 
 /** Los botones que quepan, la ayuda recortada y, a la derecha, la posición. */
-export function dibujarPie(
+export function drawFooter(
     theme: Theme,
-    botones: readonly Boton[],
-    ayuda: string,
-    posicion: string,
-    ancho: number,
-): { linea: string; puestos: BotonPuesto[] } {
-    const puestos: BotonPuesto[] = [];
-    let linea = "";
-    let ocupado = 0;
-    for (const { accion, texto } of botones) {
-        const boton = ` ${texto} `;
-        const hasta = ocupado + visibleWidth(boton);
-        if (hasta + posicion.length + 2 > ancho) {
+    buttons: readonly Button[],
+    help: string,
+    position: string,
+    width: number,
+): { line: string; placedItems: PlacedButton[] } {
+    const placedItems: PlacedButton[] = [];
+    let line = "";
+    let busy = 0;
+    for (const { action, text } of buttons) {
+        const button = ` ${text} `;
+        const upTo = busy + visibleWidth(button);
+        if (upTo + position.length + 2 > width) {
             break;
         }
-        puestos.push({ accion, desde: ocupado, hasta });
-        linea += `${theme.bg("selectedBg", theme.fg("accent", theme.bold(boton)))} `;
-        ocupado = hasta + 1;
+        placedItems.push({ action, from: busy, upTo });
+        line += `${theme.bg("selectedBg", theme.fg("accent", theme.bold(button)))} `;
+        busy = upTo + 1;
     }
-    if (ocupado > 0) {
-        linea += " ";
-        ocupado++;
+    if (busy > 0) {
+        line += " ";
+        busy++;
     }
-    const sitio = Math.max(0, ancho - posicion.length - 2 - ocupado);
+    const spot = Math.max(0, width - position.length - 2 - busy);
     return {
-        linea: aLosLados(linea + theme.fg("dim", recortar(ayuda, sitio, "final")), theme.fg("dim", posicion), ancho),
-        puestos,
+        line: onBothSides(line + theme.fg("dim", trim(help, spot, "end")), theme.fg("dim", position), width),
+        placedItems,
     };
 }

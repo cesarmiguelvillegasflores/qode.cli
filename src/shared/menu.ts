@@ -8,309 +8,309 @@ import {
     visibleWidth,
 } from "@earendil-works/pi-tui";
 import type { Component, Focusable, KeyId, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { nombreDeTecla } from "./shortcuts.ts";
-import { crearFilas, desplazar } from "./rows.ts";
-import type { Elemento, Fila } from "./rows.ts";
-import { enmarcar, ladoDelMarco } from "./frame.ts";
-import { recortar } from "./text.ts";
+import { keyName } from "./shortcuts.ts";
+import { createRows, scroll } from "./rows.ts";
+import type { Item, Row } from "./rows.ts";
+import { frameLines, frameSide } from "./frame.ts";
+import { trim } from "./text.ts";
 
-export const ANCHO_MENU = 66;
+export const MENU_WIDTH = 66;
 
 // Espacio entre el borde y el texto.
-const MARGEN = 3;
+const MARGIN = 3;
 // Arriba: borde, búsqueda y separación. Abajo: separación, ayuda y borde.
-const FILAS_ARRIBA = 3;
-const FILAS_ABAJO = 3;
+const ROWS_ABOVE = 3;
+const ROWS_BELOW = 3;
 // Con menos filas se quita el aire entre el borde y el contenido.
-const FILAS_CON_AIRE = 16;
+const ROWS_WITH_PADDING = 16;
 // Parte de la terminal que ocupa como mucho.
-const ALTO_MAXIMO = 0.65;
+const MAX_HEIGHT = 0.65;
 
-const CERRAR = "esc";
+const CLOSE = "esc";
 
 // «completar» es Tab; «confirmar», Enter o un clic.
-export type Accion = "confirmar" | "completar";
+export type Action = "confirm" | "complete";
 
-export interface Opciones<T extends Elemento> {
+export interface Options<T extends Item> {
     // Qué menú es, para quien necesite reconocerlo (la ayuda).
     id?: string;
-    elementos: T[];
+    items: T[];
     // Sin nada escrito debe devolver la misma lista, que se muestra por grupos.
-    filtrar: (elementos: T[], busqueda: string) => T[];
+    filter: (items: T[], search: string) => T[];
     // Las teclas que se muestran a la derecha, como las escribe Pi.
-    teclasDe: (elemento: T) => readonly string[];
+    keysOf: (item: T) => readonly string[];
     // Un texto ya pintado que va a la derecha en vez de las teclas.
-    alLado?: (elemento: T) => string;
-    textos: { buscar: string; sinResultados: string; ayuda: string };
+    beside?: (item: T) => string;
+    texts: { find: string; noResults: string; help: string };
     // Las teclas que abren el menú, que también lo cierran.
-    atajos: readonly KeyId[];
+    shortcuts: readonly KeyId[];
     theme: Theme;
     // Filas de la terminal, que pueden cambiar con el menú abierto.
-    filasTerminal: () => number;
+    terminalRows: () => number;
     // El del editor.
-    borde: (texto: string) => string;
-    alElegir: (elemento: T, accion: Accion) => void;
-    cerrar: () => void;
+    border: (text: string) => string;
+    onChoose: (item: T, action: Action) => void;
+    close: () => void;
     // Tras cada dibujo, la fila de cada elemento visible, contando desde el
     // borde de arriba (la fila 0): para que la ayuda pueda señalarlos.
-    alDibujar?: (filas: { fila: number; elemento: T; elegido: boolean }[]) => void;
+    onDraw?: (rows: { row: number; item: T; picked: boolean }[]) => void;
 }
 
 // Lista por grupos con búsqueda, en un panel para `ctx.ui.custom()` como
 // overlay. La comparten el menú de comandos y el de atajos.
-export class Menu<T extends Elemento = Elemento> implements Component, Focusable {
+export class Menu<T extends Item = Item> implements Component, Focusable {
     readonly id: string | undefined;
-    private readonly opciones: Opciones<T>;
-    private readonly busqueda: Input;
+    private readonly options: Options<T>;
+    private readonly search: Input;
     // La lista completa y lo que queda de ella con lo buscado.
-    private todos: T[];
-    private elementos: T[];
-    private filas: Fila<T>[];
-    private elegido = 0;
-    private inicio = 0;
-    private aire = 1;
-    private alto = 1;
+    private allItems: T[];
+    private items: T[];
+    private rows: Row<T>[];
+    private picked = 0;
+    private start = 0;
+    private padding = 1;
+    private height = 1;
 
-    constructor(opciones: Opciones<T>) {
-        this.opciones = opciones;
-        this.id = opciones.id;
-        this.busqueda = new Input({
+    constructor(options: Options<T>) {
+        this.options = options;
+        this.id = options.id;
+        this.search = new Input({
             prompt: "",
-            placeholder: opciones.textos.buscar,
-            placeholderStyle: (texto) => opciones.theme.fg("muted", texto),
+            placeholder: options.texts.find,
+            placeholderStyle: (text) => options.theme.fg("muted", text),
         });
-        this.todos = opciones.elementos;
-        this.elementos = this.todos;
-        this.filas = crearFilas(this.elementos, true);
+        this.allItems = options.items;
+        this.items = this.allItems;
+        this.rows = createRows(this.items, true);
     }
 
     // El cursor se dibuja en la búsqueda.
     get focused() {
-        return this.busqueda.focused;
+        return this.search.focused;
     }
 
-    set focused(valor: boolean) {
-        this.busqueda.focused = valor;
+    set focused(value: boolean) {
+        this.search.focused = value;
     }
 
     invalidate() {}
 
     // El alto sale de la lista completa: al filtrar, el panel no se mueve.
-    render(anchoTotal: number) {
-        const { filasTerminal, borde } = this.opciones;
-        const ancho = anchoTotal - 2 * ladoDelMarco(anchoTotal);
-        const terminal = filasTerminal();
-        this.aire = terminal < FILAS_CON_AIRE ? 0 : 1;
-        const fijas = FILAS_ARRIBA + FILAS_ABAJO + 2 * this.aire;
-        this.alto = Math.max(
+    render(totalWidth: number) {
+        const { terminalRows, border } = this.options;
+        const width = totalWidth - 2 * frameSide(totalWidth);
+        const terminal = terminalRows();
+        this.padding = terminal < ROWS_WITH_PADDING ? 0 : 1;
+        const fixedOnes = ROWS_ABOVE + ROWS_BELOW + 2 * this.padding;
+        this.height = Math.max(
             1,
             Math.min(
-                crearFilas(this.todos, true).length,
-                Math.max(Math.floor(terminal * ALTO_MAXIMO), 12) - fijas,
-                terminal - fijas,
+                createRows(this.allItems, true).length,
+                Math.max(Math.floor(terminal * MAX_HEIGHT), 12) - fixedOnes,
+                terminal - fixedOnes,
             ),
         );
-        this.inicio = desplazar(this.filas, this.elegido, this.inicio, this.alto);
+        this.start = scroll(this.rows, this.picked, this.start, this.height);
 
-        const visibles = this.filas.slice(this.inicio, this.inicio + this.alto);
-        const lista = visibles.map((fila) => this.dibujarFila(fila, ancho));
-        if (visibles.length === 0) {
-            lista.push(this.linea(ancho, this.opciones.textos.sinResultados, "", "muted"));
+        const visibleOnes = this.rows.slice(this.start, this.start + this.height);
+        const list = visibleOnes.map((row) => this.drawRow(row, width));
+        if (visibleOnes.length === 0) {
+            list.push(this.line(width, this.options.texts.noResults, "", "muted"));
         }
-        while (lista.length < this.alto) {
-            lista.push(this.linea(ancho));
+        while (list.length < this.height) {
+            list.push(this.line(width));
         }
-        const total = this.elementos.length;
-        const aire = this.aire ? [this.linea(ancho)] : [];
-        this.opciones.alDibujar?.(
-            visibles.flatMap((fila, i) =>
-                fila.tipo === "elemento"
+        const total = this.items.length;
+        const padding = this.padding ? [this.line(width)] : [];
+        this.options.onDraw?.(
+            visibleOnes.flatMap((row, i) =>
+                row.kind === "item"
                     ? [
                           {
-                              fila: FILAS_ARRIBA + this.aire + i,
-                              elemento: fila.elemento,
-                              elegido: fila.indice === this.elegido,
+                              row: ROWS_ABOVE + this.padding + i,
+                              item: row.item,
+                              picked: row.index === this.picked,
                           },
                       ]
                     : [],
             ),
         );
-        const lineas = [
-            ...aire,
-            this.dibujarBusqueda(ancho),
-            this.linea(ancho),
-            ...lista,
-            this.linea(ancho),
-            this.linea(ancho, this.opciones.textos.ayuda, total === 0 ? "" : `${this.elegido + 1}/${total}`, "dim"),
-            ...aire,
+        const lines = [
+            ...padding,
+            this.drawSearch(width),
+            this.line(width),
+            ...list,
+            this.line(width),
+            this.line(width, this.options.texts.help, total === 0 ? "" : `${this.picked + 1}/${total}`, "dim"),
+            ...padding,
         ];
-        return enmarcar(lineas, anchoTotal, borde);
+        return frameLines(lines, totalWidth, border);
     }
 
-    handleInput(datos: string) {
-        const teclas = getKeybindings();
-        const ultimo = this.elementos.length - 1;
-        const pagina = getSelectPageIndex(teclas, datos, this.elegido, this.elementos.length, this.alto);
-        if (this.opciones.atajos.some((atajo) => matchesKey(datos, atajo))) {
+    handleInput(data: string) {
+        const keys = getKeybindings();
+        const latest = this.items.length - 1;
+        const page = getSelectPageIndex(keys, data, this.picked, this.items.length, this.height);
+        if (this.options.shortcuts.some((shortcut) => matchesKey(data, shortcut))) {
             // Mantener pulsada la tecla que lo abrió no lo cierra.
-            if (!isKeyRepeat(datos)) {
-                this.opciones.cerrar();
+            if (!isKeyRepeat(data)) {
+                this.options.close();
             }
-        } else if (teclas.matches(datos, "tui.select.cancel")) {
-            this.opciones.cerrar();
-        } else if (matchesKey(datos, "tab")) {
-            this.usar("completar");
-        } else if (teclas.matches(datos, "tui.select.confirm")) {
-            this.usar("confirmar");
-        } else if (teclas.matches(datos, "tui.select.up")) {
-            this.elegir(this.elegido === 0 ? ultimo : this.elegido - 1);
-        } else if (teclas.matches(datos, "tui.select.down")) {
-            this.elegir(this.elegido === ultimo ? 0 : this.elegido + 1);
-        } else if (pagina !== undefined) {
-            this.elegir(pagina);
+        } else if (keys.matches(data, "tui.select.cancel")) {
+            this.options.close();
+        } else if (matchesKey(data, "tab")) {
+            this.use("complete");
+        } else if (keys.matches(data, "tui.select.confirm")) {
+            this.use("confirm");
+        } else if (keys.matches(data, "tui.select.up")) {
+            this.choose(this.picked === 0 ? latest : this.picked - 1);
+        } else if (keys.matches(data, "tui.select.down")) {
+            this.choose(this.picked === latest ? 0 : this.picked + 1);
+        } else if (page !== undefined) {
+            this.choose(page);
         } else {
-            const antes = this.busqueda.getValue();
-            this.busqueda.handleInput(datos);
-            if (this.busqueda.getValue() !== antes) {
-                this.filtrar();
+            const before = this.search.getValue();
+            this.search.handleInput(data);
+            if (this.search.getValue() !== before) {
+                this.filter();
             }
         }
     }
 
     // Cambia los datos de los elementos, que siguen siendo los mismos y en el
     // mismo orden, sin perder lo buscado ni el elegido.
-    reemplazar(elementos: T[]) {
-        const indice = this.todos.indexOf(this.elementos[this.elegido]!);
-        const { inicio } = this;
-        this.todos = elementos;
-        this.filtrar();
+    replaceIt(items: T[]) {
+        const index = this.allItems.indexOf(this.items[this.picked]!);
+        const { start } = this;
+        this.allItems = items;
+        this.filter();
         // Con otro título puede dejar de coincidir con lo buscado.
-        this.elegir(this.elementos.indexOf(elementos[indice]!));
-        this.inicio = inicio;
+        this.choose(this.items.indexOf(items[index]!));
+        this.start = start;
     }
 
-    handleMouse(evento: TuiMouseEvent): TuiMouseEventResult | undefined {
-        if (evento.type === "wheel" && evento.wheelDelta) {
-            this.elegir(this.elegido + Math.sign(evento.wheelDelta));
+    handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
+        if (event.type === "wheel" && event.wheelDelta) {
+            this.choose(this.picked + Math.sign(event.wheelDelta));
             return { handled: true };
         }
-        if (evento.button !== "left" || (evento.type !== "press" && evento.type !== "click")) {
+        if (event.button !== "left" || (event.type !== "press" && event.type !== "click")) {
             return undefined;
         }
-        const y = evento.y - FILAS_ARRIBA - this.aire;
-        const fila = y >= 0 && y < this.alto ? this.filas[this.inicio + y] : undefined;
-        if (fila?.tipo === "elemento") {
-            this.elegir(fila.indice);
-            if (evento.type === "click") {
-                this.usar("confirmar");
+        const y = event.y - ROWS_ABOVE - this.padding;
+        const row = y >= 0 && y < this.height ? this.rows[this.start + y] : undefined;
+        if (row?.kind === "item") {
+            this.choose(row.index);
+            if (event.type === "click") {
+                this.use("confirm");
             }
         }
         return { handled: true };
     }
 
-    private elegir(indice: number) {
-        this.elegido = Math.max(0, Math.min(indice, this.elementos.length - 1));
+    private choose(index: number) {
+        this.picked = Math.max(0, Math.min(index, this.items.length - 1));
     }
 
-    private usar(accion: Accion) {
-        const elemento = this.elementos[this.elegido];
-        if (elemento) {
-            this.opciones.alElegir(elemento, accion);
+    private use(action: Action) {
+        const item = this.items[this.picked];
+        if (item) {
+            this.options.onChoose(item, action);
         }
     }
 
-    private filtrar() {
-        const texto = this.busqueda.getValue();
-        this.elementos = this.opciones.filtrar(this.todos, texto);
-        this.filas = crearFilas(this.elementos, this.elementos === this.todos);
-        this.elegido = 0;
-        this.inicio = 0;
+    private filter() {
+        const text = this.search.getValue();
+        this.items = this.options.filter(this.allItems, text);
+        this.rows = createRows(this.items, this.items === this.allItems);
+        this.picked = 0;
+        this.start = 0;
     }
 
-    private dibujarBusqueda(ancho: number) {
-        const interior = ancho - 2 * MARGEN;
-        const campo = interior - CERRAR.length - 1;
-        if (campo < 1) {
-            return this.linea(ancho);
+    private drawSearch(width: number) {
+        const inner = width - 2 * MARGIN;
+        const field = inner - CLOSE.length - 1;
+        if (field < 1) {
+            return this.line(width);
         }
-        const margen = " ".repeat(MARGEN);
+        const margin = " ".repeat(MARGIN);
         return (
-            margen +
-            this.busqueda.render(campo)[0] +
+            margin +
+            this.search.render(field)[0] +
             " " +
-            this.opciones.theme.fg("muted", CERRAR) +
-            margen
+            this.options.theme.fg("muted", CLOSE) +
+            margin
         );
     }
 
-    private dibujarFila(fila: Fila<T>, ancho: number) {
-        const { theme, teclasDe, alLado } = this.opciones;
-        if (fila.tipo === "vacia") {
-            return this.linea(ancho);
+    private drawRow(row: Row<T>, width: number) {
+        const { theme, keysOf, beside } = this.options;
+        if (row.kind === "empty") {
+            return this.line(width);
         }
-        if (fila.tipo === "grupo") {
-            return theme.bold(this.linea(ancho, fila.texto, "", "accent"));
+        if (row.kind === "group") {
+            return theme.bold(this.line(width, row.text, "", "accent"));
         }
-        const { titulo, detalle = "" } = fila.elemento;
-        const elegida = fila.indice === this.elegido;
-        const interior = Math.max(0, ancho - 2 * MARGEN);
+        const { title, detail = "" } = row.item;
+        const chosen = row.index === this.picked;
+        const inner = Math.max(0, width - 2 * MARGIN);
         // Se recorta antes de pintar. Salen las teclas que quepan enteras, y el
         // texto secundario ocupa lo que queda.
-        const izquierda = recortar(titulo, interior, "final");
-        let libre = interior - visibleWidth(izquierda);
-        const lado = alLado?.(fila.elemento) ?? "";
-        const derecha = alLado
-            ? visibleWidth(lado) <= libre - 2
-                ? lado
+        const left = trim(title, inner, "end");
+        let isFree = inner - visibleWidth(left);
+        const side = beside?.(row.item) ?? "";
+        const right = beside
+            ? visibleWidth(side) <= isFree - 2
+                ? side
                 : ""
-            : theme.fg("muted", lasQueQuepan(teclasDe(fila.elemento), libre - 2));
-        libre -= visibleWidth(derecha) === 0 ? 0 : visibleWidth(derecha) + 2;
-        const secundario = libre > 4 ? recortar(detalle, libre - 2, "final") : "";
-        const medio = secundario === "" ? "" : `  ${secundario}`;
-        const relleno = interior - visibleWidth(izquierda + medio + derecha);
+            : theme.fg("muted", asManyAsFit(keysOf(row.item), isFree - 2));
+        isFree -= visibleWidth(right) === 0 ? 0 : visibleWidth(right) + 2;
+        const secondary = isFree > 4 ? trim(detail, isFree - 2, "end") : "";
+        const half = secondary === "" ? "" : `  ${secondary}`;
+        const filler = inner - visibleWidth(left + half + right);
 
-        const margen = " ".repeat(Math.min(MARGEN, Math.floor(ancho / 2)));
-        const resto = ancho - 2 * margen.length - interior;
-        const hueco = margen.slice(0, margen.length > 1 ? 1 : 0);
-        const linea =
-            (elegida && hueco !== "" ? theme.fg("accent", "▌") + margen.slice(2) : margen.slice(hueco.length)) +
-            theme.fg("text", elegida ? theme.bold(izquierda) : izquierda) +
-            theme.fg(elegida ? "muted" : "dim", medio) +
-            " ".repeat(Math.max(0, relleno)) +
-            derecha +
-            margen.slice(hueco.length) +
-            " ".repeat(Math.max(0, resto));
+        const margin = " ".repeat(Math.min(MARGIN, Math.floor(width / 2)));
+        const rest = width - 2 * margin.length - inner;
+        const gap = margin.slice(0, margin.length > 1 ? 1 : 0);
+        const line =
+            (chosen && gap !== "" ? theme.fg("accent", "▌") + margin.slice(2) : margin.slice(gap.length)) +
+            theme.fg("text", chosen ? theme.bold(left) : left) +
+            theme.fg(chosen ? "muted" : "dim", half) +
+            " ".repeat(Math.max(0, filler)) +
+            right +
+            margin.slice(gap.length) +
+            " ".repeat(Math.max(0, rest));
         // La marca y el fondo no tocan el borde.
-        return hueco + (elegida ? theme.bg("selectedBg", linea) : linea) + hueco;
+        return gap + (chosen ? theme.bg("selectedBg", line) : line) + gap;
     }
 
     // Una línea del ancho del panel con un texto a cada lado.
-    private linea(ancho: number, izquierda = "", derecha = "", color: "accent" | "muted" | "dim" = "dim") {
-        const interior = ancho - 2 * MARGEN;
-        if (interior < 1 || izquierda === "") {
-            return " ".repeat(ancho);
+    private line(width: number, left = "", right = "", color: "accent" | "muted" | "dim" = "dim") {
+        const inner = width - 2 * MARGIN;
+        if (inner < 1 || left === "") {
+            return " ".repeat(width);
         }
-        const texto = recortar(izquierda, interior, "final");
-        const libre = interior - visibleWidth(texto);
-        const lado = visibleWidth(derecha) < libre ? derecha : "";
-        const margen = " ".repeat(MARGEN);
+        const text = trim(left, inner, "end");
+        const isFree = inner - visibleWidth(text);
+        const side = visibleWidth(right) < isFree ? right : "";
+        const margin = " ".repeat(MARGIN);
         return (
-            margen +
-            this.opciones.theme.fg(color, texto + " ".repeat(libre - visibleWidth(lado)) + lado) +
-            margen
+            margin +
+            this.options.theme.fg(color, text + " ".repeat(isFree - visibleWidth(side)) + side) +
+            margin
         );
     }
 }
 
 // Las primeras teclas que caben en `ancho`, separadas por comas.
-function lasQueQuepan(teclas: readonly string[], ancho: number) {
-    let texto = "";
-    for (const tecla of teclas) {
-        const siguiente = (texto === "" ? "" : `${texto}, `) + nombreDeTecla(tecla);
-        if (visibleWidth(siguiente) > ancho) {
+function asManyAsFit(keys: readonly string[], width: number) {
+    let text = "";
+    for (const key of keys) {
+        const next = (text === "" ? "" : `${text}, `) + keyName(key);
+        if (visibleWidth(next) > width) {
             break;
         }
-        texto = siguiente;
+        text = next;
     }
-    return texto;
+    return text;
 }

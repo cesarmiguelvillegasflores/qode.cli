@@ -4,70 +4,70 @@ import { join } from "node:path";
 import { ExtensionEditorComponent, InteractiveMode } from "@earendil-works/pi-coding-agent";
 import type { SettingsManager } from "@earendil-works/pi-coding-agent";
 import type { EditorComponent, TUI } from "@earendil-works/pi-tui";
-import { prestarTerminal } from "../../shared/terminal.ts";
-import { escaparLinea } from "../../shared/text.ts";
-import { delSistema, esteEquipo } from "./catalog.ts";
-import { textos } from "./texts.ts";
+import { lendTerminal } from "../../shared/terminal.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { fromSystem, thisMachine } from "./catalog.ts";
+import { texts } from "./texts.ts";
 
 // Lo que se usa de cada componente de Pi, que no está en sus tipos.
 interface Chat {
     ui: TUI;
     editor: EditorComponent;
     settingsManager: SettingsManager;
-    showStatus(texto: string): void;
+    showStatus(text: string): void;
 }
-interface Campo {
+interface Field {
     tui: TUI;
     editor: EditorComponent;
     externalEditorCommand: string;
-    externalEditorStatus: { setText(texto: string): void };
+    externalEditorStatus: { setText(text: string): void };
 }
 
 /**
  * Con Ctrl+G, en pantalla completa, Pi vuelca antes la conversación en la terminal, y al
  * cerrar qode seguía ahí, encima de la despedida. Aquí se abre el editor sin volcarla.
  */
-export function escribirSinVolcar() {
-    reemplazar(InteractiveMode.prototype, async function (this: Chat) {
-        const comando = this.settingsManager.getExternalEditorCommand();
-        await escribir(this.ui, this.editor, comando, (fallo) => fallo !== "" && this.showStatus(fallo));
+export function writeWithoutFlush() {
+    replaceIt(InteractiveMode.prototype, async function (this: Chat) {
+        const command = this.settingsManager.getExternalEditorCommand();
+        await write(this.ui, this.editor, command, (failure) => failure !== "" && this.showStatus(failure));
     });
-    reemplazar(ExtensionEditorComponent.prototype, async function (this: Campo) {
-        await escribir(this.tui, this.editor, this.externalEditorCommand, (fallo) =>
-            this.externalEditorStatus.setText(fallo),
+    replaceIt(ExtensionEditorComponent.prototype, async function (this: Field) {
+        await write(this.tui, this.editor, this.externalEditorCommand, (failure) =>
+            this.externalEditorStatus.setText(failure),
         );
     });
 }
 
-function reemplazar<T>(prototipo: object, abrir: (this: T) => Promise<void>) {
-    Object.assign(prototipo, { handleOpenExternalEditor: abrir });
+function replaceIt<T>(prototypeOf: object, open: (this: T) => Promise<void>) {
+    Object.assign(prototypeOf, { handleOpenExternalEditor: open });
 }
 
-async function escribir(tui: TUI, editor: EditorComponent, comando: string, decir: (fallo: string) => void) {
-    const t = textos();
-    const [programa, ...args] = comando.trim().split(/\s+/);
-    const conocido = delSistema(esteEquipo(), comando);
-    const nombre = escaparLinea(conocido?.nombre ?? programa!);
-    let carpeta: string | undefined;
+async function write(tui: TUI, editor: EditorComponent, command: string, say: (failure: string) => void) {
+    const t = texts();
+    const [program, ...args] = command.trim().split(/\s+/);
+    const known = fromSystem(thisMachine(), command);
+    const name = escapeLine(known?.name ?? program!);
+    let folder: string | undefined;
     try {
-        carpeta = await mkdtemp(join(tmpdir(), "qode-mensaje-"));
-        const ruta = join(carpeta, "prompt.md");
-        await writeFile(ruta, editor.getExpandedText?.() ?? editor.getText());
-        const fallo = await prestarTerminal(
+        folder = await mkdtemp(join(tmpdir(), "qode-message-"));
+        const path = join(folder, "prompt.md");
+        await writeFile(path, editor.getExpandedText?.() ?? editor.getText());
+        const failure = await lendTerminal(
             tui,
-            { programa: programa!, args: [...args, ruta], carpeta: process.cwd() },
-            conocido?.ventana ? t.esperando(nombre) : undefined,
+            { program: program!, args: [...args, path], folder: process.cwd() },
+            known?.windowInfo ? t.isWaiting(name) : undefined,
         );
-        if (fallo === undefined) {
+        if (failure === undefined) {
             // Los editores acaban el archivo con un salto de línea.
-            editor.setText((await readFile(ruta, "utf8")).replace(/^\uFEFF/, "").replace(/\r?\n$/, ""));
+            editor.setText((await readFile(path, "utf8")).replace(/^\uFEFF/, "").replace(/\r?\n$/, ""));
         }
-        decir(fallo === undefined ? "" : t.fallo(nombre, escaparLinea(fallo)));
+        say(failure === undefined ? "" : t.failure(name, escapeLine(failure)));
     } catch (error) {
-        decir(t.fallo(nombre, escaparLinea(error instanceof Error ? error.message : String(error))));
+        say(t.failure(name, escapeLine(error instanceof Error ? error.message : String(error))));
     } finally {
-        if (carpeta !== undefined) {
-            await rm(carpeta, { recursive: true, force: true }).catch(() => {});
+        if (folder !== undefined) {
+            await rm(folder, { recursive: true, force: true }).catch(() => {});
         }
     }
     tui.requestRender();

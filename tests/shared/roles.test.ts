@@ -3,52 +3,52 @@ import { test } from "node:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Container } from "@earendil-works/pi-tui";
 import type { TUI } from "@earendil-works/pi-tui";
-import { papelesDe, pintarCon } from "../../src/shared/roles.ts";
-import { TEMAS } from "../../src/extensions/themes/catalog.ts";
+import { rolesOf, paintWith } from "../../src/shared/roles.ts";
+import { THEMES } from "../../src/extensions/themes/catalog.ts";
 
-const PROPIOS = ["qode-theme-dark", "qode-theme-light"];
-const conBorde = (borde: string) => ({
+const OWN = ["qode-theme-dark", "qode-theme-light"];
+const withBorder = (border: string) => ({
     actionHandlers: new Map(),
     onSubmit() {},
-    borderColor: (texto: string) => `${borde}:${texto}`,
+    borderColor: (text: string) => `${border}:${text}`,
 });
-function tuiCon(hijo: object) {
-    const contenedor = new Container();
-    contenedor.children.push(hijo as never);
-    return { children: [contenedor] } as unknown as TUI;
+function tuiWith(child: object) {
+    const container = new Container();
+    container.children.push(child as never);
+    return { children: [container] } as unknown as TUI;
 }
-const tema = (name: string) =>
-    ({ name, fg: (color: string, texto: string) => `${color}:${texto}` }) as unknown as Theme;
+const theme = (name: string) =>
+    ({ name, fg: (color: string, text: string) => `${color}:${text}` }) as unknown as Theme;
 
 test("los temas propios de qode existen y separan el logo, las etiquetas y los datos", () => {
-    for (const nombre of PROPIOS) {
-        assert.ok(TEMAS.some((t) => t.nombre === nombre), nombre);
-        const { logo, etiqueta, dato, valor } = papelesDe(nombre);
-        assert.deepEqual([logo, etiqueta, dato, valor], ["borde", "muted", "syntaxNumber", "text"]);
+    for (const name of OWN) {
+        assert.ok(THEMES.some((t) => t.name === name), name);
+        const { logo, label, datum, value } = rolesOf(name);
+        assert.deepEqual([logo, label, datum, value], ["border", "muted", "syntaxNumber", "text"]);
     }
 });
 
 test("los demás temas comparten el reparto común", () => {
-    const comunes = { logo: "accent", etiqueta: "accent", dato: "muted", valor: "muted", costo: "text" };
-    const otros = TEMAS.map(({ nombre }) => nombre).filter((nombre) => !PROPIOS.includes(nombre));
-    for (const nombre of [...otros, "system", "mio", undefined]) {
-        assert.deepEqual(papelesDe(nombre), comunes, nombre);
+    const commons = { logo: "accent", label: "accent", datum: "muted", value: "muted", cost: "text" };
+    const others = THEMES.map(({ name }) => name).filter((name) => !OWN.includes(name));
+    for (const name of [...others, "system", "mio", undefined]) {
+        assert.deepEqual(rolesOf(name), commons, name);
     }
 });
 
 test("pinta con el papel del tema o con el token tal cual", () => {
-    const tui = tuiCon(conBorde("medio"));
-    assert.equal(pintarCon(tui, tema("nord"), "logo", "x"), "accent:x");
-    assert.equal(pintarCon(tui, tema("qode-theme-dark"), "etiqueta", "x"), "muted:x");
-    assert.equal(pintarCon(tui, tema("qode-theme-dark"), "accent", "x"), "accent:x");
+    const tui = tuiWith(withBorder("medio"));
+    assert.equal(paintWith(tui, theme("nord"), "logo", "x"), "accent:x");
+    assert.equal(paintWith(tui, theme("qode-theme-dark"), "label", "x"), "muted:x");
+    assert.equal(paintWith(tui, theme("qode-theme-dark"), "accent", "x"), "accent:x");
 });
 
 test("con los temas de qode, el logo sigue al borde del chat aunque cambie", () => {
-    const editor = conBorde("medio");
-    const tui = tuiCon(editor);
-    assert.equal(pintarCon(tui, tema("qode-theme-light"), "logo", "x"), "medio:x");
-    editor.borderColor = (texto) => `alto:${texto}`;
-    assert.equal(pintarCon(tui, tema("qode-theme-light"), "logo", "x"), "alto:x");
+    const editor = withBorder("medio");
+    const tui = tuiWith(editor);
+    assert.equal(paintWith(tui, theme("qode-theme-light"), "logo", "x"), "medio:x");
+    editor.borderColor = (text) => `alto:${text}`;
+    assert.equal(paintWith(tui, theme("qode-theme-light"), "logo", "x"), "alto:x");
     // Sin editor, el borde del tema.
-    assert.equal(pintarCon(tuiCon({}), tema("qode-theme-light"), "logo", "x"), "border:x");
+    assert.equal(paintWith(tuiWith({}), theme("qode-theme-light"), "logo", "x"), "border:x");
 });

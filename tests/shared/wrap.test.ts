@@ -1,43 +1,43 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { envolver } from "../../src/shared/wrap.ts";
+import { wrapMethod } from "../../src/shared/wrap.ts";
 
 class Base {
-    nombre = "base";
-    dibujar(ancho: number) {
-        return `${this.nombre}${ancho}`;
+    name = "base";
+    draw(width: number) {
+        return `${this.name}${width}`;
     }
-    opcional?: (x: number) => number;
+    optional?: (x: number) => number;
 }
 
 test("la última capa queda por fuera y se quitan en cualquier orden", () => {
-    for (const orden of [[0, 1], [1, 0]]) {
-        const objeto = new Base();
-        const quitar = [
-            envolver(objeto, "dibujar", (siguiente) => (ancho) => `a(${siguiente(ancho - 1)})`),
-            envolver(objeto, "dibujar", (siguiente) => (ancho) => `b(${siguiente(ancho - 1)})`),
+    for (const order of [[0, 1], [1, 0]]) {
+        const obj = new Base();
+        const remove = [
+            wrapMethod(obj, "draw", (next) => (width) => `a(${next(width - 1)})`),
+            wrapMethod(obj, "draw", (next) => (width) => `b(${next(width - 1)})`),
         ];
-        assert.equal(objeto.dibujar(9), "b(a(base7))");
-        quitar[orden[0]!]!();
-        quitar[orden[0]!]!();
-        assert.equal(objeto.dibujar(9), orden[0] === 0 ? "b(base8)" : "a(base8)");
-        quitar[orden[1]!]!();
-        assert.equal(objeto.dibujar(9), "base9");
-        assert.ok(!Object.hasOwn(objeto, "dibujar"));
+        assert.equal(obj.draw(9), "b(a(base7))");
+        remove[order[0]!]!();
+        remove[order[0]!]!();
+        assert.equal(obj.draw(9), order[0] === 0 ? "b(base8)" : "a(base8)");
+        remove[order[1]!]!();
+        assert.equal(obj.draw(9), "base9");
+        assert.ok(!Object.hasOwn(obj, "draw"));
     }
 });
 
 test("repone el método propio y admite uno que falta", () => {
-    const objeto = new Base();
-    const propio = () => "propio";
-    objeto.dibujar = propio;
-    const quitar = envolver(objeto, "dibujar", (siguiente) => (ancho) => `[${siguiente(ancho)}]`);
-    assert.equal(objeto.dibujar(1), "[propio]");
-    quitar();
-    assert.equal(objeto.dibujar, propio);
+    const obj = new Base();
+    const own = () => "propio";
+    obj.draw = own;
+    const remove = wrapMethod(obj, "draw", (next) => (width) => `[${next(width)}]`);
+    assert.equal(obj.draw(1), "[propio]");
+    remove();
+    assert.equal(obj.draw, own);
 
-    const quitarOpcional = envolver(objeto, "opcional", (siguiente) => (x) => siguiente(x) ?? 5);
-    assert.equal(objeto.opcional!(1), 5);
-    quitarOpcional();
-    assert.equal(objeto.opcional, undefined);
+    const removeOptional = wrapMethod(obj, "optional", (next) => (x) => next(x) ?? 5);
+    assert.equal(obj.optional!(1), 5);
+    removeOptional();
+    assert.equal(obj.optional, undefined);
 });

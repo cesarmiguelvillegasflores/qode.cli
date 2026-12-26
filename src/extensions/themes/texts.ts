@@ -1,22 +1,22 @@
-import { crearTextos } from "../../shared/language.ts";
+import { createTexts } from "../../shared/language.ts";
 
-export const textos = crearTextos({
+export const texts = createTexts({
     en: {
-        descripcion: "Choose the color theme",
-        titulo: "Theme",
-        ayuda: "↑↓ preview · enter apply · esc cancel",
-        sistema: "System (terminal colors)",
-        soloInteractivo: "/theme requires interactive mode",
-        noAplicado: (tema: string, error: string) => `Could not apply ${tema}: ${error}`,
-        desconocido: "unknown theme",
+        description: "Choose the color theme",
+        title: "Theme",
+        help: "↑↓ preview · enter apply · esc cancel",
+        system: "System (terminal colors)",
+        interactiveOnly: "/theme requires interactive mode",
+        notApplied: (theme: string, error: string) => `Could not apply ${theme}: ${error}`,
+        unknown: "unknown theme",
     },
     es: {
-        descripcion: "Elegir el tema de colores",
-        titulo: "Tema",
-        ayuda: "↑↓ vista previa · enter aplicar · esc cancelar",
-        sistema: "Sistema (colores de la terminal)",
-        soloInteractivo: "/theme solo funciona en modo interactivo",
-        noAplicado: (tema, error) => `No se pudo aplicar ${tema}: ${error}`,
-        desconocido: "tema desconocido",
+        description: "Elegir el tema de colores",
+        title: "Tema",
+        help: "↑↓ vista previa · enter aplicar · esc cancelar",
+        system: "Sistema (colores de la terminal)",
+        interactiveOnly: "/theme solo funciona en modo interactivo",
+        notApplied: (theme, error) => `No se pudo aplicar ${theme}: ${error}`,
+        unknown: "tema desconocido",
     },
 });

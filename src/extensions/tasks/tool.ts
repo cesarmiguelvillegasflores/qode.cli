@@ -1,57 +1,57 @@
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import { Container, Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
-import { ESTADOS_TAREA, HERRAMIENTA_TAREAS, completadas, indiceActual } from "../../shared/tasks.ts";
-import type { EstadoTarea, Tarea } from "../../shared/tasks.ts";
-import { escapar, escaparLinea } from "../../shared/text.ts";
-import { aplicar, describir } from "./list.ts";
-import { textos } from "./texts.ts";
+import { TASK_STATUSES, TASKS_TOOL, completedCount, currentIndex } from "../../shared/tasks.ts";
+import type { TaskStatus, Task } from "../../shared/tasks.ts";
+import { escapeText, escapeLine } from "../../shared/text.ts";
+import { apply, describe } from "./list.ts";
+import { texts } from "./texts.ts";
 
-interface Detalles {
-    tareas: Tarea[];
+interface Details {
+    tasks: Task[];
 }
 
 // La herramienta con la que el modelo marca los pasos del plan aprobado. Lo que
 // lee el modelo va en inglés y no se traduce.
-export function herramientaTareas(leer: () => readonly Tarea[], guardar: (tareas: Tarea[]) => void) {
-    return defineTool<ReturnType<typeof crearParametros>, Detalles>({
-        name: HERRAMIENTA_TAREAS,
+export function tasksTool(read: () => readonly Task[], save: (tasks: Task[]) => void) {
+    return defineTool<ReturnType<typeof createParameters>, Details>({
+        name: TASKS_TOOL,
         label: "Tasks",
         description:
             "Write and update the todo list the user sees, with the steps of the current work. Returns the " +
             "whole list; call it with no arguments to read it.",
         promptSnippet: "Keep a todo list of multi-step work, which the user sees",
         promptGuidelines: [
-            `For work of 3 or more steps, write the list with ${HERRAMIENTA_TAREAS} before starting; not for ` +
+            `For work of 3 or more steps, write the list with ${TASKS_TOOL} before starting; not for ` +
                 "questions or single changes. If the list belongs to other work, start a new one with replace",
-            `Keep the todo list true with ${HERRAMIENTA_TAREAS}: mark a step in_progress right before ` +
+            `Keep the todo list true with ${TASKS_TOOL}: mark a step in_progress right before ` +
                 "starting it and completed as soon as it is really done, one at a time. You can close a " +
                 "step and start the next in the same call. If more work turns up, add it as a step",
         ],
-        parameters: crearParametros(),
+        parameters: createParameters(),
         defaultActive: false,
         // Cada llamada parte de la lista que dejó la anterior.
         executionMode: "sequential",
         async execute(_id, { updates = [], add = [], replace = false }) {
-            const tareas = aplicar(replace ? [] : leer(), updates, add);
-            guardar(tareas);
-            return { content: [{ type: "text", text: describir(tareas) }], details: { tareas } };
+            const tasks = apply(replace ? [] : read(), updates, add);
+            save(tasks);
+            return { content: [{ type: "text", text: describe(tasks) }], details: { tasks } };
         },
         // Todo cabe en la línea del resultado.
         renderCall: () => new Container(),
-        renderResult(resultado, _opciones, theme) {
-            const tareas = resultado.details?.tareas;
-            if (!tareas) {
+        renderResult(result, _options, theme) {
+            const tasks = result.details?.tasks;
+            if (!tasks) {
                 // Falló: lo que lee el modelo.
-                const texto = resultado.content.map((parte) => (parte.type === "text" ? parte.text : "")).join("\n");
-                return new Text(theme.fg("error", escapar(texto)), 0, 0);
+                const text = result.content.map((part) => (part.type === "text" ? part.text : "")).join("\n");
+                return new Text(theme.fg("error", escapeText(text)), 0, 0);
             }
-            const t = textos();
-            const actual = tareas[indiceActual(tareas)];
+            const t = texts();
+            const current = tasks[currentIndex(tasks)];
             return new Text(
-                theme.fg("toolTitle", theme.bold(t.titulo)) +
-                    theme.fg("muted", ` · ${t.cuenta(completadas(tareas), tareas.length)}`) +
-                    (actual ? theme.fg("text", ` · ${escaparLinea(actual.titulo)}`) : ""),
+                theme.fg("toolTitle", theme.bold(t.title)) +
+                    theme.fg("muted", ` · ${t.counter(completedCount(tasks), tasks.length)}`) +
+                    (current ? theme.fg("text", ` · ${escapeLine(current.title)}`) : ""),
                 0,
                 0,
             );
@@ -59,7 +59,7 @@ export function herramientaTareas(leer: () => readonly Tarea[], guardar: (tareas
     });
 }
 
-function crearParametros() {
+function createParameters() {
     return Type.Object({
         replace: Type.Optional(
             Type.Boolean({ description: "Discard the current list first; the new one is what add says" }),
@@ -68,7 +68,7 @@ function crearParametros() {
             Type.Array(
                 Type.Object({
                     step: Type.Integer({ minimum: 1, description: "Number of the step, from 1" }),
-                    status: Type.Unsafe<EstadoTarea>({ type: "string", enum: [...ESTADOS_TAREA] }),
+                    status: Type.Unsafe<TaskStatus>({ type: "string", enum: [...TASK_STATUSES] }),
                     note: Type.Optional(
                         Type.String({
                             description: "A few words the user should know about it, in their language. Rarely needed",

@@ -1,291 +1,291 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Component, Container, EditorComponent, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
-import { EVENTO_ACTIVIDAD } from "../../shared/activity.ts";
-import type { AvisoActividad } from "../../shared/activity.ts";
-import { envolver } from "../../shared/wrap.ts";
-import { dibujoMini, trazoDe } from "../../shared/null/size.ts";
-import { viajar } from "../../shared/null/travel.ts";
-import { pintarCon } from "../../shared/roles.ts";
-import { ANCHO_MINI } from "../../shared/pet.ts";
+import { ACTIVITY_EVENT } from "../../shared/activity.ts";
+import type { ActivityNotice } from "../../shared/activity.ts";
+import { wrapMethod } from "../../shared/wrap.ts";
+import { miniDrawing, strokeOf } from "../../shared/null/size.ts";
+import { travel } from "../../shared/null/travel.ts";
+import { paintWith } from "../../shared/roles.ts";
+import { MINI_WIDTH } from "../../shared/pet.ts";
 import {
-    buscarContenedor,
-    buscarDocumento,
-    componenteConFoco,
-    esEditor,
-    filasBajoEditor,
-    filasDesplazadas,
-    obtenerTui,
-    sinPreguntas,
+    findContainer,
+    findDocument,
+    focusedComponent,
+    isEditor,
+    rowsBelowEditor,
+    scrolledRowCount,
+    getTui,
+    noQuestions,
 } from "../../shared/tui.ts";
-import { EVENTO_CHAT, EVENTO_NULL, EVENTO_ZONAS, claveDeZonas } from "../../shared/zones.ts";
-import type { AvisoChat, AvisoNull, AvisoZonas, EstadoChat, Zona } from "../../shared/zones.ts";
-import { Animacion } from "./animation.ts";
-import { vestirBorde } from "./border.ts";
-import { ponerCaja } from "./box.ts";
-import { ponerPie, quitarCarpetaDelBorde } from "./footer.ts";
-import { dibujarPose, pintarPose } from "./poses.ts";
-import { efectoDe } from "./key.ts";
-import { COL_MINI, FILAS_JUNTO_AL_CHAT, cabeObjeto, conNull, sangriaPara } from "./zone.ts";
+import { CHAT_EVENT, NULL_EVENT, ZONES_EVENT, zonesKey } from "../../shared/zones.ts";
+import type { ChatNotice, NullNotice, ZonesNotice, ChatStatus, Zone } from "../../shared/zones.ts";
+import { Animation } from "./animation.ts";
+import { dressBorder } from "./border.ts";
+import { setBox } from "./box.ts";
+import { setFooterBar, removeFolderFromBorder } from "./footer.ts";
+import { drawPose, paintPose } from "./poses.ts";
+import { effectOf } from "./key.ts";
+import { MINI_COL, ROWS_BESIDE_CHAT, objectFits, withNull, indentFor } from "./zone.ts";
 
 // La zona de abajo: el chat, con bordes completos, y debajo una línea para el
 // modo y los estados de otras extensiones, con null en miniatura a su izquierda.
 // Al abrir qode sin conversación está escondida (la portada) hasta que el usuario
 // pulsa Enter; entonces null viaja desde la tarjeta del inicio hasta su sitio.
 export function chat(pi: ExtensionAPI) {
-    let estado: EstadoChat = "abierto";
+    let status: ChatStatus = "open";
     // null no está flotando por la pantalla.
-    let enCasa = true;
-    let redibujar = () => {};
-    let deshacer = () => {};
-    let puedeAnimarse = () => false;
-    const animacion = new Animacion(
-        () => redibujar(),
-        () => puedeAnimarse(),
+    let atHome = true;
+    let redraw = () => {};
+    let undo = () => {};
+    let canAnimate = () => false;
+    const animation = new Animation(
+        () => redraw(),
+        () => canAnimate(),
     );
-    let abrir = (_conEnter: boolean) => {};
+    let open = (_withEnter: boolean) => {};
     // Su dibujo en la tarjeta del inicio, de donde sale.
-    let enTarjeta: Zona | undefined;
+    let inCard: Zone | undefined;
 
-    pi.events.on(EVENTO_ZONAS, (datos) => {
-        const { origen, zonas } = datos as AvisoZonas;
-        if (origen === "inicio") {
-            enTarjeta = zonas.find(({ id }) => id === "mascota");
+    pi.events.on(ZONES_EVENT, (data) => {
+        const { origin, zones } = data as ZonesNotice;
+        if (origin === "start") {
+            inCard = zones.find(({ id }) => id === "mascot");
         }
     });
-    pi.events.on(EVENTO_NULL, (datos) => {
-        enCasa = (datos as AvisoNull).lugar === "en-casa";
-        redibujar();
+    pi.events.on(NULL_EVENT, (data) => {
+        atHome = (data as NullNotice).place === "at-home";
+        redraw();
     });
 
-    pi.events.on(EVENTO_ACTIVIDAD, (datos) => animacion.poner((datos as AvisoActividad).actividad));
+    pi.events.on(ACTIVITY_EVENT, (data) => animation.put((data as ActivityNotice).activity));
 
-    function cambiar(nuevo: EstadoChat, conEnter = false) {
-        estado = nuevo;
-        pi.events.emit(EVENTO_CHAT, { estado, conEnter } satisfies AvisoChat);
-        redibujar();
+    function change(added: ChatStatus, withEnter = false) {
+        status = added;
+        pi.events.emit(CHAT_EVENT, { status, withEnter } satisfies ChatNotice);
+        redraw();
     }
 
-    pi.on("session_start", (evento, ctx) => {
+    pi.on("session_start", (event, ctx) => {
         if (ctx.mode !== "tui") {
             return;
         }
-        const tui = obtenerTui(ctx);
-        const contenedor = buscarContenedor(tui);
-        if (!contenedor) {
+        const tui = getTui(ctx);
+        const container = findContainer(tui);
+        if (!container) {
             return;
         }
-        redibujar = () => tui.requestRender();
-        const responde = sinPreguntas(tui);
+        redraw = () => tui.requestRender();
+        const answers = noQuestions(tui);
         // Mientras el agente espera una respuesta, no está trabajando.
-        puedeAnimarse = () =>
-            estado === "abierto" && enCasa && cabeObjeto(tui.terminal.columns) && responde();
-        const anchoDelModo = ponerPie(ctx);
-        const quitarZona = montar(tui, contenedor, ctx, anchoDelModo);
-        let interrumpirViaje = () => {};
-        deshacer = () => {
-            interrumpirViaje();
-            quitarZona();
+        canAnimate = () =>
+            status === "open" && atHome && objectFits(tui.terminal.columns) && answers();
+        const modeLabelWidth = setFooterBar(ctx);
+        const removeZone = mount(tui, container, ctx, modeLabelWidth);
+        let interruptTravel = () => {};
+        undo = () => {
+            interruptTravel();
+            removeZone();
         };
 
-        const vacia = !ctx.sessionManager.getEntries().some(({ type }) => type === "message");
+        const isEmpty = !ctx.sessionManager.getEntries().some(({ type }) => type === "message");
         // Lo que se escribió mientras Pi arrancaba no se puede esconder.
-        const escrito = contenedor.children.some((hijo) => esEditor(hijo) && hijo.getText() !== "");
-        const conPortada = evento.reason === "startup" && vacia && !escrito;
-        cambiar(conPortada ? "portada" : "abierto");
-        if (!conPortada) {
+        const written = container.children.some((child) => isEditor(child) && child.getText() !== "");
+        const withCover = event.reason === "startup" && isEmpty && !written;
+        change(withCover ? "cover" : "open");
+        if (!withCover) {
             return;
         }
 
-        abrir = (conEnter) => {
-            if (estado !== "portada") {
+        open = (withEnter) => {
+            if (status !== "cover") {
                 return;
             }
-            const desde = enTarjeta && {
-                ...enTarjeta,
-                fila: enTarjeta.fila - filasDesplazadas(tui),
+            const from = inCard && {
+                ...inCard,
+                row: inCard.row - scrolledRowCount(tui),
             };
-            cambiar("abriendo");
+            change("opening");
             // Sin la tarjeta (no cabe o se desplazó) o sin sitio junto al chat,
             // null no tiene de dónde salir o adónde ir.
-            if (!desde || desde.fila <= 0 || sangriaPara(tui.terminal.columns) === 0) {
-                cambiar("abierto", conEnter);
+            if (!from || from.row <= 0 || indentFor(tui.terminal.columns) === 0) {
+                change("open", withEnter);
                 return;
             }
-            interrumpirViaje = viajar({
+            interruptTravel = travel({
                 tui,
-                tema: () => ctx.ui.theme,
-                desde,
-                hasta: () => zonaNull(tui),
-                alLlegar: () => cambiar("abierto", conEnter),
+                topic: () => ctx.ui.theme,
+                from,
+                upTo: () => nullZone(tui),
+                onArrive: () => change("open", withEnter),
             });
         };
         // Pi quita estos oyentes con la sesión.
-        ctx.ui.onTerminalInput((datos) => {
+        ctx.ui.onTerminalInput((data) => {
             // Con un diálogo abierto, las teclas son suyas.
-            if (estado !== "portada" || !esEditor(componenteConFoco(tui))) {
+            if (status !== "cover" || !isEditor(focusedComponent(tui))) {
                 return undefined;
             }
-            const efecto = efectoDe(datos);
-            if (efecto !== "pasar") {
-                abrir(efecto === "empezar");
+            const effect = effectOf(data);
+            if (effect !== "pass") {
+                open(effect === "start");
             }
-            return efecto === "empezar" ? { consume: true } : undefined;
+            return effect === "start" ? { consume: true } : undefined;
         });
     });
 
     // Un mensaje que no se escribió aquí: `qode "una pregunta"`.
-    pi.on("input", () => abrir(false));
-    pi.on("agent_start", () => abrir(false));
+    pi.on("input", () => open(false));
+    pi.on("agent_start", () => open(false));
 
     pi.on("session_shutdown", () => {
-        deshacer();
-        deshacer = () => {};
-        animacion.cerrar();
-        puedeAnimarse = () => false;
-        abrir = () => {};
-        redibujar = () => {};
+        undo();
+        undo = () => {};
+        animation.close();
+        canAnimate = () => false;
+        open = () => {};
+        redraw = () => {};
     });
 
     // Cambia cómo se dibujan el contenedor del editor y lo que Pi pone debajo.
     // Va por fuera de lo que haga `paneles` con ese contenedor.
-    function montar(
+    function mount(
         tui: TUI,
-        contenedor: Container,
+        container: Container,
         ctx: ExtensionContext,
-        anchoDelModo: () => number,
+        modeLabelWidth: () => number,
     ) {
-        const mini = dibujoMini(process.env);
-        const trazo = trazoDe(process.env);
-        const pintar = (texto: string) => pintarCon(tui, ctx.ui.theme, "logo", texto);
-        const seVe = () => estado === "abierto" && enCasa;
-        const escondido = () => estado === "portada";
-        const sangriaDe = (ancho: number) =>
-            sangriaPara(ancho, cabeObjeto(ancho) ? animacion.columnas : 0);
-        const quitar: (() => void)[] = [];
+        const mini = miniDrawing(process.env);
+        const stroke = strokeOf(process.env);
+        const paint = (text: string) => paintWith(tui, ctx.ui.theme, "logo", text);
+        const isSeen = () => status === "open" && atHome;
+        const hidden = () => status === "cover";
+        const indentOf = (width: number) =>
+            indentFor(width, objectFits(width) ? animation.columnCount : 0);
+        const remove: (() => void)[] = [];
 
         // null con lo que lleva, o quieto. Mientras el sitio del objeto se abre o se
         // cierra, se ve la parte que cabe.
-        function filasDeNull(ancho: number): readonly string[] {
-            if (!seVe()) {
+        function nullRows(width: number): readonly string[] {
+            if (!isSeen()) {
                 return [];
             }
-            const objeto = cabeObjeto(ancho) ? animacion.columnas : 0;
-            const { actividad } = animacion;
-            return actividad && objeto > 0
-                ? pintarPose(
-                      dibujarPose(actividad, animacion.transcurrido),
-                      ANCHO_MINI + objeto,
-                      trazo,
-                      pintar,
-                      (texto) => ctx.ui.theme.fg("text", texto),
+            const obj = objectFits(width) ? animation.columnCount : 0;
+            const { activity } = animation;
+            return activity && obj > 0
+                ? paintPose(
+                      drawPose(activity, animation.elapsed),
+                      MINI_WIDTH + obj,
+                      stroke,
+                      paint,
+                      (text) => ctx.ui.theme.fg("text", text),
                   )
-                : mini.map((fila) => pintar(fila) + " ".repeat(objeto));
+                : mini.map((row) => paint(row) + " ".repeat(obj));
         }
-        let avisadas = "";
+        let notifiedOnes = "";
 
-        function avisarZonas(ancho: number, alto: number) {
-            const sangria = sangriaDe(ancho);
-            const debajo = filasBajoEditor(tui, ancho) ?? 1;
-            const filas = tui.terminal.rows;
-            const comun = { col: sangria, ancho: ancho - sangria };
-            const anchoModo = Math.min(anchoDelModo(), ancho - sangria);
-            const zonas: Zona[] = [
-                { id: "editor", fila: filas - debajo - alto, ...comun, alto, borde: "dentro" },
-                ...(sangria > 0 ? [zonaNull(tui)] : []),
+        function announceZones(width: number, height: number) {
+            const indentation = indentOf(width);
+            const underneath = rowsBelowEditor(tui, width) ?? 1;
+            const rows = tui.terminal.rows;
+            const common = { col: indentation, width: width - indentation };
+            const modeWidth = Math.min(modeLabelWidth(), width - indentation);
+            const zones: Zone[] = [
+                { id: "editor", row: rows - underneath - height, ...common, height, border: "inside" },
+                ...(indentation > 0 ? [nullZone(tui)] : []),
                 // En el pie, que es la última fila.
-                ...(anchoModo > 0
-                    ? [{ id: "modo", fila: filas - 1, col: sangria, ancho: anchoModo, alto: 1 }]
+                ...(modeWidth > 0
+                    ? [{ id: "mode", row: rows - 1, col: indentation, width: modeWidth, height: 1 }]
                     : []),
             ];
-            const clave = claveDeZonas(zonas);
-            if (clave !== avisadas) {
-                avisadas = clave;
-                pi.events.emit(EVENTO_ZONAS, { origen: "chat", zonas } satisfies AvisoZonas);
+            const settingKey = zonesKey(zones);
+            if (settingKey !== notifiedOnes) {
+                notifiedOnes = settingKey;
+                pi.events.emit(ZONES_EVENT, { origin: "chat", zones } satisfies ZonesNotice);
             }
         }
 
-        function correr(
-            componente: Component,
+        function runIt(
+            component: Component,
             // Qué filas de null le tocan y junto a qué línea empiezan.
-            trozo: (lineas: readonly string[], ancho: number) => { filas: [number, number?]; desde: number },
-            alDibujar?: (ancho: number, alto: number) => void,
+            chunk: (lines: readonly string[], width: number) => { rows: [number, number?]; from: number },
+            onDraw?: (width: number, height: number) => void,
         ) {
-            quitar.push(
-                envolver(componente, "render", (dibujar) => (ancho) => {
-                    const sangria = sangriaDe(ancho);
-                    const lineas = dibujar(ancho - sangria);
-                    alDibujar?.(ancho, lineas.length);
-                    if (escondido()) {
+            remove.push(
+                wrapMethod(component, "render", (draw) => (width) => {
+                    const indentation = indentOf(width);
+                    const lines = draw(width - indentation);
+                    onDraw?.(width, lines.length);
+                    if (hidden()) {
                         // Las mismas filas: al aparecer, nada se mueve.
-                        return lineas.map(() => "");
+                        return lines.map(() => "");
                     }
-                    if (sangria === 0) {
-                        return lineas;
+                    if (indentation === 0) {
+                        return lines;
                     }
-                    const { filas, desde } = trozo(lineas, ancho);
-                    return conNull(lineas, filasDeNull(ancho).slice(...filas), desde, sangria);
+                    const { rows, from } = chunk(lines, width);
+                    return withNull(lines, nullRows(width).slice(...rows), from, indentation);
                 }),
-                envolver(componente, "handleMouse", (atender) => (evento: TuiMouseEvent) => {
-                    const sangria = sangriaDe(evento.width);
-                    return escondido() || evento.x < sangria
+                wrapMethod(component, "handleMouse", (handleEvent) => (event: TuiMouseEvent) => {
+                    const indentation = indentOf(event.width);
+                    return hidden() || event.x < indentation
                         ? undefined
-                        : atender({ ...evento, x: evento.x - sangria, width: evento.width - sangria });
+                        : handleEvent({ ...event, x: event.x - indentation, width: event.width - indentation });
                 }),
             );
         }
 
-        correr(
-            contenedor,
-            (lineas) => ({
-                filas: [0, FILAS_JUNTO_AL_CHAT],
-                desde: lineas.length - FILAS_JUNTO_AL_CHAT,
+        runIt(
+            container,
+            (lines) => ({
+                rows: [0, ROWS_BESIDE_CHAT],
+                from: lines.length - ROWS_BESIDE_CHAT,
             }),
-            avisarZonas,
+            announceZones,
         );
-        const debajo = tui.children.slice(tui.children.indexOf(contenedor) + 1);
-        debajo.forEach((componente, i) =>
-            correr(componente, (_lineas, ancho) => ({
-                filas: [FILAS_JUNTO_AL_CHAT],
+        const underneath = tui.children.slice(tui.children.indexOf(container) + 1);
+        underneath.forEach((component, i) =>
+            runIt(component, (_lines, width) => ({
+                rows: [ROWS_BESIDE_CHAT],
                 // Solo la primera línea que haya debajo del chat.
-                desde: -debajo.slice(0, i).reduce((n, otro) => n + otro.render(ancho).length, 0),
+                from: -underneath.slice(0, i).reduce((n, other) => n + other.render(width).length, 0),
             })),
         );
 
         // Lo que Pi escribe al arrancar (contexto, skills, avisos) va tras la
         // cabecera y desplazaría la tarjeta del inicio: se ve al abrir el chat.
-        for (const parte of buscarDocumento(tui)?.children.slice(1) ?? []) {
-            quitar.push(
-                envolver(parte, "render", (dibujar) => (ancho) =>
-                    escondido() ? [] : dibujar(ancho),
+        for (const part of findDocument(tui)?.children.slice(1) ?? []) {
+            remove.push(
+                wrapMethod(part, "render", (draw) => (width) =>
+                    hidden() ? [] : draw(width),
                 ),
             );
         }
 
         // El editor de Pi y los que ponga después, como el de otra extensión.
-        const vestidos = new Map<EditorComponent, () => void>();
-        const vestir = (componente: Component) => {
-            if (esEditor(componente) && !vestidos.has(componente)) {
-                const quitarBorde = vestirBorde(componente, () => ctx.ui.theme);
-                const quitarCaja = ponerCaja(componente);
-                const devolverCarpeta = quitarCarpetaDelBorde(componente, ctx.cwd);
-                vestidos.set(componente, () => {
-                    devolverCarpeta();
-                    quitarCaja();
-                    quitarBorde();
+        const dressed = new Map<EditorComponent, () => void>();
+        const dress = (component: Component) => {
+            if (isEditor(component) && !dressed.has(component)) {
+                const removeBorder = dressBorder(component, () => ctx.ui.theme);
+                const removeBox = setBox(component);
+                const restoreFolder = removeFolderFromBorder(component, ctx.cwd);
+                dressed.set(component, () => {
+                    restoreFolder();
+                    removeBox();
+                    removeBorder();
                 });
             }
         };
-        contenedor.children.forEach(vestir);
-        quitar.push(
-            envolver(contenedor, "addChild", (agregar) => (componente) => {
-                vestir(componente);
-                agregar(componente);
+        container.children.forEach(dress);
+        remove.push(
+            wrapMethod(container, "addChild", (append) => (component) => {
+                dress(component);
+                append(component);
             }),
         );
 
         return () => {
-            for (const soltar of [...quitar, ...vestidos.values()]) {
-                soltar();
+            for (const release of [...remove, ...dressed.values()]) {
+                release();
             }
         };
     }
@@ -293,13 +293,13 @@ export function chat(pi: ExtensionAPI) {
 
 // Donde se dibuja la miniatura: null sale de ahí y ahí vuelve. Si el pie tiene
 // más de una línea, sube con el chat.
-function zonaNull(tui: TUI): Zona {
-    const debajo = filasBajoEditor(tui, tui.terminal.columns) ?? 1;
+function nullZone(tui: TUI): Zone {
+    const underneath = rowsBelowEditor(tui, tui.terminal.columns) ?? 1;
     return {
         id: "null",
-        fila: tui.terminal.rows - debajo - FILAS_JUNTO_AL_CHAT,
-        col: COL_MINI,
-        ancho: ANCHO_MINI,
-        alto: FILAS_JUNTO_AL_CHAT + 1,
+        row: tui.terminal.rows - underneath - ROWS_BESIDE_CHAT,
+        col: MINI_COL,
+        width: MINI_WIDTH,
+        height: ROWS_BESIDE_CHAT + 1,
     };
 }

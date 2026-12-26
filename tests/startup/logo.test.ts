@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LETRAS, LOGO } from "../../src/extensions/startup/logo.ts";
+import { LETTERS, LOGO } from "../../src/extensions/startup/logo.ts";
 
 test("las letras forman un rectángulo de píxeles", () => {
-    assert.equal(LETRAS.length, 16);
-    assert.ok(LETRAS.every((fila) => fila.length === LETRAS[0]?.length));
-    assert.ok(LETRAS.every((fila) => /^[#.]+$/.test(fila)));
+    assert.equal(LETTERS.length, 16);
+    assert.ok(LETTERS.every((row) => row.length === LETTERS[0]?.length));
+    assert.ok(LETTERS.every((row) => /^[#.]+$/.test(row)));
 });
 
 test("el logo dice qode.cli", () => {

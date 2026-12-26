@@ -6,34 +6,34 @@ import type { ThemeColor } from "@earendil-works/pi-coding-agent";
 //   manual: pregunta antes de cambiar algo o ejecutar un comando.
 //   auto: edita el proyecto sin preguntar; los comandos preguntan.
 
-export const MODOS = ["manual", "auto", "plan"] as const;
-export type Modo = (typeof MODOS)[number];
+export const MODES = ["manual", "auto", "plan"] as const;
+export type Mode = (typeof MODES)[number];
 
-export const COLOR_MODO: Record<Modo, ThemeColor> = { plan: "mdLink", manual: "muted", auto: "warning" };
+export const MODE_COLOR: Record<Mode, ThemeColor> = { plan: "mdLink", manual: "muted", auto: "warning" };
 
 // El de cada sesión nueva.
-export const MODO_INICIAL: Modo = "manual";
+export const INITIAL_MODE: Mode = "manual";
 
 // Con ella el modelo presenta su plan; solo existe para él en el modo plan.
-export const HERRAMIENTA_PLAN = "present_plan";
+export const PLAN_TOOL = "present_plan";
 
 // La clave de `setStatus()` con la que se muestra el modo debajo del chat.
-export const ESTADO_MODO = "qode-modo";
+export const MODE_STATUS = "qode-mode";
 
-let actual: Modo = MODO_INICIAL;
+let current: Mode = INITIAL_MODE;
 
 // Se emite por `pi.events` al cambiar de modo, para las herramientas que
 // dependen de él.
-export const EVENTO_MODO = "qode:modo";
+export const MODE_EVENT = "qode:mode";
 
-export function modoActual() {
-    return actual;
+export function currentMode() {
+    return current;
 }
 
-export function ponerModo(modo: Modo) {
-    actual = modo;
+export function setMode(mode: Mode) {
+    current = mode;
 }
 
-export function esModo(valor: unknown): valor is Modo {
-    return MODOS.some((modo) => modo === valor);
+export function isMode(value: unknown): value is Mode {
+    return MODES.some((mode) => mode === value);
 }

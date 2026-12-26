@@ -1,7 +1,7 @@
 // Archivos que suelen guardar claves o contraseñas. Se reconocen por el nombre:
 // es orientativo, y ante la duda es preferible preguntar de más.
 
-const NOMBRES = [
+const NAMES = [
     // .env, .env.local, prod.env y .envrc; no .env.example.
     /^\.env(?!.*\.(example|sample|template|dist|defaults?)$)(\..+|rc)?$/,
     /.\.env$/,
@@ -13,49 +13,49 @@ const NOMBRES = [
     /^secrets?\.(json|ya?ml|toml)$/,
 ];
 
-const CARPETAS = /(^|\/)(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.config\/gcloud)(\/|$)/;
-const RUTAS = /(^|\/)(\.docker\/config\.json|\.config\/gh\/hosts\.yml)$|^\/proc\/.*\/environ$/;
+const FOLDERS = /(^|\/)(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.config\/gcloud)(\/|$)/;
+const PATHS = /(^|\/)(\.docker\/config\.json|\.config\/gh\/hosts\.yml)$|^\/proc\/.*\/environ$/;
 
-export function esSensible(ruta: string) {
-    const normalizada = ruta.replaceAll("\\", "/").replace(/\/+$/, "").toLowerCase();
-    const nombre = normalizada.slice(normalizada.lastIndexOf("/") + 1);
+export function isSensitive(path: string) {
+    const normalizedOne = path.replaceAll("\\", "/").replace(/\/+$/, "").toLowerCase();
+    const name = normalizedOne.slice(normalizedOne.lastIndexOf("/") + 1);
     return (
-        NOMBRES.some((patron) => patron.test(nombre)) ||
-        CARPETAS.test(normalizada) ||
-        RUTAS.test(normalizada)
+        NAMES.some((pattern) => pattern.test(name)) ||
+        FOLDERS.test(normalizedOne) ||
+        PATHS.test(normalizedOne)
     );
 }
 
 // Si un comando o un filtro de archivos nombra alguno: «cat .env»,
 // «git show HEAD:.env», «.env*».
-export function nombraSensible(texto: string) {
-    return texto
+export function namesSensitive(text: string) {
+    return text
         .replace(/["'\\]/g, "")
         .split(/[\s`=:;,|&<>(){}]+/)
-        .map((trozo) => trozo.replace(/[*?[\]!]/g, ""))
+        .map((chunk) => chunk.replace(/[*?[\]!]/g, ""))
         // Así se leen las variables de entorno en el código: no son archivos.
-        .filter((trozo) => !/(^|\.)(process|meta)\.env$/.test(trozo))
-        .some(esSensible);
+        .filter((chunk) => !/(^|\.)(process|meta)\.env$/.test(chunk))
+        .some(isSensitive);
 }
 
 // Las líneas de grep son «ruta:12: texto» o, las de contexto, «ruta-12- texto».
-const LINEA_DE_GREP = /^(.*?)(?::\d+: |-\d+- )/;
+const GREP_LINE = /^(.*?)(?::\d+: |-\d+- )/;
 
 // Buscar en una carpeta también lee los archivos con claves que haya en ella:
 // quita sus líneas y dice de cuáles eran. Devuelve undefined si no hay ninguna.
-export function ocultarSensibles(
-    salida: string,
-): { texto: string; archivos: string[] } | undefined {
-    const archivos = new Set<string>();
-    const visibles = salida.split("\n").filter((linea) => {
-        const ruta = LINEA_DE_GREP.exec(linea)?.[1];
-        if (ruta === undefined || !esSensible(ruta)) {
+export function hideSensitive(
+    output: string,
+): { text: string; files: string[] } | undefined {
+    const files = new Set<string>();
+    const visibleOnes = output.split("\n").filter((line) => {
+        const path = GREP_LINE.exec(line)?.[1];
+        if (path === undefined || !isSensitive(path)) {
             return true;
         }
-        archivos.add(ruta);
+        files.add(path);
         return false;
     });
-    return archivos.size > 0
-        ? { texto: visibles.join("\n").trim(), archivos: [...archivos] }
+    return files.size > 0
+        ? { text: visibleOnes.join("\n").trim(), files: [...files] }
         : undefined;
 }

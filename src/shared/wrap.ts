@@ -3,66 +3,66 @@
 // que había debajo; la última en ponerse queda por fuera. Como las capas se
 // recuerdan aparte, se pueden quitar en cualquier orden.
 
-type Funcion = (...argumentos: any[]) => unknown;
-type Capa = (siguiente: Funcion) => Funcion;
+type Fn = (...args: any[]) => unknown;
+type Layer = (next: Fn) => Fn;
 
-interface Pila {
+interface Stack {
     // El método propio del objeto, si no lo heredaba.
-    propio: PropertyDescriptor | undefined;
-    base: Funcion;
-    capas: Capa[];
+    own: PropertyDescriptor | undefined;
+    base: Fn;
+    layers: Layer[];
 }
 
-const pilas = new WeakMap<object, Map<PropertyKey, Pila>>();
+const stacks = new WeakMap<object, Map<PropertyKey, Stack>>();
 
 // Devuelve cómo quitar la capa. Si el objeto no tiene el método, debajo hay
 // una función que no hace nada.
-export function envolver<T extends object, K extends keyof T>(
-    objeto: T,
-    metodo: K,
-    capa: (siguiente: NonNullable<T[K]>) => NonNullable<T[K]>,
+export function wrapMethod<T extends object, K extends keyof T>(
+    obj: T,
+    method: K,
+    layer: (next: NonNullable<T[K]>) => NonNullable<T[K]>,
 ): () => void {
-    const delObjeto = pilas.get(objeto) ?? new Map<PropertyKey, Pila>();
-    pilas.set(objeto, delObjeto);
-    let pila = delObjeto.get(metodo);
-    if (!pila) {
-        const original = objeto[metodo] as Funcion | undefined;
-        pila = {
-            propio: Object.getOwnPropertyDescriptor(objeto, metodo),
-            base: (...argumentos) =>
-                original ? Reflect.apply(original, objeto, argumentos) : undefined,
-            capas: [],
+    const ofObject = stacks.get(obj) ?? new Map<PropertyKey, Stack>();
+    stacks.set(obj, ofObject);
+    let stack = ofObject.get(method);
+    if (!stack) {
+        const original = obj[method] as Fn | undefined;
+        stack = {
+            own: Object.getOwnPropertyDescriptor(obj, method),
+            base: (...args) =>
+                original ? Reflect.apply(original, obj, args) : undefined,
+            layers: [],
         };
-        delObjeto.set(metodo, pila);
+        ofObject.set(method, stack);
     }
-    const { capas, base, propio } = pila;
-    const nueva = capa as unknown as Capa;
+    const { layers, base, own } = stack;
+    const newOne = layer as unknown as Layer;
 
-    function componer() {
-        if (capas.length > 0) {
-            Object.defineProperty(objeto, metodo, {
+    function compose() {
+        if (layers.length > 0) {
+            Object.defineProperty(obj, method, {
                 configurable: true,
                 enumerable: true,
                 writable: true,
-                value: capas.reduce((siguiente, otra) => otra(siguiente), base),
+                value: layers.reduce((next, another) => another(next), base),
             });
             return;
         }
-        delObjeto.delete(metodo);
-        if (propio) {
-            Object.defineProperty(objeto, metodo, propio);
+        ofObject.delete(method);
+        if (own) {
+            Object.defineProperty(obj, method, own);
         } else {
-            Reflect.deleteProperty(objeto, metodo);
+            Reflect.deleteProperty(obj, method);
         }
     }
 
-    capas.push(nueva);
-    componer();
+    layers.push(newOne);
+    compose();
     return () => {
-        const indice = capas.indexOf(nueva);
-        if (indice >= 0) {
-            capas.splice(indice, 1);
-            componer();
+        const index = layers.indexOf(newOne);
+        if (index >= 0) {
+            layers.splice(index, 1);
+            compose();
         }
     };
 }

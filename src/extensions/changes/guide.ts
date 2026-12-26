@@ -1,409 +1,409 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { OverlayHandle, TUI } from "@earendil-works/pi-tui";
-import { TECLA_CAMBIOS, TECLA_NULL } from "../../shared/shortcuts.ts";
-import type { Peticion } from "../../shared/edits.ts";
-import { idiomaActual } from "../../shared/language.ts";
-import { Bocadillo } from "../../shared/null/bubble.ts";
-import { Escena } from "../../shared/null/scene.ts";
-import type { Escenario } from "../../shared/null/scene.ts";
-import { zonaDePose } from "../../shared/null/motion.ts";
-import { dibujoMini } from "../../shared/null/size.ts";
-import { pintarCon } from "../../shared/roles.ts";
-import { sinPreguntas } from "../../shared/tui.ts";
-import type { Zona } from "../../shared/zones.ts";
-import type { Pedido } from "./query.ts";
-import type { LineaDiff } from "./diff.ts";
-import { LectorDePartes, crearPeticion } from "./explanation.ts";
-import type { Parte } from "./explanation.ts";
-import type { Elegible } from "./list.ts";
-import { Pregunta } from "./question.ts";
-import type { Recuerdo } from "./recall.ts";
-import { textos } from "./texts.ts";
-import type { Tramo } from "./viewer.ts";
+import { CHANGES_KEY, NULL_KEY } from "../../shared/shortcuts.ts";
+import type { Request } from "../../shared/edits.ts";
+import { currentLanguage } from "../../shared/language.ts";
+import { SpeechBubble } from "../../shared/null/bubble.ts";
+import { Scene } from "../../shared/null/scene.ts";
+import type { Stage } from "../../shared/null/scene.ts";
+import { poseZone } from "../../shared/null/motion.ts";
+import { miniDrawing } from "../../shared/null/size.ts";
+import { paintWith } from "../../shared/roles.ts";
+import { noQuestions } from "../../shared/tui.ts";
+import type { Zone } from "../../shared/zones.ts";
+import type { Ask } from "./query.ts";
+import type { DiffLine } from "./diff.ts";
+import { PartsReader, createRequest } from "./explanation.ts";
+import type { Part } from "./explanation.ts";
+import type { Selectable } from "./list.ts";
+import { Question } from "./question.ts";
+import type { MemoryEntry } from "./recall.ts";
+import { texts } from "./texts.ts";
+import type { Span } from "./viewer.ts";
 
 // Lo que el saludo se queda como poco: después, cualquier tecla lo quita.
-const SALUDO_MINIMO = 1500;
+const MIN_GREETING = 1500;
 
-export interface Opciones {
+export interface Options {
     tui: TUI;
-    tema: () => Theme;
+    topic: () => Theme;
     // La primera vez, null se forma en espiral y saluda; `alSaludar`, cuando ya lo hizo.
     // Después está en su sitio desde el principio.
-    saludar: boolean;
-    alSaludar: () => void;
+    greet: boolean;
+    onGreet: () => void;
     // La respuesta según llega; undefined si no hay modelo.
-    consultar: (pedido: Pedido, signal: AbortSignal) => AsyncIterable<string> | undefined;
-    peticionesDe: (ruta: string) => Peticion[];
+    query: (requested: Ask, signal: AbortSignal) => AsyncIterable<string> | undefined;
+    requestsOf: (path: string) => Request[];
     // Dura más que la vista: repetir una explicación no gasta.
-    recuerdo: Recuerdo;
+    memoryEntry: MemoryEntry;
 }
 
 // Lo que null necesita de la vista donde está.
-export interface Anfitrion {
+export interface Host {
     // Su sitio junto a la lista, si cabe.
-    casa: () => Zona | undefined;
+    home: () => Zone | undefined;
     // Trae esas filas del archivo a la vista y las resalta.
-    resaltar: (tramo: Tramo | undefined) => void;
+    highlight: (span: Span | undefined) => void;
     // Dónde quedaron.
-    zonaDe: (tramo: Tramo) => Zona;
-    redibujar: () => void;
+    zoneOf: (span: Span) => Zone;
+    redraw: () => void;
 }
 
 // De qué se habla.
-export interface Asunto {
-    elegido: Elegible;
-    lineas: readonly LineaDiff[];
-    senalado: Tramo | undefined;
+export interface Subject {
+    picked: Selectable;
+    lines: readonly DiffLine[];
+    pointed: Span | undefined;
     // El primer cambio, junto al que piensa si no hay nada señalado.
-    cambio: Tramo | undefined;
+    change: Span | undefined;
 }
 
-type Estado =
-    | { tipo: "saludo"; desde: number | undefined }
+type Status =
+    | { kind: "greeting"; from: number | undefined }
     // Dice algo que no es una explicación: que falta un modelo o que falló.
-    | { tipo: "aviso"; texto: string; reintentar: boolean }
-    | { tipo: "nubes"; partes: Parte[]; i: number; terminado: boolean }
-    | { tipo: "pregunta"; antes: Extract<Estado, { tipo: "nubes" }> };
+    | { kind: "notice"; text: string; retry: boolean }
+    | { kind: "clouds"; parts: Part[]; i: number; ended: boolean }
+    | { kind: "question"; before: Extract<Status, { kind: "clouds" }> };
 
-type Accion = "seguir" | "volver" | "terminar" | "preguntar" | "reintentar";
+type Action = "follow" | "goBack" | "terminate" | "ask" | "retry";
 
 // null en la vista de cambios: aparece, se ofrece y explica un archivo o lo señalado en
 // nubes, junto a las filas de las que habla. Mientras lo hace, las teclas son suyas.
-export class Guia {
-    private readonly o: Opciones;
-    private readonly anfitrion: Anfitrion;
-    private escena: Escena | undefined;
+export class Guide {
+    private readonly o: Options;
+    private readonly host: Host;
+    private scene: Scene | undefined;
     // Sin estado, null está en su sitio, llegando a él o marchándose.
-    private estado: Estado | undefined;
-    private asunto: Asunto | undefined;
+    private status: Status | undefined;
+    private subject: Subject | undefined;
     // Lo último que se le preguntó, para reintentarlo.
-    private pregunta: { texto: string; antes: string } | undefined;
-    private pedido: AbortController | undefined;
-    private globo: OverlayHandle | undefined;
-    private cerrada = false;
+    private question: { text: string; before: string } | undefined;
+    private requested: AbortController | undefined;
+    private balloon: OverlayHandle | undefined;
+    private closed = false;
 
-    constructor(opciones: Opciones, anfitrion: Anfitrion) {
-        this.o = opciones;
-        this.anfitrion = anfitrion;
-        if (opciones.saludar) {
-            this.estado = { tipo: "saludo", desde: undefined };
+    constructor(options: Options, host: Host) {
+        this.o = options;
+        this.host = host;
+        if (options.greet) {
+            this.status = { kind: "greeting", from: undefined };
         }
     }
 
     /** Si toca, null se forma en espiral. Hay que llamarla con la vista ya en pantalla. */
-    aparecer() {
-        if (this.estado?.tipo === "saludo") {
-            this.salir(true);
+    appear() {
+        if (this.status?.kind === "greeting") {
+            this.exit(true);
         }
     }
 
     /** Explica algo: las teclas son de null. */
-    get hablando() {
-        return this.estado !== undefined && this.estado.tipo !== "saludo";
+    get talking() {
+        return this.status !== undefined && this.status.kind !== "greeting";
     }
 
     /** null en miniatura en su sitio, con su tecla: `ancho` columnas. */
-    dibujarCasa(ancho: number): string[] {
+    drawHome(width: number): string[] {
         const { tui } = this.o;
-        const tema = this.o.tema();
-        const t = textos();
-        const alLado = ["", tema.fg("muted", t.consultar), tema.fg("dim", TECLA_NULL), ""];
-        return dibujoMini(process.env).map((linea, i) => {
+        const topic = this.o.topic();
+        const t = texts();
+        const beside = ["", topic.fg("muted", t.query), topic.fg("dim", NULL_KEY), ""];
+        return miniDrawing(process.env).map((line, i) => {
             // Si está fuera, queda su hueco.
-            const nulo = this.escena ? " ".repeat(visibleWidth(linea)) : pintarCon(tui, tema, "logo", linea);
-            return ancho >= 7 + 2 + t.consultar.length ? `${nulo}  ${alLado[i] ?? ""}` : nulo;
+            const nullValue = this.scene ? " ".repeat(visibleWidth(line)) : paintWith(tui, topic, "logo", line);
+            return width >= 7 + 2 + t.query.length ? `${nullValue}  ${beside[i] ?? ""}` : nullValue;
         });
     }
 
     /** Explica un archivo, o lo señalado en él. */
-    explicar(asunto: Asunto) {
-        if (this.estado?.tipo === "saludo") {
+    explain(subject: Subject) {
+        if (this.status?.kind === "greeting") {
             // Sin esperar al saludo: ya sabe para qué está.
-            this.o.alSaludar();
+            this.o.onGreet();
         }
-        this.asunto = asunto;
-        this.pregunta = undefined;
-        const sabida = this.o.recuerdo.buscar(this.redactar(asunto));
-        if (sabida) {
-            this.presentar({ tipo: "nubes", partes: [...sabida], i: 0, terminado: true });
+        this.subject = subject;
+        this.question = undefined;
+        const knownValue = this.o.memoryEntry.find(this.compose(subject));
+        if (knownValue) {
+            this.present({ kind: "clouds", parts: [...knownValue], i: 0, ended: true });
         } else {
-            void this.pedir();
+            void this.ask();
         }
     }
 
     /** Cualquier tecla; false si no es para null. */
-    tecla(datos: string): boolean {
-        const { estado } = this;
-        if (estado?.tipo === "saludo") {
-            if (estado.desde !== undefined && Date.now() - estado.desde >= SALUDO_MINIMO) {
-                this.terminar();
+    key(data: string): boolean {
+        const { status } = this;
+        if (status?.kind === "greeting") {
+            if (status.from !== undefined && Date.now() - status.from >= MIN_GREETING) {
+                this.terminate();
             }
             return false;
         }
-        if (!estado || matchesKey(datos, TECLA_CAMBIOS)) {
+        if (!status || matchesKey(data, CHANGES_KEY)) {
             return false;
         }
-        const teclas = getKeybindings();
-        if (teclas.matches(datos, "tui.select.cancel")) {
-            this.hacer("terminar");
-        } else if (teclas.matches(datos, "tui.select.confirm") || matchesKey(datos, "right")) {
-            this.hacer(estado.tipo === "aviso" && estado.reintentar ? "reintentar" : "seguir");
-        } else if (matchesKey(datos, "left")) {
-            this.hacer("volver");
-        } else if (matchesKey(datos, "p")) {
-            this.hacer("preguntar");
+        const keys = getKeybindings();
+        if (keys.matches(data, "tui.select.cancel")) {
+            this.make("terminate");
+        } else if (keys.matches(data, "tui.select.confirm") || matchesKey(data, "right")) {
+            this.make(status.kind === "notice" && status.retry ? "retry" : "follow");
+        } else if (matchesKey(data, "left")) {
+            this.make("goBack");
+        } else if (matchesKey(data, "p")) {
+            this.make("ask");
         }
         return true;
     }
 
     /** null deja de explicar y vuelve a su sitio. */
-    terminar() {
-        this.pedido?.abort();
-        this.pedido = undefined;
-        this.cerrarGlobo();
-        this.estado = undefined;
-        this.anfitrion.resaltar(undefined);
-        this.escena?.volver();
-        this.anfitrion.redibujar();
+    terminate() {
+        this.requested?.abort();
+        this.requested = undefined;
+        this.closeBalloon();
+        this.status = undefined;
+        this.host.highlight(undefined);
+        this.scene?.goBack();
+        this.host.redraw();
     }
 
     /** Lo quita todo en el acto. */
-    cerrar() {
-        this.cerrada = true;
-        this.pedido?.abort();
-        this.cerrarGlobo();
-        this.escena?.cerrar();
+    close() {
+        this.closed = true;
+        this.requested?.abort();
+        this.closeBalloon();
+        this.scene?.close();
     }
 
-    private hacer(accion: Accion) {
-        const { estado } = this;
-        if (accion === "terminar" || estado?.tipo === "saludo") {
-            this.terminar();
-        } else if (accion === "reintentar") {
-            void this.pedir();
-        } else if (estado?.tipo === "aviso") {
-            this.terminar();
-        } else if (estado?.tipo === "nubes") {
-            const { partes, i, terminado } = estado;
-            const ultima = i >= partes.length - 1;
-            if (accion === "volver") {
-                this.presentar({ ...estado, i: Math.max(0, i - 1) });
-            } else if (accion === "preguntar") {
-                if (terminado && ultima) {
-                    this.abrirPregunta(estado);
+    private make(action: Action) {
+        const { status } = this;
+        if (action === "terminate" || status?.kind === "greeting") {
+            this.terminate();
+        } else if (action === "retry") {
+            void this.ask();
+        } else if (status?.kind === "notice") {
+            this.terminate();
+        } else if (status?.kind === "clouds") {
+            const { parts, i, ended } = status;
+            const isLast = i >= parts.length - 1;
+            if (action === "goBack") {
+                this.present({ ...status, i: Math.max(0, i - 1) });
+            } else if (action === "ask") {
+                if (ended && isLast) {
+                    this.openQuestion(status);
                 }
-            } else if (!ultima) {
-                this.presentar({ ...estado, i: i + 1 });
-            } else if (terminado) {
-                this.terminar();
+            } else if (!isLast) {
+                this.present({ ...status, i: i + 1 });
+            } else if (ended) {
+                this.terminate();
             }
         }
     }
 
-    private presentar(estado: Estado) {
-        this.estado = estado;
-        if (estado.tipo === "nubes") {
-            this.anfitrion.resaltar(this.tramoDe(estado));
+    private present(status: Status) {
+        this.status = status;
+        if (status.kind === "clouds") {
+            this.host.highlight(this.spanOf(status));
         } else {
-            this.anfitrion.resaltar(undefined);
+            this.host.highlight(undefined);
         }
-        this.salir(false);
-        this.anfitrion.redibujar();
+        this.exit(false);
+        this.host.redraw();
     }
 
     // De lo que habla ahora o, mientras piensa, lo que va a explicar.
-    private tramoDe({ partes, i }: Extract<Estado, { tipo: "nubes" }>) {
-        return partes.length === 0 ? (this.asunto?.senalado ?? this.asunto?.cambio) : partes[i]?.tramo;
+    private spanOf({ parts, i }: Extract<Status, { kind: "clouds" }>) {
+        return parts.length === 0 ? (this.subject?.pointed ?? this.subject?.change) : parts[i]?.span;
     }
 
-    private async pedir() {
-        const { asunto, pregunta } = this;
-        if (!asunto) {
+    private async ask() {
+        const { subject, question } = this;
+        if (!subject) {
             return;
         }
-        this.pedido?.abort();
-        const pedido = new AbortController();
-        this.pedido = pedido;
-        const partes: Parte[] = [];
-        const poner = (nuevas: readonly Parte[], terminado: boolean) => {
-            const { estado } = this;
-            if (estado?.tipo !== "nubes" || (nuevas.length === 0 && !terminado)) {
+        this.requested?.abort();
+        const requested = new AbortController();
+        this.requested = requested;
+        const parts: Part[] = [];
+        const put = (newOnes: readonly Part[], ended: boolean) => {
+            const { status } = this;
+            if (status?.kind !== "clouds" || (newOnes.length === 0 && !ended)) {
                 return;
             }
-            const primera = partes.length === 0;
-            partes.push(...nuevas);
-            const nuevo = { ...estado, partes, terminado };
+            const first = parts.length === 0;
+            parts.push(...newOnes);
+            const added = { ...status, parts, ended };
             // Lo que ya se está leyendo no se mueve.
-            if (primera) {
-                this.presentar(nuevo);
+            if (first) {
+                this.present(added);
             } else {
-                this.estado = nuevo;
+                this.status = added;
             }
         };
-        const t = textos();
+        const t = texts();
         try {
-            const redactado = this.redactar(asunto, pregunta);
-            const respuesta = this.o.consultar(redactado, pedido.signal);
-            if (!respuesta) {
-                this.presentar({ tipo: "aviso", texto: t.sinModelo, reintentar: false });
+            const drafted = this.compose(subject, question);
+            const reply = this.o.query(drafted, requested.signal);
+            if (!reply) {
+                this.present({ kind: "notice", text: t.noModel, retry: false });
                 return;
             }
-            this.presentar({ tipo: "nubes", partes, i: 0, terminado: false });
-            const lector = new LectorDePartes(asunto.lineas.length);
-            for await (const trozo of respuesta) {
-                if (pedido.signal.aborted) {
+            this.present({ kind: "clouds", parts, i: 0, ended: false });
+            const reader = new PartsReader(subject.lines.length);
+            for await (const chunk of reply) {
+                if (requested.signal.aborted) {
                     return;
                 }
-                poner(lector.agregar(trozo), false);
+                put(reader.append(chunk), false);
             }
-            const ultimas = lector.terminar();
-            if (pedido.signal.aborted) {
+            const lastOnes = reader.terminate();
+            if (requested.signal.aborted) {
                 return;
             }
-            if (partes.length + ultimas.length === 0) {
-                throw new Error(t.sinRespuesta);
+            if (parts.length + lastOnes.length === 0) {
+                throw new Error(t.noReply);
             }
-            poner(ultimas, true);
-            if (!pregunta) {
-                this.o.recuerdo.guardar(redactado, partes);
+            put(lastOnes, true);
+            if (!question) {
+                this.o.memoryEntry.save(drafted, parts);
             }
         } catch (error) {
-            if (!pedido.signal.aborted) {
-                const motivo = error instanceof Error ? error.message : String(error);
-                this.presentar({ tipo: "aviso", texto: t.fallaNull(motivo.slice(0, 160)), reintentar: true });
+            if (!requested.signal.aborted) {
+                const reason = error instanceof Error ? error.message : String(error);
+                this.present({ kind: "notice", text: t.nullFails(reason.slice(0, 160)), retry: true });
             }
         }
     }
 
     // Lo que se le pide al modelo.
-    private redactar({ elegido, lineas, senalado }: Asunto, pregunta?: { texto: string; antes: string }) {
-        return crearPeticion({
-            archivo: elegido.archivo,
-            lineas,
-            senalado,
-            peticiones: this.o.peticionesDe(elegido.ruta),
-            pregunta,
-            idioma: idiomaActual(),
+    private compose({ picked, lines, pointed }: Subject, question?: { text: string; before: string }) {
+        return createRequest({
+            file: picked.file,
+            lines,
+            pointed,
+            requests: this.o.requestsOf(picked.path),
+            question,
+            language: currentLanguage(),
         });
     }
 
-    private abrirPregunta(antes: Extract<Estado, { tipo: "nubes" }>) {
+    private openQuestion(before: Extract<Status, { kind: "clouds" }>) {
         const { tui } = this.o;
-        const theme = this.o.tema();
-        this.estado = { tipo: "pregunta", antes };
-        const globo = new Bocadillo({
+        const theme = this.o.topic();
+        this.status = { kind: "question", before };
+        const balloon = new SpeechBubble({
             tui,
-            nulo: () => (this.escena?.pose ? zonaDePose(this.escena.pose) : (this.anfitrion.casa() ?? CENTRO)),
-            borde: (texto) => theme.fg("borderAccent", texto),
-            contenido: new Pregunta({
+            nullValue: () => (this.scene?.pose ? poseZone(this.scene.pose) : (this.host.home() ?? MIDDLE)),
+            border: (text) => theme.fg("borderAccent", text),
+            content: new Question({
                 theme,
-                enviar: (texto) => {
-                    this.cerrarGlobo();
-                    this.pregunta = { texto, antes: antes.partes.map((parte) => parte.texto).join("\n") };
-                    void this.pedir();
+                send: (text) => {
+                    this.closeBalloon();
+                    this.question = { text, before: before.parts.map((part) => part.text).join("\n") };
+                    void this.ask();
                 },
-                cerrar: () => {
-                    this.cerrarGlobo();
-                    this.presentar(antes);
+                close: () => {
+                    this.closeBalloon();
+                    this.present(before);
                 },
             }),
         });
-        const handle = tui.showOverlay(globo, globo.opciones);
-        this.globo = {
+        const handle = tui.showOverlay(balloon, balloon.options);
+        this.balloon = {
             ...handle,
             hide: () => {
-                globo.dispose();
+                balloon.dispose();
                 handle.hide();
             },
         };
     }
 
-    private cerrarGlobo() {
-        this.globo?.hide();
-        this.globo = undefined;
+    private closeBalloon() {
+        this.balloon?.hide();
+        this.balloon = undefined;
     }
 
     // null sale de su sitio, si no está ya fuera.
-    private salir(aparicion: boolean) {
-        if (this.cerrada || (this.escena && !this.escena.volviendo)) {
+    private exit(appearance: boolean) {
+        if (this.closed || (this.scene && !this.scene.returning)) {
             return;
         }
-        this.escena?.cerrar();
-        const { tui, tema } = this.o;
-        const escena = new Escena({
+        this.scene?.close();
+        const { tui, topic } = this.o;
+        const scene = new Scene({
             tui,
-            tema,
-            escenario: () => this.escenario(),
-            casa: this.anfitrion.casa,
-            aparicion,
-            visible: sinPreguntas(tui),
-            alPulsar: (accion) => this.hacer(accion as Accion),
-            alCerrar: () => {
-                if (this.escena === escena) {
-                    this.escena = undefined;
-                    this.anfitrion.redibujar();
+            topic,
+            stage: () => this.stage(),
+            home: this.host.home,
+            appearance,
+            visible: noQuestions(tui),
+            onPress: (action) => this.make(action as Action),
+            onClose: () => {
+                if (this.scene === scene) {
+                    this.scene = undefined;
+                    this.host.redraw();
                 }
             },
         });
-        this.escena = escena;
+        this.scene = scene;
     }
 
-    private escenario(): Escenario {
-        const { estado, escena } = this;
-        const t = textos();
-        const callado = { texto: "", pie: { ayuda: "", cuenta: "" }, callado: true };
-        if (!estado) {
-            return callado;
+    private stage(): Stage {
+        const { status, scene } = this;
+        const t = texts();
+        const quiet = { text: "", footer: { help: "", counter: "" }, quiet: true };
+        if (!status) {
+            return quiet;
         }
-        switch (estado.tipo) {
-            case "saludo":
-                if (!escena?.apareciendo && estado.desde === undefined) {
-                    estado.desde = Date.now();
-                    this.o.alSaludar();
+        switch (status.kind) {
+            case "greeting":
+                if (!scene?.appearing && status.from === undefined) {
+                    status.from = Date.now();
+                    this.o.onGreet();
                 }
-                return { texto: t.saludo, pie: { ayuda: t.pieSaludo, cuenta: "", acciones: ["terminar"] } };
-            case "aviso":
+                return { text: t.greeting, footer: { help: t.greetingFooter, counter: "", actions: ["terminar"] } };
+            case "notice":
                 return {
-                    texto: estado.texto,
-                    pie: estado.reintentar
-                        ? { ayuda: t.pieReintentar, cuenta: "", acciones: ["reintentar", "terminar"] }
-                        : { ayuda: t.pieAviso, cuenta: "", acciones: ["terminar"] },
+                    text: status.text,
+                    footer: status.retry
+                        ? { help: t.retryFooter, counter: "", actions: ["reintentar", "terminar"] }
+                        : { help: t.noticeFooter, counter: "", actions: ["terminar"] },
                 };
-            case "pregunta":
-                return callado;
-            case "nubes":
-                return this.nube(estado);
+            case "question":
+                return quiet;
+            case "clouds":
+                return this.cloud(status);
         }
     }
 
-    private nube(estado: Extract<Estado, { tipo: "nubes" }>): Escenario {
-        const { partes, i, terminado } = estado;
-        const t = textos();
+    private cloud(status: Extract<Status, { kind: "clouds" }>): Stage {
+        const { parts, i, ended } = status;
+        const t = texts();
         // Si habla del archivo entero, se queda junto a lo que se le pidió explicar.
-        const tramo = this.tramoDe(estado) ?? this.asunto?.senalado ?? this.asunto?.cambio;
-        const junto = tramo && { zona: this.anfitrion.zonaDe(tramo), sinMarco: true };
-        const parte = partes[i];
-        if (!parte) {
-            return { texto: t.pensando, pie: { ayuda: t.piePensando, cuenta: "", acciones: ["terminar"] }, ...junto };
+        const span = this.spanOf(status) ?? this.subject?.pointed ?? this.subject?.change;
+        const next = span && { zone: this.host.zoneOf(span), noFrame: true };
+        const part = parts[i];
+        if (!part) {
+            return { text: t.thinking, footer: { help: t.thinkingFooter, counter: "", actions: ["terminar"] }, ...next };
         }
-        const ultima = i === partes.length - 1;
-        const trozos: [string, Accion | undefined][] = [
-            ultima ? (terminado ? [t.preguntarle, "preguntar"] : [t.esperando, undefined]) : [t.seguir, "seguir"],
-            ...(i > 0 ? [[t.atras, "volver"] as [string, Accion]] : []),
-            [t.salir, "terminar"],
+        const isLast = i === parts.length - 1;
+        const chunks: [string, Action | undefined][] = [
+            isLast ? (ended ? [t.askIt, "ask"] : [t.isWaiting, undefined]) : [t.follow, "follow"],
+            ...(i > 0 ? [[t.back, "goBack"] as [string, Action]] : []),
+            [t.exit, "terminate"],
         ];
         return {
-            texto: parte.texto,
-            pie: {
-                ayuda: trozos.map(([texto]) => texto).join(" · "),
-                cuenta: `${i + 1}/${terminado ? partes.length : "…"}`,
-                acciones: trozos.map(([, accion]) => accion),
+            text: part.text,
+            footer: {
+                help: chunks.map(([text]) => text).join(" · "),
+                counter: `${i + 1}/${ended ? parts.length : "…"}`,
+                actions: chunks.map(([, action]) => action),
             },
-            destacado: true,
-            ...junto,
+            highlighted: true,
+            ...next,
         };
     }
 }
 
-const CENTRO: Zona = { id: "null", fila: 1, col: 1, ancho: 1, alto: 1 };
+const MIDDLE: Zone = { id: "null", row: 1, col: 1, width: 1, height: 1 };

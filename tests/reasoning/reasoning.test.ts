@@ -1,65 +1,65 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { razonamiento } from "../../src/extensions/reasoning/index.ts";
+import { reasoning } from "../../src/extensions/reasoning/index.ts";
 
-const ARRIBA = "\x1b[1;2A";
-const ABAJO = "\x1b[1;2B";
+const UP = "\x1b[1;2A";
+const DOWN = "\x1b[1;2B";
 
-function preparar(modelo: object | undefined, mode = "tui") {
-    let empezar: Function = () => {};
-    let tecla: Function | undefined;
-    let nivel = "medium";
-    const avisos: string[] = [];
+function prepare(model: object | undefined, mode = "tui") {
+    let start: Function = () => {};
+    let key: Function | undefined;
+    let level = "medium";
+    const notices: string[] = [];
     const editor = { actionHandlers: new Map(), getText: () => "", setText() {}, onSubmit() {} };
-    const estado = { foco: editor as unknown };
-    const tui = { getFocusedComponent: () => estado.foco };
-    razonamiento({
-        on: (_evento: string, f: Function) => (empezar = f),
-        getThinkingLevel: () => nivel,
-        setThinkingLevel: (nuevo: string) => (nivel = nuevo),
+    const status = { focus: editor as unknown };
+    const tui = { getFocusedComponent: () => status.focus };
+    reasoning({
+        on: (_event: string, f: Function) => (start = f),
+        getThinkingLevel: () => level,
+        setThinkingLevel: (added: string) => (level = added),
     } as unknown as ExtensionAPI);
-    empezar({}, {
+    start({}, {
         mode,
-        model: modelo,
+        model: model,
         ui: {
-            notify: (texto: string) => avisos.push(texto),
-            onTerminalInput: (f: Function) => (tecla = f),
-            custom: (crear: Function) => void crear(tui, {}, undefined, () => {}),
+            notify: (text: string) => notices.push(text),
+            onTerminalInput: (f: Function) => (key = f),
+            custom: (create: Function) => void create(tui, {}, undefined, () => {}),
         },
     });
-    return { estado, avisos, nivel: () => nivel, pulsar: (d: string) => tecla?.(d), escucha: () => tecla !== undefined };
+    return { status, notices, level: () => level, press: (d: string) => key?.(d), listener: () => key !== undefined };
 }
 
 test("shift+↑ sube el nivel y shift+↓ lo baja; las demás teclas siguen su camino", () => {
-    const t = preparar({ id: "m", reasoning: true });
-    assert.deepEqual(t.pulsar(ARRIBA), { consume: true });
-    assert.equal(t.nivel(), "high");
-    assert.deepEqual(t.pulsar(ABAJO), { consume: true });
-    assert.deepEqual(t.pulsar(ABAJO), { consume: true });
-    assert.equal(t.nivel(), "low");
+    const t = prepare({ id: "m", reasoning: true });
+    assert.deepEqual(t.press(UP), { consume: true });
+    assert.equal(t.level(), "high");
+    assert.deepEqual(t.press(DOWN), { consume: true });
+    assert.deepEqual(t.press(DOWN), { consume: true });
+    assert.equal(t.level(), "low");
     // ↑, ↓, ctrl+shift+↑, shift+tab y shift+↑ al soltarla.
-    for (const otra of ["\x1b[A", "\x1b[B", "\x1b[1;6A", "\x1b[Z", "\x1b[1;2:3A"]) {
-        assert.equal(t.pulsar(otra), undefined);
+    for (const another of ["\x1b[A", "\x1b[B", "\x1b[1;6A", "\x1b[Z", "\x1b[1;2:3A"]) {
+        assert.equal(t.press(another), undefined);
     }
-    assert.equal(t.nivel(), "low");
-    assert.deepEqual(t.avisos, []);
+    assert.equal(t.level(), "low");
+    assert.deepEqual(t.notices, []);
 });
 
 test("dice por qué no cambia si el modelo no razona o no hay modelo", () => {
-    const fijo = preparar({ id: "simple", reasoning: false });
-    assert.deepEqual(fijo.pulsar(ARRIBA), { consume: true });
-    assert.match(fijo.avisos[0]!, /^simple doesn't let you choose/);
-    assert.equal(fijo.nivel(), "medium");
-    const sin = preparar(undefined);
-    sin.pulsar(ABAJO);
-    assert.match(sin.avisos[0]!, /\/login/);
+    const fixed = prepare({ id: "simple", reasoning: false });
+    assert.deepEqual(fixed.press(UP), { consume: true });
+    assert.match(fixed.notices[0]!, /^simple doesn't let you choose/);
+    assert.equal(fixed.level(), "medium");
+    const without = prepare(undefined);
+    without.press(DOWN);
+    assert.match(without.notices[0]!, /\/login/);
 });
 
 test("no hace nada con un menú delante ni fuera de la interfaz", () => {
-    const t = preparar({ id: "m", reasoning: true });
-    t.estado.foco = { render: () => [] };
-    assert.equal(t.pulsar(ARRIBA), undefined);
-    assert.equal(t.nivel(), "medium");
-    assert.equal(preparar({ id: "m", reasoning: true }, "print").escucha(), false);
+    const t = prepare({ id: "m", reasoning: true });
+    t.status.focus = { render: () => [] };
+    assert.equal(t.press(UP), undefined);
+    assert.equal(t.level(), "medium");
+    assert.equal(prepare({ id: "m", reasoning: true }, "print").listener(), false);
 });

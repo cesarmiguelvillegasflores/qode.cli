@@ -1,77 +1,77 @@
-import { ANCHO_MINI, ANCHO_PET, SPRITE } from "../pet.ts";
-import { braille, dibujarPuntos, octante } from "../dots.ts";
-import type { Trazo } from "../dots.ts";
+import { MINI_WIDTH, PET_WIDTH, SPRITE } from "../pet.ts";
+import { braille, drawDots, octant } from "../dots.ts";
+import type { Stroke } from "../dots.ts";
 
 // null a cualquier tamaño entre el entero y la miniatura, calculado siempre
 // del sprite original y con sus proporciones. Los tamaños son su ancho en
 // puntos (dos por columna): el entero tiene un punto por píxel del sprite.
-export const TAMANO_ENTERO = ANCHO_PET * 2;
-export const TAMANO_MINI = ANCHO_MINI * 2;
+export const FULL_SIZE = PET_WIDTH * 2;
+export const MINI_SIZE = MINI_WIDTH * 2;
 
 // Un punto se llena si el sprite cubre al menos esta parte de él. Con menos de
 // la mitad, los trazos finos de los ojos se conservan en todos los tamaños.
-const COBERTURA = 0.4;
+const COVERAGE = 0.4;
 
-const siluetas = new Map<number, boolean[][]>();
+const silhouettes = new Map<number, boolean[][]>();
 
 // Los puntos llenos de null con ese ancho.
-export function silueta(ancho: number): boolean[][] {
-    let puntos = siluetas.get(ancho);
-    if (!puntos) {
-        puntos = reducir(SPRITE, ancho);
-        siluetas.set(ancho, puntos);
+export function silhouette(width: number): boolean[][] {
+    let dots = silhouettes.get(width);
+    if (!dots) {
+        dots = reduce(SPRITE, width);
+        silhouettes.set(width, dots);
     }
-    return puntos;
+    return dots;
 }
 
 // Los puntos llenos de un sprite con ese ancho.
-export function reducir(sprite: readonly string[], ancho: number): boolean[][] {
-    const escala = sprite[0]!.length / ancho;
-    const alto = Math.round(sprite.length / escala);
-    const escalaAlto = sprite.length / alto;
-    return Array.from({ length: alto }, (_, y) =>
+export function reduce(sprite: readonly string[], width: number): boolean[][] {
+    const scale = sprite[0]!.length / width;
+    const height = Math.round(sprite.length / scale);
+    const heightScale = sprite.length / height;
+    return Array.from({ length: height }, (_, y) =>
         Array.from(
-            { length: ancho },
-            (_, x) => cubierto(sprite, x * escala, y * escalaAlto, escala, escalaAlto) >= COBERTURA,
+            { length: width },
+            (_, x) => covered(sprite, x * scale, y * heightScale, scale, heightScale) >= COVERAGE,
         ),
     );
 }
 
 // Qué parte de un rectángulo del sprite está dibujada, de 0 a 1.
-function cubierto(sprite: readonly string[], x: number, y: number, ancho: number, alto: number) {
-    const comun = (desde: number, largo: number, pixel: number) =>
-        Math.max(0, Math.min(desde + largo, pixel + 1) - Math.max(desde, pixel));
+function covered(sprite: readonly string[], x: number, y: number, width: number, height: number) {
+    const common = (from: number, long: number, pixel: number) =>
+        Math.max(0, Math.min(from + long, pixel + 1) - Math.max(from, pixel));
     let area = 0;
-    for (let fila = Math.floor(y); fila < y + alto; fila++) {
-        for (let col = Math.floor(x); col < x + ancho; col++) {
-            if (sprite[fila]?.[col] === "#") {
-                area += comun(y, alto, fila) * comun(x, ancho, col);
+    for (let row = Math.floor(y); row < y + height; row++) {
+        for (let col = Math.floor(x); col < x + width; col++) {
+            if (sprite[row]?.[col] === "#") {
+                area += common(y, height, row) * common(x, width, col);
             }
         }
     }
-    return area / (ancho * alto);
+    return area / (width * height);
 }
 
 // null con ese ancho, corrido dentro de la primera celda: hasta 1 punto a la
 // derecha y hasta 3 abajo.
-export function dibujarTamano(ancho: number, trazo: Trazo, derecha = 0, abajo = 0): string[] {
-    return dibujarPuntos(silueta(ancho), trazo, derecha, abajo);
+export function drawSize(width: number, stroke: Stroke, right = 0, down = 0): string[] {
+    return drawDots(silhouette(width), stroke, right, down);
 }
 
 // Con qué caracteres dibujar puntos: octantes, que son macizos, en las terminales
 // que los dibujan ellas mismas sin depender de la fuente; si no, los mismos
 // puntos en braille. No hay forma de preguntarlo: se reconocen por su entorno,
 // que también heredan los multiplexores.
-export function trazoDe(entorno: NodeJS.ProcessEnv): Trazo {
-    const conOctantes =
-        entorno["KITTY_WINDOW_ID"] !== undefined ||
-        entorno["KITTY_PID"] !== undefined ||
-        entorno["GHOSTTY_RESOURCES_DIR"] !== undefined ||
-        /^(xterm-kitty|xterm-ghostty|foot)/.test(entorno["TERM"] ?? "");
-    return conOctantes ? octante : braille;
+export function strokeOf(environment: NodeJS.ProcessEnv): Stroke {
+    const withOctants =
+        environment["KITTY_WINDOW_ID"] !== undefined ||
+        environment["KITTY_PID"] !== undefined ||
+        environment["GHOSTTY_RESOURCES_DIR"] !== undefined ||
+        /^(xterm-kitty|xterm-ghostty|foot)/.test(environment["TERM"] ?? "");
+    return withOctants ? octant : braille;
 }
 
 // null en miniatura, junto al chat.
-export function dibujoMini(entorno: NodeJS.ProcessEnv): readonly string[] {
-    return dibujarTamano(TAMANO_MINI, trazoDe(entorno));
+export function miniDrawing(environment: NodeJS.ProcessEnv): readonly string[] {
+    return drawSize(MINI_SIZE, strokeOf(environment));
 }

@@ -1,70 +1,70 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { BUSQUEDA, porActivar, REGLA } from "../../src/extensions/search/tools.ts";
-import { busqueda } from "../../src/extensions/search/index.ts";
+import { SEARCH, toActivate, RULE } from "../../src/extensions/search/tools.ts";
+import { search } from "../../src/extensions/search/index.ts";
 
-const DE_PI = ["read", "bash", "edit", "write"];
+const FROM_PI = ["read", "bash", "edit", "write"];
 
 test("activa las tres con la selección de Pi", () => {
-    assert.deepEqual(porActivar(DE_PI, undefined), BUSQUEDA);
-    assert.deepEqual(porActivar([...DE_PI, "grep"], undefined), ["find", "ls"]);
-    assert.deepEqual(porActivar([...DE_PI, ...BUSQUEDA], undefined), []);
+    assert.deepEqual(toActivate(FROM_PI, undefined), SEARCH);
+    assert.deepEqual(toActivate([...FROM_PI, "grep"], undefined), ["find", "ls"]);
+    assert.deepEqual(toActivate([...FROM_PI, ...SEARCH], undefined), []);
 });
 
 test("un ajuste que solo añade o quita otras no las afecta", () => {
-    assert.deepEqual(porActivar([...DE_PI, "codemode"], ["+codemode"]), BUSQUEDA);
+    assert.deepEqual(toActivate([...FROM_PI, "codemode"], ["+codemode"]), SEARCH);
 });
 
 test("respeta las que quita el ajuste, y cuenta la última entrada", () => {
-    assert.deepEqual(porActivar(DE_PI, ["-grep"]), ["find", "ls"]);
-    assert.deepEqual(porActivar(DE_PI, ["-grep", "+grep"]), BUSQUEDA);
-    assert.deepEqual(porActivar(DE_PI, ["+grep", "-grep"]), ["find", "ls"]);
+    assert.deepEqual(toActivate(FROM_PI, ["-grep"]), ["find", "ls"]);
+    assert.deepEqual(toActivate(FROM_PI, ["-grep", "+grep"]), SEARCH);
+    assert.deepEqual(toActivate(FROM_PI, ["+grep", "-grep"]), ["find", "ls"]);
 });
 
 test("respeta una lista completa y la falta de herramientas de Pi", () => {
-    assert.deepEqual(porActivar(DE_PI, DE_PI), []);
-    assert.deepEqual(porActivar(DE_PI, [...DE_PI, "+ls"]), []);
-    assert.deepEqual(porActivar([], undefined), []);
-    assert.deepEqual(porActivar(["mia"], []), []);
+    assert.deepEqual(toActivate(FROM_PI, FROM_PI), []);
+    assert.deepEqual(toActivate(FROM_PI, [...FROM_PI, "+ls"]), []);
+    assert.deepEqual(toActivate([], undefined), []);
+    assert.deepEqual(toActivate(["mia"], []), []);
 });
 
-function abrir(activas: string[], defaultTools?: string[]) {
-    const oyentes = new Map<string, Function>();
-    const puestas: string[][] = [];
-    busqueda({
-        on: (evento: string, funcion: Function) => oyentes.set(evento, funcion),
-        getActiveTools: () => activas,
+function open(activeOnes: string[], defaultTools?: string[]) {
+    const subscribers = new Map<string, Function>();
+    const placedOnes: string[][] = [];
+    search({
+        on: (event: string, fn: Function) => subscribers.set(event, fn),
+        getActiveTools: () => activeOnes,
         getSettings: () => ({ defaultTools }),
-        setActiveTools: (nombres: string[]) => puestas.push(nombres),
+        setActiveTools: (names: string[]) => placedOnes.push(names),
     } as unknown as ExtensionAPI);
-    return { oyentes, puestas };
+    return { subscribers, placedOnes };
 }
 
 test("las activa al empezar una sesión, conservando las demás, y no en /reload", () => {
-    const { oyentes, puestas } = abrir([...DE_PI, "mia"]);
-    oyentes.get("session_start")!({ reason: "reload" });
-    assert.deepEqual(puestas, []);
-    oyentes.get("session_start")!({ reason: "startup" });
-    assert.deepEqual(puestas, [[...DE_PI, "mia", ...BUSQUEDA]]);
+    const { subscribers, placedOnes } = open([...FROM_PI, "mia"]);
+    subscribers.get("session_start")!({ reason: "reload" });
+    assert.deepEqual(placedOnes, []);
+    subscribers.get("session_start")!({ reason: "startup" });
+    assert.deepEqual(placedOnes, [[...FROM_PI, "mia", ...SEARCH]]);
 });
 
 test("no toca las herramientas si no hay nada que activar", () => {
-    const { oyentes, puestas } = abrir(DE_PI, DE_PI);
-    oyentes.get("session_start")!({ reason: "startup" });
-    assert.deepEqual(puestas, []);
+    const { subscribers, placedOnes } = open(FROM_PI, FROM_PI);
+    subscribers.get("session_start")!({ reason: "startup" });
+    assert.deepEqual(placedOnes, []);
 });
 
 test("la regla solo va al prompt si están las tres y bash", () => {
-    const { oyentes } = abrir([]);
-    const reglas = (selectedTools: string[]) => {
+    const { subscribers } = open([]);
+    const rules = (selectedTools: string[]) => {
         const promptGuidelines: string[] = [];
-        oyentes.get("before_agent_start")!({
+        subscribers.get("before_agent_start")!({
             systemPromptOptions: { selectedTools, promptGuidelines },
         });
         return promptGuidelines;
     };
-    assert.deepEqual(reglas([...DE_PI, ...BUSQUEDA]), [REGLA]);
-    assert.deepEqual(reglas(DE_PI), []);
-    assert.deepEqual(reglas(["read", ...BUSQUEDA]), []);
+    assert.deepEqual(rules([...FROM_PI, ...SEARCH]), [RULE]);
+    assert.deepEqual(rules(FROM_PI), []);
+    assert.deepEqual(rules(["read", ...SEARCH]), []);
 });

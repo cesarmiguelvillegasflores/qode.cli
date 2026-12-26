@@ -4,136 +4,136 @@ import { detectSupportedImageMimeTypeFromFile } from "@earendil-works/pi-coding-
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { getKeybindings } from "@earendil-works/pi-tui";
 import type { Component, EditorComponent } from "@earendil-works/pi-tui";
-import { envolver } from "../../shared/wrap.ts";
-import { escaparLinea } from "../../shared/text.ts";
-import { buscarContenedor, esEditor, obtenerTui } from "../../shared/tui.ts";
-import { cambiarMarcas, esImagenPegada, marcaAlFinal, marcasDe, ultimaMarca } from "./markers.ts";
-import { textos } from "./texts.ts";
+import { wrapMethod } from "../../shared/wrap.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { findContainer, isEditor, getTui } from "../../shared/tui.ts";
+import { changeMarkers, isPastedImage, markerAtEnd, markersOf, lastMarker } from "./markers.ts";
+import { texts } from "./texts.ts";
 
 // Pi guarda la imagen que se pega en un archivo temporal y escribe su ruta en el chat,
 // para que el modelo decida abrirla. Aquí se escribe «[Imagen 1]» y, al enviar el
 // mensaje, la imagen va con él.
-export function imagenes(pi: ExtensionAPI) {
+export function images(pi: ExtensionAPI) {
     // Duran toda la sesión: un mensaje se puede recuperar con ↑ y volver a enviar.
-    const rutas = new Map<number, string>();
-    let ultima = 0;
+    const paths = new Map<number, string>();
+    let lastOne = 0;
     // Las del mensaje que está a punto de empezar un turno.
-    let porContar: string | undefined;
-    let quitar: (() => void)[] = [];
+    let toTell: string | undefined;
+    let remove: (() => void)[] = [];
 
-    function vestir(editor: EditorComponent) {
-        quitar.push(
-            envolver(editor, "insertTextAtCursor", (insertar) => (texto) => {
+    function dress(editor: EditorComponent) {
+        remove.push(
+            wrapMethod(editor, "insertTextAtCursor", (insertText) => (text) => {
                 // En un comando de «!» hace falta la ruta.
-                if (!esImagenPegada(texto, tmpdir()) || editor.getText().trimStart().startsWith("!")) {
-                    insertar(texto);
+                if (!isPastedImage(text, tmpdir()) || editor.getText().trimStart().startsWith("!")) {
+                    insertText(text);
                     return;
                 }
-                ultima++;
-                rutas.set(ultima, texto);
-                insertar(`${textos().marca(ultima)} `);
+                lastOne++;
+                paths.set(lastOne, text);
+                insertText(`${texts().marker(lastOne)} `);
             }),
-            envolver(editor, "handleInput", (atender) => (datos) => {
-                const veces = getKeybindings().matches(datos, "tui.editor.deleteCharBackward")
-                    ? largoDeMarca(editor)
+            wrapMethod(editor, "handleInput", (handleEvent) => (data) => {
+                const times = getKeybindings().matches(data, "tui.editor.deleteCharBackward")
+                    ? markerLength(editor)
                     : 1;
-                for (let i = 0; i < veces; i++) {
-                    atender(datos);
+                for (let i = 0; i < times; i++) {
+                    handleEvent(data);
                 }
             }),
         );
     }
 
     // Lo que hay que borrar para quitar la marca que está justo antes del cursor.
-    function largoDeMarca(editor: EditorComponent) {
+    function markerLength(editor: EditorComponent) {
         // No está en el tipo común de los editores.
         const { getCursor } = editor as { getCursor?(): { line: number; col: number } };
         const cursor = getCursor?.call(editor);
-        const linea = cursor && editor.getText().split("\n")[cursor.line];
-        const marca = linea === undefined ? undefined : marcaAlFinal(linea.slice(0, cursor!.col));
-        return marca && rutas.has(marca.numero) ? marca.largo : 1;
+        const line = cursor && editor.getText().split("\n")[cursor.line];
+        const marker = line === undefined ? undefined : markerAtEnd(line.slice(0, cursor!.col));
+        return marker && paths.has(marker.num) ? marker.long : 1;
     }
 
     pi.on("session_start", (_e, ctx) => {
         if (ctx.mode !== "tui") {
             return;
         }
-        ultima = ultimaMarca(ctx.sessionManager.getEntries());
-        const contenedor = buscarContenedor(obtenerTui(ctx));
-        if (!contenedor) {
+        lastOne = lastMarker(ctx.sessionManager.getEntries());
+        const container = findContainer(getTui(ctx));
+        if (!container) {
             return;
         }
-        const vestidos = new Set<Component>();
-        const mirar = (componente: Component) => {
-            if (esEditor(componente) && !vestidos.has(componente)) {
-                vestidos.add(componente);
-                vestir(componente);
+        const dressed = new Set<Component>();
+        const lookAt = (component: Component) => {
+            if (isEditor(component) && !dressed.has(component)) {
+                dressed.add(component);
+                dress(component);
             }
         };
-        contenedor.children.forEach(mirar);
+        container.children.forEach(lookAt);
         // Los que ponga después otra extensión.
-        quitar.push(
-            envolver(contenedor, "addChild", (agregar) => (componente) => {
-                mirar(componente);
-                agregar(componente);
+        remove.push(
+            wrapMethod(container, "addChild", (append) => (component) => {
+                lookAt(component);
+                append(component);
             }),
         );
     });
     pi.on("session_shutdown", () => {
-        quitar.forEach((deshacer) => deshacer());
-        quitar = [];
+        remove.forEach((undo) => undo());
+        remove = [];
     });
 
-    pi.on("input", async (evento, ctx) => {
-        const numeros = marcasDe(evento.text).filter((numero) => rutas.has(numero));
-        if (numeros.length === 0) {
+    pi.on("input", async (event, ctx) => {
+        const numbers = markersOf(event.text).filter((num) => paths.has(num));
+        if (numbers.length === 0) {
             return undefined;
         }
-        const t = textos();
+        const t = texts();
         if (ctx.model && !ctx.model.input.includes("image")) {
-            ctx.ui.notify(t.sinSoporte(escaparLinea(ctx.model.name)), "warning");
-            return { action: "transform", text: cambiarMarcas(evento.text, (numero) => rutas.get(numero)) };
+            ctx.ui.notify(t.unsupported(escapeLine(ctx.model.name)), "warning");
+            return { action: "transform", text: changeMarkers(event.text, (num) => paths.get(num)) };
         }
 
-        const adjuntas = [...(evento.images ?? [])];
-        const leidas: string[] = [];
-        for (const numero of numeros) {
-            const ruta = rutas.get(numero)!;
-            const imagen = await leerImagen(ruta);
-            if (imagen) {
-                adjuntas.push(imagen);
-                leidas.push(`- ${t.marca(numero)}: ${JSON.stringify(ruta)}`);
+        const attached = [...(event.images ?? [])];
+        const readOnes: string[] = [];
+        for (const num of numbers) {
+            const path = paths.get(num)!;
+            const image = await readImage(path);
+            if (image) {
+                attached.push(image);
+                readOnes.push(`- ${t.marker(num)}: ${JSON.stringify(path)}`);
             } else {
-                ctx.ui.notify(t.sinLeer(t.marca(numero)), "warning");
+                ctx.ui.notify(t.unread(t.marker(num)), "warning");
             }
         }
-        if (leidas.length > 0) {
+        if (readOnes.length > 0) {
             // Para cuando se pida usarla, como un logo que copiar al proyecto.
-            const nota = `The images attached to the user's message, in order, are also saved as files:\n${leidas.join("\n")}`;
-            if (evento.streamingBehavior) {
-                void pi.sendMessage(mensaje(nota), { deliverAs: evento.streamingBehavior });
+            const note = `The images attached to the user's message, in order, are also saved as files:\n${readOnes.join("\n")}`;
+            if (event.streamingBehavior) {
+                void pi.sendMessage(message(note), { deliverAs: event.streamingBehavior });
             } else {
-                porContar = nota;
+                toTell = note;
             }
         }
-        return { action: "transform", text: evento.text, images: adjuntas };
+        return { action: "transform", text: event.text, images: attached };
     });
 
     pi.on("before_agent_start", () => {
-        const nota = porContar;
-        porContar = undefined;
-        return nota === undefined ? undefined : { message: mensaje(nota) };
+        const note = toTell;
+        toTell = undefined;
+        return note === undefined ? undefined : { message: message(note) };
     });
 }
 
-const mensaje = (content: string) => ({ customType: "qode-images", content, display: false });
+const message = (content: string) => ({ customType: "qode-images", content, display: false });
 
 // undefined si ya no está o no es una imagen. Pi la reduce si hace falta.
-async function leerImagen(ruta: string) {
+async function readImage(path: string) {
     try {
-        const mimeType = await detectSupportedImageMimeTypeFromFile(ruta);
+        const mimeType = await detectSupportedImageMimeTypeFromFile(path);
         return mimeType
-            ? { type: "image" as const, data: (await readFile(ruta)).toString("base64"), mimeType }
+            ? { type: "image" as const, data: (await readFile(path)).toString("base64"), mimeType }
             : undefined;
     } catch {
         return undefined;

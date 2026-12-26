@@ -1,202 +1,202 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { IDIOMAS, ponerIdioma } from "../../src/shared/language.ts";
-import { Historial } from "../../src/extensions/help/state.ts";
-import type { Estado, Pantalla } from "../../src/extensions/help/state.ts";
-import { Guion } from "../../src/extensions/help/script.ts";
-import { crearLeccion } from "../../src/extensions/help/lessons.ts";
-import { reaccion } from "../../src/extensions/help/reactions.ts";
+import { LANGUAGES, setLanguage } from "../../src/shared/language.ts";
+import { History } from "../../src/extensions/help/state.ts";
+import type { State, Screen } from "../../src/extensions/help/state.ts";
+import { Script } from "../../src/extensions/help/script.ts";
+import { createLesson } from "../../src/extensions/help/lessons.ts";
+import { reaction } from "../../src/extensions/help/reactions.ts";
 import type { Info } from "../../src/extensions/help/lessons.ts";
-import { TEMAS } from "../../src/extensions/help/topics.ts";
-import { textosLecciones } from "../../src/extensions/help/lesson-texts.ts";
+import { TOPICS } from "../../src/extensions/help/topics.ts";
+import { lessonTexts } from "../../src/extensions/help/lesson-texts.ts";
 
-afterEach(() => ponerIdioma("en"));
+afterEach(() => setLanguage("en"));
 
-const CONOCIDAS = new Set(["qode", "carpeta", "modelo", "razonamiento", "editor", "contexto", "menu", "modo"]);
+const KNOWN_ONES = new Set(["qode", "folder", "model", "reasoning", "editor", "context", "menu", "mode"]);
 
-const conTodo: Info = {
-    modelo: "sonnet",
-    proveedor: "anthropic",
-    razona: true,
+const withAll: Info = {
+    model: "sonnet",
+    provider: "anthropic",
+    reasons: true,
     skills: ["skill:pdf"],
-    plantillas: ["review"],
-    herramienta: "read",
-    teclas: { modelo: "ctrl+l" },
+    templates: ["review"],
+    tool: "read",
+    keys: { model: "ctrl+l" },
 };
-const enEl = (pantalla: Pantalla): Estado => ({ pantalla, chat: "", trabajando: false, modo: "manual", historial: new Historial() });
-const chat = enEl("chat");
+const inThe = (screen: Screen): State => ({ screen, chat: "", working: false, mode: "manual", history: new History() });
+const chat = inThe("chat");
 
-const sinNada: Info = { razona: false, skills: [], plantillas: [], teclas: { modelo: "/model" } };
+const withNothing: Info = { reasons: false, skills: [], templates: [], keys: { model: "/model" } };
 
 test("cada tema tiene lección, con textos en cada idioma, y termina en el cierre", () => {
-    for (const idioma of IDIOMAS) {
-        ponerIdioma(idioma);
-        for (const info of [conTodo, sinNada]) {
-            for (const { id } of TEMAS) {
-                const { pasos } = crearLeccion(id, info);
-                assert.ok(pasos.length >= 2, id);
-                for (const paso of pasos) {
-                    const texto = paso.texto(info, chat);
-                    assert.ok(texto.length > 10, `${idioma} ${id}`);
-                    assert.doesNotMatch(texto, /undefined/, `${idioma} ${id}`);
-                    if (paso.zona) {
-                        assert.ok(CONOCIDAS.has(paso.zona) || paso.zona.startsWith("comando:"), paso.zona);
+    for (const language of LANGUAGES) {
+        setLanguage(language);
+        for (const info of [withAll, withNothing]) {
+            for (const { id } of TOPICS) {
+                const { steps } = createLesson(id, info);
+                assert.ok(steps.length >= 2, id);
+                for (const step of steps) {
+                    const text = step.text(info, chat);
+                    assert.ok(text.length > 10, `${language} ${id}`);
+                    assert.doesNotMatch(text, /undefined/, `${language} ${id}`);
+                    if (step.zone) {
+                        assert.ok(KNOWN_ONES.has(step.zone) || step.zone.startsWith("command:"), step.zone);
                     }
                 }
-                assert.equal(pasos.at(-1)!.texto(info, chat), textosLecciones().cierre);
+                assert.equal(steps.at(-1)!.text(info, chat), lessonTexts().closing);
             }
         }
     }
 });
 
 test("se adaptan a lo que tiene el usuario", () => {
-    assert.equal(crearLeccion("skills", conTodo).necesitaModelo, true);
-    assert.equal(crearLeccion("skills", sinNada).necesitaModelo, false);
-    assert.match(crearLeccion("skills", sinNada).pasos[1]!.texto(sinNada, chat), /don't have skills yet/);
-    assert.match(crearLeccion("plantillas", conTodo).pasos[1]!.texto(conTodo, chat), /\/review/);
-    assert.match(crearLeccion("modelo", conTodo).pasos[2]!.texto(conTodo, chat), /Press ctrl\+l/);
-    assert.match(crearLeccion("agente", conTodo).pasos[3]!.texto(conTodo, chat), /read tool/);
-    assert.equal(crearLeccion("agente", sinNada).necesitaModelo, true);
-    assert.equal(crearLeccion("modelo", sinNada).necesitaModelo, false);
+    assert.equal(createLesson("skills", withAll).needsModel, true);
+    assert.equal(createLesson("skills", withNothing).needsModel, false);
+    assert.match(createLesson("skills", withNothing).steps[1]!.text(withNothing, chat), /don't have skills yet/);
+    assert.match(createLesson("templates", withAll).steps[1]!.text(withAll, chat), /\/review/);
+    assert.match(createLesson("model", withAll).steps[2]!.text(withAll, chat), /Press ctrl\+l/);
+    assert.match(createLesson("agent", withAll).steps[3]!.text(withAll, chat), /read tool/);
+    assert.equal(createLesson("agent", withNothing).needsModel, true);
+    assert.equal(createLesson("model", withNothing).needsModel, false);
 });
 
 test("los textos cambian con lo que se ve", () => {
-    const aqui = crearLeccion("skills", conTodo).pasos[2]!;
-    assert.match(aqui.texto(conTodo, enEl("comandos")), /These are your skills/);
-    assert.match(aqui.texto(conTodo, chat), /Press Ctrl\+P and type «skill»/);
-    const vioMenu = new Historial();
-    vioMenu.agregar({ tipo: "pantalla", pantalla: "comandos" });
-    assert.match(aqui.texto(conTodo, { ...chat, historial: vioMenu }), /Press Ctrl\+P again/);
-    const anadir = crearLeccion("mcp", conTodo).pasos[3]!;
+    const here = createLesson("skills", withAll).steps[2]!;
+    assert.match(here.text(withAll, inThe("commands")), /These are your skills/);
+    assert.match(here.text(withAll, chat), /Press Ctrl\+P and type «skill»/);
+    const sawMenu = new History();
+    sawMenu.append({ kind: "screen", screen: "commands" });
+    assert.match(here.text(withAll, { ...chat, history: sawMenu }), /Press Ctrl\+P again/);
+    const add = createLesson("mcp", withAll).steps[3]!;
     // Sin mirar: cómo verlos. Si /mcp no abrió nada: no hay servidores.
-    assert.match(anadir.texto(conTodo, chat), /Whenever you want to see your servers, type \/mcp/);
-    const sinServidores = new Historial();
-    sinServidores.agregar({ tipo: "envio", texto: "/mcp" });
-    assert.match(anadir.texto(conTodo, { ...chat, historial: sinServidores }), /don't have servers yet/);
-    const vio = new Historial();
-    vio.agregar({ tipo: "pantalla", pantalla: "mcp" });
-    assert.doesNotMatch(anadir.texto(conTodo, { ...chat, historial: vio }), /don't have servers/);
+    assert.match(add.text(withAll, chat), /Whenever you want to see your servers, type \/mcp/);
+    const noServers = new History();
+    noServers.append({ kind: "sending", text: "/mcp" });
+    assert.match(add.text(withAll, { ...chat, history: noServers }), /don't have servers yet/);
+    const saw = new History();
+    saw.append({ kind: "screen", screen: "mcp" });
+    assert.doesNotMatch(add.text(withAll, { ...chat, history: saw }), /don't have servers/);
 });
 
 test("null comenta las pantallas que el paso no esperaba", () => {
-    const explicar = crearLeccion("modelo", conTodo).pasos[0]!;
-    assert.equal(reaccion(explicar, conTodo, chat), undefined);
-    assert.match(reaccion(explicar, conTodo, enEl("ajustes"))!, /settings/);
-    assert.match(reaccion(explicar, conTodo, enEl("permiso"))!, /read needs your permission/);
+    const explain = createLesson("model", withAll).steps[0]!;
+    assert.equal(reaction(explain, withAll, chat), undefined);
+    assert.match(reaction(explain, withAll, inThe("settings"))!, /settings/);
+    assert.match(reaction(explain, withAll, inThe("permission"))!, /read needs your permission/);
     // La lista de modelos es lo que espera el paso de elegir: no la comenta.
-    const elegir = crearLeccion("modelo", conTodo).pasos[3]!;
-    assert.equal(reaccion(elegir, conTodo, enEl("modelos")), undefined);
-    for (const idioma of IDIOMAS) {
-        ponerIdioma(idioma);
-        for (const pantalla of ["login", "modelos", "razonamiento", "ajustes", "sesiones", "arbol", "mcp", "comandos", "atajos", "permiso", "otra"] as const) {
-            assert.ok(reaccion(explicar, sinNada, enEl(pantalla))!.length > 10, `${idioma} ${pantalla}`);
+    const choose = createLesson("model", withAll).steps[3]!;
+    assert.equal(reaction(choose, withAll, inThe("models")), undefined);
+    for (const language of LANGUAGES) {
+        setLanguage(language);
+        for (const screen of ["login", "models", "reasoning", "settings", "sessions", "tree", "mcp", "commands", "shortcuts", "permission", "other"] as const) {
+            assert.ok(reaction(explain, withNothing, inThe(screen))!.length > 10, `${language} ${screen}`);
         }
     }
 });
 
 test("cada comando conocido dice qué pantalla abre", async () => {
-    const { pantallaDeComando } = await import("../../src/extensions/help/screen.ts");
-    assert.equal(pantallaDeComando("/login"), "login");
-    assert.equal(pantallaDeComando(" /login anthropic"), "login");
-    assert.equal(pantallaDeComando("model"), "modelos");
-    assert.equal(pantallaDeComando("/settings"), "ajustes");
-    assert.equal(pantallaDeComando("/new"), undefined);
-    assert.equal(pantallaDeComando("hola"), undefined);
+    const { commandScreen } = await import("../../src/extensions/help/screen.ts");
+    assert.equal(commandScreen("/login"), "login");
+    assert.equal(commandScreen(" /login anthropic"), "login");
+    assert.equal(commandScreen("model"), "models");
+    assert.equal(commandScreen("/settings"), "settings");
+    assert.equal(commandScreen("/new"), undefined);
+    assert.equal(commandScreen("hola"), undefined);
 });
 
 test("la lección de herramientas pide el modo manual y no promete preguntas en otro", () => {
-    const { pasos } = crearLeccion("herramientas", conTodo);
-    const manual = pasos.find((p) => /another mode/.test(p.texto(conTodo, chat)))!;
-    assert.equal(manual.hecho!(chat), true);
-    assert.equal(manual.hecho!({ ...chat, modo: "auto" }), false);
-    const textos = (modo: Estado["modo"]) => pasos.map((p) => p.texto(conTodo, { ...chat, modo })).join("\n");
-    assert.match(textos("manual"), /that asks you first/);
-    for (const modo of ["auto", "plan"] as const) {
-        assert.doesNotMatch(textos(modo), /that asks you first|able to say no/);
+    const { steps } = createLesson("tools", withAll);
+    const manual = steps.find((p) => /another mode/.test(p.text(withAll, chat)))!;
+    assert.equal(manual.done!(chat), true);
+    assert.equal(manual.done!({ ...chat, mode: "auto" }), false);
+    const texts = (mode: State["mode"]) => steps.map((p) => p.text(withAll, { ...chat, mode })).join("\n");
+    assert.match(texts("manual"), /that asks you first/);
+    for (const mode of ["auto", "plan"] as const) {
+        assert.doesNotMatch(texts(mode), /that asks you first|able to say no/);
     }
 });
 
 // Lo que null solo puede decir si el usuario hizo algo.
-const DA_POR_HECHO =
+const ASSUMES_DONE =
     /That's it!|See\?|Look:|answers you now|Up there you have|reading the skill|You kept|stay in control|didn't need to ask|These are your skills|Those are the suggestions|don't have servers yet|Press Ctrl\+P again/;
 
 test("saltándolo todo, ninguna lección da por hecho lo que el usuario no hizo", () => {
-    for (const info of [conTodo, sinNada]) {
-        for (const { id } of TEMAS) {
-            const guion = new Guion(crearLeccion(id, info).pasos);
-            const dichos: string[] = [];
-            for (let vueltas = 0; vueltas < 20 && !guion.terminado; vueltas++) {
-                guion.avanzar(chat);
-                if (guion.terminado) {
+    for (const info of [withAll, withNothing]) {
+        for (const { id } of TOPICS) {
+            const script = new Script(createLesson(id, info).steps);
+            const sayings: string[] = [];
+            for (let laps = 0; laps < 20 && !script.ended; laps++) {
+                script.advance(chat);
+                if (script.ended) {
                     break;
                 }
-                dichos.push(guion.paso!.texto(info, chat));
-                guion.saltar();
+                sayings.push(script.step!.text(info, chat));
+                script.skip();
             }
-            assert.ok(guion.terminado, id);
-            for (const texto of dichos) {
-                assert.doesNotMatch(texto, DA_POR_HECHO, `${id}: ${texto}`);
+            assert.ok(script.ended, id);
+            for (const text of sayings) {
+                assert.doesNotMatch(text, ASSUMES_DONE, `${id}: ${text}`);
             }
             // Siempre termina en el cierre.
-            assert.equal(dichos.at(-1), textosLecciones().cierre, id);
+            assert.equal(sayings.at(-1), lessonTexts().closing, id);
         }
     }
 });
 
 test("en la lección del agente, sin escribir nada no se habla de lo que hace", () => {
-    const pasos = crearLeccion("agente", conTodo).pasos;
-    const guion = new Guion(pasos);
-    guion.seguir();
-    guion.saltar();
-    guion.avanzar(chat);
-    assert.match(guion.paso!.texto(conTodo, chat), /No problem\. Whenever you want/);
+    const steps = createLesson("agent", withAll).steps;
+    const script = new Script(steps);
+    script.follow();
+    script.skip();
+    script.advance(chat);
+    assert.match(script.step!.text(withAll, chat), /No problem\. Whenever you want/);
     // Si escribió, null comenta cómo trabaja el agente.
-    const conEnvio = new Historial();
-    conEnvio.agregar({ tipo: "envio", texto: "hola" });
-    const otro = new Guion(pasos);
-    otro.seguir();
-    otro.avanzar({ ...chat, historial: conEnvio });
-    assert.match(otro.paso!.texto(conTodo, { ...chat, historial: conEnvio }), /Look:/);
+    const withSend = new History();
+    withSend.append({ kind: "sending", text: "hola" });
+    const other = new Script(steps);
+    other.follow();
+    other.advance({ ...chat, history: withSend });
+    assert.match(other.step!.text(withAll, { ...chat, history: withSend }), /Look:/);
 });
 
 test("el resumen de cada lección cuenta lo que pasó de verdad", () => {
-    const cambiado = crearLeccion("modelo", conTodo).pasos[4]!;
-    const con = (...hechos: Parameters<Historial["agregar"]>[0][]) => {
-        const historial = new Historial();
-        hechos.forEach((h) => historial.agregar(h));
-        return { ...chat, historial };
+    const wasChanged = createLesson("model", withAll).steps[4]!;
+    const withValue = (...doneItems: Parameters<History["append"]>[0][]) => {
+        const history = new History();
+        doneItems.forEach((h) => history.append(h));
+        return { ...chat, history };
     };
-    assert.match(cambiado.texto(conTodo, con({ tipo: "modelo" })), /sonnet answers you now/);
-    assert.match(cambiado.texto(conTodo, con({ tipo: "pantalla", pantalla: "modelos" })), /You kept sonnet/);
-    assert.match(cambiado.texto(conTodo, chat), /Whenever you want to change it, press ctrl\+l/);
-    const fin = crearLeccion("herramientas", conTodo).pasos.at(-2)!;
-    assert.match(fin.texto(conTodo, con({ tipo: "pantalla", pantalla: "permiso" })), /That's how you stay in control/);
-    assert.match(fin.texto(conTodo, con({ tipo: "envio", texto: "hola" })), /didn't need to ask/);
-    assert.match(fin.texto(conTodo, chat), /In manual mode, when the agent wants to change a file/);
-    assert.match(crearLeccion("razonamiento", sinNada).pasos[1]!.texto(sinNada, chat), /doesn't let you choose/);
+    assert.match(wasChanged.text(withAll, withValue({ kind: "model" })), /sonnet answers you now/);
+    assert.match(wasChanged.text(withAll, withValue({ kind: "screen", screen: "models" })), /You kept sonnet/);
+    assert.match(wasChanged.text(withAll, chat), /Whenever you want to change it, press ctrl\+l/);
+    const end = createLesson("tools", withAll).steps.at(-2)!;
+    assert.match(end.text(withAll, withValue({ kind: "screen", screen: "permission" })), /That's how you stay in control/);
+    assert.match(end.text(withAll, withValue({ kind: "sending", text: "hola" })), /didn't need to ask/);
+    assert.match(end.text(withAll, chat), /In manual mode, when the agent wants to change a file/);
+    assert.match(createLesson("reasoning", withNothing).steps[1]!.text(withNothing, chat), /doesn't let you choose/);
 });
 
 test("si escribe después de saltarse el paso, null vuelve a contar lo que hace el agente", () => {
-    const pasos = crearLeccion("agente", conTodo).pasos;
-    const guion = new Guion(pasos);
-    const historial = new Historial();
-    const ahora = { ...chat, historial };
-    guion.seguir();
-    guion.saltar();
-    guion.avanzar(ahora);
-    assert.match(guion.paso!.texto(conTodo, ahora), /No problem/);
-    historial.agregar({ tipo: "envio", texto: "hola" });
-    guion.avanzar(ahora);
-    assert.match(guion.paso!.texto(conTodo, ahora), /Look:/);
+    const steps = createLesson("agent", withAll).steps;
+    const script = new Script(steps);
+    const history = new History();
+    const now = { ...chat, history };
+    script.follow();
+    script.skip();
+    script.advance(now);
+    assert.match(script.step!.text(withAll, now), /No problem/);
+    history.append({ kind: "sending", text: "hola" });
+    script.advance(now);
+    assert.match(script.step!.text(withAll, now), /Look:/);
 });
 
 test("cada pie tiene una acción por trozo, en los dos idiomas", async () => {
-    const { ACCIONES } = await import("../../src/extensions/help/classroom.ts");
-    for (const idioma of IDIOMAS) {
-        ponerIdioma(idioma);
-        const t = textosLecciones() as unknown as Record<string, string>;
-        for (const [clave, acciones] of Object.entries(ACCIONES)) {
-            assert.equal(t[clave]!.split(" · ").length, acciones.length, `${idioma} ${clave}`);
+    const { ACTIONS } = await import("../../src/extensions/help/classroom.ts");
+    for (const language of LANGUAGES) {
+        setLanguage(language);
+        const t = lessonTexts() as unknown as Record<string, string>;
+        for (const [settingKey, actions] of Object.entries(ACTIONS)) {
+            assert.equal(t[settingKey]!.split(" · ").length, actions.length, `${language} ${settingKey}`);
         }
     }
 });

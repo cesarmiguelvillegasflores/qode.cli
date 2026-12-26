@@ -4,13 +4,13 @@ import { ExtensionSelectorComponent, initTheme } from "@earendil-works/pi-coding
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Container, visibleWidth } from "@earendil-works/pi-tui";
 import type { Component, TuiMouseEvent } from "@earendil-works/pi-tui";
-import { paneles } from "../../src/extensions/panels/index.ts";
+import { panels } from "../../src/extensions/panels/index.ts";
 
 initTheme("dark");
 
-const texto = (c: Component | undefined, ancho = 40) => c?.render(ancho).join("\n") ?? "";
+const text = (c: Component | undefined, width = 40) => c?.render(width).join("\n") ?? "";
 
-function preparar() {
+function prepare() {
     const editor = {
         actionHandlers: new Map(),
         borderColor: (t: string) => `\x1b[34m${t}\x1b[39m`,
@@ -18,160 +18,160 @@ function preparar() {
         render: () => ["EDITOR"],
         invalidate() {},
     };
-    const contenedor = new Container();
-    contenedor.addChild(editor);
+    const container = new Container();
+    container.addChild(editor);
     const terminal = { rows: 30, columns: 120 };
-    const estado = { libre: true };
-    let abierto: Component | undefined;
+    const status = { isFree: true };
+    let isOpen: Component | undefined;
     const tui = {
         terminal,
-        children: [new Container(), contenedor],
-        showOverlay(panel: Component, opciones: { nonCapturing?: boolean }) {
-            assert.ok(opciones.nonCapturing);
-            abierto = panel;
+        children: [new Container(), container],
+        showOverlay(panel: Component, options: { nonCapturing?: boolean }) {
+            assert.ok(options.nonCapturing);
+            isOpen = panel;
             return {
-                hide: () => void (abierto = undefined),
+                hide: () => void (isOpen = undefined),
                 getBounds: () => ({ row: 3, col: 21, width: 78, height: 20 }),
             };
         },
     };
-    const eventos = new Map<string, Function>();
+    const eventList = new Map<string, Function>();
     // Dónde dice cada panel que está, para la ayuda.
-    const zonas: unknown[] = [];
-    paneles({
-        on: (nombre: string, f: Function) => eventos.set(nombre, f),
-        events: { emit: (_e: string, datos: unknown) => void zonas.push(datos) },
+    const zones: unknown[] = [];
+    panels({
+        on: (name: string, f: Function) => eventList.set(name, f),
+        events: { emit: (_e: string, data: unknown) => void zones.push(data) },
     } as unknown as ExtensionAPI);
     const theme = {
         fg: (_c: string, t: string) => t,
         bold: (t: string) => t,
         getBgAnsi: (c: string) => (c === "selectedBg" ? "\x1b[42m" : ""),
     };
-    const iniciar = (mode = "tui") =>
-        eventos.get("session_start")!({}, {
+    const begin = (mode = "tui") =>
+        eventList.get("session_start")!({}, {
             mode,
-            isIdle: () => estado.libre,
+            isIdle: () => status.isFree,
             ui: { theme, custom: (f: Function) => void f(tui, theme, {}, () => {}) },
         });
-    const poner = (c: Component) => {
-        contenedor.clear();
-        contenedor.addChild(c);
+    const put = (c: Component) => {
+        container.clear();
+        container.addChild(c);
     };
-    return { contenedor, editor, terminal, estado, iniciar, poner, eventos, panel: () => abierto };
+    return { container, editor, terminal, status, begin, put, eventList, panel: () => isOpen };
 }
 
-function menu(lineas: string[]) {
-    const recibidos: number[] = [];
+function menu(lines: string[]) {
+    const received: number[] = [];
     return {
-        recibidos,
-        lineas,
-        render: () => lineas,
+        received,
+        lines,
+        render: () => lines,
         invalidate() {},
         handleInput() {},
         handleMouse: (e: TuiMouseEvent) => {
-            recibidos.push(e.y);
+            received.push(e.y);
             return { handled: true, focus: true };
         },
     };
 }
 
 test("el menú sale en el panel y el editor sigue en su sitio", () => {
-    const t = preparar();
-    t.iniciar();
-    t.poner(menu(["────", "Menú", "→ uno", "  dos"]));
-    assert.equal(texto(t.contenedor), "EDITOR");
-    assert.match(texto(t.panel()), /Menú +esc/);
-    assert.match(texto(t.panel()), /\x1b\[42m▌  uno/);
-    t.poner(t.editor);
+    const t = prepare();
+    t.begin();
+    t.put(menu(["────", "Menú", "→ uno", "  dos"]));
+    assert.equal(text(t.container), "EDITOR");
+    assert.match(text(t.panel()), /Menú +esc/);
+    assert.match(text(t.panel()), /\x1b\[42m▌  uno/);
+    t.put(t.editor);
     assert.equal(t.panel(), undefined);
-    assert.equal(texto(t.contenedor), "EDITOR");
+    assert.equal(text(t.container), "EDITOR");
 });
 
 test("un menú que sustituye a otro cierra su panel", () => {
-    const t = preparar();
-    t.iniciar();
-    t.poner(menu(["primero"]));
-    t.poner(menu(["segundo"]));
-    assert.match(texto(t.panel()), /segundo/);
+    const t = prepare();
+    t.begin();
+    t.put(menu(["primero"]));
+    t.put(menu(["segundo"]));
+    assert.match(text(t.panel()), /segundo/);
 });
 
 test("lo que se pregunta mientras trabaja el agente se queda abajo", () => {
-    const t = preparar();
-    t.iniciar();
-    const pregunta = () => new ExtensionSelectorComponent("Allow bash?", ["Yes", "No"], () => {}, () => {});
-    t.estado.libre = false;
-    t.poner(pregunta());
+    const t = prepare();
+    t.begin();
+    const question = () => new ExtensionSelectorComponent("Allow bash?", ["Yes", "No"], () => {}, () => {});
+    t.status.isFree = false;
+    t.put(question());
     assert.equal(t.panel(), undefined);
-    assert.match(texto(t.contenedor), /Allow bash\?/);
-    t.estado.libre = true;
-    t.poner(pregunta());
-    assert.match(texto(t.panel()), /Allow bash\?/);
+    assert.match(text(t.container), /Allow bash\?/);
+    t.status.isFree = true;
+    t.put(question());
+    assert.match(text(t.panel()), /Allow bash\?/);
 });
 
 test("cada línea mide el ancho del panel, que cabe en la terminal", () => {
-    const t = preparar();
-    t.iniciar();
-    t.poner(menu(["Menú", ...Array.from({ length: 40 }, (_, i) => `${i === 30 ? "→" : " "} ${"ñ字".repeat(i)}`)]));
-    for (const filas of [5, 12, 30, 60]) {
-        t.terminal.rows = filas;
-        for (let ancho = 1; ancho <= 90; ancho++) {
-            const lineas = t.panel()!.render(ancho);
-            assert.ok(lineas.length <= filas);
-            assert.ok(lineas.every((linea) => visibleWidth(linea) === ancho), `${ancho}`);
+    const t = prepare();
+    t.begin();
+    t.put(menu(["Menú", ...Array.from({ length: 40 }, (_, i) => `${i === 30 ? "→" : " "} ${"ñ字".repeat(i)}`)]));
+    for (const rows of [5, 12, 30, 60]) {
+        t.terminal.rows = rows;
+        for (let width = 1; width <= 90; width++) {
+            const lines = t.panel()!.render(width);
+            assert.ok(lines.length <= rows);
+            assert.ok(lines.every((line) => visibleWidth(line) === width), `${width}`);
         }
     }
 });
 
 test("no encoge al filtrar y mantiene el fondo tras un color", () => {
-    const t = preparar();
-    t.iniciar();
+    const t = prepare();
+    t.begin();
     const m = menu(["uno", "dos", "→ \x1b[31mtres\x1b[0m."]);
-    t.poner(m);
-    const alto = t.panel()!.render(40).length;
-    assert.match(texto(t.panel()), /tres\x1b\[0m\x1b\[42m\./);
-    m.lineas.length = 1;
-    assert.equal(t.panel()!.render(40).length, alto);
+    t.put(m);
+    const height = t.panel()!.render(40).length;
+    assert.match(text(t.panel()), /tres\x1b\[0m\x1b\[42m\./);
+    m.lines.length = 1;
+    assert.equal(t.panel()!.render(40).length, height);
 });
 
 test("el ratón llega a la línea del menú, sin llevarse el foco", () => {
-    const t = preparar();
-    t.iniciar();
+    const t = prepare();
+    t.begin();
     const m = menu(["────", "Menú", "", "", "  uno"]);
-    t.poner(m);
-    const y = t.panel()!.render(40).findIndex((linea) => linea.includes("uno"));
-    const evento = { type: "press", button: "left", x: 5, y, screenX: 5, screenY: y, width: 40 } as TuiMouseEvent;
-    const resultado = t.panel()!.handleMouse!(evento);
-    assert.deepEqual(m.recibidos, [4]);
-    assert.ok(resultado?.handled);
-    assert.ok(!resultado.focus);
+    t.put(m);
+    const y = t.panel()!.render(40).findIndex((line) => line.includes("uno"));
+    const event = { type: "press", button: "left", x: 5, y, screenX: 5, screenY: y, width: 40 } as TuiMouseEvent;
+    const result = t.panel()!.handleMouse!(event);
+    assert.deepEqual(m.received, [4]);
+    assert.ok(result?.handled);
+    assert.ok(!result.focus);
 });
 
 test("el borde es del color del editor en cada momento", () => {
-    const t = preparar();
-    t.iniciar();
-    t.poner(menu(["Menú"]));
-    assert.match(texto(t.panel()), /^ \x1b\[34m▁+\x1b\[39m /);
-    assert.match(texto(t.panel()), / \x1b\[34m▔+\x1b\[39m /);
+    const t = prepare();
+    t.begin();
+    t.put(menu(["Menú"]));
+    assert.match(text(t.panel()), /^ \x1b\[34m▁+\x1b\[39m /);
+    assert.match(text(t.panel()), / \x1b\[34m▔+\x1b\[39m /);
     t.editor.borderColor = (s) => `\x1b[90m${s}\x1b[39m`;
-    assert.match(texto(t.panel()), /^ \x1b\[90m▁/);
+    assert.match(text(t.panel()), /^ \x1b\[90m▁/);
 });
 
 test("al acabar la sesión lo deja como estaba, y /reload lo vuelve a poner", () => {
-    const t = preparar();
-    t.iniciar();
-    t.poner(menu(["Reloading"]));
-    t.eventos.get("session_shutdown")!();
+    const t = prepare();
+    t.begin();
+    t.put(menu(["Reloading"]));
+    t.eventList.get("session_shutdown")!();
     assert.equal(t.panel(), undefined);
-    assert.equal(texto(t.contenedor), "Reloading");
-    t.iniciar();
-    t.poner(t.editor);
-    t.poner(menu(["otro"]));
-    assert.match(texto(t.panel()), /otro/);
+    assert.equal(text(t.container), "Reloading");
+    t.begin();
+    t.put(t.editor);
+    t.put(menu(["otro"]));
+    assert.match(text(t.panel()), /otro/);
 });
 
 test("no hace nada fuera de la TUI", () => {
-    const t = preparar();
-    t.iniciar("print");
-    t.poner(menu(["Menú"]));
-    assert.equal(texto(t.contenedor), "Menú");
+    const t = prepare();
+    t.begin("print");
+    t.put(menu(["Menú"]));
+    assert.equal(text(t.container), "Menú");
 });

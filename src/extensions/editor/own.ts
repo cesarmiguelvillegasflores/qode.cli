@@ -1,151 +1,151 @@
 import { statSync, unwatchFile, watchFile } from "node:fs";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { fuzzyFilter } from "@earendil-works/pi-tui";
-import { EVENTO_GUARDADO } from "../../shared/files.ts";
-import type { AvisoEditar, AvisoGuardado } from "../../shared/files.ts";
-import { guardarEditorPropio, leerEditorPropio } from "../../shared/ownEditor.ts";
-import type { EditorPropio } from "../../shared/ownEditor.ts";
-import type { Elemento } from "../../shared/rows.ts";
-import { EVENTO_REPOSITORIO } from "../../shared/git.ts";
-import { EVENTO_IDIOMA } from "../../shared/language.ts";
-import { desplazamientoX } from "../../shared/side.ts";
-import { ANCHO_MENU, Menu } from "../../shared/menu.ts";
-import { rutaVisible } from "../../shared/paths.ts";
-import { abrirVentana, prestarTerminal } from "../../shared/terminal.ts";
-import { escaparLinea } from "../../shared/text.ts";
-import { transparentar } from "../../shared/transparency.ts";
-import { buscarContenedor, esEditor, obtenerTui, sinPreguntas } from "../../shared/tui.ts";
-import { delSistema, esteEquipo, instalado, instalados } from "./catalog.ts";
+import { SAVED_EVENT } from "../../shared/files.ts";
+import type { EditNotice, SavedNotice } from "../../shared/files.ts";
+import { saveOwnEditor, readOwnEditor } from "../../shared/ownEditor.ts";
+import type { OwnEditor } from "../../shared/ownEditor.ts";
+import type { Item } from "../../shared/rows.ts";
+import { REPOSITORY_EVENT } from "../../shared/git.ts";
+import { LANGUAGE_EVENT } from "../../shared/language.ts";
+import { scrollX } from "../../shared/side.ts";
+import { MENU_WIDTH, Menu } from "../../shared/menu.ts";
+import { visiblePath } from "../../shared/paths.ts";
+import { openWindow, lendTerminal } from "../../shared/terminal.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { makeTransparent } from "../../shared/transparency.ts";
+import { findContainer, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
+import { fromSystem, thisMachine, installed, installedOnes } from "./catalog.ts";
 import type { Editor } from "./catalog.ts";
-import { escribirSinVolcar } from "./write.ts";
-import { escribirEnElElegido } from "./message.ts";
-import { textos } from "./texts.ts";
+import { writeWithoutFlush } from "./write.ts";
+import { writeInChosen } from "./message.ts";
+import { texts } from "./texts.ts";
 
-const CADA = 1000;
+const EVERY = 1000;
 
-interface Fila extends Elemento {
+interface Row extends Item {
     // Sin él, el del sistema.
     editor?: Editor;
-    siempre?: boolean;
+    always?: boolean;
 }
 
 /**
  * El editor del usuario: /editor lo elige, y la función que devuelve abre con él un
  * archivo. Uno de terminal la ocupa hasta que se cierra; uno con ventana se abre aparte.
  */
-export function editorPropio(pi: ExtensionAPI) {
-    escribirEnElElegido();
-    escribirSinVolcar();
+export function ownEditor(pi: ExtensionAPI) {
+    writeInChosen();
+    writeWithoutFlush();
     // Abiertos en una ventana: no se sabe cuándo se guardan.
-    const vigilados = new Set<string>();
+    const watched = new Set<string>();
 
-    const elDelSistema = () => delSistema(esteEquipo(), pi.getSettings().externalEditor);
+    const systemOne = () => fromSystem(thisMachine(), pi.getSettings().externalEditor);
     // Si se desinstaló el elegido, el del sistema.
-    const elegido = () => instalado(leerEditorPropio().id, esteEquipo()) ?? elDelSistema();
+    const picked = () => installed(readOwnEditor().id, thisMachine()) ?? systemOne();
 
-    async function abrir(ctx: ExtensionContext, { ruta, linea = 1, avisar }: AvisoEditar) {
-        const t = textos();
-        const decir = (texto: string, tipo: "info" | "warning" | "error") =>
-            avisar ? avisar(texto) : ctx.ui.notify(texto, tipo);
-        const editor = elegido();
+    async function open(ctx: ExtensionContext, { path, line = 1, announce }: EditNotice) {
+        const t = texts();
+        const say = (text: string, kind: "info" | "warning" | "error") =>
+            announce ? announce(text) : ctx.ui.notify(text, kind);
+        const editor = picked();
         if (!editor) {
-            decir(t.ninguno, "warning");
+            say(t.noOne, "warning");
             return;
         }
-        const antes = marcaDe(ruta);
-        if (antes === undefined) {
-            decir(t.noEsta(escaparLinea(rutaVisible(ruta, ctx.cwd))), "warning");
+        const before = markerOf(path);
+        if (before === undefined) {
+            say(t.isMissing(escapeLine(visiblePath(path, ctx.cwd))), "warning");
             return;
         }
-        const programa = { programa: editor.programa, args: editor.args(ruta, linea), carpeta: ctx.cwd };
-        const nombre = escaparLinea(editor.nombre);
-        const avisarFallo = (fallo: string | undefined) => {
-            if (fallo !== undefined) {
-                decir(t.fallo(nombre, escaparLinea(fallo)), "error");
+        const program = { program: editor.program, args: editor.args(path, line), folder: ctx.cwd };
+        const name = escapeLine(editor.name);
+        const reportFailure = (failure: string | undefined) => {
+            if (failure !== undefined) {
+                say(t.failure(name, escapeLine(failure)), "error");
             }
         };
-        if (editor.ventana) {
-            vigilar(ruta, ctx.cwd);
-            decir(t.enVentana(nombre), "info");
+        if (editor.windowInfo) {
+            watch(path, ctx.cwd);
+            say(t.inWindow(name), "info");
             // Algunos no acaban hasta que se cierra la ventana.
-            void abrirVentana(programa).then(avisarFallo);
+            void openWindow(program).then(reportFailure);
             return;
         }
-        const fallo = await prestarTerminal(obtenerTui(ctx), programa);
-        if (marcaDe(ruta) !== antes) {
-            pi.events.emit(EVENTO_GUARDADO, { ruta } satisfies AvisoGuardado);
+        const failure = await lendTerminal(getTui(ctx), program);
+        if (markerOf(path) !== before) {
+            pi.events.emit(SAVED_EVENT, { path } satisfies SavedNotice);
         }
         // Desde él se puede tocar cualquier otro archivo.
-        pi.events.emit(EVENTO_REPOSITORIO, ctx.cwd);
-        avisarFallo(fallo);
+        pi.events.emit(REPOSITORY_EVENT, ctx.cwd);
+        reportFailure(failure);
     }
 
-    function vigilar(ruta: string, carpeta: string) {
-        if (!vigilados.has(ruta)) {
-            vigilados.add(ruta);
-            watchFile(ruta, { interval: CADA, persistent: false }, () => pi.events.emit(EVENTO_REPOSITORIO, carpeta));
+    function watch(path: string, folder: string) {
+        if (!watched.has(path)) {
+            watched.add(path);
+            watchFile(path, { interval: EVERY, persistent: false }, () => pi.events.emit(REPOSITORY_EVENT, folder));
         }
     }
     pi.on("session_shutdown", () => {
-        vigilados.forEach((ruta) => unwatchFile(ruta));
-        vigilados.clear();
+        watched.forEach((path) => unwatchFile(path));
+        watched.clear();
     });
 
-    function guardar(ctx: ExtensionContext, nuevo: EditorPropio) {
+    function save(ctx: ExtensionContext, added: OwnEditor) {
         try {
-            guardarEditorPropio(nuevo);
+            saveOwnEditor(added);
             return true;
         } catch (error) {
-            ctx.ui.notify(textos().sinGuardar(escaparLinea(error instanceof Error ? error.message : String(error))), "warning");
+            ctx.ui.notify(texts().unsaved(escapeLine(error instanceof Error ? error.message : String(error))), "warning");
             return false;
         }
     }
 
-    function usar(ctx: ExtensionContext, editor: Editor | undefined) {
-        const { siempre } = leerEditorPropio();
-        const nombre = (editor ?? elDelSistema())?.nombre;
-        if (guardar(ctx, { ...(editor?.id !== undefined && { id: editor.id }), siempre }) && nombre !== undefined) {
-            ctx.ui.notify(textos().elegido(escaparLinea(nombre)), "info");
+    function use(ctx: ExtensionContext, editor: Editor | undefined) {
+        const { always } = readOwnEditor();
+        const name = (editor ?? systemOne())?.name;
+        if (save(ctx, { ...(editor?.id !== undefined && { id: editor.id }), always }) && name !== undefined) {
+            ctx.ui.notify(texts().picked(escapeLine(name)), "info");
         }
     }
 
-    async function elegir(ctx: ExtensionContext) {
-        const tuiActual = obtenerTui(ctx);
-        transparentar(tuiActual);
-        const opciones = instalados(esteEquipo());
-        const sistema = elDelSistema();
-        const fila = await ctx.ui.custom<Fila | undefined>(
-            (tui, theme, _teclas, terminar) => {
-                const chat = buscarContenedor(tui)?.children.find(esEditor);
-                const menu: Menu<Fila> = new Menu<Fila>({
-                    id: "editores",
-                    elementos: crearFilas(opciones, sistema),
-                    filtrar: (filas, busqueda) =>
-                        busqueda.trim() === "" ? filas : fuzzyFilter(filas, busqueda, ({ titulo }) => titulo),
-                    teclasDe: () => [],
-                    alLado: ({ editor, siempre }) => {
-                        const { id, siempre: activo } = leerEditorPropio();
-                        if (siempre) {
-                            const t = textos();
-                            return activo ? theme.fg("success", t.si) : theme.fg("muted", t.no);
+    async function choose(ctx: ExtensionContext) {
+        const currentTui = getTui(ctx);
+        makeTransparent(currentTui);
+        const options = installedOnes(thisMachine());
+        const system = systemOne();
+        const row = await ctx.ui.custom<Row | undefined>(
+            (tui, theme, _keys, terminate) => {
+                const chat = findContainer(tui)?.children.find(isEditor);
+                const menu: Menu<Row> = new Menu<Row>({
+                    id: "editors",
+                    items: createRows(options, system),
+                    filter: (rows, search) =>
+                        search.trim() === "" ? rows : fuzzyFilter(rows, search, ({ title }) => title),
+                    keysOf: () => [],
+                    beside: ({ editor, always }) => {
+                        const { id, always: isActive } = readOwnEditor();
+                        if (always) {
+                            const t = texts();
+                            return isActive ? theme.fg("success", t.yes) : theme.fg("muted", t.no);
                         }
                         return editor?.id === id ? theme.fg("success", "✓") : "";
                     },
-                    textos: textos().menu,
-                    atajos: [],
+                    texts: texts().menu,
+                    shortcuts: [],
                     theme,
-                    filasTerminal: () => tui.terminal.rows,
-                    borde: (texto) => chat?.borderColor?.(texto) ?? texto,
-                    alElegir: (fila) => {
-                        if (fila.siempre) {
-                            const actual = leerEditorPropio();
-                            guardar(ctx, { ...actual, siempre: !actual.siempre });
+                    terminalRows: () => tui.terminal.rows,
+                    border: (text) => chat?.borderColor?.(text) ?? text,
+                    onChoose: (row) => {
+                        if (row.always) {
+                            const current = readOwnEditor();
+                            save(ctx, { ...current, always: !current.always });
                             tui.requestRender();
                         } else {
-                            terminar(fila);
+                            terminate(row);
                         }
                     },
-                    cerrar: () => terminar(undefined),
+                    close: () => terminate(undefined),
                 });
                 return menu;
             },
@@ -153,63 +153,63 @@ export function editorPropio(pi: ExtensionAPI) {
                 overlay: true,
                 overlayOptions: {
                     anchor: "center",
-                    width: ANCHO_MENU,
-                    visible: sinPreguntas(tuiActual),
+                    width: MENU_WIDTH,
+                    visible: noQuestions(currentTui),
                     // Durante una lección de la ayuda, null va a su izquierda.
-                    offsetX: desplazamientoX(ANCHO_MENU, tuiActual.terminal.columns),
+                    offsetX: scrollX(MENU_WIDTH, currentTui.terminal.columns),
                 },
             },
         );
-        if (fila) {
-            usar(ctx, fila.editor);
+        if (row) {
+            use(ctx, row.editor);
         }
     }
 
-    function registrar() {
+    function register() {
         pi.registerCommand("editor", {
-            description: textos().descripcion,
-            handler: async (argumentos, ctx) => {
-                const id = argumentos.trim();
+            description: texts().description,
+            handler: async (args, ctx) => {
+                const id = args.trim();
                 if (id === "") {
                     if (ctx.mode === "tui") {
-                        await elegir(ctx);
+                        await choose(ctx);
                     }
                     return;
                 }
-                const editor = instalado(id, esteEquipo());
+                const editor = installed(id, thisMachine());
                 if (editor) {
-                    usar(ctx, editor);
+                    use(ctx, editor);
                 } else {
-                    const validos = instalados(esteEquipo()).map((uno) => uno.id).join(", ");
-                    ctx.ui.notify(textos().desconocido(escaparLinea(id), validos), "error");
+                    const valid = installedOnes(thisMachine()).map((candidate) => candidate.id).join(", ");
+                    ctx.ui.notify(texts().unknown(escapeLine(id), valid), "error");
                 }
             },
         });
     }
-    registrar();
-    pi.events.on(EVENTO_IDIOMA, registrar);
+    register();
+    pi.events.on(LANGUAGE_EVENT, register);
 
-    return abrir;
+    return open;
 }
 
-function crearFilas(opciones: readonly Editor[], sistema: Editor | undefined): Fila[] {
-    const t = textos();
+function createRows(options: readonly Editor[], system: Editor | undefined): Row[] {
+    const t = texts();
     return [
-        { grupo: t.grupos.editores, titulo: t.sistema, ...(sistema && { detalle: escaparLinea(sistema.nombre) }) },
-        ...opciones.map((editor): Fila => ({
-            grupo: t.grupos.editores,
-            titulo: editor.nombre,
-            detalle: editor.programa,
+        { group: t.groups.editors, title: t.system, ...(system && { detail: escapeLine(system.name) }) },
+        ...options.map((editor): Row => ({
+            group: t.groups.editors,
+            title: editor.name,
+            detail: editor.program,
             editor,
         })),
-        { grupo: t.grupos.modo, titulo: t.siempre, detalle: t.detalleSiempre, siempre: true },
+        { group: t.groups.mode, title: t.always, detail: t.alwaysDetail, always: true },
     ];
 }
 
 // Cambia al guardarlo. undefined si no está.
-function marcaDe(ruta: string) {
+function markerOf(path: string) {
     try {
-        const { mtimeMs, size, ino } = statSync(ruta);
+        const { mtimeMs, size, ino } = statSync(path);
         return `${mtimeMs} ${size} ${ino}`;
     } catch {
         return undefined;

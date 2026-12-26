@@ -6,36 +6,36 @@ import { join, parse } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { EVENTO_REPOSITORIO } from "../../src/shared/git.ts";
-import { cambios } from "../../src/extensions/changes/index.ts";
-import { sePuedeCrear } from "../../src/extensions/changes/repository.ts";
-import { textos } from "../../src/extensions/changes/texts.ts";
+import { REPOSITORY_EVENT } from "../../src/shared/git.ts";
+import { changes } from "../../src/extensions/changes/index.ts";
+import { canBeCreated } from "../../src/extensions/changes/repository.ts";
+import { texts } from "../../src/extensions/changes/texts.ts";
 
-function carpeta(t: TestContext) {
+function folder(t: TestContext) {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), "qode-")));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     return dir;
 }
 
 // Pide los cambios en una carpeta y responde a la oferta.
-async function pedir(cwd: string, respuesta: string | undefined, { mode = "tui", falla = false } = {}) {
+async function ask(cwd: string, reply: string | undefined, { mode = "tui", fails = false } = {}) {
     let handler: any;
-    const avisos: string[] = [];
-    const preguntas: string[] = [];
-    const emitidos: unknown[] = [];
-    cambios({
+    const notices: string[] = [];
+    const questions: string[] = [];
+    const emitted: unknown[] = [];
+    changes({
         on() {},
-        events: { on() {}, emit: (evento: string, dato: unknown) => emitidos.push([evento, dato]) },
-        registerCommand: (_n: string, opciones: any) => (handler = opciones.handler),
-        exec: (comando: string, args: string[], { cwd }: { cwd: string }) =>
-            new Promise((resolver) => {
-                if (falla && args[0] === "init") {
-                    resolver({ code: 1, stdout: "" });
+        events: { on() {}, emit: (event: string, datum: unknown) => emitted.push([event, datum]) },
+        registerCommand: (_n: string, options: any) => (handler = options.handler),
+        exec: (command: string, args: string[], { cwd }: { cwd: string }) =>
+            new Promise((resolveIt) => {
+                if (fails && args[0] === "init") {
+                    resolveIt({ code: 1, stdout: "" });
                     return;
                 }
                 // Sin entrada, como el de pi: `hash-object --stdin` la espera.
-                execFile(comando, args, { cwd }, (error, stdout) =>
-                    resolver({ code: error ? 1 : 0, stdout }),
+                execFile(command, args, { cwd }, (error, stdout) =>
+                    resolveIt({ code: error ? 1 : 0, stdout }),
                 ).stdin?.end();
             }),
     } as unknown as ExtensionAPI);
@@ -43,46 +43,46 @@ async function pedir(cwd: string, respuesta: string | undefined, { mode = "tui",
         cwd,
         mode,
         ui: {
-            notify: (texto: string) => avisos.push(texto),
-            select: async (titulo: string) => (preguntas.push(titulo), respuesta),
+            notify: (text: string) => notices.push(text),
+            select: async (title: string) => (questions.push(title), reply),
         },
     });
-    return { avisos, preguntas, emitidos };
+    return { notices, questions, emitted };
 }
 
 test("crea el repositorio solo si se elige", async (t) => {
-    const dir = carpeta(t);
-    for (const respuesta of [undefined, textos().noCrearRepo]) {
-        const { preguntas } = await pedir(dir, respuesta);
-        assert.equal(preguntas.length, 1);
+    const dir = folder(t);
+    for (const reply of [undefined, texts().doNotCreateRepo]) {
+        const { questions } = await ask(dir, reply);
+        assert.equal(questions.length, 1);
         assert.equal(existsSync(join(dir, ".git")), false);
     }
-    const { avisos, emitidos } = await pedir(dir, textos().crearRepo);
-    assert.deepEqual(emitidos, [[EVENTO_REPOSITORIO, dir]]);
+    const { notices, emitted } = await ask(dir, texts().createRepo);
+    assert.deepEqual(emitted, [[REPOSITORY_EVENT, dir]]);
     assert.equal(existsSync(join(dir, ".git")), true);
-    assert.deepEqual(avisos, [textos().repoCreado, textos().sinCambios]);
+    assert.deepEqual(notices, [texts().repoCreated, texts().noChanges]);
     // Ya no se ofrece.
-    assert.deepEqual((await pedir(dir, undefined)).preguntas, []);
+    assert.deepEqual((await ask(dir, undefined)).questions, []);
 });
 
 test("si git falla lo dice, y fuera de la interfaz no pregunta", async (t) => {
-    const dir = carpeta(t);
-    const { avisos } = await pedir(dir, textos().crearRepo, { falla: true });
-    assert.deepEqual(avisos, [textos().fallo(textos().repoFallido)]);
-    const impresa = await pedir(dir, textos().crearRepo, { mode: "print" });
-    assert.deepEqual([impresa.preguntas, impresa.avisos], [[], [textos().sinGit]]);
+    const dir = folder(t);
+    const { notices } = await ask(dir, texts().createRepo, { fails: true });
+    assert.deepEqual(notices, [texts().failure(texts().repoFailed)]);
+    const printed = await ask(dir, texts().createRepo, { mode: "print" });
+    assert.deepEqual([printed.questions, printed.notices], [[], [texts().noGit]]);
 });
 
 test("no lo ofrece en la carpeta personal o por encima, ni donde ya hay uno", (t) => {
-    const dir = carpeta(t);
+    const dir = folder(t);
     const personal = join(dir, "home", "ana");
-    const proyecto = join(personal, "web", "src");
-    mkdirSync(proyecto, { recursive: true });
-    assert.equal(sePuedeCrear(proyecto, personal), true);
-    for (const no of [personal, join(dir, "home"), parse(dir).root]) {
-        assert.equal(sePuedeCrear(no, personal), false);
+    const project = join(personal, "web", "src");
+    mkdirSync(project, { recursive: true });
+    assert.equal(canBeCreated(project, personal), true);
+    for (const not of [personal, join(dir, "home"), parse(dir).root]) {
+        assert.equal(canBeCreated(not, personal), false);
     }
     // Uno que git no pudo leer, también en una carpeta de más arriba.
     writeFileSync(join(personal, "web", ".git"), "gitdir: /no/existe");
-    assert.equal(sePuedeCrear(proyecto, personal), false);
+    assert.equal(canBeCreated(project, personal), false);
 });

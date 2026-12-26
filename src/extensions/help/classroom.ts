@@ -1,212 +1,212 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, isKeyRelease, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { TUI } from "@earendil-works/pi-tui";
-import { modoActual } from "../../shared/mode.ts";
-import { Escena } from "../../shared/null/scene.ts";
-import type { Escenario } from "../../shared/null/scene.ts";
-import { HUECO } from "../../shared/null/balloon.ts";
-import { buscarContenedor, componenteConFoco, esEditor } from "../../shared/tui.ts";
+import { currentMode } from "../../shared/mode.ts";
+import { Scene } from "../../shared/null/scene.ts";
+import type { Stage } from "../../shared/null/scene.ts";
+import { GAP } from "../../shared/null/balloon.ts";
+import { findContainer, focusedComponent, isEditor } from "../../shared/tui.ts";
 import type { Pose } from "../../shared/null/motion.ts";
-import type { LugarNull, Zona } from "../../shared/zones.ts";
-import { Historial } from "./state.ts";
-import type { Estado, Hecho, Pantalla } from "./state.ts";
-import { Guion } from "./script.ts";
-import type { Info, Leccion } from "./lessons.ts";
-import { pantallaDe, pantallaDeComando } from "./screen.ts";
-import { reaccion } from "./reactions.ts";
-import { textosLecciones } from "./lesson-texts.ts";
+import type { NullPlace, Zone } from "../../shared/zones.ts";
+import { History } from "./state.ts";
+import type { State, Done, Screen } from "./state.ts";
+import { Script } from "./script.ts";
+import type { Info, Lesson } from "./lessons.ts";
+import { screenOf, commandScreen } from "./screen.ts";
+import { reaction } from "./reactions.ts";
+import { lessonTexts } from "./lesson-texts.ts";
 
-export interface OpcionesClase {
+export interface ClassroomOptions {
     tui: TUI;
-    tema: () => Theme;
-    leccion: Leccion;
+    topic: () => Theme;
+    lesson: Lesson;
     // Se puede cambiar mientras dura: el modelo, la última herramienta…
     info: Info;
     // Una zona de la pantalla por su id (o prefijo terminado en «:»).
-    zona: (id: string) => Zona | undefined;
+    zone: (id: string) => Zone | undefined;
     // De dónde sale null y adonde vuelve.
-    casa: () => Zona | undefined;
+    home: () => Zone | undefined;
     // Desde dónde habla sin moverse, junto al chat, si cabe ahí: él con el chat
     // que tiene al lado (Escenario.enCasa).
-    alLadoDelChat: () => Zona | undefined;
+    besideChat: () => Zone | undefined;
     // Si null ya está fuera (por la lección anterior), desde dónde empieza.
-    desde?: Pose;
-    avisar: (lugar: LugarNull) => void;
+    from?: Pose;
+    announce: (place: NullPlace) => void;
     // Si el agente no está trabajando: entonces Esc es de la lección.
-    agenteParado: () => boolean;
-    alTerminar: () => void;
+    agentStopped: () => boolean;
+    onFinish: () => void;
 }
 
-type Consumo = { consume: true } | undefined;
+type Consumption = { consume: true } | undefined;
 
 // Lo que hace cada trozo de cada pie al pulsarlo con el puntero, en el orden
 // en que aparecen («enter seguir · ← volver · esc salir»).
-export type AccionPie = "saltar" | "volver" | "salir" | "teclado";
-type ClavePie =
-    | "pieSeguir"
-    | "pieFinal"
-    | "pieEsperar"
-    | "pieAgente"
-    | "pieChatEscrito"
-    | "pieEnMenu"
-    | "pieEnMenuRaton"
-    | "pieControl";
-export const ACCIONES: Record<ClavePie, readonly (AccionPie | undefined)[]> = {
-    pieSeguir: ["saltar", "volver", "salir"],
-    pieFinal: ["saltar", "volver"],
-    pieEsperar: [undefined, "saltar", "salir"],
-    pieAgente: [undefined, "saltar"],
-    pieChatEscrito: [undefined, "saltar"],
-    pieEnMenu: ["teclado"],
-    pieEnMenuRaton: ["saltar", "salir", "teclado"],
-    pieControl: ["saltar", "volver", "salir", "teclado"],
+export type FooterAction = "skip" | "goBack" | "exit" | "keyboard";
+type FooterKey =
+    | "continueFooter"
+    | "finalFooter"
+    | "waitFooter"
+    | "agentFooter"
+    | "typedChatFooter"
+    | "menuFooter"
+    | "menuMouseFooter"
+    | "controlFooter";
+export const ACTIONS: Record<FooterKey, readonly (FooterAction | undefined)[]> = {
+    continueFooter: ["skip", "goBack", "exit"],
+    finalFooter: ["skip", "goBack"],
+    waitFooter: [undefined, "skip", "exit"],
+    agentFooter: [undefined, "skip"],
+    typedChatFooter: [undefined, "skip"],
+    menuFooter: ["keyboard"],
+    menuMouseFooter: ["skip", "exit", "keyboard"],
+    controlFooter: ["skip", "goBack", "exit", "keyboard"],
 };
 
 // Lo que puede tardar en abrirse la pantalla de un comando.
-const RECIENTE = 3000;
+const RECENT = 3000;
 
 // Una lección en marcha: null flota sobre la pantalla (Escena) mientras el
 // usuario usa qode.cli de verdad. En cada fotograma mira qué pantalla está
 // abierta y qué hay en el chat, lo apunta en el historial y el guion salta lo
 // que ya está hecho. No toma las teclas: solo usa Enter, →, ← y Esc con el chat
 // vacío.
-export class Clase {
-    private readonly o: OpcionesClase;
-    private readonly guion: Guion;
-    private readonly escena: Escena;
-    private readonly historial = new Historial();
-    private pantalla: Pantalla = "chat";
+export class Classroom {
+    private readonly o: ClassroomOptions;
+    private readonly script: Script;
+    private readonly scene: Scene;
+    private readonly history = new History();
+    private screen: Screen = "chat";
     private chat = "";
     // Lo que había en el chat al pulsar Enter: si se vacía o se abre una
     // pantalla (como con /login), se envió.
-    private pendiente: string | undefined;
+    private pending: string | undefined;
     // Pi está preguntando algo abajo (un permiso).
-    private preguntando = false;
+    private asking = false;
     // null tiene el teclado.
     private control = false;
     // null calla donde está mientras el usuario elige en la charla, que sale
     // de él: la lección no mira la pantalla ni atiende teclas.
-    private callada = false;
+    private silent = false;
     // El último comando ejecutado que abre una pantalla conocida, y la
     // pantalla que se le atribuye a un selector genérico mientras dura.
-    private ultimoComando: { pantalla: Pantalla; cuando: number } | undefined;
-    private contexto: Pantalla | undefined;
+    private lastCommand: { screen: Screen; when: number } | undefined;
+    private context: Screen | undefined;
 
-    constructor(opciones: OpcionesClase) {
-        this.o = opciones;
-        this.guion = new Guion(opciones.leccion.pasos);
-        this.escena = new Escena({
-            tui: opciones.tui,
-            tema: opciones.tema,
-            escenario: () => this.escenario(),
-            casa: opciones.casa,
-            ...(opciones.desde && { desde: opciones.desde }),
-            avisar: opciones.avisar,
-            alCerrar: opciones.alTerminar,
-            alPulsar: (accion) => this.pulsar(accion as AccionPie),
+    constructor(options: ClassroomOptions) {
+        this.o = options;
+        this.script = new Script(options.lesson.steps);
+        this.scene = new Scene({
+            tui: options.tui,
+            topic: options.topic,
+            stage: () => this.stage(),
+            home: options.home,
+            ...(options.from && { from: options.from }),
+            announce: options.announce,
+            onClose: options.onFinish,
+            onPress: (action) => this.press(action as FooterAction),
         });
-        this.escena.actualizar();
+        this.scene.update();
     }
 
-    get abierta() {
-        return this.escena.abierta;
+    get opened() {
+        return this.scene.opened;
     }
 
     // Si null tiene el teclado (Ctrl+H): las teclas son de la lección aunque
     // haya un menú abierto.
-    get controlando() {
+    get controlling() {
         return this.control;
     }
 
     // En el último paso, que invita a pulsar Ctrl+H para aprender otra cosa.
-    get enCierre() {
-        return this.guion.numero >= this.guion.pasos.length - 1;
+    get inClosing() {
+        return this.script.num >= this.script.steps.length - 1;
     }
 
     // Dónde flota null, para que la charla salga de él; nada si está en su
     // sitio.
     get pose() {
-        return this.escena.pose;
+        return this.scene.pose;
     }
 
     // La lección terminó y null va hacia su sitio.
-    get volviendo() {
-        return this.escena.volviendo;
+    get returning() {
+        return this.scene.returning;
     }
 
-    callar() {
+    silence() {
         this.control = false;
-        this.callada = true;
-        this.escena.actualizar();
+        this.silent = true;
+        this.scene.update();
     }
 
     // Sigue la lección donde estaba.
-    hablar() {
-        this.callada = false;
-        this.escena.actualizar();
+    talk() {
+        this.silent = false;
+        this.scene.update();
     }
 
     // Ctrl+H: pasa el teclado de qode.cli a null, o se lo devuelve.
-    alternarControl() {
+    toggleControl() {
         this.control = !this.control;
-        this.cambiar(() => {});
+        this.change(() => {});
     }
 
     // Un botón del globo, pulsado con el puntero: hace lo mismo que su tecla,
     // sin quitarle el foco al menú abierto.
-    pulsar(accion: AccionPie) {
-        if (this.escena.volviendo) {
+    press(action: FooterAction) {
+        if (this.scene.returning) {
             return;
         }
-        if (accion === "salir") {
-            this.terminar();
-        } else if (accion === "teclado") {
-            this.alternarControl();
+        if (action === "exit") {
+            this.terminate();
+        } else if (action === "keyboard") {
+            this.toggleControl();
         } else {
             // Saltar un paso de explicar es lo mismo que seguir.
-            this.cambiar(() => (accion === "volver" ? this.guion.atras() : this.guion.saltar()));
+            this.change(() => (action === "goBack" ? this.script.back() : this.script.skip()));
         }
     }
 
     // Las teclas, antes que Pi. Solo consume las que son de la lección.
-    tecla(datos: string): Consumo {
-        if (isKeyRelease(datos) || this.escena.volviendo || this.callada) {
+    key(data: string): Consumption {
+        if (isKeyRelease(data) || this.scene.returning || this.silent) {
             return undefined;
         }
         if (this.control) {
-            return this.teclaConControl(datos);
+            return this.controlKey(data);
         }
-        const editor = componenteConFoco(this.o.tui);
-        if (!esEditor(editor)) {
+        const editor = focusedComponent(this.o.tui);
+        if (!isEditor(editor)) {
             return undefined;
         }
-        const vacio = editor.getText().trim() === "";
-        if (matchesKey(datos, Key.enter)) {
-            if (!vacio) {
-                this.pendiente = editor.getText();
+        const empty = editor.getText().trim() === "";
+        if (matchesKey(data, Key.enter)) {
+            if (!empty) {
+                this.pending = editor.getText();
                 return undefined;
             }
-            if (this.guion.esManual) {
-                return this.cambiar(() => this.guion.seguir());
+            if (this.script.isManual) {
+                return this.change(() => this.script.follow());
             }
             return undefined;
         }
-        if (!vacio) {
+        if (!empty) {
             return undefined;
         }
-        if (matchesKey(datos, Key.escape)) {
+        if (matchesKey(data, Key.escape)) {
             // Con el agente trabajando, Esc lo detiene, como siempre.
-            if (!this.o.agenteParado()) {
+            if (!this.o.agentStopped()) {
                 return undefined;
             }
-            this.terminar();
+            this.terminate();
             return { consume: true };
         }
-        if (matchesKey(datos, Key.right)) {
-            return this.cambiar(() => this.guion.saltar());
+        if (matchesKey(data, Key.right)) {
+            return this.change(() => this.script.skip());
         }
-        if (matchesKey(datos, Key.left) && this.guion.esManual) {
-            return this.cambiar(() => this.guion.atras());
+        if (matchesKey(data, Key.left) && this.script.isManual) {
+            return this.change(() => this.script.back());
         }
         return undefined;
     }
@@ -214,232 +214,232 @@ export class Clase {
     // Con el teclado, null atiende Enter o → (siguiente), ← (atrás) y Esc
     // (salir), y se queda el resto para que no llegue al menú o al chat sin
     // querer. Ctrl+H, que lo devuelve, lo atiende index.ts.
-    private teclaConControl(datos: string): { consume: true } {
-        if (matchesKey(datos, Key.escape)) {
-            this.terminar();
+    private controlKey(data: string): { consume: true } {
+        if (matchesKey(data, Key.escape)) {
+            this.terminate();
             return { consume: true };
         }
-        if (matchesKey(datos, Key.enter) || matchesKey(datos, Key.right)) {
-            return this.cambiar(() => (this.guion.esManual ? this.guion.seguir() : this.guion.saltar()));
+        if (matchesKey(data, Key.enter) || matchesKey(data, Key.right)) {
+            return this.change(() => (this.script.isManual ? this.script.follow() : this.script.skip()));
         }
-        if (matchesKey(datos, Key.left)) {
-            return this.cambiar(() => this.guion.atras());
+        if (matchesKey(data, Key.left)) {
+            return this.change(() => this.script.back());
         }
         return { consume: true };
     }
 
     // Lo que avisa Pi: cambios de modelo, el fin de una respuesta…
-    apuntar(hecho: Hecho) {
-        this.historial.agregar(hecho);
-        this.cambiar(() => {});
+    pointAt(done: Done) {
+        this.history.append(done);
+        this.change(() => {});
     }
 
     // El menú de comandos ejecuta un comando (sin la barra).
-    comando(nombre: string) {
-        this.recordarComando(nombre);
+    command(name: string) {
+        this.rememberCommand(name);
     }
 
     // La extensión de permisos pregunta o recibe la respuesta.
-    preguntar(preguntando: boolean) {
-        this.preguntando = preguntando;
-        this.cambiar(() => {});
+    ask(asking: boolean) {
+        this.asking = asking;
+        this.change(() => {});
     }
 
     // Termina: null vuelve a su sitio y devuelve el teclado.
-    terminar() {
+    terminate() {
         this.control = false;
-        this.escena.volver();
+        this.scene.goBack();
     }
 
     // Quita todo en el acto.
-    cerrar() {
-        this.escena.cerrar();
+    close() {
+        this.scene.close();
     }
 
-    private estado(): Estado {
+    private status(): State {
         return {
-            pantalla: this.pantalla,
+            screen: this.screen,
             chat: this.chat,
-            trabajando: !this.o.agenteParado(),
-            modo: modoActual(),
-            historial: this.historial,
+            working: !this.o.agentStopped(),
+            mode: currentMode(),
+            history: this.history,
         };
     }
 
-    private cambiar(hacer: () => unknown): { consume: true } {
-        hacer();
+    private change(make: () => unknown): { consume: true } {
+        make();
         // Fuera del fotograma en curso: volver() y actualizar() dibujan.
         queueMicrotask(() => {
-            if (this.callada) {
+            if (this.silent) {
                 return;
             }
-            this.guion.avanzar(this.estado());
-            if (this.guion.terminado) {
-                this.escena.volver();
+            this.script.advance(this.status());
+            if (this.script.ended) {
+                this.scene.goBack();
             } else {
-                this.escena.actualizar();
+                this.scene.update();
             }
         });
         return { consume: true };
     }
 
-    private recordarComando(texto: string) {
-        const pantalla = pantallaDeComando(texto);
-        this.ultimoComando = pantalla && { pantalla, cuando: Date.now() };
+    private rememberCommand(text: string) {
+        const screen = commandScreen(text);
+        this.lastCommand = screen && { screen, when: Date.now() };
     }
 
     // Una pantalla que no se reconoce por su clase es la del comando que se
     // acaba de ejecutar, si abre una: la primera de /login es un selector
     // genérico. Vale hasta volver al chat.
-    private conContexto(pantalla: Pantalla): Pantalla {
-        if (pantalla === "chat") {
-            this.contexto = undefined;
-            return pantalla;
+    private withContext(screen: Screen): Screen {
+        if (screen === "chat") {
+            this.context = undefined;
+            return screen;
         }
-        if (pantalla !== "otra") {
-            return pantalla;
+        if (screen !== "other") {
+            return screen;
         }
-        if (this.ultimoComando && Date.now() - this.ultimoComando.cuando < RECIENTE) {
-            this.contexto = this.ultimoComando.pantalla;
-            this.ultimoComando = undefined;
+        if (this.lastCommand && Date.now() - this.lastCommand.when < RECENT) {
+            this.context = this.lastCommand.screen;
+            this.lastCommand = undefined;
         }
-        return this.contexto ?? "otra";
+        return this.context ?? "other";
     }
 
     // Qué hay delante: el chat, una pantalla de Pi en el sitio del editor, un
     // menú de qode con el foco o la pregunta de un permiso.
-    private leerPantalla(): Pantalla {
-        if (this.preguntando) {
-            return "permiso";
+    private readScreen(): Screen {
+        if (this.asking) {
+            return "permission";
         }
-        const foco = componenteConFoco(this.o.tui);
-        if (esEditor(foco)) {
+        const focusTarget = focusedComponent(this.o.tui);
+        if (isEditor(focusTarget)) {
             return "chat";
         }
-        const enSuSitio = buscarContenedor(this.o.tui)?.children[0];
-        if (enSuSitio && !esEditor(enSuSitio)) {
-            return pantallaDe(enSuSitio);
+        const inPlace = findContainer(this.o.tui)?.children[0];
+        if (inPlace && !isEditor(inPlace)) {
+            return screenOf(inPlace);
         }
-        return foco ? pantallaDe(foco) : "chat";
+        return focusTarget ? screenOf(focusTarget) : "chat";
     }
 
     // En cada fotograma: apunta lo que cambió.
-    private observar() {
-        const foco = componenteConFoco(this.o.tui);
-        if (esEditor(foco)) {
-            const texto = foco.getText();
-            if (this.pendiente !== undefined && texto.trim() === "") {
-                this.enviado();
-            } else if (this.pendiente !== undefined && texto !== this.pendiente) {
+    private observe() {
+        const focusTarget = focusedComponent(this.o.tui);
+        if (isEditor(focusTarget)) {
+            const text = focusTarget.getText();
+            if (this.pending !== undefined && text.trim() === "") {
+                this.sent();
+            } else if (this.pending !== undefined && text !== this.pending) {
                 // Enter solo aceptó una sugerencia.
-                this.pendiente = undefined;
+                this.pending = undefined;
             }
-            this.chat = texto;
+            this.chat = text;
         }
-        const leida = this.leerPantalla();
+        const current = this.readScreen();
         // Un comando que abre una pantalla, como /login, también se envió.
-        if (this.pendiente !== undefined && leida !== "chat") {
-            this.enviado();
+        if (this.pending !== undefined && current !== "chat") {
+            this.sent();
         }
-        const pantalla = this.conContexto(leida);
-        if (pantalla !== this.pantalla) {
-            if (pantalla === "chat" || this.pantalla === "chat") {
+        const screen = this.withContext(current);
+        if (screen !== this.screen) {
+            if (screen === "chat" || this.screen === "chat") {
                 // Un menú se abrió después que null: hay que volver delante.
-                queueMicrotask(() => this.escena.alFrente());
+                queueMicrotask(() => this.scene.inFront());
             }
-            this.pantalla = pantalla;
-            if (pantalla !== "chat") {
-                this.historial.agregar({ tipo: "pantalla", pantalla });
+            this.screen = screen;
+            if (screen !== "chat") {
+                this.history.append({ kind: "screen", screen });
             }
         }
-        this.guion.avanzar(this.estado());
-        if (this.guion.terminado) {
-            queueMicrotask(() => this.escena.volver());
+        this.script.advance(this.status());
+        if (this.script.ended) {
+            queueMicrotask(() => this.scene.goBack());
         }
     }
 
-    private enviado() {
-        const texto = this.pendiente!;
-        this.historial.agregar({ tipo: "envio", texto });
-        this.pendiente = undefined;
-        this.recordarComando(texto);
+    private sent() {
+        const text = this.pending!;
+        this.history.append({ kind: "sending", text });
+        this.pending = undefined;
+        this.rememberCommand(text);
     }
 
-    private escenario(): Escenario {
-        if (this.callada) {
-            return { texto: "", pie: { ayuda: "", cuenta: "" }, callado: true };
+    private stage(): Stage {
+        if (this.silent) {
+            return { text: "", footer: { help: "", counter: "" }, quiet: true };
         }
-        this.observar();
-        const { pasos } = this.guion;
-        const indice = Math.min(this.guion.numero, pasos.length - 1);
-        const paso = pasos[indice]!;
-        const estado = this.estado();
-        const t = textosLecciones();
+        this.observe();
+        const { steps } = this.script;
+        const index = Math.min(this.script.num, steps.length - 1);
+        const step = steps[index]!;
+        const status = this.status();
+        const t = lessonTexts();
         // Solo cuentan los pasos que tienen sentido con lo que ha pasado: de
         // dos alternativas («mira lo que hace» o «cuando escribas…») sale una.
-        const validos = pasos.filter((otro, i) => i === indice || otro.si?.(estado) !== false);
-        const numero = validos.indexOf(paso) + 1;
-        const total = `${validos.length}/${validos.length}`;
+        const valid = steps.filter((other, i) => i === index || other.onlyIf?.(status) !== false);
+        const num = valid.indexOf(step) + 1;
+        const total = `${valid.length}/${valid.length}`;
         // Con el teclado, el usuario lleva la lección: null dice el paso, no
         // comenta la pantalla (que invita a cerrarla con Esc, que ahora sale).
-        const comentario = this.control ? undefined : reaccion(paso, this.o.info, estado);
-        const conRaton = this.o.tui.mode === "fullscreen";
-        const clave: ClavePie = this.control
-            ? "pieControl"
+        const comment = this.control ? undefined : reaction(step, this.o.info, status);
+        const withMouse = this.o.tui.mode === "fullscreen";
+        const settingKey: FooterKey = this.control
+            ? "controlFooter"
             : // En un menú las teclas son suyas: Ctrl+H las pasa a null (o
               // con el puntero, se pulsa en el globo).
-              this.pantalla !== "chat"
-              ? conRaton
-                  ? "pieEnMenuRaton"
-                  : "pieEnMenu"
-              : comentario
-                ? "pieEsperar"
-                : this.guion.esManual
+              this.screen !== "chat"
+              ? withMouse
+                  ? "menuMouseFooter"
+                  : "menuFooter"
+              : comment
+                ? "waitFooter"
+                : this.script.isManual
                   ? // Con algo escrito, Enter lo envía en vez de seguir.
-                    estado.chat.trim() !== ""
-                      ? "pieChatEscrito"
-                      : numero === validos.length
-                        ? "pieFinal"
-                        : "pieSeguir"
-                  : estado.trabajando
-                    ? "pieAgente"
-                    : "pieEsperar";
-        const ayuda = t[clave];
+                    status.chat.trim() !== ""
+                      ? "typedChatFooter"
+                      : num === valid.length
+                        ? "finalFooter"
+                        : "continueFooter"
+                  : status.working
+                    ? "agentFooter"
+                    : "waitFooter";
+        const help = t[settingKey];
         // Los largos (en un menú, con el teclado) se parten en dos líneas si no
         // caben: no cuentan para el ancho, para no ensanchar todos los globos.
-        const pies = [t.pieSeguir, t.pieFinal, t.pieEsperar, t.pieAgente, t.pieChatEscrito];
-        const base: Escenario = {
-            ...(this.control && { destacado: true }),
-            texto: comentario ?? paso.texto(this.o.info, estado),
-            pie: {
-                ayuda,
-                ...(conRaton && { acciones: ACCIONES[clave] }),
-                cuenta: `${numero}/${validos.length}`,
+        const footers = [t.continueFooter, t.finalFooter, t.waitFooter, t.agentFooter, t.typedChatFooter];
+        const base: Stage = {
+            ...(this.control && { highlighted: true }),
+            text: comment ?? step.text(this.o.info, status),
+            footer: {
+                help,
+                ...(withMouse && { actions: ACTIONS[settingKey] }),
+                counter: `${num}/${valid.length}`,
                 // Igual en todos los pasos, para que el globo no cambie.
-                ancho: Math.max(...pies.map(visibleWidth)) + HUECO + visibleWidth(total),
+                width: Math.max(...footers.map(visibleWidth)) + GAP + visibleWidth(total),
             },
         };
         // La pregunta de Pi va abajo: null se aparta.
-        if (this.pantalla === "permiso") {
-            return { ...base, lugar: "arriba" };
+        if (this.screen === "permission") {
+            return { ...base, place: "up" };
         }
         // Lo que señala el paso, salvo si null está comentando otra cosa.
-        const zona = !comentario && paso.zona ? this.o.zona(paso.zona) : undefined;
-        if (this.pantalla !== "chat") {
+        const zone = !comment && step.zone ? this.o.zone(step.zone) : undefined;
+        if (this.screen !== "chat") {
             // Al lado del menú, sin taparlo; los menús se corren a la derecha
             // para dejarle sitio. Si no se sabe dónde está, abajo.
-            const menu = this.o.zona("menu");
+            const menu = this.o.zone("menu");
             if (menu) {
-                return { ...base, ...(zona && { zona }), alLado: menu };
+                return { ...base, ...(zone && { zone }), beside: menu };
             }
             const { rows, columns } = this.o.tui.terminal;
-            return { ...base, ...(zona && { zona }), junto: { id: "abajo", fila: rows, col: 0, ancho: columns, alto: 0 } };
+            return { ...base, ...(zone && { zone }), next: { id: "abajo", row: rows, col: 0, width: columns, height: 0 } };
         }
-        if (zona) {
-            return { ...base, zona };
+        if (zone) {
+            return { ...base, zone };
         }
         // Sin nada que señalar, habla desde su sitio; si no cabe, arriba.
-        const enCasa = this.o.alLadoDelChat();
-        return enCasa ? { ...base, enCasa } : { ...base, lugar: "arriba" };
+        const atHome = this.o.besideChat();
+        return atHome ? { ...base, atHome } : { ...base, place: "up" };
     }
 }

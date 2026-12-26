@@ -1,80 +1,81 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
-import { HERRAMIENTA_PLAN } from "../../shared/mode.ts";
-import { ESTADOS_TAREA, HERRAMIENTA_TAREAS } from "../../shared/tasks.ts";
-import type { EstadoTarea, Tarea } from "../../shared/tasks.ts";
+import { fromOldSession } from "../../shared/legacy.ts";
+import { PLAN_TOOL } from "../../shared/mode.ts";
+import { TASK_STATUSES, TASKS_TOOL } from "../../shared/tasks.ts";
+import type { TaskStatus, Task } from "../../shared/tasks.ts";
 
-export interface Cambio {
+export interface Change {
     // Desde 1, como los ve el modelo.
     step: number;
-    status: EstadoTarea;
+    status: TaskStatus;
     note?: string;
 }
 
-export function crearTareas(pasos: readonly string[]): Tarea[] {
-    return pasos
-        .map((paso) => paso.trim())
-        .filter((titulo) => titulo !== "")
-        .map((titulo) => ({ titulo, estado: "pending" }));
+export function createTasks(steps: readonly string[]): Task[] {
+    return steps
+        .map((step) => step.trim())
+        .filter((title) => title !== "")
+        .map((title) => ({ title, status: "pending" }));
 }
 
 // Falla sin cambiar nada si un paso no existe: el modelo lee por qué. Sin nota
 // nueva se conserva la que tenía.
-export function aplicar(
-    tareas: readonly Tarea[],
-    cambios: readonly Cambio[],
-    nuevas: readonly string[],
-): Tarea[] {
-    const lista = [...tareas.map((tarea) => ({ ...tarea })), ...crearTareas(nuevas)];
-    for (const { step, status, note } of cambios) {
-        const tarea = lista[step - 1];
-        if (!tarea) {
-            throw new Error(`There is no step ${step}. The steps are:\n${describir(tareas)}`);
+export function apply(
+    tasks: readonly Task[],
+    changes: readonly Change[],
+    newOnes: readonly string[],
+): Task[] {
+    const list = [...tasks.map((task) => ({ ...task })), ...createTasks(newOnes)];
+    for (const { step, status, note } of changes) {
+        const task = list[step - 1];
+        if (!task) {
+            throw new Error(`There is no step ${step}. The steps are:\n${describe(tasks)}`);
         }
-        tarea.estado = status;
-        const nota = note?.trim();
-        if (nota) {
-            tarea.nota = nota;
+        task.status = status;
+        const trimmed = note?.trim();
+        if (trimmed) {
+            task.note = trimmed;
         }
     }
-    return lista;
+    return list;
 }
 
 // Como la lee el modelo.
-export function describir(tareas: readonly Tarea[]) {
-    return tareas
-        .map(({ titulo, estado, nota }, i) => `${i + 1}. [${estado}] ${titulo}${nota ? ` (${nota})` : ""}`)
+export function describe(tasks: readonly Task[]) {
+    return tasks
+        .map(({ title, status, note }, i) => `${i + 1}. [${status}] ${title}${note ? ` (${note})` : ""}`)
         .join("\n");
 }
 
 // La lista tal como quedó en esta rama de la sesión: sale de los resultados
 // guardados, así que vale también tras /resume, /fork y /tree.
-export function recuperar(rama: readonly SessionEntry[]): Tarea[] {
-    for (const entrada of rama.toReversed()) {
-        if (entrada.type !== "message" || entrada.message.role !== "toolResult") {
+export function restore(branch: readonly SessionEntry[]): Task[] {
+    for (const entry of branch.toReversed()) {
+        if (entry.type !== "message" || entry.message.role !== "toolResult") {
             continue;
         }
-        const { toolName, details } = entrada.message;
-        const datos = (typeof details === "object" && details !== null ? details : {}) as Record<string, unknown>;
-        if (toolName === HERRAMIENTA_TAREAS && Array.isArray(datos["tareas"])) {
-            return datos["tareas"].filter(esTarea);
+        const { toolName, details } = entry.message;
+        const data = fromOldSession(typeof details === "object" && details !== null ? details : {}) as Record<string, unknown>;
+        if (toolName === TASKS_TOOL && Array.isArray(data["tasks"])) {
+            return data["tasks"].filter(isTask);
         }
-        if (toolName === HERRAMIENTA_PLAN && datos["aprobado"] !== undefined) {
-            const pasos = Array.isArray(datos["pasos"]) ? datos["pasos"] : [];
-            return crearTareas(pasos.filter((paso) => typeof paso === "string"));
+        if (toolName === PLAN_TOOL && data["approved"] !== undefined) {
+            const steps = Array.isArray(data["steps"]) ? data["steps"] : [];
+            return createTasks(steps.filter((step) => typeof step === "string"));
         }
     }
     return [];
 }
 
 // El archivo de la sesión puede ser de otra versión de qode o estar editado.
-function esTarea(valor: unknown): valor is Tarea {
-    if (typeof valor !== "object" || valor === null) {
+function isTask(value: unknown): value is Task {
+    if (typeof value !== "object" || value === null) {
         return false;
     }
-    const { titulo, estado, nota } = valor as Record<string, unknown>;
+    const { title, status, note } = value as Record<string, unknown>;
     return (
-        typeof titulo === "string" &&
-        ESTADOS_TAREA.some((conocido) => conocido === estado) &&
-        (nota === undefined || typeof nota === "string")
+        typeof title === "string" &&
+        TASK_STATUSES.some((known) => known === status) &&
+        (note === undefined || typeof note === "string")
     );
 }

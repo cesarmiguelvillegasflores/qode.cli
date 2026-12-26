@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aMedios } from "../../src/extensions/startup/pixels.ts";
+import { toHalves } from "../../src/extensions/startup/pixels.ts";
 
 test("convierte cada par de filas en una línea de medios bloques", () => {
-    assert.deepEqual(aMedios(["#.#.", "##.."]), ["█▄▀ "]);
+    assert.deepEqual(toHalves(["#.#.", "##.."]), ["█▄▀ "]);
     // Una fila suelta al final ocupa la mitad de arriba.
-    assert.deepEqual(aMedios(["#.", ".#", "##"]), ["▀▄", "▀▀"]);
+    assert.deepEqual(toHalves(["#.", ".#", "##"]), ["▀▄", "▀▀"]);
     // Las filas cortas se completan con vacío.
-    assert.deepEqual(aMedios(["#", "##"]), ["█▄"]);
-    assert.deepEqual(aMedios([]), []);
+    assert.deepEqual(toHalves(["#", "##"]), ["█▄"]);
+    assert.deepEqual(toHalves([]), []);
 });

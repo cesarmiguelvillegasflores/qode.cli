@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { esSoloLectura } from "../../src/extensions/permissions/readOnly.ts";
+import { isReadOnly } from "../../src/extensions/permissions/readOnly.ts";
 
 test("reconoce comandos que solo leen", () => {
-    for (const comando of [
+    for (const command of [
         "git status",
         "git --no-pager log --oneline -5",
         'git log --grep="arreglar algo" | head -3',
@@ -24,12 +24,12 @@ test("reconoce comandos que solo leen", () => {
         "node --version",
         "  pwd  ",
     ]) {
-        assert.ok(esSoloLectura(comando), comando);
+        assert.ok(isReadOnly(command), command);
     }
 });
 
 test("no acepta nada que pueda escribir, ejecutar otra cosa o que no entienda", () => {
-    for (const comando of [
+    for (const command of [
         "",
         "npm test",
         "npm install",
@@ -102,6 +102,6 @@ test("no acepta nada que pueda escribir, ejecutar otra cosa o que no entienda", 
         "node a.js",
         "node --version a.js",
     ]) {
-        assert.ok(!esSoloLectura(comando), comando);
+        assert.ok(!isReadOnly(command), command);
     }
 });

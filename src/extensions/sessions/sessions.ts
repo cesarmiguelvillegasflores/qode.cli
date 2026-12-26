@@ -1,29 +1,29 @@
 import type { SessionInfo } from "@earendil-works/pi-coding-agent";
-import { tituloDeSesion } from "../../shared/session.ts";
-import { textos } from "./texts.ts";
+import { sessionTitle } from "../../shared/session.ts";
+import { texts } from "./texts.ts";
 
-export interface Sesion {
+export interface Session {
     id: string;
-    ruta: string;
+    path: string;
     // El que le puso el usuario. Sin él, el título es su primer mensaje.
-    nombre?: string;
-    primerMensaje: string;
-    modificada: number;
-    actual: boolean;
+    name?: string;
+    firstMessageText: string;
+    modified: number;
+    current: boolean;
 }
 
-const MINUTO = 60_000;
-const HORA = 60 * MINUTO;
-const DIA = 24 * HORA;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 /** «ahora», «5m», «2h», «3d» o «6w»: hace cuánto fue. */
-export function antiguedad(fecha: number, ahora: number) {
-    const hace = ahora - fecha;
-    if (hace < MINUTO) return textos().ahora;
-    if (hace < HORA) return `${Math.floor(hace / MINUTO)}m`;
-    if (hace < DIA) return `${Math.floor(hace / HORA)}h`;
-    if (hace < 14 * DIA) return `${Math.floor(hace / DIA)}d`;
-    return `${Math.floor(hace / (7 * DIA))}w`;
+export function age(date: number, now: number) {
+    const does = now - date;
+    if (does < MINUTE) return texts().now;
+    if (does < HOUR) return `${Math.floor(does / MINUTE)}m`;
+    if (does < DAY) return `${Math.floor(does / HOUR)}h`;
+    if (does < 14 * DAY) return `${Math.floor(does / DAY)}d`;
+    return `${Math.floor(does / (7 * DAY))}w`;
 }
 
 /**
@@ -31,19 +31,19 @@ export function antiguedad(fecha: number, ahora: number) {
  * actual va primero, y está aunque Pi aún no la haya guardado (lo hace con la
  * primera respuesta).
  */
-export function resumir(guardadas: readonly SessionInfo[], actual: Omit<Sesion, "actual" | "modificada">, ahora: number): Sesion[] {
-    const suya = guardadas.find(({ id }) => id === actual.id);
+export function summarize(savedOnes: readonly SessionInfo[], current: Omit<Session, "current" | "modified">, now: number): Session[] {
+    const theirOne = savedOnes.find(({ id }) => id === current.id);
     return [
-        { ...actual, modificada: suya?.modified.getTime() ?? ahora, actual: true },
-        ...guardadas
-            .filter(({ messageCount, id }) => messageCount > 0 && id !== actual.id)
+        { ...current, modified: theirOne?.modified.getTime() ?? now, current: true },
+        ...savedOnes
+            .filter(({ messageCount, id }) => messageCount > 0 && id !== current.id)
             .map(({ id, path, name, firstMessage, modified }) => ({
                 id,
-                ruta: path,
-                ...(name !== undefined && { nombre: name }),
-                primerMensaje: tituloDeSesion(undefined, firstMessage),
-                modificada: modified.getTime(),
-                actual: false,
+                path: path,
+                ...(name !== undefined && { name: name }),
+                firstMessageText: sessionTitle(undefined, firstMessage),
+                modified: modified.getTime(),
+                current: false,
             })),
     ];
 }

@@ -1,169 +1,169 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { EVENTO_IDIOMA } from "../../shared/language.ts";
-import { MODO_INICIAL, modoActual } from "../../shared/mode.ts";
-import { EVENTO_PERMISO } from "../../shared/permission.ts";
-import type { AvisoPermiso } from "../../shared/permission.ts";
-import { ejecutaComandos } from "../../shared/shell.ts";
-import { escaparLinea } from "../../shared/text.ts";
-import { deniega, leerBandera, permite } from "./allowed.ts";
-import { gestionar } from "./command.ts";
-import { decidir } from "./decision.ts";
-import type { Clase } from "./decision.ts";
-import { leerPermisos, permitirSiempre, rutaDePermisos } from "./saved.ts";
-import type { Lista } from "./saved.ts";
-import { reglasPara } from "./rules.ts";
-import { ocultarSensibles } from "./sensitive.ts";
-import { crearSolicitud } from "./request.ts";
-import { textos } from "./texts.ts";
+import { LANGUAGE_EVENT } from "../../shared/language.ts";
+import { INITIAL_MODE, currentMode } from "../../shared/mode.ts";
+import { PERMISSION_EVENT } from "../../shared/permission.ts";
+import type { PermissionNotice } from "../../shared/permission.ts";
+import { runsCommands } from "../../shared/shell.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { denies, readFlag, allows } from "./allowed.ts";
+import { manage } from "./command.ts";
+import { decide } from "./decision.ts";
+import type { Classroom } from "./decision.ts";
+import { readPermissions, allowAlways, permissionsPath } from "./saved.ts";
+import type { RuleList } from "./saved.ts";
+import { rulesFor } from "./rules.ts";
+import { hideSensitive } from "./sensitive.ts";
+import { createRequestInfo } from "./request.ts";
+import { texts } from "./texts.ts";
 
 // Lo más largo que se ofrece guardar: una regla que no se lee entera en la
 // opción no se sabe qué permite.
-const REGLA_MAXIMA = 80;
+const MAX_RULE = 80;
 
 // Qué se recordaría al permitir siempre; undefined si no se ofrece. Las
 // ediciones no: para eso está el modo auto.
-function recordable(clase: Clase, herramienta: string, input: unknown) {
-    let tipo: keyof Lista;
-    let reglas: string[];
-    if (ejecutaComandos(herramienta)) {
-        tipo = "bash";
-        reglas = reglasPara((input as { command: string }).command);
-    } else if (clase === "otra") {
-        tipo = "tools";
-        reglas = [herramienta];
+function rememberable(classroom: Classroom, tool: string, input: unknown) {
+    let kind: keyof RuleList;
+    let rules: string[];
+    if (runsCommands(tool)) {
+        kind = "bash";
+        rules = rulesFor((input as { command: string }).command);
+    } else if (classroom === "other") {
+        kind = "tools";
+        rules = [tool];
     } else {
         return undefined;
     }
-    const nombres = reglas.join(", ");
-    return nombres.length <= REGLA_MAXIMA && escaparLinea(nombres) === nombres
-        ? { tipo, reglas, nombres }
+    const names = rules.join(", ");
+    return names.length <= MAX_RULE && escapeLine(names) === names
+        ? { kind, rules, names }
         : undefined;
 }
 
-export function permisos(pi: ExtensionAPI) {
+export function permissions(pi: ExtensionAPI) {
     // Pi vuelve a ejecutar esta función con /new, /resume, /fork y /reload, así
     // que los permisos de sesión no pasan de una sesión a otra.
-    const sesion: Lista = { bash: [], tools: [] };
+    const session: RuleList = { bash: [], tools: [] };
     // write y edit comparten el suyo.
-    let archivos = false;
-    let bandera = leerBandera(undefined);
+    let files = false;
+    let flag = readFlag(undefined);
 
     pi.registerFlag("allow", {
         description: 'Allow without asking, comma separated: "edit", commands ("npm test *") or MCP tools',
         type: "string",
     });
     pi.on("session_start", (_e, ctx) => {
-        bandera = leerBandera(pi.getFlag("allow"));
-        if (ctx.hasUI && !leerPermisos(rutaDePermisos(), ctx.cwd)) {
-            ctx.ui.notify(textos().reglas.danado(rutaDePermisos()), "warning");
+        flag = readFlag(pi.getFlag("allow"));
+        if (ctx.hasUI && !readPermissions(permissionsPath(), ctx.cwd)) {
+            ctx.ui.notify(texts().rules.damaged(permissionsPath()), "warning");
         }
     });
 
-    function registrar() {
+    function register() {
         pi.registerCommand("permissions", {
-            description: textos().reglas.descripcion,
-            handler: (_argumentos, ctx) => gestionar(ctx),
+            description: texts().rules.description,
+            handler: (_args, ctx) => manage(ctx),
         });
     }
-    registrar();
-    pi.events.on(EVENTO_IDIOMA, registrar);
+    register();
+    pi.events.on(LANGUAGE_EVENT, register);
 
     pi.on("tool_call", async (e, ctx) => {
-        const { clase, pregunta, detalle } = crearSolicitud(e, ctx.cwd);
-        const guardado = leerPermisos(rutaDePermisos(), ctx.cwd);
+        const { classroom, question, detail } = createRequestInfo(e, ctx.cwd);
+        const saved = readPermissions(permissionsPath(), ctx.cwd);
         // Lo prohibido gana a todo.
-        if (guardado && deniega(guardado.deny, e)) {
-            return { block: true, reason: textos().denegado };
+        if (saved && denies(saved.deny, e)) {
+            return { block: true, reason: texts().denied };
         }
         // Sin interfaz no se puede cambiar de modo ni preguntar.
-        const decision = decidir(clase, ctx.hasUI ? modoActual() : MODO_INICIAL);
+        const decision = decide(classroom, ctx.hasUI ? currentMode() : INITIAL_MODE);
 
-        if (decision === "permitir") {
+        if (decision === "allow") {
             return;
         }
-        if (decision === "bloquear") {
-            return { block: true, reason: textos().enPlan };
+        if (decision === "block") {
+            return { block: true, reason: texts().inPlan };
         }
 
-        const esEdicion = e.toolName === "write" || e.toolName === "edit";
-        const siempre = decision === "preguntar-siempre";
+        const isEdit = e.toolName === "write" || e.toolName === "edit";
+        const always = decision === "always-ask";
 
         // Ninguna regla salta lo que siempre pregunta.
-        if (!siempre) {
-            const permitido =
-                (guardado !== undefined &&
-                    (permite(guardado.allow, e) ||
-                        permite(bandera.lista, e) ||
-                        (clase === "editar" && bandera.editar))) ||
-                permite(sesion, e) ||
-                (esEdicion && archivos);
-            if (permitido) {
+        if (!always) {
+            const allowed =
+                (saved !== undefined &&
+                    (allows(saved.allow, e) ||
+                        allows(flag.list, e) ||
+                        (classroom === "edit" && flag.edit))) ||
+                allows(session, e) ||
+                (isEdit && files);
+            if (allowed) {
                 return;
             }
         }
         if (!ctx.hasUI) {
-            return { block: true, reason: textos().sinInterfaz(e.toolName) };
+            return { block: true, reason: texts().noUi(e.toolName) };
         }
 
         // Los mismos para preguntar y para reconocer la respuesta.
-        const { unaVez, sesion: enSesion, bloquear, rechazado, siempreAqui } = textos();
-        const regla = siempre ? undefined : recordable(clase, e.toolName, e.input);
-        const paraSiempre = regla && siempreAqui(regla.nombres);
-        const avisar = (estado: AvisoPermiso["estado"]) =>
-            pi.events.emit(EVENTO_PERMISO, { estado, herramienta: e.toolName } satisfies AvisoPermiso);
-        avisar("pregunta");
-        let respuesta: string | undefined;
+        const { once, session: inSession, block, rejected, alwaysHere } = texts();
+        const rule = always ? undefined : rememberable(classroom, e.toolName, e.input);
+        const forever = rule && alwaysHere(rule.names);
+        const announce = (status: PermissionNotice["status"]) =>
+            pi.events.emit(PERMISSION_EVENT, { status, tool: e.toolName } satisfies PermissionNotice);
+        announce("question");
+        let reply: string | undefined;
         try {
-            respuesta = await ctx.ui.select(
-                `${pregunta}\n\n${detalle}`,
-                siempre
-                    ? [unaVez, bloquear]
-                    : [unaVez, enSesion, ...(paraSiempre ? [paraSiempre] : []), bloquear],
+            reply = await ctx.ui.select(
+                `${question}\n\n${detail}`,
+                always
+                    ? [once, block]
+                    : [once, inSession, ...(forever ? [forever] : []), block],
                 {
                     blockedKind: "permission",
                     ...(ctx.signal && { signal: ctx.signal }),
                 },
             );
         } finally {
-            avisar("respondida");
+            announce("answered");
         }
 
-        const guardar = paraSiempre !== undefined && respuesta === paraSiempre;
-        if (respuesta === enSesion || guardar) {
-            if (esEdicion) {
-                archivos = true;
-            } else if (ejecutaComandos(e.toolName)) {
-                sesion.bash.push(...reglasPara((e.input as { command: string }).command));
+        const save = forever !== undefined && reply === forever;
+        if (reply === inSession || save) {
+            if (isEdit) {
+                files = true;
+            } else if (runsCommands(e.toolName)) {
+                session.bash.push(...rulesFor((e.input as { command: string }).command));
             } else {
-                sesion.tools.push(e.toolName);
+                session.tools.push(e.toolName);
             }
-            if (guardar && regla) {
+            if (save && rule) {
                 try {
-                    permitirSiempre(rutaDePermisos(), ctx.cwd, regla.tipo, regla.reglas);
+                    allowAlways(permissionsPath(), ctx.cwd, rule.kind, rule.rules);
                 } catch {
-                    ctx.ui.notify(textos().reglas.sinGuardar(rutaDePermisos()), "warning");
+                    ctx.ui.notify(texts().rules.unsaved(permissionsPath()), "warning");
                 }
             }
-        } else if (respuesta !== unaVez) {
+        } else if (reply !== once) {
             // Incluye Esc y la cancelación de la petición.
-            return { block: true, reason: rechazado };
+            return { block: true, reason: rejected };
         }
     });
 
     // Buscar es libre, pero no es otra forma de leer un .env sin permiso. Si el
     // usuario permitió buscar justo en él, se deja como está.
     pi.on("tool_result", (e, ctx) => {
-        if (e.toolName !== "grep" || crearSolicitud(e, ctx.cwd).clase === "claves") {
+        if (e.toolName !== "grep" || createRequestInfo(e, ctx.cwd).classroom === "secrets") {
             return;
         }
-        const encontrados = new Set<string>();
-        const content = e.content.map((parte) => {
-            const limpio = parte.type === "text" ? ocultarSensibles(parte.text) : undefined;
-            limpio?.archivos.forEach((archivo) => encontrados.add(archivo));
-            return limpio ? { type: "text" as const, text: limpio.texto } : parte;
+        const found = new Set<string>();
+        const content = e.content.map((part) => {
+            const clean = part.type === "text" ? hideSensitive(part.text) : undefined;
+            clean?.files.forEach((file) => found.add(file));
+            return clean ? { type: "text" as const, text: clean.text } : part;
         });
-        if (encontrados.size > 0) {
-            content.push({ type: "text", text: textos().ocultas([...encontrados].join(", ")) });
+        if (found.size > 0) {
+            content.push({ type: "text", text: texts().hiddenOnes([...found].join(", ")) });
             return { content };
         }
     });

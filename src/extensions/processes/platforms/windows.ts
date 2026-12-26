@@ -2,130 +2,130 @@ import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { leerMarca } from "../marker.ts";
-import type { Marca } from "../marker.ts";
-import type { Estados, Sistema } from "./types.ts";
+import { readMarker } from "../marker.ts";
+import type { Marker } from "../marker.ts";
+import type { Statuses, System } from "./types.ts";
 
-const AYUDANTE = fileURLToPath(new URL("windows.ps1", import.meta.url));
+const HELPER = fileURLToPath(new URL("windows.ps1", import.meta.url));
 // La primera respuesta tarda: PowerShell arranca y compila.
-const PLAZO = 30_000;
+const DEADLINE = 30_000;
 // Si un antivirus o una directiva lo impide, insistir no sirve.
-const INTENTOS = 3;
+const ATTEMPTS = 3;
 
-export type Preguntar = (pregunta: string) => Promise<unknown>;
+export type AskQuestion = (question: string) => Promise<unknown>;
 
 // [pid, padre, inicio, pausado]
-type Fila = [number, number, number, boolean];
+type Row = [number, number, number, boolean];
 
 /**
  * Windows no tiene señales ni enseña las variables de otro proceso con un comando. Lo
  * hace `windows.ps1`, que se queda abierto: arrancarlo en cada lectura costaría más.
  */
-export function crearWindows(preguntar: Preguntar = crearAyudante()): Sistema {
-    const leerEstados = (filas: Fila[]): Estados => {
-        const inicios = new Map(filas.map(([pid, , inicio]) => [pid, inicio]));
+export function createWindows(askQuestion: AskQuestion = createHelper()): System {
+    const readStatuses = (rows: Row[]): Statuses => {
+        const starts = new Map(rows.map(([pid, , start]) => [pid, start]));
         return new Map(
-            filas.map(([pid, padre, inicio, pausado]) => {
+            rows.map(([pid, parent, start, isPaused]) => {
                 // Se queda con el número de su padre aunque acabe, y puede tenerlo ya otro más nuevo.
-                const esSuPadre = (inicios.get(padre) ?? Infinity) <= inicio;
-                return [pid, { padre: esSuPadre ? padre : 0, inicio, desde: inicio, pausado, acabado: false }];
+                const isItsParent = (starts.get(parent) ?? Infinity) <= start;
+                return [pid, { parent: isItsParent ? parent : 0, start, from: start, isPaused, finished: false }];
             }),
         );
     };
     return {
-        estados: async () => leerEstados((await preguntar("estados")) as Fila[]),
-        async marcados() {
-            const [filas, entornos] = (await preguntar("marcados")) as [Fila[], [number, string][]];
-            const marcas = new Map<number, Marca>();
-            for (const [pid, entorno] of entornos) {
-                const marca = leerMarca(entorno);
-                if (marca) {
-                    marcas.set(pid, marca);
+        statuses: async () => readStatuses((await askQuestion("statuses")) as Row[]),
+        async marked() {
+            const [rows, environments] = (await askQuestion("marked")) as [Row[], [number, string][]];
+            const markers = new Map<number, Marker>();
+            for (const [pid, environment] of environments) {
+                const marker = readMarker(environment);
+                if (marker) {
+                    markers.set(pid, marker);
                 }
             }
-            return { estados: leerEstados(filas), marcas };
+            return { statuses: readStatuses(rows), markers };
         },
-        async ordenes(pids) {
+        async orderList(pids) {
             if (pids.length === 0) {
                 return new Map();
             }
-            const ordenes = (await preguntar(`ordenes ${pids.join(" ")}`)) as [number, string][];
-            return new Map(ordenes.filter(([, orden]) => orden !== "").map(([pid, orden]) => [pid, separar(orden)]));
+            const orderList = (await askQuestion(`commands ${pids.join(" ")}`)) as [number, string][];
+            return new Map(orderList.filter(([, shellCommand]) => shellCommand !== "").map(([pid, shellCommand]) => [pid, separate(shellCommand)]));
         },
         // No hay forma de pedirle a un programa de consola que se cierre: terminar es matarlo.
-        avisar: async (pid, senal) =>
-            (await preguntar(`${{ SIGSTOP: "parar", SIGCONT: "seguir", SIGTERM: "matar", SIGKILL: "matar" }[senal]} ${pid}`)) ===
+        announce: async (pid, signalFlag) =>
+            (await askQuestion(`${{ SIGSTOP: "stop", SIGCONT: "resume", SIGTERM: "kill", SIGKILL: "kill" }[signalFlag]} ${pid}`)) ===
             true,
     };
 }
 
 // «"C:\Program Files\x.exe" uno "dos tres"». Dentro de comillas, \" es una comilla.
-function separar(orden: string) {
-    return [...orden.matchAll(/(?:"(?:\\"|[^"])*"?|[^\s"])+/g)].map(([parte]) =>
-        parte.replace(/\\"|"/g, (comilla) => (comilla === '"' ? "" : '"')),
+function separate(shellCommand: string) {
+    return [...shellCommand.matchAll(/(?:"(?:\\"|[^"])*"?|[^\s"])+/g)].map(([part]) =>
+        part.replace(/\\"|"/g, (quoteChar) => (quoteChar === '"' ? "" : '"')),
     );
 }
 
 // Cada pregunta es una línea y su respuesta, otra en JSON. Contesta en orden.
-export function crearAyudante(
-    programa = "powershell.exe",
-    argumentos = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", AYUDANTE],
-): Preguntar {
-    interface Espera {
-        bien: (respuesta: unknown) => void;
-        mal: (error: Error) => void;
+export function createHelper(
+    program = "powershell.exe",
+    args = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", HELPER],
+): AskQuestion {
+    interface Waiting {
+        ok: (reply: unknown) => void;
+        wrong: (error: Error) => void;
     }
-    let abierto: { proceso: ChildProcess; esperas: Espera[] } | undefined;
-    let fallos = 0;
+    let isOpen: { proc: ChildProcess; waits: Waiting[] } | undefined;
+    let failures = 0;
 
-    const abrir = () => {
-        if (fallos >= INTENTOS) {
+    const open = () => {
+        if (failures >= ATTEMPTS) {
             throw new Error("PowerShell no responde");
         }
-        const proceso = spawn(programa, argumentos, { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
-        const actual = { proceso, esperas: [] as Espera[] };
-        const caer = () => {
-            if (abierto === actual) {
-                abierto = undefined;
-                fallos++;
+        const proc = spawn(program, args, { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
+        const current = { proc, waits: [] as Waiting[] };
+        const fall = () => {
+            if (isOpen === current) {
+                isOpen = undefined;
+                failures++;
             }
-            actual.esperas.splice(0).forEach(({ mal }) => mal(new Error("PowerShell se cerró")));
+            current.waits.splice(0).forEach(({ wrong }) => wrong(new Error("PowerShell se cerró")));
         };
-        proceso.once("error", caer);
-        proceso.once("exit", caer);
-        proceso.stdin.on("error", () => {});
-        createInterface({ input: proceso.stdout }).on("line", (linea) => {
-            const espera = actual.esperas.shift();
+        proc.once("error", fall);
+        proc.once("exit", fall);
+        proc.stdin.on("error", () => {});
+        createInterface({ input: proc.stdout }).on("line", (line) => {
+            const waiting = current.waits.shift();
             try {
-                const respuesta: unknown = JSON.parse(linea);
-                fallos = 0;
-                espera?.bien(respuesta);
+                const reply: unknown = JSON.parse(line);
+                failures = 0;
+                waiting?.ok(reply);
             } catch (error) {
-                espera?.mal(error as Error);
+                waiting?.wrong(error as Error);
             }
         });
         // Que no impida a qode terminar. Al hacerlo se cierra su entrada, y con ella el ayudante.
-        proceso.unref();
-        for (const canal of [proceso.stdin, proceso.stdout]) {
-            (canal as unknown as { unref?: () => void }).unref?.();
+        proc.unref();
+        for (const channel of [proc.stdin, proc.stdout]) {
+            (channel as unknown as { unref?: () => void }).unref?.();
         }
-        return actual;
+        return current;
     };
 
-    return (pregunta) =>
-        new Promise((bien, mal) => {
-            const actual = (abierto ??= abrir());
-            const reloj = setTimeout(() => actual.proceso.kill(), PLAZO).unref();
-            actual.esperas.push({
-                bien: (respuesta) => {
-                    clearTimeout(reloj);
-                    bien(respuesta);
+    return (question) =>
+        new Promise((ok, wrong) => {
+            const current = (isOpen ??= open());
+            const clock = setTimeout(() => current.proc.kill(), DEADLINE).unref();
+            current.waits.push({
+                ok: (reply) => {
+                    clearTimeout(clock);
+                    ok(reply);
                 },
-                mal: (error) => {
-                    clearTimeout(reloj);
-                    mal(error);
+                wrong: (error) => {
+                    clearTimeout(clock);
+                    wrong(error);
                 },
             });
-            actual.proceso.stdin!.write(`${pregunta}\n`);
+            current.proc.stdin!.write(`${question}\n`);
         });
 }

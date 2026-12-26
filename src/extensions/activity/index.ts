@@ -1,47 +1,47 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { EVENTO_ACTIVIDAD } from "../../shared/activity.ts";
-import type { Actividad, AvisoActividad } from "../../shared/activity.ts";
-import { EVENTO_IDIOMA } from "../../shared/language.ts";
-import { Seguimiento } from "./tracking.ts";
-import { textos } from "./texts.ts";
+import { ACTIVITY_EVENT } from "../../shared/activity.ts";
+import type { Activity, ActivityNotice } from "../../shared/activity.ts";
+import { LANGUAGE_EVENT } from "../../shared/language.ts";
+import { Tracking } from "./tracking.ts";
+import { texts } from "./texts.ts";
 
 // Dice qué hace el agente mientras trabaja, en vez del «Working» de Pi, con cinco
 // estados. Los demás se enteran por `pi.events`: null los representa en el chat.
-export function actividad(pi: ExtensionAPI) {
-    let escribir = (_mensaje: string | undefined) => {};
-    let actual: Actividad | undefined;
+export function activity(pi: ExtensionAPI) {
+    let write = (_message: string | undefined) => {};
+    let current: Activity | undefined;
 
-    const seguimiento = new Seguimiento((nueva) => {
-        actual = nueva;
-        escribir(nueva && textos()[nueva]);
-        pi.events.emit(EVENTO_ACTIVIDAD, { actividad: nueva } satisfies AvisoActividad);
+    const tracking = new Tracking((next) => {
+        current = next;
+        write(next && texts()[next]);
+        pi.events.emit(ACTIVITY_EVENT, { activity: next } satisfies ActivityNotice);
     });
 
-    pi.events.on(EVENTO_IDIOMA, () => escribir(actual && textos()[actual]));
+    pi.events.on(LANGUAGE_EVENT, () => write(current && texts()[current]));
 
-    pi.on("session_start", (_evento, ctx) => {
+    pi.on("session_start", (_event, ctx) => {
         if (ctx.mode === "tui") {
-            escribir = (mensaje) => ctx.ui.setWorkingMessage(mensaje);
+            write = (message) => ctx.ui.setWorkingMessage(message);
         }
     });
-    pi.on("agent_start", () => seguimiento.empezar());
-    pi.on("message_update", ({ assistantMessageEvent: evento }) => {
-        if (evento.type === "toolcall_start" || evento.type === "toolcall_delta") {
-            const bloque = evento.partial.content[evento.contentIndex];
+    pi.on("agent_start", () => tracking.start());
+    pi.on("message_update", ({ assistantMessageEvent: event }) => {
+        if (event.type === "toolcall_start" || event.type === "toolcall_delta") {
+            const block = event.partial.content[event.contentIndex];
             // Algún proveedor manda el nombre después de empezar.
-            if (bloque?.type === "toolCall" && bloque.name) {
-                seguimiento.escribe(bloque.name);
+            if (block?.type === "toolCall" && block.name) {
+                tracking.writes(block.name);
             }
-        } else if (evento.type === "text_delta" || evento.type === "thinking_delta") {
-            seguimiento.responde();
+        } else if (event.type === "text_delta" || event.type === "thinking_delta") {
+            tracking.answers();
         }
     });
-    pi.on("tool_execution_start", (evento) => seguimiento.usa(evento.toolCallId, evento.toolName));
-    pi.on("tool_execution_end", (evento) => seguimiento.acaba(evento.toolCallId));
-    pi.on("agent_end", () => seguimiento.terminar());
+    pi.on("tool_execution_start", (event) => tracking.uses(event.toolCallId, event.toolName));
+    pi.on("tool_execution_end", (event) => tracking.ends(event.toolCallId));
+    pi.on("agent_end", () => tracking.terminate());
     pi.on("session_shutdown", () => {
         // Primero deja de escribir: el contexto de esta sesión ya no vale.
-        escribir = () => {};
-        seguimiento.terminar();
+        write = () => {};
+        tracking.terminate();
     });
 }

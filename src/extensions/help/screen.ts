@@ -10,57 +10,57 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
 import { Menu } from "../../shared/menu.ts";
-import type { Pantalla } from "./state.ts";
+import type { Screen } from "./state.ts";
 
 // Qué pantalla es un componente de Pi o de qode. Pi pone sus menús en el sitio
 // del editor y no dice cuál es: se reconocen por su clase, que es interna de
 // Pi, así que hay que revisar esto al actualizarlo. El de /mcp no se exporta y
 // se reconoce por su nombre.
-export function pantallaDe(componente: Component): Pantalla {
-    if (componente instanceof Menu) {
-        return componente.id === "comandos" || componente.id === "atajos" ? componente.id : "otra";
+export function screenOf(component: Component): Screen {
+    if (component instanceof Menu) {
+        return component.id === "commands" || component.id === "shortcuts" ? component.id : "other";
     }
-    if (componente instanceof OAuthSelectorComponent || componente instanceof LoginDialogComponent) {
+    if (component instanceof OAuthSelectorComponent || component instanceof LoginDialogComponent) {
         return "login";
     }
-    if (componente instanceof ModelSelectorComponent) {
-        return "modelos";
+    if (component instanceof ModelSelectorComponent) {
+        return "models";
     }
-    if (componente instanceof ThinkingSelectorComponent) {
-        return "razonamiento";
+    if (component instanceof ThinkingSelectorComponent) {
+        return "reasoning";
     }
-    if (componente instanceof SettingsSelectorComponent) {
-        return "ajustes";
+    if (component instanceof SettingsSelectorComponent) {
+        return "settings";
     }
-    if (componente instanceof SessionSelectorComponent) {
-        return "sesiones";
+    if (component instanceof SessionSelectorComponent) {
+        return "sessions";
     }
-    if (componente instanceof TreeSelectorComponent || componente instanceof UserMessageSelectorComponent) {
-        return "arbol";
+    if (component instanceof TreeSelectorComponent || component instanceof UserMessageSelectorComponent) {
+        return "tree";
     }
-    if (componente.constructor.name === "McpManagerView") {
+    if (component.constructor.name === "McpManagerView") {
         return "mcp";
     }
-    return "otra";
+    return "other";
 }
 
 // La pantalla que abre un comando, para reconocer las que Pi muestra con un
 // selector genérico, como la primera de /login.
-const POR_COMANDO: Record<string, Pantalla> = {
+const BY_COMMAND: Record<string, Screen> = {
     login: "login",
     logout: "login",
-    model: "modelos",
-    "scoped-models": "modelos",
-    thinking: "razonamiento",
-    settings: "ajustes",
-    resume: "sesiones",
-    tree: "arbol",
-    fork: "arbol",
+    model: "models",
+    "scoped-models": "models",
+    thinking: "reasoning",
+    settings: "settings",
+    resume: "sessions",
+    tree: "tree",
+    fork: "tree",
     mcp: "mcp",
 };
 
 // `texto` es lo enviado («/login» o «/login anthropic») o el nombre del comando.
-export function pantallaDeComando(texto: string): Pantalla | undefined {
-    const nombre = texto.trim().replace(/^\//, "").split(/\s/)[0] ?? "";
-    return POR_COMANDO[nombre];
+export function commandScreen(text: string): Screen | undefined {
+    const name = text.trim().replace(/^\//, "").split(/\s/)[0] ?? "";
+    return BY_COMMAND[name];
 }

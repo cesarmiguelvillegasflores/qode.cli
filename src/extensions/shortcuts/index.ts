@@ -1,112 +1,112 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import type { EditorComponent, TUI } from "@earendil-works/pi-tui";
-import { TECLAS_ATAJOS, liberarTeclas, teclasDeAccion } from "../../shared/shortcuts.ts";
-import { desplazamientoX } from "../../shared/side.ts";
-import { ANCHO_MENU, Menu } from "../../shared/menu.ts";
-import { componenteConFoco, esEditor, obtenerTui, sinPreguntas } from "../../shared/tui.ts";
-import { transparentar } from "../../shared/transparency.ts";
-import { filtrarAtajos, leerAtajos } from "./catalog.ts";
-import type { Atajo } from "./catalog.ts";
-import { ejecutar } from "./run.ts";
-import { atenderComando } from "./send.ts";
-import { textos } from "./texts.ts";
+import { SHORTCUTS_KEYS, releaseKeys, actionKeys } from "../../shared/shortcuts.ts";
+import { scrollX } from "../../shared/side.ts";
+import { MENU_WIDTH, Menu } from "../../shared/menu.ts";
+import { focusedComponent, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
+import { makeTransparent } from "../../shared/transparency.ts";
+import { filterShortcuts, readShortcuts } from "./catalog.ts";
+import type { Shortcut } from "./catalog.ts";
+import { execute } from "./run.ts";
+import { handleCommand } from "./send.ts";
+import { texts } from "./texts.ts";
 
 // Panel con los atajos de teclado, con Ctrl+K, F1 o /hotkeys; Enter ejecuta el
 // elegido. Sustituye a la lista que Pi escribe en la conversación, que solo
 // está en inglés.
-export function atajos(pi: ExtensionAPI) {
-    let deshacer = () => {};
+export function shortcuts(pi: ExtensionAPI) {
+    let undo = () => {};
 
     pi.on("session_start", (_e, ctx) => {
         if (ctx.mode !== "tui") {
             return;
         }
-        const tui = obtenerTui(ctx);
-        let abierto = false;
+        const tui = getTui(ctx);
+        let isOpen = false;
 
-        function abrir() {
-            const editor = componenteConFoco(tui);
-            if (abierto || !esEditor(editor)) {
+        function open() {
+            const editor = focusedComponent(tui);
+            if (isOpen || !isEditor(editor)) {
                 return;
             }
-            abierto = true;
-            elegir(ctx, tui, editor)
-                .then((atajo) => {
+            isOpen = true;
+            choose(ctx, tui, editor)
+                .then((shortcut) => {
                     // Antes de ejecutarlo: puede ser el que abre este panel.
-                    abierto = false;
-                    if (atajo) {
-                        ejecutar(atajo, tui, editor);
+                    isOpen = false;
+                    if (shortcut) {
+                        execute(shortcut, tui, editor);
                     }
                 })
                 .catch((error: unknown) => {
-                    abierto = false;
+                    isOpen = false;
                     ctx.ui.notify(
-                        textos().fallo(error instanceof Error ? error.message : String(error)),
+                        texts().failure(error instanceof Error ? error.message : String(error)),
                         "error",
                     );
                 });
         }
 
-        const { vigilar, deshacer: soltar } = atenderComando("/hotkeys", abrir);
-        deshacer = soltar;
+        const { watch, undo: release } = handleCommand("/hotkeys", open);
+        undo = release;
 
         // Ctrl+K es de Pi, que avisaría del conflicto con `registerShortcut()`.
-        ctx.ui.onTerminalInput((datos) => {
-            liberarTeclas(getKeybindings());
-            const editor = componenteConFoco(tui);
+        ctx.ui.onTerminalInput((data) => {
+            releaseKeys(getKeybindings());
+            const editor = focusedComponent(tui);
             // En los menús de Pi la tecla conserva su función.
-            if (!esEditor(editor)) {
+            if (!isEditor(editor)) {
                 return undefined;
             }
-            vigilar(editor);
-            if (isKeyRelease(datos) || !TECLAS_ATAJOS.some((tecla) => matchesKey(datos, tecla))) {
+            watch(editor);
+            if (isKeyRelease(data) || !SHORTCUTS_KEYS.some((key) => matchesKey(data, key))) {
                 return undefined;
             }
-            if (!isKeyRepeat(datos)) {
-                abrir();
+            if (!isKeyRepeat(data)) {
+                open();
             }
             return { consume: true };
         });
     });
 
     pi.on("session_shutdown", () => {
-        deshacer();
-        deshacer = () => {};
+        undo();
+        undo = () => {};
     });
 }
 
-function elegir(ctx: ExtensionContext, tui: TUI, editor: EditorComponent) {
+function choose(ctx: ExtensionContext, tui: TUI, editor: EditorComponent) {
     // Fuera del borde del panel se ve la conversación.
-    transparentar(tui);
-    return ctx.ui.custom<Atajo | undefined>(
-        (_tui, theme, _teclas, terminar) =>
+    makeTransparent(tui);
+    return ctx.ui.custom<Shortcut | undefined>(
+        (_tui, theme, _keys, terminate) =>
             new Menu({
                 id: "atajos",
-                elementos: leerAtajos(teclasDeAccion, tui.mode === "fullscreen"),
-                filtrar: filtrarAtajos,
-                teclasDe: ({ teclas }) => teclas,
-                textos: textos().menu,
-                atajos: TECLAS_ATAJOS,
+                items: readShortcuts(actionKeys, tui.mode === "fullscreen"),
+                filter: filterShortcuts,
+                keysOf: ({ keys }) => keys,
+                texts: texts().menu,
+                shortcuts: SHORTCUTS_KEYS,
                 theme,
-                filasTerminal: () => tui.terminal.rows,
-                borde: (texto) => editor.borderColor?.(texto) ?? texto,
+                terminalRows: () => tui.terminal.rows,
+                border: (text) => editor.borderColor?.(text) ?? text,
                 // Tab no hace nada: un atajo no admite argumentos.
-                alElegir: (atajo, accion) => {
-                    if (accion === "confirmar") {
-                        terminar(atajo);
+                onChoose: (shortcut, action) => {
+                    if (action === "confirm") {
+                        terminate(shortcut);
                     }
                 },
-                cerrar: () => terminar(undefined),
+                close: () => terminate(undefined),
             }),
         {
             overlay: true,
             overlayOptions: {
                 anchor: "center",
-                width: ANCHO_MENU,
-                visible: sinPreguntas(tui),
+                width: MENU_WIDTH,
+                visible: noQuestions(tui),
                 // Durante una lección de la ayuda, null va a su izquierda.
-                offsetX: desplazamientoX(ANCHO_MENU, tui.terminal.columns),
+                offsetX: scrollX(MENU_WIDTH, tui.terminal.columns),
             },
         },
     );

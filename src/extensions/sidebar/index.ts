@@ -3,256 +3,256 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRelease, isKeyRepeat, matchesKey, parseKey } from "@earendil-works/pi-tui";
 import type { Component, OverlayOptions, TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
-import { EVENTO_GUARDADO, EVENTO_VER_CAMBIOS } from "../../shared/files.ts";
-import type { AvisoVerCambios } from "../../shared/files.ts";
-import { TECLA_PANEL_CAMBIOS } from "../../shared/shortcuts.ts";
-import { leerCambios } from "../../shared/changes.ts";
-import { editadosPorIa } from "../../shared/edits.ts";
-import { abreviarCarpeta } from "../../shared/folder.ts";
-import { envolver } from "../../shared/wrap.ts";
-import { EVENTO_LAZYGIT, EVENTO_REPOSITORIO, leerRama } from "../../shared/git.ts";
-import { EVENTO_IDIOMA } from "../../shared/language.ts";
-import { modeloReal } from "../../shared/model.ts";
-import { modoActual } from "../../shared/mode.ts";
-import { EVENTO_PROCESOS, EVENTO_VER_PROCESOS } from "../../shared/processes.ts";
-import type { AvisoProcesos, AvisoVerProcesos, Proceso } from "../../shared/processes.ts";
-import { EVENTO_VER_SESIONES, primerMensajeDe, tituloDeSesion } from "../../shared/session.ts";
-import { EVENTO_TAREAS } from "../../shared/tasks.ts";
-import type { AvisoTareas, Tarea } from "../../shared/tasks.ts";
-import { buscarContenedor, componenteConFoco, esEditor, obtenerTui } from "../../shared/tui.ts";
-import { EVENTO_CHAT, EVENTO_ZONAS, claveDeZonas } from "../../shared/zones.ts";
-import type { AvisoChat, AvisoZonas, Zona } from "../../shared/zones.ts";
-import { ANCHO } from "./box.ts";
-import { VER_CAMBIOS, listaDeCambios, reunir } from "./changes.ts";
-import type { ArchivoVisto } from "./changes.ts";
-import { COLUMNAS_MINIMAS, FILAS_MINIMAS, anchoAlLado, dibujarColumna, hayHueco } from "./column.ts";
-import type { Accion, Columna, Contenido } from "./column.ts";
-import type { Estado } from "./status.ts";
-import type { Integracion } from "./integration.ts";
-import { mover, vigente } from "./list.ts";
-import { estadoDe, leerServidores } from "./mcp.ts";
-import { leerPlugins } from "./plugins.ts";
-import { textos } from "./texts.ts";
+import { SAVED_EVENT, SHOW_CHANGES_EVENT } from "../../shared/files.ts";
+import type { ShowChangesNotice } from "../../shared/files.ts";
+import { CHANGES_PANEL_KEY } from "../../shared/shortcuts.ts";
+import { readChanges } from "../../shared/changes.ts";
+import { editedByAi } from "../../shared/edits.ts";
+import { abbreviateFolder } from "../../shared/folder.ts";
+import { wrapMethod } from "../../shared/wrap.ts";
+import { LAZYGIT_EVENT, REPOSITORY_EVENT, readBranch } from "../../shared/git.ts";
+import { LANGUAGE_EVENT } from "../../shared/language.ts";
+import { realModel } from "../../shared/model.ts";
+import { currentMode } from "../../shared/mode.ts";
+import { PROCESSES_EVENT, SHOW_PROCESSES_EVENT } from "../../shared/processes.ts";
+import type { ProcessesNotice, ShowProcessesNotice, ProcessInfo } from "../../shared/processes.ts";
+import { SHOW_SESSIONS_EVENT, firstMessageOf, sessionTitle } from "../../shared/session.ts";
+import { TASKS_EVENT } from "../../shared/tasks.ts";
+import type { TasksNotice, Task } from "../../shared/tasks.ts";
+import { findContainer, focusedComponent, isEditor, getTui } from "../../shared/tui.ts";
+import { CHAT_EVENT, ZONES_EVENT, zonesKey } from "../../shared/zones.ts";
+import type { ChatNotice, ZonesNotice, Zone } from "../../shared/zones.ts";
+import { WIDTH } from "./box.ts";
+import { VIEW_CHANGES, changeList, collect } from "./changes.ts";
+import type { SeenFile } from "./changes.ts";
+import { MIN_COLUMNS, MIN_ROWS, widthBeside, drawColumn, hasRoom } from "./column.ts";
+import type { Action, Column, Content } from "./column.ts";
+import type { Status } from "./status.ts";
+import type { Integration } from "./integration.ts";
+import { move, isCurrent } from "./list.ts";
+import { statusOf, readServers } from "./mcp.ts";
+import { readPlugins } from "./plugins.ts";
+import { texts } from "./texts.ts";
 
 // Por si algo cambia desde fuera: el usuario edita, confirma o toca /mcp.
-const CADA = 15_000;
+const EVERY = 15_000;
 // Un servidor MCP que se está conectando se mira más a menudo.
-const CADA_CONEXION = 1000;
+const EVERY_CONNECTION = 1000;
 // Lo que se espera, al abrir, a los servidores que no dicen que se están
 // conectando: los que declaran sus herramientas al modelo (`direct`).
-const ARRANQUE = 30_000;
+const STARTUP = 30_000;
 
 // La barra superior ocupa la primera fila, y otra libre los separa.
-const FILA = 2;
+const ROW = 2;
 // La columna libre entre la conversación y los paneles va en el overlay: si no,
 // Pi alarga sobre ella el fondo de los mensajes, solo en las filas del overlay.
-const MARGEN = 1;
+const MARGIN = 1;
 
 // Una columna a la derecha, de la barra superior al final de la pantalla, con los
 // paneles: STATS (proyecto, modelo, modo, sesión e integraciones), los cambios
 // y, si hay, los procesos en segundo plano y los todos. Pi no tiene columnas: todo lo suyo, también el
 // chat, se dibuja más estrecho y los paneles son un overlay en el hueco.
-export function lateral(pi: ExtensionAPI) {
-    let abierto = false;
-    let tareas: readonly Tarea[] = [];
-    let procesos: readonly Proceso[] = [];
-    let redibujar = () => {};
-    let deshacer = () => {};
+export function sidebar(pi: ExtensionAPI) {
+    let isOpen = false;
+    let tasks: readonly Task[] = [];
+    let processes: readonly ProcessInfo[] = [];
+    let redraw = () => {};
+    let undo = () => {};
 
     // Con el teclado en la lista de cambios, el archivo en el que está.
-    let foco: Contenido["foco"];
+    let focusTarget: Content["focus"];
 
-    pi.events.on(EVENTO_CHAT, (datos) => {
+    pi.events.on(CHAT_EVENT, (data) => {
         // En la portada solo están la barra y la tarjeta. Sale a la vez que el
         // chat, para que este ya aparezca con su ancho.
-        abierto = (datos as AvisoChat).estado !== "portada";
-        redibujar();
+        isOpen = (data as ChatNotice).status !== "cover";
+        redraw();
     });
-    pi.events.on(EVENTO_TAREAS, (datos) => {
-        tareas = (datos as AvisoTareas).tareas;
-        redibujar();
+    pi.events.on(TASKS_EVENT, (data) => {
+        tasks = (data as TasksNotice).tasks;
+        redraw();
     });
-    pi.events.on(EVENTO_PROCESOS, (datos) => {
-        procesos = (datos as AvisoProcesos).procesos;
-        redibujar();
+    pi.events.on(PROCESSES_EVENT, (data) => {
+        processes = (data as ProcessesNotice).processes;
+        redraw();
     });
 
     pi.on("session_start", (_e, ctx) => {
         if (ctx.mode !== "tui") {
             return;
         }
-        const tui = obtenerTui(ctx);
-        redibujar = () => tui.requestRender();
-        const lector = leerDatos(ctx);
-        const cabe = () => hayHueco(tui.terminal.columns, tui.terminal.rows);
-        const seVe = () => abierto && cabe();
-        const contenido = (): Contenido => ({
-            estado: lector.leer(),
-            tareas,
-            procesos,
-            archivos: lector.archivos(),
-            foco,
+        const tui = getTui(ctx);
+        redraw = () => tui.requestRender();
+        const reader = readData(ctx);
+        const fits = () => hasRoom(tui.terminal.columns, tui.terminal.rows);
+        const isSeen = () => isOpen && fits();
+        const content = (): Content => ({
+            status: reader.read(),
+            tasks,
+            processes,
+            files: reader.files(),
+            focus: focusTarget,
         });
 
-        const estrechar = (total: number) => (seVe() ? anchoAlLado(total, tui.terminal.columns) : total);
+        const narrowDown = (total: number) => (isSeen() ? widthBeside(total, tui.terminal.columns) : total);
         // Todo lo que dibuja Pi: la conversación, lo que hace el agente, el chat
         // (o la pregunta que haya en su sitio) y el pie. Por fuera de las capas
         // de `chat`, que así ya recibe el ancho que queda.
-        const capas = tui.children.flatMap((parte) => [
-            envolver(parte, "render", (dibujar) => (total) => dibujar(estrechar(total))),
-            envolver(parte, "handleMouse", (atender) => (evento: TuiMouseEvent) => {
-                const width = estrechar(evento.width);
-                return evento.x < width ? atender({ ...evento, width }) : undefined;
+        const layers = tui.children.flatMap((part) => [
+            wrapMethod(part, "render", (draw) => (total) => draw(narrowDown(total))),
+            wrapMethod(part, "handleMouse", (handleEvent) => (event: TuiMouseEvent) => {
+                const width = narrowDown(event.width);
+                return event.x < width ? handleEvent({ ...event, width }) : undefined;
             }),
         ]);
-        const elEditor = () => buscarContenedor(tui)?.children.find(esEditor);
-        const enElChat = () => esEditor(componenteConFoco(tui));
+        const theEditor = () => findContainer(tui)?.children.find(isEditor);
+        const inChat = () => isEditor(focusedComponent(tui));
 
-        const soltar = () => {
-            if (foco) {
-                foco = undefined;
-                columna.soltar(elEditor() ?? null);
+        const release = () => {
+            if (focusTarget) {
+                focusTarget = undefined;
+                column.release(theEditor() ?? null);
             }
         };
         // El atajo o el comando de los cambios: toma el teclado, y otra vez lo suelta.
-        alternarCambios = () => {
-            if (!cabe()) {
-                ctx.ui.notify(textos().noCabe(COLUMNAS_MINIMAS, FILAS_MINIMAS), "info");
-            } else if (foco) {
-                soltar();
+        toggleChanges = () => {
+            if (!fits()) {
+                ctx.ui.notify(texts().doesNotFit(MIN_COLUMNS, MIN_ROWS), "info");
+            } else if (focusTarget) {
+                release();
             } else {
-                foco = { opcion: undefined };
-                columna.tomar();
-                redibujar();
+                focusTarget = { option: undefined };
+                column.take();
+                redraw();
             }
         };
-        const hacer = (accion: Accion) => {
-            soltar();
-            if (accion.tipo === "sesiones") {
-                pi.events.emit(EVENTO_VER_SESIONES, undefined);
-            } else if (accion.tipo === "lazygit") {
-                pi.events.emit(EVENTO_LAZYGIT, undefined);
-            } else if (accion.tipo === "procesos") {
-                const { tipo: _tipo, ...aviso } = accion;
-                pi.events.emit(EVENTO_VER_PROCESOS, aviso satisfies AvisoVerProcesos);
+        const make = (action: Action) => {
+            release();
+            if (action.kind === "sessions") {
+                pi.events.emit(SHOW_SESSIONS_EVENT, undefined);
+            } else if (action.kind === "lazygit") {
+                pi.events.emit(LAZYGIT_EVENT, undefined);
+            } else if (action.kind === "processes") {
+                const { kind: _type, ...notice } = action;
+                pi.events.emit(SHOW_PROCESSES_EVENT, notice satisfies ShowProcessesNotice);
             } else {
-                const aviso: AvisoVerCambios = accion.opcion === VER_CAMBIOS ? {} : { ruta: accion.opcion };
-                pi.events.emit(EVENTO_VER_CAMBIOS, aviso);
+                const notice: ShowChangesNotice = action.option === VIEW_CHANGES ? {} : { path: action.option };
+                pi.events.emit(SHOW_CHANGES_EVENT, notice);
             }
         };
-        const columna = poner(tui, ctx, { seVe, contenido, alPulsar: hacer });
+        const column = put(tui, ctx, { isSeen, content, onPress: make });
 
         // Con el teclado en los cambios. Lo que no es suyo vuelve al chat, para que
         // escribir o abrir un menú no exija salir antes.
-        const enLaLista = (datos: string, { opcion }: NonNullable<typeof foco>) => {
-            const lista = listaDeCambios(lector.archivos(), ctx.ui.theme);
-            const teclas = getKeybindings();
-            if (!seVe()) {
-                soltar();
+        const inList = (data: string, { option }: NonNullable<typeof focusTarget>) => {
+            const list = changeList(reader.files(), ctx.ui.theme);
+            const keys = getKeybindings();
+            if (!isSeen()) {
+                release();
                 return undefined;
             }
-            const elegida = vigente(lista, opcion);
-            const ir = (pasos: number) => {
-                foco = { opcion: mover(lista, elegida, pasos) };
-                redibujar();
+            const chosen = isCurrent(list, option);
+            const go = (steps: number) => {
+                focusTarget = { option: move(list, chosen, steps) };
+                redraw();
             };
-            if (teclas.matches(datos, "tui.select.cancel")) {
-                soltar();
-            } else if (teclas.matches(datos, "tui.select.up")) {
-                ir(-1);
-            } else if (teclas.matches(datos, "tui.select.down")) {
-                ir(1);
-            } else if (matchesKey(datos, "home")) {
-                ir(-Infinity);
-            } else if (matchesKey(datos, "end")) {
-                ir(Infinity);
-            } else if (teclas.matches(datos, "tui.select.confirm")) {
-                if (elegida !== undefined && !isKeyRepeat(datos)) {
-                    hacer({ tipo: "cambio", opcion: elegida });
+            if (keys.matches(data, "tui.select.cancel")) {
+                release();
+            } else if (keys.matches(data, "tui.select.up")) {
+                go(-1);
+            } else if (keys.matches(data, "tui.select.down")) {
+                go(1);
+            } else if (matchesKey(data, "home")) {
+                go(-Infinity);
+            } else if (matchesKey(data, "end")) {
+                go(Infinity);
+            } else if (keys.matches(data, "tui.select.confirm")) {
+                if (chosen !== undefined && !isKeyRepeat(data)) {
+                    make({ kind: "change", option: chosen });
                 }
             } else {
-                if (parseKey(datos) !== undefined || datos.startsWith("\x1b[200~")) {
-                    soltar();
+                if (parseKey(data) !== undefined || data.startsWith("\x1b[200~")) {
+                    release();
                 }
                 return undefined;
             }
             return { consume: true };
         };
         // Pi quita este oyente con la sesión.
-        ctx.ui.onTerminalInput((datos) => {
-            if (isKeyRelease(datos)) {
+        ctx.ui.onTerminalInput((data) => {
+            if (isKeyRelease(data)) {
                 return undefined;
             }
             // Una pregunta de permiso, por ejemplo, se queda con el teclado.
-            if (foco && !columna.enfocada()) {
-                foco = undefined;
+            if (focusTarget && !column.focusedOne()) {
+                focusTarget = undefined;
             }
             // En los menús las teclas son suyas. En la portada, `chat` lo abre
             // antes con cualquier tecla.
-            if (!abierto || (!foco && !enElChat())) {
+            if (!isOpen || (!focusTarget && !inChat())) {
                 return undefined;
             }
-            if (!matchesKey(datos, TECLA_PANEL_CAMBIOS)) {
-                return foco && enLaLista(datos, foco);
+            if (!matchesKey(data, CHANGES_PANEL_KEY)) {
+                return focusTarget && inList(data, focusTarget);
             }
-            if (!isKeyRepeat(datos)) {
-                alternarCambios();
+            if (!isKeyRepeat(data)) {
+                toggleChanges();
             }
             return { consume: true };
         });
-        deshacer = () => {
-            capas.forEach((quitar) => quitar());
-            foco = undefined;
-            columna.quitar();
-            lector.detener();
+        undo = () => {
+            layers.forEach((remove) => remove());
+            focusTarget = undefined;
+            column.remove();
+            reader.stop();
         };
     });
 
     pi.on("session_shutdown", () => {
-        deshacer();
-        deshacer = () => {};
-        redibujar = () => {};
-        alternarCambios = () => {};
+        undo();
+        undo = () => {};
+        redraw = () => {};
+        toggleChanges = () => {};
     });
 
-    let alternarCambios = () => {};
-    function registrar() {
+    let toggleChanges = () => {};
+    function register() {
         pi.registerCommand("qode:changes-panel", {
-            description: textos().elegirCambio,
-            handler: async () => alternarCambios(),
+            description: texts().chooseChange,
+            handler: async () => toggleChanges(),
         });
     }
-    registrar();
-    pi.events.on(EVENTO_IDIOMA, registrar);
+    register();
+    pi.events.on(LANGUAGE_EVENT, register);
 
-    function poner(
+    function put(
         tui: TUI,
         ctx: ExtensionContext,
-        { seVe, contenido, alPulsar }: {
-            seVe: () => boolean;
-            contenido: () => Contenido;
-            alPulsar: (accion: Accion) => void;
+        { isSeen, content, onPress }: {
+            isSeen: () => boolean;
+            content: () => Content;
+            onPress: (action: Action) => void;
         },
     ) {
-        let columna: Columna = { lineas: [], zonas: [], botones: [] };
-        let zonasAvisadas = "";
+        let column: Column = { lines: [], zones: [], buttons: [] };
+        let announcedZones = "";
 
-        const avisarZonas = (zonas: Zona[]) => {
-            const clave = claveDeZonas(zonas);
-            if (clave !== zonasAvisadas) {
-                zonasAvisadas = clave;
-                pi.events.emit(EVENTO_ZONAS, { origen: "lateral", zonas } satisfies AvisoZonas);
+        const announceZones = (zones: Zone[]) => {
+            const settingKey = zonesKey(zones);
+            if (settingKey !== announcedZones) {
+                announcedZones = settingKey;
+                pi.events.emit(ZONES_EVENT, { origin: "sidebar", zones } satisfies ZonesNotice);
             }
         };
-        const opciones: OverlayOptions = {
+        const options: OverlayOptions = {
             anchor: "top-right",
-            width: MARGEN + ANCHO,
-            margin: { top: FILA, right: 1 },
+            width: MARGIN + WIDTH,
+            margin: { top: ROW, right: 1 },
             nonCapturing: true,
             visible: () => {
-                const visible = seVe();
+                const visible = isSeen();
                 if (!visible) {
-                    avisarZonas([]);
+                    announceZones([]);
                 }
                 return visible;
             },
@@ -263,197 +263,197 @@ export function lateral(pi: ExtensionAPI) {
                     const { columns, rows } = tui.terminal;
                     const { theme } = ctx.ui;
                     // Con un menú delante, el editor sigue en el contenedor.
-                    const editor = buscarContenedor(tui)?.children.find(esEditor);
-                    columna = dibujarColumna(
-                        contenido(),
-                        rows - FILA,
+                    const editor = findContainer(tui)?.children.find(isEditor);
+                    column = drawColumn(
+                        content(),
+                        rows - ROW,
                         theme,
-                        (texto) => editor?.borderColor?.(texto) ?? theme.fg("border", texto),
+                        (text) => editor?.borderColor?.(text) ?? theme.fg("border", text),
                     );
-                    const col = columns - ANCHO - 1;
-                    avisarZonas(
-                        columna.zonas.map((zona) => ({ ...zona, fila: zona.fila + FILA, col: zona.col + col })),
+                    const col = columns - WIDTH - 1;
+                    announceZones(
+                        column.zones.map((zone) => ({ ...zone, row: zone.row + ROW, col: zone.col + col })),
                     );
-                    return columna.lineas.map((linea) => " ".repeat(MARGEN) + linea);
+                    return column.lines.map((line) => " ".repeat(MARGIN) + line);
                 },
                 invalidate() {},
                 // Lo que no atiende, como la rueda, llega a la conversación.
-                handleMouse(evento) {
-                    const x = evento.x - MARGEN;
-                    const boton = columna.botones.find(
-                        ({ fila, col, ancho, alto }) =>
-                            evento.y >= fila &&
-                            evento.y < fila + alto &&
+                handleMouse(event) {
+                    const x = event.x - MARGIN;
+                    const button = column.buttons.find(
+                        ({ row, col, width, height }) =>
+                            event.y >= row &&
+                            event.y < row + height &&
                             x >= col &&
-                            x < col + ancho,
+                            x < col + width,
                     );
                     if (
-                        !boton ||
-                        evento.button !== "left" ||
-                        (evento.type !== "press" && evento.type !== "click")
+                        !button ||
+                        event.button !== "left" ||
+                        (event.type !== "press" && event.type !== "click")
                     ) {
                         return undefined;
                     }
-                    if (evento.type === "click") {
-                        alPulsar(boton.accion);
+                    if (event.type === "click") {
+                        onPress(button.action);
                     }
                     return { handled: true };
                 },
             },
-            opciones,
+            options,
         );
         return {
-            tomar: () => overlay.focus(),
-            soltar: (target: Component | null) => overlay.unfocus({ target }),
-            enfocada: () => overlay.isFocused(),
-            quitar: () => {
+            take: () => overlay.focus(),
+            release: (target: Component | null) => overlay.unfocus({ target }),
+            focusedOne: () => overlay.isFocused(),
+            remove: () => {
                 overlay.hide();
-                avisarZonas([]);
+                announceZones([]);
             },
         };
     }
 
     // Lee en segundo plano lo que enseña el panel. El modelo y el modo se miran
     // al dibujar: quien los cambia ya redibuja la pantalla.
-    function leerDatos(ctx: ExtensionContext) {
-        const carpeta = abreviarCarpeta(ctx.cwd);
+    function readData(ctx: ExtensionContext) {
+        const folder = abbreviateFolder(ctx.cwd);
         // La raíz no tiene nombre.
-        const proyecto = basename(ctx.cwd) || ctx.cwd;
-        const ejecutar = pi.exec.bind(pi);
-        const empezado = Date.now();
-        let activo = true;
-        let rama: string | undefined;
-        let archivos: ArchivoVisto[] | undefined;
-        let conGit = false;
-        let servidores: string[] = [];
-        let mcp: Integracion[] = [];
-        const pendientes = new Set<string>();
+        const project = basename(ctx.cwd) || ctx.cwd;
+        const execute = pi.exec.bind(pi);
+        const started = Date.now();
+        let isActive = true;
+        let branch: string | undefined;
+        let files: SeenFile[] | undefined;
+        let withGit = false;
+        let servers: string[] = [];
+        let mcp: Integration[] = [];
+        const pendingOnes = new Set<string>();
         // No cambia una vez escrito.
-        let primerMensaje: string | undefined;
-        let plugins: Integracion[] = [];
+        let firstMessageText: string | undefined;
+        let plugins: Integration[] = [];
 
         // Nunca dos veces a la vez: un aviso que llega durante una lectura la
         // repite al terminar.
-        const deUnaEnUna = (leer: () => Promise<void>) => {
-            let leyendo = false;
-            let repetir = false;
-            return async function leerOtra(): Promise<void> {
-                if (leyendo) {
-                    repetir = true;
+        const oneByOne = (read: () => Promise<void>) => {
+            let isReading = false;
+            let repeat = false;
+            return async function readOther(): Promise<void> {
+                if (isReading) {
+                    repeat = true;
                     return;
                 }
-                leyendo = true;
+                isReading = true;
                 try {
-                    await leer();
+                    await read();
                 } catch {
                     // Se queda lo que se sabía.
                 } finally {
-                    leyendo = false;
+                    isReading = false;
                 }
-                if (activo) {
-                    redibujar();
-                    if (repetir) {
-                        repetir = false;
-                        await leerOtra();
+                if (isActive) {
+                    redraw();
+                    if (repeat) {
+                        repeat = false;
+                        await readOther();
                     }
                 }
             };
         };
 
-        const mirarGit = deUnaEnUna(async () => {
-            const [nuevaRama, leidos] = await Promise.all([
-                leerRama(ejecutar, ctx.cwd),
-                leerCambios(ejecutar, ctx.cwd),
+        const checkGit = oneByOne(async () => {
+            const [newBranch, readItems] = await Promise.all([
+                readBranch(execute, ctx.cwd),
+                readChanges(execute, ctx.cwd),
             ]);
-            rama = nuevaRama;
+            branch = newBranch;
             // Si git no responde a tiempo, se queda lo que se sabía.
-            if (!leidos && conGit) {
+            if (!readItems && withGit) {
                 return;
             }
-            conGit = leidos !== undefined;
-            archivos = reunir(editadosPorIa(ctx.sessionManager.getBranch(), ctx.cwd), leidos, ctx.cwd);
+            withGit = readItems !== undefined;
+            files = collect(editedByAi(ctx.sessionManager.getBranch(), ctx.cwd), readItems, ctx.cwd);
         });
 
-        const mirarConexiones = () => {
-            const empezando = Date.now() - empezado < ARRANQUE;
-            const nuevos = servidores.map((nombre): Integracion => {
-                const estado = estadoDe(nombre, pi);
-                if (estado === "conectando") {
-                    pendientes.add(nombre);
+        const checkConnections = () => {
+            const starting = Date.now() - started < STARTUP;
+            const freshItems = servers.map((name): Integration => {
+                const status = statusOf(name, pi);
+                if (status === "connecting") {
+                    pendingOnes.add(name);
                 }
                 // Si estuvo pendiente y ya no lo está, falló.
-                const esperar = estado === "caida" && empezando && !pendientes.has(nombre);
-                return { nombre, estado: esperar ? "conectando" : estado };
+                const wait = status === "down" && starting && !pendingOnes.has(name);
+                return { name, status: wait ? "connecting" : status };
             });
-            if (JSON.stringify(nuevos) !== JSON.stringify(mcp)) {
-                mcp = nuevos;
-                redibujar();
+            if (JSON.stringify(freshItems) !== JSON.stringify(mcp)) {
+                mcp = freshItems;
+                redraw();
             }
         };
-        const mirarIntegraciones = deUnaEnUna(async () => {
-            const donde = { carpetaPi: getAgentDir(), proyecto: ctx.cwd, confiado: ctx.isProjectTrusted() };
+        const checkIntegrations = oneByOne(async () => {
+            const where = { piFolder: getAgentDir(), project: ctx.cwd, trusted: ctx.isProjectTrusted() };
             // Con --no-mcp no hay /mcp, y ningún servidor se conecta.
-            const conMcp = pi.getCommands().some(({ name }) => name === "mcp");
-            servidores = conMcp ? await leerServidores(donde, pi.getMcpServers()) : [];
-            if (activo) {
-                mirarConexiones();
-                plugins = await leerPlugins(donde);
+            const withMcp = pi.getCommands().some(({ name }) => name === "mcp");
+            servers = withMcp ? await readServers(where, pi.getMcpServers()) : [];
+            if (isActive) {
+                checkConnections();
+                plugins = await readPlugins(where);
             }
         });
 
-        const mirarTodo = () => {
-            void mirarGit();
-            void mirarIntegraciones();
+        const checkAll = () => {
+            void checkGit();
+            void checkIntegrations();
         };
-        mirarTodo();
-        const relojes = [
-            setInterval(mirarTodo, CADA),
+        checkAll();
+        const clocks = [
+            setInterval(checkAll, EVERY),
             setInterval(() => {
-                if (mcp.some(({ estado }) => estado === "conectando")) {
-                    mirarConexiones();
+                if (mcp.some(({ status }) => status === "connecting")) {
+                    checkConnections();
                 }
-            }, CADA_CONEXION),
+            }, EVERY_CONNECTION),
         ];
         // Que no impidan a qode terminar.
-        relojes.forEach((reloj) => reloj.unref());
-        releerGit = () => void mirarGit();
+        clocks.forEach((clock) => clock.unref());
+        rereadGit = () => void checkGit();
 
         return {
-            leer: (): Estado => {
-                const modelo = modeloReal(ctx);
+            read: (): Status => {
+                const model = realModel(ctx);
                 const { sessionManager } = ctx;
-                primerMensaje ??= primerMensajeDe(sessionManager.getEntries());
+                firstMessageText ??= firstMessageOf(sessionManager.getEntries());
                 return {
-                    proyecto,
-                    carpeta,
-                    rama,
-                    modelo: modelo?.id,
-                    nivel: modelo?.reasoning ? pi.getThinkingLevel() : undefined,
-                    modo: modoActual(),
-                    sesion: tituloDeSesion(sessionManager.getSessionName(), primerMensaje ?? ""),
+                    project,
+                    folder,
+                    branch,
+                    model: model?.id,
+                    level: model?.reasoning ? pi.getThinkingLevel() : undefined,
+                    mode: currentMode(),
+                    session: sessionTitle(sessionManager.getSessionName(), firstMessageText ?? ""),
                     mcp,
                     plugins,
                 };
             },
-            detener: () => {
-                activo = false;
-                relojes.forEach((reloj) => clearInterval(reloj));
-                releerGit = () => {};
+            stop: () => {
+                isActive = false;
+                clocks.forEach((clock) => clearInterval(clock));
+                rereadGit = () => {};
             },
-            archivos: () => archivos,
+            files: () => files,
         };
     }
 
     // Momentos en que pueden haber cambiado los archivos o la rama.
-    let releerGit = () => {};
-    pi.on("tool_result", () => releerGit());
+    let rereadGit = () => {};
+    pi.on("tool_result", () => rereadGit());
     // Al acabar el turno, Pi ya apuntó en la sesión lo que editó el agente.
-    pi.on("turn_end", () => releerGit());
-    pi.on("agent_end", () => releerGit());
-    pi.events.on(EVENTO_GUARDADO, () => releerGit());
-    pi.events.on(EVENTO_REPOSITORIO, () => releerGit());
-    pi.on("input", () => releerGit());
+    pi.on("turn_end", () => rereadGit());
+    pi.on("agent_end", () => rereadGit());
+    pi.events.on(SAVED_EVENT, () => rereadGit());
+    pi.events.on(REPOSITORY_EVENT, () => rereadGit());
+    pi.on("input", () => rereadGit());
 
     // Al cambiar el nombre de la sesión.
-    pi.on("session_info_changed", () => redibujar());
+    pi.on("session_info_changed", () => redraw());
 }

@@ -4,92 +4,92 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const RAIZ = fileURLToPath(new URL("../..", import.meta.url));
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 // Lo que solo está en dev va con su dirección completa: a main no llega.
-const EN_DEV = /^https:\/\/github\.com\/cesarmiguelvillegasflores\/qode\.cli\/(?:blob|tree)\/dev\//;
-const EN_MAIN = /^(?:(?:docs\/)?README(?:\.es)?\.md|CHANGELOG(?:\.es)?\.md|LICENSE|(?:assets|rules|skills|docs\/en|docs\/es)\/.+)$/;
+const IN_DEV = /^https:\/\/github\.com\/cesarmiguelvillegasflores\/qode\.cli\/(?:blob|tree)\/dev\//;
+const IN_MAIN = /^(?:(?:docs\/)?README(?:\.es)?\.md|CHANGELOG(?:\.es)?\.md|LICENSE|(?:assets|rules|skills|docs\/en|docs\/es)\/.+)$/;
 
-const leer = (archivo: string) => readFileSync(join(RAIZ, archivo), "utf8");
-const paginas = (carpeta: string) =>
-    readdirSync(join(RAIZ, carpeta), { recursive: true, encoding: "utf8" })
-        .filter((nombre) => nombre.endsWith(".md"))
-        .map((nombre) => `${carpeta}/${nombre.replaceAll("\\", "/")}`)
+const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
+const pages = (folder: string) =>
+    readdirSync(join(ROOT, folder), { recursive: true, encoding: "utf8" })
+        .filter((name) => name.endsWith(".md"))
+        .map((name) => `${folder}/${name.replaceAll("\\", "/")}`)
         .sort();
 
-const TODAS = [
-    ...["README", "CONTRIBUTING", "CHANGELOG", "docs/README"].flatMap((nombre) => [`${nombre}.md`, `${nombre}.es.md`]),
-    ...paginas("docs/en"),
-    ...paginas("docs/es"),
+const ALL_PAGES = [
+    ...["README", "CONTRIBUTING", "CHANGELOG", "docs/README"].flatMap((name) => [`${name}.md`, `${name}.es.md`]),
+    ...pages("docs/en"),
+    ...pages("docs/es"),
 ];
 
 // Sin los bloques de código, donde un paréntesis no es un enlace.
-const prosa = (texto: string) => texto.replace(/^```[^]*?^```/gm, "");
+const prose = (text: string) => text.replace(/^```[^]*?^```/gm, "");
 
-const enlaces = (texto: string) =>
-    [...prosa(texto).matchAll(/\]\(([^)\s]+)\)|(?:src|srcset|href)="([^"]+)"/g)].map(([, uno, otro]) => (uno ?? otro)!);
+const links = (text: string) =>
+    [...prose(text).matchAll(/\]\(([^)\s]+)\)|(?:src|srcset|href)="([^"]+)"/g)].map(([, oneItem, other]) => (oneItem ?? other)!);
 
 // Como los pone GitHub en cada título.
-const anclas = (texto: string) =>
-    [...prosa(texto).matchAll(/^#+ (.+)$/gm)].map(([, titulo]) =>
-        titulo!.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replaceAll(" ", "-"),
+const anchorIds = (text: string) =>
+    [...prose(text).matchAll(/^#+ (.+)$/gm)].map(([, title]) =>
+        title!.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replaceAll(" ", "-"),
     );
 
 test("ningún enlace ni imagen de la documentación está roto", () => {
-    for (const pagina of TODAS) {
-        for (const enlace of enlaces(leer(pagina))) {
-            const [ruta, ancla] = enlace.replace(EN_DEV, "/").split("#") as [string, string?];
-            if (/^[a-z]+:/.test(ruta)) {
+    for (const page of ALL_PAGES) {
+        for (const link of links(read(page))) {
+            const [path, anchorId] = link.replace(IN_DEV, "/").split("#") as [string, string?];
+            if (/^[a-z]+:/.test(path)) {
                 continue;
             }
-            const destino = ruta === "" ? pagina : ruta.startsWith("/") ? ruta.slice(1) : join(dirname(pagina), ruta);
-            assert.ok(existsSync(join(RAIZ, destino)), `${pagina}: ${enlace}`);
-            if (ancla !== undefined) {
-                assert.ok(anclas(leer(destino)).includes(ancla), `${pagina}: ${enlace}`);
+            const target = path === "" ? page : path.startsWith("/") ? path.slice(1) : join(dirname(page), path);
+            assert.ok(existsSync(join(ROOT, target)), `${page}: ${link}`);
+            if (anchorId !== undefined) {
+                assert.ok(anchorIds(read(target)).includes(anchorId), `${page}: ${link}`);
             }
         }
     }
 });
 
 test("las páginas de main solo enlazan entre ellas lo que hay en main", () => {
-    for (const pagina of TODAS.filter((suya) => EN_MAIN.test(suya))) {
-        for (const enlace of enlaces(leer(pagina))) {
-            const destino = join(dirname(pagina), enlace.split("#")[0]!).replaceAll("\\", "/");
-            assert.ok(/^(https?:|#)/.test(enlace) || EN_MAIN.test(destino), `${pagina}: ${enlace}`);
+    for (const page of ALL_PAGES.filter((theirOne) => IN_MAIN.test(theirOne))) {
+        for (const link of links(read(page))) {
+            const target = join(dirname(page), link.split("#")[0]!).replaceAll("\\", "/");
+            assert.ok(/^(https?:|#)/.test(link) || IN_MAIN.test(target), `${page}: ${link}`);
         }
     }
 });
 
 test("cada página está en los dos idiomas, con los mismos apartados e imágenes", () => {
-    const forma = (pagina: string) => {
-        const texto = leer(pagina);
+    const shape = (page: string) => {
+        const text = read(page);
         return {
-            titulos: [...prosa(texto).matchAll(/^(#+) /gm)].map(([, nivel]) => nivel),
-            filas: (texto.match(/^\|/gm) ?? []).length,
-            capturas: enlaces(texto).filter((enlace) => enlace.endsWith(".webp")).map((enlace) => enlace.split("/").at(-1)),
+            titles: [...prose(text).matchAll(/^(#+) /gm)].map(([, level]) => level),
+            rows: (text.match(/^\|/gm) ?? []).length,
+            captures: links(text).filter((link) => link.endsWith(".webp")).map((link) => link.split("/").at(-1)),
         };
     };
-    const parejas = TODAS.filter((pagina) => pagina.startsWith("docs/en/") || (!pagina.startsWith("docs/es/") && !pagina.endsWith(".es.md")));
-    const vistas = new Set<string>();
-    for (const pagina of parejas) {
-        const suya = pagina.startsWith("docs/en/")
-            ? join(dirname(pagina), enlaces(leer(pagina)).find((enlace) => enlace.includes("/es/"))!).replaceAll("\\", "/")
-            : pagina.replace(/\.md$/, ".es.md");
-        vistas.add(suya);
-        assert.deepEqual(forma(suya), forma(pagina), suya);
+    const pairs = ALL_PAGES.filter((page) => page.startsWith("docs/en/") || (!page.startsWith("docs/es/") && !page.endsWith(".es.md")));
+    const views = new Set<string>();
+    for (const page of pairs) {
+        const theirOne = page.startsWith("docs/en/")
+            ? join(dirname(page), links(read(page)).find((link) => link.includes("/es/"))!).replaceAll("\\", "/")
+            : page.replace(/\.md$/, ".es.md");
+        views.add(theirOne);
+        assert.deepEqual(shape(theirOne), shape(page), theirOne);
     }
-    assert.deepEqual(paginas("docs/es").filter((pagina) => !vistas.has(pagina)), []);
+    assert.deepEqual(pages("docs/es").filter((page) => !views.has(page)), []);
 });
 
 test("el índice lleva a todas las páginas", () => {
-    for (const [indice, carpeta] of [["docs/README.md", "docs/en"], ["docs/README.es.md", "docs/es"]] as const) {
-        const suyos = enlaces(leer(indice)).map((enlace) => `docs/${enlace}`);
-        assert.deepEqual(paginas(carpeta).filter((pagina) => !suyos.includes(pagina)), []);
+    for (const [index, folder] of [["docs/README.md", "docs/en"], ["docs/README.es.md", "docs/es"]] as const) {
+        const theirItems = links(read(index)).map((link) => `docs/${link}`);
+        assert.deepEqual(pages(folder).filter((page) => !theirItems.includes(page)), []);
     }
 });
 
 test("la versión de package.json es la última de los dos registros de cambios", () => {
-    const versiones = (archivo: string) => [...leer(archivo).matchAll(/^## \[(.+?)\] - (\S+)$/gm)].map(([, version, fecha]) => [version, fecha]);
-    const { version } = JSON.parse(leer("package.json")) as { version: string };
-    assert.deepEqual(versiones("CHANGELOG.es.md"), versiones("CHANGELOG.md"));
-    assert.equal(versiones("CHANGELOG.md")[0]![0], version);
+    const versionList = (file: string) => [...read(file).matchAll(/^## \[(.+?)\] - (\S+)$/gm)].map(([, version, date]) => [version, date]);
+    const { version } = JSON.parse(read("package.json")) as { version: string };
+    assert.deepEqual(versionList("CHANGELOG.es.md"), versionList("CHANGELOG.md"));
+    assert.equal(versionList("CHANGELOG.md")[0]![0], version);
 });

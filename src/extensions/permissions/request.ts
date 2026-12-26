@@ -1,124 +1,124 @@
 import { relative, sep } from "node:path";
 import { isToolCallEventType } from "@earendil-works/pi-coding-agent";
 import type { ToolCallEvent } from "@earendil-works/pi-coding-agent";
-import { HERRAMIENTA_PLAN } from "../../shared/mode.ts";
-import { HERRAMIENTA_PREGUNTA } from "../../shared/question.ts";
-import { ejecutaComandos } from "../../shared/shell.ts";
-import { HERRAMIENTA_TAREAS } from "../../shared/tasks.ts";
-import { escapar } from "../../shared/text.ts";
-import type { Clase } from "./decision.ts";
-import { ARCHIVO_PERMISOS } from "./saved.ts";
-import { esPeligroso } from "./dangerous.ts";
-import { raizReal, ubicar } from "./paths.ts";
-import type { Ubicacion } from "./paths.ts";
-import { esSensible, nombraSensible } from "./sensitive.ts";
-import { esSoloLectura } from "./readOnly.ts";
-import { textos } from "./texts.ts";
+import { PLAN_TOOL } from "../../shared/mode.ts";
+import { QUESTION_TOOL } from "../../shared/question.ts";
+import { runsCommands } from "../../shared/shell.ts";
+import { TASKS_TOOL } from "../../shared/tasks.ts";
+import { escapeText } from "../../shared/text.ts";
+import type { Classroom } from "./decision.ts";
+import { OLD_PERMISSIONS_FILE, PERMISSIONS_FILE } from "./saved.ts";
+import { isDangerous } from "./dangerous.ts";
+import { realRoot, locate } from "./paths.ts";
+import type { Location } from "./paths.ts";
+import { isSensitive, namesSensitive } from "./sensitive.ts";
+import { isReadOnly } from "./readOnly.ts";
+import { texts } from "./texts.ts";
 
-export interface Solicitud {
-    clase: Clase;
-    pregunta: string;
-    detalle: string;
+export interface PermissionRequest {
+    classroom: Classroom;
+    question: string;
+    detail: string;
 }
 
-type Llamada = Pick<ToolCallEvent, "toolName" | "input">;
+type Call = Pick<ToolCallEvent, "toolName" | "input">;
 
 // Además de leer, estas no cambian nada: present_plan y ask_user solo le preguntan al usuario
 // y update_todos solo cambia la lista que él ve.
-const LIBRES = new Set(["find", "ls", HERRAMIENTA_PLAN, HERRAMIENTA_PREGUNTA, HERRAMIENTA_TAREAS]);
+const FREE = new Set(["find", "ls", PLAN_TOOL, QUESTION_TOOL, TASKS_TOOL]);
 
 // Carpetas del proyecto desde las que se ejecuta código sin pasar por bash: los
 // hooks de Git y las extensiones de Pi.
-const CON_CODIGO = new Set([".git", ".pi"]);
+const WITH_CODE = new Set([".git", ".pi"]);
 
 // La ruta escrita y, si es otra (un enlace), a la que lleva.
-function detallar(ruta: string, ubicacion: Ubicacion) {
-    const detalle = escapar(ruta);
-    return ubicacion.tipo === "incierta" || ubicacion.destino === ruta
-        ? detalle
-        : `${detalle}\n→ ${escapar(ubicacion.destino)}`;
+function describeDetail(path: string, location: Location) {
+    const detail = escapeText(path);
+    return location.kind === "uncertain" || location.target === path
+        ? detail
+        : `${detail}\n→ ${escapeText(location.target)}`;
 }
 
-function llevaAClaves(ruta: string, ubicacion: Ubicacion) {
-    return esSensible(ruta) || (ubicacion.tipo !== "incierta" && esSensible(ubicacion.destino));
+function leadsToSecrets(path: string, location: Location) {
+    return isSensitive(path) || (location.kind !== "uncertain" && isSensitive(location.target));
 }
 
-function solicitarLectura(herramienta: "read" | "grep", ruta: string, proyecto: string): Solicitud {
-    const ubicacion = ubicar(ruta, proyecto);
+function requestRead(tool: "read" | "grep", path: string, project: string): PermissionRequest {
+    const location = locate(path, project);
     return {
-        clase: llevaAClaves(ruta, ubicacion) ? "claves" : "lectura",
-        pregunta: textos().claves(herramienta),
-        detalle: detallar(ruta, ubicacion),
+        classroom: leadsToSecrets(path, location) ? "secrets" : "read",
+        question: texts().secrets(tool),
+        detail: describeDetail(path, location),
     };
 }
 
 // Pi ya dibuja el contenido de write y el diff de edit encima del diálogo.
-function solicitarArchivo(
-    herramienta: "write" | "edit",
-    ruta: string,
-    proyecto: string,
-): Solicitud {
+function requestFile(
+    tool: "write" | "edit",
+    path: string,
+    project: string,
+): PermissionRequest {
     // Si el archivo no existe, edit prueba otras grafías del nombre y podría
     // acabar en uno distinto del que se comprueba aquí.
-    const ubicacion = ubicar(ruta, proyecto, {
-        debeExistir: herramienta === "edit",
+    const location = locate(path, project, {
+        mustExist: tool === "edit",
     });
-    const detalle = detallar(ruta, ubicacion);
-    const t = textos();
+    const detail = describeDetail(path, location);
+    const t = texts();
 
-    switch (ubicacion.tipo) {
-        case "dentro": {
-            const nombre = ubicacion.destino.split(sep).at(-1);
-            const carpetas = relative(raizReal(proyecto), ubicacion.destino).toLowerCase().split(sep);
-            return llevaAClaves(ruta, ubicacion) || nombre === ARCHIVO_PERMISOS || carpetas.some((c) => CON_CODIGO.has(c))
-                ? { clase: "editarDelicado", pregunta: t.delicado(herramienta), detalle }
-                : { clase: "editar", pregunta: t.permitir(herramienta), detalle: escapar(ruta) };
+    switch (location.kind) {
+        case "inside": {
+            const name = location.target.split(sep).at(-1);
+            const folders = relative(realRoot(project), location.target).toLowerCase().split(sep);
+            return leadsToSecrets(path, location) || name === PERMISSIONS_FILE || name === OLD_PERMISSIONS_FILE || folders.some((c) => WITH_CODE.has(c))
+                ? { classroom: "editSensitive", question: t.sensitiveEdit(tool), detail }
+                : { classroom: "edit", question: t.allow(tool), detail: escapeText(path) };
         }
-        case "fuera":
-            return { clase: "editarFuera", pregunta: t.fuera(herramienta), detalle };
-        case "incierta":
-            return { clase: "editarFuera", pregunta: t.incierta(herramienta), detalle };
+        case "outside":
+            return { classroom: "editOutside", question: t.outside(tool), detail };
+        case "uncertain":
+            return { classroom: "editOutside", question: t.uncertain(tool), detail };
     }
 }
 
-function solicitarComando(herramienta: string, comando: string): Solicitud {
-    const t = textos();
-    const detalle = `$ ${escapar(comando)}`;
-    if (esPeligroso(comando)) {
-        return { clase: "comandoPeligroso", pregunta: t.peligroso, detalle };
+function requestCommand(tool: string, command: string): PermissionRequest {
+    const t = texts();
+    const detail = `$ ${escapeText(command)}`;
+    if (isDangerous(command)) {
+        return { classroom: "dangerousCommand", question: t.dangerous, detail };
     }
-    const lee = esSoloLectura(comando);
-    if (nombraSensible(comando)) {
-        return { clase: lee ? "claves" : "comandoClaves", pregunta: t.claves(herramienta), detalle };
+    const reads = isReadOnly(command);
+    if (namesSensitive(command)) {
+        return { classroom: reads ? "secrets" : "secretsCommand", question: t.secrets(tool), detail };
     }
-    return { clase: lee ? "comandoLectura" : "comando", pregunta: t.permitir(herramienta), detalle };
+    return { classroom: reads ? "readCommand" : "command", question: t.allow(tool), detail };
 }
 
-export function crearSolicitud(e: Llamada, proyecto: string): Solicitud {
-    const evento = e as ToolCallEvent;
-    if (isToolCallEventType("read", evento)) {
-        return solicitarLectura("read", evento.input.path, proyecto);
+export function createRequestInfo(e: Call, project: string): PermissionRequest {
+    const event = e as ToolCallEvent;
+    if (isToolCallEventType("read", event)) {
+        return requestRead("read", event.input.path, project);
     }
-    if (isToolCallEventType("grep", evento)) {
-        const { path = ".", glob = "" } = evento.input;
-        const solicitud = solicitarLectura("grep", path, proyecto);
-        return nombraSensible(glob)
-            ? { ...solicitud, clase: "claves", detalle: `${escapar(path)} (${escapar(glob)})` }
-            : solicitud;
+    if (isToolCallEventType("grep", event)) {
+        const { path = ".", glob = "" } = event.input;
+        const permissionRequest = requestRead("grep", path, project);
+        return namesSensitive(glob)
+            ? { ...permissionRequest, classroom: "secrets", detail: `${escapeText(path)} (${escapeText(glob)})` }
+            : permissionRequest;
     }
-    if (isToolCallEventType("write", evento)) {
-        return solicitarArchivo("write", evento.input.path, proyecto);
+    if (isToolCallEventType("write", event)) {
+        return requestFile("write", event.input.path, project);
     }
-    if (isToolCallEventType("edit", evento)) {
-        return solicitarArchivo("edit", evento.input.path, proyecto);
+    if (isToolCallEventType("edit", event)) {
+        return requestFile("edit", event.input.path, project);
     }
     // bash_background es el mismo comando sin esperar: se pide como el de bash.
-    if (ejecutaComandos(e.toolName)) {
-        return solicitarComando(e.toolName, String((e.input as { command?: unknown }).command ?? ""));
+    if (runsCommands(e.toolName)) {
+        return requestCommand(e.toolName, String((e.input as { command?: unknown }).command ?? ""));
     }
     return {
-        clase: LIBRES.has(e.toolName) ? "lectura" : e.toolName === "powershell" ? "comando" : "otra",
-        pregunta: textos().permitir(escapar(e.toolName)),
-        detalle: escapar(JSON.stringify(e.input, null, 2)),
+        classroom: FREE.has(e.toolName) ? "read" : e.toolName === "powershell" ? "command" : "other",
+        question: texts().allow(escapeText(e.toolName)),
+        detail: escapeText(JSON.stringify(e.input, null, 2)),
     };
 }

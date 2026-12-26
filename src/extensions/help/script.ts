@@ -1,64 +1,64 @@
-import type { Estado } from "./state.ts";
-import type { PasoLeccion } from "./lessons.ts";
+import type { State } from "./state.ts";
+import type { LessonStep } from "./lessons.ts";
 
 // Por dónde va una lección. No sabe nada de la pantalla: con cada estado
 // salta los pasos que ya se cumplen, así que si el usuario se adelanta, null
 // lo alcanza. Los pasos sin condición son de explicar: avanzan con Enter.
-export class Guion {
-    readonly pasos: readonly PasoLeccion[];
-    private indice = 0;
+export class Script {
+    readonly steps: readonly LessonStep[];
+    private index = 0;
 
-    constructor(pasos: readonly PasoLeccion[]) {
-        this.pasos = pasos;
+    constructor(steps: readonly LessonStep[]) {
+        this.steps = steps;
     }
 
-    get numero() {
-        return this.indice;
+    get num() {
+        return this.index;
     }
 
-    get paso(): PasoLeccion | undefined {
-        return this.pasos[this.indice];
+    get step(): LessonStep | undefined {
+        return this.steps[this.index];
     }
 
-    get terminado() {
-        return this.indice >= this.pasos.length;
+    get ended() {
+        return this.index >= this.steps.length;
     }
 
     // Si el paso se termina con Enter, no con algo que haga el usuario.
-    get esManual() {
-        return this.paso !== undefined && this.paso.hecho === undefined;
+    get isManual() {
+        return this.step !== undefined && this.step.done === undefined;
     }
 
     // Salta los pasos con condición que ya se cumplen y los que no tienen
     // sentido por lo que el usuario se saltó. Dice si avanzó.
-    avanzar(estado: Estado): boolean {
-        const antes = this.indice;
-        while (this.paso && (this.paso.si?.(estado) === false || this.paso.hecho?.(estado))) {
-            this.indice++;
+    advance(status: State): boolean {
+        const before = this.index;
+        while (this.step && (this.step.onlyIf?.(status) === false || this.step.done?.(status))) {
+            this.index++;
         }
-        return this.indice !== antes;
+        return this.index !== before;
     }
 
     // Enter en un paso de explicar.
-    seguir() {
-        if (this.esManual) {
-            this.indice++;
+    follow() {
+        if (this.isManual) {
+            this.index++;
         }
     }
 
     // Pasa al siguiente sin esperar.
-    saltar() {
-        if (!this.terminado) {
-            this.indice++;
+    skip() {
+        if (!this.ended) {
+            this.index++;
         }
     }
 
     // Vuelve al paso de explicar anterior: los de hacer algo se volverían a
     // saltar solos si ya se cumplen.
-    atras() {
-        for (let i = this.indice - 1; i >= 0; i--) {
-            if (this.pasos[i]!.hecho === undefined) {
-                this.indice = i;
+    back() {
+        for (let i = this.index - 1; i >= 0; i--) {
+            if (this.steps[i]!.done === undefined) {
+                this.index = i;
                 return;
             }
         }

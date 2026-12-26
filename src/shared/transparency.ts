@@ -9,239 +9,239 @@ import { compositeTuiLine, sliceByColumn, stripTerminalSequences, visibleWidth }
 // «fuera»: un espacio unido al borde del bloque por otros espacios; no se
 // pinta. «borde»: una celda dibujada cuya parte vacía da afuera; se pinta con
 // el fondo de lo que hay debajo. «opaca»: se pinta como siempre.
-export type Celda = "fuera" | "borde" | "opaca";
+export type Cell = "outside" | "border" | "opaque";
 
-type Lado = "arriba" | "abajo" | "izquierda" | "derecha";
-const TODOS: readonly Lado[] = ["arriba", "abajo", "izquierda", "derecha"];
+type Side = "up" | "down" | "left" | "right";
+const ALL: readonly Side[] = ["up", "down", "left", "right"];
 
 // Hacia dónde queda la parte vacía de cada medio bloque o cuadrante. Un bloque
 // lleno no tiene ninguna; cualquier otro carácter (el borde del globo, la
 // colita) se trata como vacío por todos lados.
-const VACIOS: Record<string, readonly Lado[]> = {
+const EMPTY: Record<string, readonly Side[]> = {
     "█": [],
-    "▀": ["abajo"],
-    "▄": ["arriba"],
-    "▌": ["derecha"],
-    "▐": ["izquierda"],
-    "▖": ["arriba", "derecha"],
-    "▗": ["arriba", "izquierda"],
-    "▘": ["abajo", "derecha"],
-    "▝": ["abajo", "izquierda"],
-    "▛": ["abajo", "derecha"],
-    "▜": ["abajo", "izquierda"],
-    "▙": ["arriba", "derecha"],
-    "▟": ["arriba", "izquierda"],
-    "▚": TODOS,
-    "▞": TODOS,
+    "▀": ["down"],
+    "▄": ["up"],
+    "▌": ["right"],
+    "▐": ["left"],
+    "▖": ["up", "right"],
+    "▗": ["up", "left"],
+    "▘": ["down", "right"],
+    "▝": ["down", "left"],
+    "▛": ["down", "right"],
+    "▜": ["down", "left"],
+    "▙": ["up", "right"],
+    "▟": ["up", "left"],
+    "▚": ALL,
+    "▞": ALL,
 };
 
-const PASOS: Record<Lado, [number, number]> = {
-    arriba: [-1, 0],
-    abajo: [1, 0],
-    izquierda: [0, -1],
-    derecha: [0, 1],
+const STEPS: Record<Side, [number, number]> = {
+    up: [-1, 0],
+    down: [1, 0],
+    left: [0, -1],
+    right: [0, 1],
 };
 
-const segmentador = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 // Las celdas de una línea sin estilos: un carácter por columna; la segunda
 // columna de uno ancho queda como "" (dibujada).
-function celdas(linea: string): string[] {
-    const resultado: string[] = [];
-    for (const { segment } of segmentador.segment(stripTerminalSequences(linea))) {
-        const ancho = visibleWidth(segment);
-        if (ancho === 0) {
+function cells(line: string): string[] {
+    const result: string[] = [];
+    for (const { segment } of segmenter.segment(stripTerminalSequences(line))) {
+        const width = visibleWidth(segment);
+        if (width === 0) {
             continue;
         }
-        resultado.push(segment, ...Array<string>(ancho - 1).fill(""));
+        result.push(segment, ...Array<string>(width - 1).fill(""));
     }
-    return resultado;
+    return result;
 }
 
 // Qué celdas de un bloque de líneas se pintan y cómo.
-export function mascara(lineas: string[]): Celda[][] {
-    const rejilla = lineas.map(celdas);
-    const ancho = Math.max(0, ...rejilla.map((fila) => fila.length));
-    const alto = rejilla.length;
-    const car = (f: number, c: number) => rejilla[f]?.[c] ?? " ";
-    const fuera = rejilla.map(() => Array<boolean>(ancho).fill(false));
+export function mask(lines: string[]): Cell[][] {
+    const grid = lines.map(cells);
+    const width = Math.max(0, ...grid.map((row) => row.length));
+    const height = grid.length;
+    const char = (f: number, c: number) => grid[f]?.[c] ?? " ";
+    const outside = grid.map(() => Array<boolean>(width).fill(false));
 
     // Los espacios del contorno, y desde ellos los unidos por otros espacios.
-    const pendientes: [number, number][] = [];
-    for (let f = 0; f < alto; f++) {
-        for (let c = 0; c < ancho; c++) {
-            if ((f === 0 || c === 0 || f === alto - 1 || c === ancho - 1) && car(f, c) === " ") {
-                fuera[f]![c] = true;
-                pendientes.push([f, c]);
+    const pendingOnes: [number, number][] = [];
+    for (let f = 0; f < height; f++) {
+        for (let c = 0; c < width; c++) {
+            if ((f === 0 || c === 0 || f === height - 1 || c === width - 1) && char(f, c) === " ") {
+                outside[f]![c] = true;
+                pendingOnes.push([f, c]);
             }
         }
     }
-    while (pendientes.length > 0) {
-        const [f, c] = pendientes.pop()!;
-        for (const [df, dc] of Object.values(PASOS)) {
-            const [nf, nc] = [f + df, c + dc];
-            if (nf >= 0 && nf < alto && nc >= 0 && nc < ancho && !fuera[nf]![nc] && car(nf, nc) === " ") {
-                fuera[nf]![nc] = true;
-                pendientes.push([nf, nc]);
+    while (pendingOnes.length > 0) {
+        const [f, c] = pendingOnes.pop()!;
+        for (const [df, dc] of Object.values(STEPS)) {
+            const [newFile, nc] = [f + df, c + dc];
+            if (newFile >= 0 && newFile < height && nc >= 0 && nc < width && !outside[newFile]![nc] && char(newFile, nc) === " ") {
+                outside[newFile]![nc] = true;
+                pendingOnes.push([newFile, nc]);
             }
         }
     }
 
-    const daAfuera = (f: number, c: number, lado: Lado) => {
-        const [nf, nc] = [f + PASOS[lado][0], c + PASOS[lado][1]];
-        return nf < 0 || nf >= alto || nc < 0 || nc >= ancho || fuera[nf]![nc]!;
+    const facesOut = (f: number, c: number, side: Side) => {
+        const [newFile, nc] = [f + STEPS[side][0], c + STEPS[side][1]];
+        return newFile < 0 || newFile >= height || nc < 0 || nc >= width || outside[newFile]![nc]!;
     };
-    return rejilla.map((_, f) =>
-        Array.from({ length: ancho }, (_, c): Celda => {
-            if (fuera[f]![c]) {
-                return "fuera";
+    return grid.map((_, f) =>
+        Array.from({ length: width }, (_, c): Cell => {
+            if (outside[f]![c]) {
+                return "outside";
             }
-            const caracter = car(f, c);
-            if (caracter === " " || caracter === "") {
-                return "opaca";
+            const character = char(f, c);
+            if (character === " " || character === "") {
+                return "opaque";
             }
-            const vacios = VACIOS[caracter] ?? TODOS;
-            return vacios.some((lado) => daAfuera(f, c, lado)) ? "borde" : "opaca";
+            const empties = EMPTY[character] ?? ALL;
+            return empties.some((side) => facesOut(f, c, side)) ? "border" : "opaque";
         }),
     );
 }
 
-const SECUENCIA = /^\x1b(?:\[[0-?]*[ -/]*[@-~]|\][\s\S]*?(?:\x07|\x1b\\)|_[\s\S]*?(?:\x07|\x1b\\)|[\s\S])/;
+const SEQUENCE = /^\x1b(?:\[[0-?]*[ -/]*[@-~]|\][\s\S]*?(?:\x07|\x1b\\)|_[\s\S]*?(?:\x07|\x1b\\)|[\s\S])/;
 
 // El fondo tras aplicar los parámetros de un SGR.
-function aplicarSgr(fondo: string, parametros: string): string {
-    const lista = parametros === "" ? ["0"] : parametros.split(";");
-    for (let i = 0; i < lista.length; i++) {
-        const p = lista[i]!;
+function applySgr(background: string, params: string): string {
+    const list = params === "" ? ["0"] : params.split(";");
+    for (let i = 0; i < list.length; i++) {
+        const p = list[i]!;
         if (p.includes(":")) {
             if (p.startsWith("48:")) {
-                fondo = `\x1b[${p}m`;
+                background = `\x1b[${p}m`;
             }
             continue;
         }
         const n = Number(p || "0");
         if (n === 0 || n === 49) {
-            fondo = "";
+            background = "";
         } else if ((n >= 40 && n <= 47) || (n >= 100 && n <= 107)) {
-            fondo = `\x1b[${n}m`;
+            background = `\x1b[${n}m`;
         } else if (n === 38 || n === 48 || n === 58) {
             // Color extendido: 5;n o 2;r;g;b.
-            const cuantos = lista[i + 1] === "5" ? 2 : lista[i + 1] === "2" ? 4 : 0;
-            if (n === 48 && cuantos > 0) {
-                fondo = `\x1b[${lista.slice(i, i + 1 + cuantos).join(";")}m`;
+            const howMany = list[i + 1] === "5" ? 2 : list[i + 1] === "2" ? 4 : 0;
+            if (n === 48 && howMany > 0) {
+                background = `\x1b[${list.slice(i, i + 1 + howMany).join(";")}m`;
             }
-            i += cuantos;
+            i += howMany;
         }
     }
-    return fondo;
+    return background;
 }
 
 // El fondo activo en cada columna de una línea, hasta `hasta` (sin incluir):
 // la secuencia que lo pone, o "" si es el de la terminal.
-export function fondos(linea: string, hasta: number): string[] {
-    const resultado: string[] = [];
-    let fondo = "";
+export function backgrounds(line: string, upTo: number): string[] {
+    const result: string[] = [];
+    let background = "";
     let i = 0;
-    while (i < linea.length && resultado.length < hasta) {
-        if (linea[i] === "\x1b") {
-            const secuencia = SECUENCIA.exec(linea.slice(i))?.[0] ?? "\x1b";
-            const sgr = /^\x1b\[([0-9;:]*)m$/.exec(secuencia);
+    while (i < line.length && result.length < upTo) {
+        if (line[i] === "\x1b") {
+            const sequence = SEQUENCE.exec(line.slice(i))?.[0] ?? "\x1b";
+            const sgr = /^\x1b\[([0-9;:]*)m$/.exec(sequence);
             if (sgr) {
-                fondo = aplicarSgr(fondo, sgr[1]!);
+                background = applySgr(background, sgr[1]!);
             }
-            i += secuencia.length;
+            i += sequence.length;
             continue;
         }
-        let fin = linea.indexOf("\x1b", i);
-        if (fin === -1) {
-            fin = linea.length;
+        let end = line.indexOf("\x1b", i);
+        if (end === -1) {
+            end = line.length;
         }
-        for (const { segment } of segmentador.segment(linea.slice(i, fin))) {
+        for (const { segment } of segmenter.segment(line.slice(i, end))) {
             for (let k = 0; k < visibleWidth(segment); k++) {
-                resultado.push(fondo);
+                result.push(background);
             }
         }
-        i = fin;
+        i = end;
     }
-    return resultado;
+    return result;
 }
 
-export function fondoEn(linea: string, col: number): string {
-    return fondos(linea, col + 1)[col] ?? "";
+export function backgroundAt(line: string, col: number): string {
+    return backgrounds(line, col + 1)[col] ?? "";
 }
 
 // Pone `fondo` justo antes del primer carácter visible de un trozo con estilos.
-function conFondo(trozo: string, fondo: string): string {
-    if (fondo === "") {
-        return trozo;
+function withBackground(chunk: string, background: string): string {
+    if (background === "") {
+        return chunk;
     }
     let i = 0;
-    while (i < trozo.length && trozo[i] === "\x1b") {
-        i += SECUENCIA.exec(trozo.slice(i))?.[0].length ?? 1;
+    while (i < chunk.length && chunk[i] === "\x1b") {
+        i += SEQUENCE.exec(chunk.slice(i))?.[0].length ?? 1;
     }
-    return trozo.slice(0, i) + fondo + trozo.slice(i);
+    return chunk.slice(0, i) + background + chunk.slice(i);
 }
 
 // Compone una línea de null sobre la de debajo, solo en sus celdas que no
 // están «fuera», por tramos seguidos del mismo tipo y fondo.
-export function componer(base: string, linea: string, celdasLinea: Celda[], col: number, total: number): string {
-    const fondoBase = fondos(base, col + celdasLinea.length);
-    const fondoDe = (c: number) => (celdasLinea[c] === "borde" ? (fondoBase[col + c] ?? "") : "");
-    let resultado = base;
+export function compose(base: string, line: string, lineCells: Cell[], col: number, total: number): string {
+    const baseBackground = backgrounds(base, col + lineCells.length);
+    const backgroundOf = (c: number) => (lineCells[c] === "border" ? (baseBackground[col + c] ?? "") : "");
+    let result = base;
     let c = 0;
-    while (c < celdasLinea.length) {
-        if (celdasLinea[c] === "fuera") {
+    while (c < lineCells.length) {
+        if (lineCells[c] === "outside") {
             c++;
             continue;
         }
-        const tipo = celdasLinea[c];
-        const fondo = fondoDe(c);
-        let fin = c + 1;
-        while (fin < celdasLinea.length && celdasLinea[fin] === tipo && fondoDe(fin) === fondo) {
-            fin++;
+        const kind = lineCells[c];
+        const background = backgroundOf(c);
+        let end = c + 1;
+        while (end < lineCells.length && lineCells[end] === kind && backgroundOf(end) === background) {
+            end++;
         }
-        const trozo = sliceByColumn(linea, c, fin - c, true);
-        resultado = compositeTuiLine(resultado, conFondo(trozo, fondo), col + c, fin - c, total);
-        c = fin;
+        const chunk = sliceByColumn(line, c, end - c, true);
+        result = compositeTuiLine(result, withBackground(chunk, background), col + c, end - c, total);
+        c = end;
     }
-    return resultado;
+    return result;
 }
 
-type Componer = (base: string, linea: string, col: number, ancho: number, total: number) => string;
+type Compose = (base: string, line: string, col: number, width: number, total: number) => string;
 
 // Las líneas que se componen con transparencia, con su máscara. Las dibujan
 // también componentes que no ven la TUI (enmarcar), así que el registro es
 // común; se olvidan las más antiguas para que no crezca sin fin.
-const registro = new Map<string, Celda[]>();
-const MAXIMO_REGISTRADAS = 4000;
-const envueltas = new WeakSet<object>();
+const log = new Map<string, Cell[]>();
+const MAX_RECORDED = 4000;
+const wrappedOnes = new WeakSet<object>();
 
 // Envuelve el compositeLineAt de Pi (interno, como viewportTop: compararlo al
 // actualizar Pi) para que componga así las líneas marcadas. Sin él, todo se
 // compone opaco como antes. Basta una vez por TUI; repetirlo no hace nada.
-export function transparentar(tui: object) {
-    const conMetodo = tui as { compositeLineAt?: Componer };
-    const original = conMetodo.compositeLineAt;
-    if (envueltas.has(tui) || typeof original !== "function") {
+export function makeTransparent(tui: object) {
+    const withMethod = tui as { compositeLineAt?: Compose };
+    const original = withMethod.compositeLineAt;
+    if (wrappedOnes.has(tui) || typeof original !== "function") {
         return;
     }
-    envueltas.add(tui);
-    conMetodo.compositeLineAt = function (base, linea, col, ancho, total) {
-        const celdasLinea = registro.get(linea);
-        return celdasLinea
-            ? componer(base, linea, celdasLinea, col, total)
-            : original.call(this, base, linea, col, ancho, total);
+    wrappedOnes.add(tui);
+    withMethod.compositeLineAt = function (base, line, col, width, total) {
+        const lineCells = log.get(line);
+        return lineCells
+            ? compose(base, line, lineCells, col, total)
+            : original.call(this, base, line, col, width, total);
     };
 }
 
 // Marca las líneas de un overlay para componerlas con transparencia: con su
 // máscara, o la que sale de tomarlas como un bloque entero (mascara()).
-export function marcar(lineas: readonly string[], celdas: readonly Celda[][] = mascara([...lineas])) {
-    lineas.forEach((linea, i) => {
-        registro.delete(linea);
-        registro.set(linea, [...celdas[i]!]);
+export function mark(lines: readonly string[], cells: readonly Cell[][] = mask([...lines])) {
+    lines.forEach((line, i) => {
+        log.delete(line);
+        log.set(line, [...cells[i]!]);
     });
-    while (registro.size > MAXIMO_REGISTRADAS) {
-        registro.delete(registro.keys().next().value!);
+    while (log.size > MAX_RECORDED) {
+        log.delete(log.keys().next().value!);
     }
 }

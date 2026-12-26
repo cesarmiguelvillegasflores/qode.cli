@@ -1,25 +1,25 @@
-// Un informe de node:test que enseña los fallos como avisos en la página de la
-// ejecución y del pull request. GitHub muestra 10 por paso, así que van por archivo.
-const TOPE = 3500;
+// A node:test reporter that shows failures as annotations on the page of the run and
+// of the pull request. GitHub shows 10 per step, so they go by file.
+const CAP = 3500;
 
-export default async function* informe(eventos) {
-    const fallos = new Map();
-    for await (const { type, data } of eventos) {
-        // Un archivo falla también porque falla lo que tiene dentro: eso ya se cuenta.
+export default async function* report(events) {
+    const failures = new Map();
+    for await (const { type, data } of events) {
+        // A file also fails because something inside it fails: that is already counted.
         if (type !== "test:fail" || data.details?.error?.failureType === "subtestsFailed") {
             continue;
         }
-        const archivo = (data.file ?? data.name).replaceAll("\\", "/").replace(/^.*\/(?=tests\/)/, "");
-        const causa = data.details?.error?.cause ?? data.details?.error;
-        const texto = `✖ ${data.name}\n${causa?.message ?? causa}\n${(causa?.stack ?? "").split("\n").filter((linea) => /^\s+at .*(tests|src)[\\/]/.test(linea)).slice(0, 3).join("\n")}`;
-        fallos.set(archivo, [...(fallos.get(archivo) ?? []), texto.slice(0, 900)]);
+        const file = (data.file ?? data.name).replaceAll("\\", "/").replace(/^.*\/(?=tests\/)/, "");
+        const cause = data.details?.error?.cause ?? data.details?.error;
+        const text = `✖ ${data.name}\n${cause?.message ?? cause}\n${(cause?.stack ?? "").split("\n").filter((line) => /^\s+at .*(tests|src)[\\/]/.test(line)).slice(0, 3).join("\n")}`;
+        failures.set(file, [...(failures.get(file) ?? []), text.slice(0, 900)]);
     }
-    if (fallos.size > 0) {
-        yield `::error title=Archivos que fallan::${[...fallos.keys()].join("%0A")}\n`;
+    if (failures.size > 0) {
+        yield `::error title=Failing files::${[...failures.keys()].join("%0A")}\n`;
     }
-    for (const [archivo, textos] of fallos) {
-        const todo = textos.join("\n\n").replace(/\x1b\[[0-9;]*m/g, "").slice(0, TOPE);
-        const escapado = todo.replaceAll("%", "%25").replaceAll("\r", "").replaceAll("\n", "%0A");
-        yield `::error file=${archivo},title=${textos.length} en ${archivo}::${escapado}\n`;
+    for (const [file, texts] of failures) {
+        const all = texts.join("\n\n").replace(/\x1b\[[0-9;]*m/g, "").slice(0, CAP);
+        const escaped = all.replaceAll("%", "%25").replaceAll("\r", "").replaceAll("\n", "%0A");
+        yield `::error file=${file},title=${texts.length} in ${file}::${escaped}\n`;
     }
 }

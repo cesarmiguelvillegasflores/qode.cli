@@ -1,187 +1,187 @@
 import type { Component, Focusable, OverlayOptions, TUI, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { enmarcar, ladoDelMarco } from "../frame.ts";
-import type { Colita } from "../frame.ts";
-import { transparentar } from "../transparency.ts";
-import { sinPreguntas } from "../tui.ts";
-import type { Zona } from "../zones.ts";
-import { FOTOGRAMA_VIAJE } from "./layer.ts";
-import type { Pantalla } from "./motion.ts";
+import { frameLines, frameSide } from "../frame.ts";
+import type { Tail } from "../frame.ts";
+import { makeTransparent } from "../transparency.ts";
+import { noQuestions } from "../tui.ts";
+import type { Zone } from "../zones.ts";
+import { TRAVEL_FRAME } from "./layer.ts";
+import type { Screen } from "./motion.ts";
 
 // Lo que tarda en salir de null hasta su tamaño.
-export const DURACION_BROTE = 180;
+export const SPROUT_DURATION = 180;
 // Columnas entre el borde izquierdo y la colita, si null no está pegado a un lado.
-const COLITA = 3;
+const BUBBLE_TAIL = 3;
 // Lo que mide al empezar a salir.
-const ANCHO_INICIAL = 12;
-const ALTO_INICIAL = 3;
+const INITIAL_WIDTH = 12;
+const INITIAL_HEIGHT = 3;
 // Filas que tiene el contenido como poco, aunque el globo tape a null.
-const FILAS_MINIMAS = 3;
+const MIN_ROWS = 3;
 // Los dos lados del borde.
-const BORDES = 2;
+const BORDERS = 2;
 // La fila 0 es de la barra superior.
-const FILAS_BARRA = 1;
+const BAR_ROWS = 1;
 
 // Dónde cabe un globo que sale de null.
-export interface Sitio {
+export interface Spot {
     // La colita, en columnas del globo.
-    colita: Colita;
+    tail: Tail;
     col: number;
-    ancho: number;
-    altoMaximo: number;
+    width: number;
+    maxHeight: number;
 }
 
 // Encima de null o debajo, donde haya más sitio, con la colita sobre su centro.
-export function sitioDelBocadillo(nulo: Zona, pantalla: Pantalla, anchoDeseado: number): Sitio {
-    const encima = nulo.fila - FILAS_BARRA;
-    const debajo = pantalla.filas - (nulo.fila + nulo.alto);
-    const arriba = encima >= debajo;
-    const ancho = Math.min(anchoDeseado, pantalla.columnas);
-    const centro = nulo.col + Math.floor(nulo.ancho / 2);
-    const col = Math.max(0, Math.min(centro - COLITA, pantalla.columnas - ancho));
+export function bubbleSpot(nullValue: Zone, screen: Screen, desiredWidth: number): Spot {
+    const above = nullValue.row - BAR_ROWS;
+    const underneath = screen.rows - (nullValue.row + nullValue.height);
+    const up = above >= underneath;
+    const width = Math.min(desiredWidth, screen.columnCount);
+    const middle = nullValue.col + Math.floor(nullValue.width / 2);
+    const col = Math.max(0, Math.min(middle - BUBBLE_TAIL, screen.columnCount - width));
     return {
         // El globo está encima: la colita le sale por abajo.
-        colita: { lado: arriba ? "abajo" : "arriba", col: centro - col },
+        tail: { side: up ? "down" : "up", col: middle - col },
         col,
-        ancho,
-        altoMaximo: Math.max(FILAS_MINIMAS + 2, arriba ? encima : debajo),
+        width,
+        maxHeight: Math.max(MIN_ROWS + 2, up ? above : underneath),
     };
 }
 
 // Lo que mide un globo de `ancho` por `alto` cuando ha salido en parte (de 0 a
 // 1), sin que la colita se mueva de su columna de la pantalla.
-export function brotar(sitio: Sitio, alto: number, avance: number) {
-    const suave = 1 - (1 - Math.max(0, Math.min(1, avance))) ** 3;
-    const entre = (inicial: number, final: number) =>
-        Math.round(Math.min(inicial, final) + (final - Math.min(inicial, final)) * suave);
-    const ancho = entre(ANCHO_INICIAL, sitio.ancho);
-    const colita = Math.max(1, Math.min(Math.round((sitio.colita.col * ancho) / sitio.ancho), ancho - 2));
+export function sprout(spot: Spot, height: number, progress: number) {
+    const soft = 1 - (1 - Math.max(0, Math.min(1, progress))) ** 3;
+    const between = (initial: number, end: number) =>
+        Math.round(Math.min(initial, end) + (end - Math.min(initial, end)) * soft);
+    const width = between(INITIAL_WIDTH, spot.width);
+    const tail = Math.max(1, Math.min(Math.round((spot.tail.col * width) / spot.width), width - 2));
     return {
-        ancho,
-        alto: entre(ALTO_INICIAL, alto),
-        col: Math.max(0, sitio.col + sitio.colita.col - colita),
-        colita: { ...sitio.colita, col: colita },
+        width,
+        height: between(INITIAL_HEIGHT, height),
+        col: Math.max(0, spot.col + spot.tail.col - tail),
+        tail: { ...spot.tail, col: tail },
     };
 }
 
 // Lo que va dentro del globo. Las filas del puntero le llegan contadas desde su
 // primera línea.
-export interface Contenido extends Focusable {
+export interface Content extends Focusable {
     // Las columnas que quiere, sin los bordes; puede cambiar.
-    readonly ancho: number;
+    readonly width: number;
     // Líneas de exactamente `ancho` columnas; como mucho `alto`, que es 3 o más.
-    dibujar(ancho: number, alto: number): string[];
-    handleInput(datos: string): void;
-    handleMouse(evento: TuiMouseEvent): TuiMouseEventResult | undefined;
+    draw(width: number, height: number): string[];
+    handleInput(data: string): void;
+    handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined;
 }
 
-export interface OpcionesBocadillo {
+export interface SpeechBubbleOptions {
     tui: TUI;
-    contenido: Contenido;
+    content: Content;
     // De dónde sale. Se pide en cada fotograma: null o la terminal cambian.
-    nulo: () => Zona;
-    borde: (texto: string) => string;
+    nullValue: () => Zone;
+    border: (text: string) => string;
 }
 
 // Un globo que sale de null, esté donde esté, y toma el teclado: para lo que
 // se elige o se escribe hablando con él. El de las explicaciones, que solo se
 // lee y viaja con null, es globo.ts.
-export class Bocadillo implements Component, Focusable {
+export class SpeechBubble implements Component, Focusable {
     // Las de su overlay: Pi las guarda por referencia y las lee en cada
     // fotograma, así que el globo sigue a null.
-    readonly opciones: OverlayOptions;
-    private readonly o: OpcionesBocadillo;
-    private readonly comienzo = Date.now();
-    private reloj: ReturnType<typeof setInterval> | undefined;
+    readonly options: OverlayOptions;
+    private readonly o: SpeechBubbleOptions;
+    private readonly beginning = Date.now();
+    private clock: ReturnType<typeof setInterval> | undefined;
     // Las filas dibujadas por última vez.
-    private alto = 0;
+    private height = 0;
 
-    constructor(opciones: OpcionesBocadillo) {
-        this.o = opciones;
+    constructor(options: SpeechBubbleOptions) {
+        this.o = options;
         // Fuera de los bordes se ve la conversación.
-        transparentar(opciones.tui);
-        const medidas = () => brotar(this.sitio(), this.alto, this.avance());
-        const fila = () => this.fila();
-        this.opciones = {
-            visible: sinPreguntas(opciones.tui),
+        makeTransparent(options.tui);
+        const measures = () => sprout(this.spot(), this.height, this.progress());
+        const row = () => this.row();
+        this.options = {
+            visible: noQuestions(options.tui),
             get width() {
-                return medidas().ancho;
+                return measures().width;
             },
             get col() {
-                return medidas().col;
+                return measures().col;
             },
             get row() {
-                return fila();
+                return row();
             },
         };
-        this.reloj = setInterval(() => {
-            if (this.avance() >= 1) {
+        this.clock = setInterval(() => {
+            if (this.progress() >= 1) {
                 this.dispose();
             }
-            opciones.tui.requestRender();
-        }, FOTOGRAMA_VIAJE);
-        this.reloj.unref();
+            options.tui.requestRender();
+        }, TRAVEL_FRAME);
+        this.clock.unref();
     }
 
     get focused() {
-        return this.o.contenido.focused;
+        return this.o.content.focused;
     }
 
-    set focused(valor: boolean) {
-        this.o.contenido.focused = valor;
+    set focused(value: boolean) {
+        this.o.content.focused = value;
     }
 
     invalidate() {}
 
     dispose() {
-        clearInterval(this.reloj);
-        this.reloj = undefined;
+        clearInterval(this.clock);
+        this.clock = undefined;
     }
 
     // `ancho` es el que dan sus opciones.
-    render(ancho: number) {
-        const sitio = this.sitio();
-        const interior = (total: number) => total - 2 * ladoDelMarco(total);
-        const lineas = this.o.contenido.dibujar(interior(sitio.ancho), sitio.altoMaximo - 2);
-        const { alto, colita } = brotar(sitio, lineas.length + 2, this.avance());
+    render(width: number) {
+        const spot = this.spot();
+        const inner = (total: number) => total - 2 * frameSide(total);
+        const lines = this.o.content.draw(inner(spot.width), spot.maxHeight - 2);
+        const { height, tail } = sprout(spot, lines.length + 2, this.progress());
         // Mientras sale va vacío: el contenido no cabe hasta el final.
-        const dentro =
-            ancho === sitio.ancho && alto === lineas.length + 2
-                ? lineas
-                : Array<string>(Math.max(0, alto - 2)).fill(" ".repeat(interior(ancho)));
-        this.alto = dentro.length + 2;
-        return enmarcar(dentro, ancho, this.o.borde, colita);
+        const inside =
+            width === spot.width && height === lines.length + 2
+                ? lines
+                : Array<string>(Math.max(0, height - 2)).fill(" ".repeat(inner(width)));
+        this.height = inside.length + 2;
+        return frameLines(inside, width, this.o.border, tail);
     }
 
-    handleInput(datos: string) {
-        this.o.contenido.handleInput(datos);
+    handleInput(data: string) {
+        this.o.content.handleInput(data);
     }
 
-    handleMouse(evento: TuiMouseEvent): TuiMouseEventResult | undefined {
-        if (this.avance() < 1) {
+    handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
+        if (this.progress() < 1) {
             return undefined;
         }
-        const lado = ladoDelMarco(evento.width);
-        return this.o.contenido.handleMouse({ ...evento, x: evento.x - lado, y: evento.y - 1 });
+        const side = frameSide(event.width);
+        return this.o.content.handleMouse({ ...event, x: event.x - side, y: event.y - 1 });
     }
 
-    private avance() {
-        return Math.min(1, (Date.now() - this.comienzo) / DURACION_BROTE);
+    private progress() {
+        return Math.min(1, (Date.now() - this.beginning) / SPROUT_DURATION);
     }
 
-    private sitio() {
+    private spot() {
         const { rows, columns } = this.o.tui.terminal;
-        return sitioDelBocadillo(
-            this.o.nulo(),
-            { filas: rows, columnas: columns },
-            this.o.contenido.ancho + BORDES,
+        return bubbleSpot(
+            this.o.nullValue(),
+            { rows: rows, columnCount: columns },
+            this.o.content.width + BORDERS,
         );
     }
 
     // Pegado a null por el lado de la colita.
-    private fila() {
-        const nulo = this.o.nulo();
-        return this.sitio().colita.lado === "abajo"
-            ? Math.max(0, nulo.fila - this.alto)
-            : nulo.fila + nulo.alto;
+    private row() {
+        const nullValue = this.o.nullValue();
+        return this.spot().tail.side === "down"
+            ? Math.max(0, nullValue.row - this.height)
+            : nullValue.row + nullValue.height;
     }
 }

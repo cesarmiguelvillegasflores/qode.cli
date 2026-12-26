@@ -1,13 +1,13 @@
-import { crearLinux } from "./linux.ts";
-import { crearMacos } from "./macos.ts";
-import type { Sistema } from "./types.ts";
-import { crearWindows } from "./windows.ts";
+import { createLinux } from "./linux.ts";
+import { createMacos } from "./macos.ts";
+import type { System } from "./types.ts";
+import { createWindows } from "./windows.ts";
 
-const CREAR: Partial<Record<NodeJS.Platform, () => Sistema>> = {
-    linux: crearLinux,
-    darwin: crearMacos,
-    win32: crearWindows,
+const CREATE: Partial<Record<NodeJS.Platform, () => System>> = {
+    linux: createLinux,
+    darwin: createMacos,
+    win32: createWindows,
 };
 
 /** El de este ordenador; undefined si qode no sabe mirar sus procesos. */
-export const sistema: Sistema | undefined = CREAR[process.platform]?.();
+export const system: System | undefined = CREATE[process.platform]?.();

@@ -1,75 +1,75 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { leerLineas } from "../../src/extensions/changes/diff.ts";
-import { LectorDePartes, crearPeticion } from "../../src/extensions/changes/explanation.ts";
+import { readLines } from "../../src/extensions/changes/diff.ts";
+import { PartsReader, createRequest } from "../../src/extensions/changes/explanation.ts";
 
 test("lee cada nube según llega, con las filas de las que habla", () => {
-    const lector = new LectorDePartes(20);
-    assert.deepEqual(lector.agregar("[-] En resu"), []);
-    assert.deepEqual(lector.agregar("men.\n[3-5] Cambia **esto**.\n- [7]: Y "), [
-        { texto: "En resumen.", tramo: undefined },
-        { texto: "Cambia esto.", tramo: { desde: 2, hasta: 4 } },
+    const reader = new PartsReader(20);
+    assert.deepEqual(reader.append("[-] En resu"), []);
+    assert.deepEqual(reader.append("men.\n[3-5] Cambia **esto**.\n- [7]: Y "), [
+        { text: "En resumen.", span: undefined },
+        { text: "Cambia esto.", span: { from: 2, upTo: 4 } },
     ]);
-    assert.deepEqual(lector.agregar("esto.\n\nSigue.\n"), [
-        { texto: "Y esto.", tramo: { desde: 6, hasta: 6 } },
-        { texto: "Sigue.", tramo: { desde: 6, hasta: 6 } },
+    assert.deepEqual(reader.append("esto.\n\nSigue.\n"), [
+        { text: "Y esto.", span: { from: 6, upTo: 6 } },
+        { text: "Sigue.", span: { from: 6, upTo: 6 } },
     ]);
-    assert.deepEqual(lector.agregar("[18-99] Se pasa."), []);
-    assert.deepEqual(lector.terminar(), [{ texto: "Se pasa.", tramo: { desde: 17, hasta: 19 } }]);
-    assert.deepEqual(lector.terminar(), []);
+    assert.deepEqual(reader.append("[18-99] Se pasa."), []);
+    assert.deepEqual(reader.terminate(), [{ text: "Se pasa.", span: { from: 17, upTo: 19 } }]);
+    assert.deepEqual(reader.terminate(), []);
 });
 
 test("unas filas que no existen no se señalan, y sin marca también vale", () => {
-    const leer = (texto: string) => new LectorDePartes(5).agregar(`${texto}\n`);
-    for (const marca of ["[0-2]", "[9]", "[4-2]"]) {
-        assert.deepEqual(leer(`${marca} Hola.`), [{ texto: "Hola.", tramo: undefined }]);
+    const read = (text: string) => new PartsReader(5).append(`${text}\n`);
+    for (const marker of ["[0-2]", "[9]", "[4-2]"]) {
+        assert.deepEqual(read(`${marker} Hola.`), [{ text: "Hola.", span: undefined }]);
     }
-    assert.deepEqual(leer("Hola."), [{ texto: "Hola.", tramo: undefined }]);
-    assert.deepEqual(leer("```"), []);
+    assert.deepEqual(read("Hola."), [{ text: "Hola.", span: undefined }]);
+    assert.deepEqual(read("```"), []);
 });
 
 test("lo largo va en varias nubes sin perder nada", () => {
-    const frases = Array.from({ length: 12 }, (_, i) => `Esta es la frase número ${i} de la explicación.`).join(" ");
-    const palabras = "palabra ".repeat(80).trim();
-    for (const texto of [frases, palabras]) {
-        const partes = new LectorDePartes(5).agregar(`[1] ${texto}\n`);
-        assert.ok(partes.length > 1);
-        assert.ok(partes.every((parte) => parte.texto.length <= 240 && parte.tramo?.desde === 0));
-        assert.equal(partes.map((parte) => parte.texto).join(" "), texto);
+    const phrases = Array.from({ length: 12 }, (_, i) => `Esta es la frase número ${i} de la explicación.`).join(" ");
+    const words = "palabra ".repeat(80).trim();
+    for (const text of [phrases, words]) {
+        const parts = new PartsReader(5).append(`[1] ${text}\n`);
+        assert.ok(parts.length > 1);
+        assert.ok(parts.every((part) => part.text.length <= 240 && part.span?.from === 0));
+        assert.equal(parts.map((part) => part.text).join(" "), text);
     }
 });
 
 test("manda el archivo numerado, lo señalado, lo que se pidió y el idioma", () => {
-    const lineas = leerLineas(["@@ -1,2 +1,2 @@", " a", "-b", "+c"]).slice(1);
-    const base = { archivo: { ruta: "a.ts", tipo: "modificado" as const }, lineas, idioma: "es" as const };
-    const { sistema, mensaje } = crearPeticion({
+    const lines = readLines(["@@ -1,2 +1,2 @@", " a", "-b", "+c"]).slice(1);
+    const base = { file: { path: "a.ts", kind: "modified" as const }, lines, language: "es" as const };
+    const { system, message } = createRequest({
         ...base,
-        senalado: { desde: 1, hasta: 2 },
-        peticiones: [{ usuario: "Cambia b por c", agente: "Voy" }],
+        pointed: { from: 1, upTo: 2 },
+        requests: [{ user: "Cambia b por c", agent: "Voy" }],
     });
-    assert.match(sistema, /Write in Spanish/);
-    assert.match(mensaje, /<file>\n1 {3}a\n2 - b\n3 \+ c\n<\/file>/);
-    assert.match(mensaje, /rows 2-3[^]*$/);
-    assert.match(mensaje, /User: Cambia b por c\nAgent: Voy/);
-    assert.match(crearPeticion({ ...base, peticiones: [] }).mensaje, /not known who made/);
-    const pregunta = { texto: "¿Por qué?", antes: "Cambió b." };
-    assert.match(crearPeticion({ ...base, peticiones: [], pregunta }).mensaje, /<explained>\nCambió b\.[^]*¿Por qué\?$/);
+    assert.match(system, /Write in Spanish/);
+    assert.match(message, /<file>\n1 {3}a\n2 - b\n3 \+ c\n<\/file>/);
+    assert.match(message, /rows 2-3[^]*$/);
+    assert.match(message, /User: Cambia b por c\nAgent: Voy/);
+    assert.match(createRequest({ ...base, requests: [] }).message, /not known who made/);
+    const question = { text: "¿Por qué?", before: "Cambió b." };
+    assert.match(createRequest({ ...base, requests: [], question }).message, /<explained>\nCambió b\.[^]*¿Por qué\?$/);
 });
 
 test("de un archivo enorme manda los cambios y lo que los rodea, con un tope", () => {
-    const linea = "x".repeat(90);
-    const lineas = Array.from({ length: 5000 }, (_, i) => ({
-        tipo: i === 3000 ? ("mas" as const) : ("igual" as const),
-        numero: i + 1,
-        texto: linea,
+    const line = "x".repeat(90);
+    const lines = Array.from({ length: 5000 }, (_, i) => ({
+        kind: i === 3000 ? ("more" as const) : ("equal" as const),
+        num: i + 1,
+        text: line,
     }));
-    const base = { archivo: { ruta: "a.ts", tipo: "modificado" as const }, peticiones: [], idioma: "en" as const };
-    const { mensaje } = crearPeticion({ ...base, lineas });
-    assert.match(mensaje, /<file>\n…\n2989 {3}x/);
-    assert.match(mensaje, /\n3001 \+ x/);
-    assert.doesNotMatch(mensaje, /\n3014 /);
-    const todas = lineas.map((l) => ({ ...l, tipo: "mas" as const }));
-    const { mensaje: cortado } = crearPeticion({ ...base, lineas: todas });
-    assert.ok(cortado.length < 45_000);
-    assert.match(cortado, /cut: the rest is too long/);
+    const base = { file: { path: "a.ts", kind: "modified" as const }, requests: [], language: "en" as const };
+    const { message } = createRequest({ ...base, lines });
+    assert.match(message, /<file>\n…\n2989 {3}x/);
+    assert.match(message, /\n3001 \+ x/);
+    assert.doesNotMatch(message, /\n3014 /);
+    const all = lines.map((l) => ({ ...l, kind: "more" as const }));
+    const { message: cut } = createRequest({ ...base, lines: all });
+    assert.ok(cut.length < 45_000);
+    assert.match(cut, /cut: the rest is too long/);
 });

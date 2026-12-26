@@ -1,122 +1,122 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isKeyRelease, matchesKey } from "@earendil-works/pi-tui";
-import { TECLA_MODO, nombreDeTecla } from "../../shared/shortcuts.ts";
-import { EVENTO_IDIOMA } from "../../shared/language.ts";
+import { MODE_KEY, keyName } from "../../shared/shortcuts.ts";
+import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import {
-    COLOR_MODO,
-    EVENTO_MODO,
-    ESTADO_MODO,
-    HERRAMIENTA_PLAN,
-    MODOS,
-    MODO_INICIAL,
-    esModo,
-    modoActual,
-    ponerModo,
+    MODE_COLOR,
+    MODE_EVENT,
+    MODE_STATUS,
+    PLAN_TOOL,
+    MODES,
+    INITIAL_MODE,
+    isMode,
+    currentMode,
+    setMode,
 } from "../../shared/mode.ts";
-import type { Modo } from "../../shared/mode.ts";
-import { EVENTO_PLAN } from "../../shared/tasks.ts";
-import type { AvisoPlan } from "../../shared/tasks.ts";
-import { escaparLinea } from "../../shared/text.ts";
-import { componenteConFoco, esEditor, obtenerTui } from "../../shared/tui.ts";
-import { herramientaPlan } from "./plan.ts";
-import { textos } from "./texts.ts";
+import type { Mode } from "../../shared/mode.ts";
+import { PLAN_EVENT } from "../../shared/tasks.ts";
+import type { PlanNotice } from "../../shared/tasks.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { focusedComponent, isEditor, getTui } from "../../shared/tui.ts";
+import { planTool } from "./plan.ts";
+import { texts } from "./texts.ts";
 
 // Los modos plan, manual y auto: Shift+Tab o /mode para cambiar, y el actual
 // debajo del chat. Qué permite cada uno lo decide la extensión de permisos.
-export function modos(pi: ExtensionAPI) {
-    let contexto: ExtensionContext | undefined;
+export function modes(pi: ExtensionAPI) {
+    let context: ExtensionContext | undefined;
 
-    function mostrar() {
-        if (contexto?.mode === "tui") {
-            const { theme } = contexto.ui;
-            const modo = modoActual();
-            contexto.ui.setStatus(
-                ESTADO_MODO,
-                theme.fg(COLOR_MODO[modo], modo) + theme.fg("dim", ` · ${nombreDeTecla(TECLA_MODO)}`),
+    function show() {
+        if (context?.mode === "tui") {
+            const { theme } = context.ui;
+            const mode = currentMode();
+            context.ui.setStatus(
+                MODE_STATUS,
+                theme.fg(MODE_COLOR[mode], mode) + theme.fg("dim", ` · ${keyName(MODE_KEY)}`),
             );
         }
     }
 
-    function cambiar(modo: Modo) {
-        ponerModo(modo);
-        const activas = pi.getActiveTools();
-        const conPlan = modo === "plan";
+    function change(mode: Mode) {
+        setMode(mode);
+        const activeOnes = pi.getActiveTools();
+        const withPlan = mode === "plan";
         // Al reanudar una sesión, Pi activa las herramientas que tenía.
-        if (activas.includes(HERRAMIENTA_PLAN) !== conPlan) {
+        if (activeOnes.includes(PLAN_TOOL) !== withPlan) {
             pi.setActiveTools(
-                conPlan
-                    ? [...activas, HERRAMIENTA_PLAN]
-                    : activas.filter((nombre) => nombre !== HERRAMIENTA_PLAN),
+                withPlan
+                    ? [...activeOnes, PLAN_TOOL]
+                    : activeOnes.filter((name) => name !== PLAN_TOOL),
             );
         }
-        pi.events.emit(EVENTO_MODO, modo);
-        mostrar();
+        pi.events.emit(MODE_EVENT, mode);
+        show();
     }
 
     pi.registerTool(
-        herramientaPlan((modo, pasos) => {
-            cambiar(modo);
-            pi.events.emit(EVENTO_PLAN, { pasos } satisfies AvisoPlan);
+        planTool((mode, steps) => {
+            change(mode);
+            pi.events.emit(PLAN_EVENT, { steps } satisfies PlanNotice);
         }),
     );
 
     pi.on("session_start", (_e, ctx) => {
-        contexto = ctx;
+        context = ctx;
         // Como los permisos de sesión: auto nunca queda puesto sin querer.
-        cambiar(MODO_INICIAL);
+        change(INITIAL_MODE);
         if (ctx.mode !== "tui") {
             return;
         }
-        const tui = obtenerTui(ctx);
+        const tui = getTui(ctx);
         // Como en `razonamiento`: Pi reserva esta tecla para una acción suya.
-        ctx.ui.onTerminalInput((datos) => {
+        ctx.ui.onTerminalInput((data) => {
             if (
-                !matchesKey(datos, TECLA_MODO) ||
-                isKeyRelease(datos) ||
+                !matchesKey(data, MODE_KEY) ||
+                isKeyRelease(data) ||
                 // En los menús las teclas son suyas.
-                !esEditor(componenteConFoco(tui))
+                !isEditor(focusedComponent(tui))
             ) {
                 return undefined;
             }
-            cambiar(MODOS[(MODOS.indexOf(modoActual()) + 1) % MODOS.length]!);
+            change(MODES[(MODES.indexOf(currentMode()) + 1) % MODES.length]!);
             return { consume: true };
         });
     });
     pi.on("session_shutdown", () => {
-        contexto = undefined;
+        context = undefined;
     });
 
-    function registrar() {
+    function register() {
         pi.registerCommand("mode", {
-            description: textos().descripcion,
-            getArgumentCompletions: (prefijo) => {
-                const escrito = prefijo.trim();
+            description: texts().description,
+            getArgumentCompletions: (prefix) => {
+                const written = prefix.trim();
                 // Ya completo no se sugiere: Enter aceptaría la sugerencia en
                 // vez de ejecutar el comando.
-                const opciones = MODOS.filter(
-                    (modo) => modo.startsWith(escrito) && modo !== escrito,
-                ).map((modo) => ({
-                    value: modo,
-                    label: modo,
-                    description: textos().modos[modo].replace(`${modo}: `, ""),
+                const options = MODES.filter(
+                    (mode) => mode.startsWith(written) && mode !== written,
+                ).map((mode) => ({
+                    value: mode,
+                    label: mode,
+                    description: texts().modes[mode].replace(`${mode}: `, ""),
                 }));
-                return opciones.length > 0 ? opciones : null;
+                return options.length > 0 ? options : null;
             },
-            handler: async (argumentos, ctx) => {
-                const { titulo, modos: descripciones, desconocido } = textos();
-                let valor: string | undefined = argumentos.trim().toLowerCase();
-                if (!valor) {
-                    const respuesta = await ctx.ui.select(titulo, MODOS.map((modo) => descripciones[modo]));
-                    valor = MODOS.find((modo) => descripciones[modo] === respuesta);
+            handler: async (args, ctx) => {
+                const { title, modes: descriptions, unknown } = texts();
+                let value: string | undefined = args.trim().toLowerCase();
+                if (!value) {
+                    const reply = await ctx.ui.select(title, MODES.map((mode) => descriptions[mode]));
+                    value = MODES.find((mode) => descriptions[mode] === reply);
                 }
-                if (esModo(valor)) {
-                    cambiar(valor);
-                } else if (valor) {
-                    ctx.ui.notify(desconocido(escaparLinea(valor), MODOS.join(", ")), "error");
+                if (isMode(value)) {
+                    change(value);
+                } else if (value) {
+                    ctx.ui.notify(unknown(escapeLine(value), MODES.join(", ")), "error");
                 }
             },
         });
     }
-    registrar();
-    pi.events.on(EVENTO_IDIOMA, registrar);
+    register();
+    pi.events.on(LANGUAGE_EVENT, register);
 }

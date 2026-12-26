@@ -1,426 +1,426 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { decodePrintableKey, parseKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { escaparLinea, recortar } from "../text.ts";
-import { columnaDe, mostrable, posicionEn } from "./cells.ts";
-import type { Resultado } from "./disk.ts";
-import { Documento } from "./document.ts";
-import type { Posicion } from "./document.ts";
-import { pintarLinea } from "./paint.ts";
-import { textos } from "./texts.ts";
+import { escapeLine, trim } from "../text.ts";
+import { columnOf, showable, positionAt } from "./cells.ts";
+import type { Result } from "./disk.ts";
+import { EditorDocument } from "./document.ts";
+import type { Position } from "./document.ts";
+import { paintLine } from "./paint.ts";
+import { texts } from "./texts.ts";
 
 // El título y una separación.
-const FILA_TEXTO = 2;
+const TEXT_ROW = 2;
 // Se colorea cuando el usuario deja de escribir: el archivo entero cada vez.
-const ESPERA_COLOR = 150;
-const COLOREABLE = 300_000;
-const RUEDA = 3;
+const COLOR_WAIT = 150;
+const COLORABLE = 300_000;
+const WHEEL = 3;
 
-const PEGADO = /^\x1b\[200~([^]*)\x1b\[201~$/;
+const PASTE = /^\x1b\[200~([^]*)\x1b\[201~$/;
 
-type Opcion = keyof ReturnType<typeof textos>["opciones"];
+type Option = keyof ReturnType<typeof texts>["options"];
 
-interface Pregunta {
-    texto: string;
-    opciones: readonly Opcion[];
-    elegida: number;
+interface Question {
+    text: string;
+    options: readonly Option[];
+    chosen: number;
     // Cerrar el editor cuando se guarde.
-    alCerrar: boolean;
+    onClose: boolean;
 }
 
-export interface Opciones {
+export interface Options {
     // Como se enseña, sin escapar.
-    ruta: string;
-    contenido: string;
-    linea?: number | undefined;
+    path: string;
+    content: string;
+    line?: number | undefined;
     // Con `forzar`, aunque el archivo haya cambiado por fuera.
-    guardar: (contenido: string, forzar: boolean) => Promise<Resultado>;
+    save: (content: string, force: boolean) => Promise<Result>;
     // Lo que hay ahora en el disco, si se puede abrir.
-    recargar: () => Promise<string | undefined>;
-    colorear: (texto: string) => string[];
-    copiar: (texto: string) => void;
+    reload: () => Promise<string | undefined>;
+    colorize: (text: string) => string[];
+    copy: (text: string) => void;
     theme: Theme;
-    redibujar: () => void;
-    cerrar: () => void;
+    redraw: () => void;
+    close: () => void;
 }
 
 // Lo último que se copió, para pegarlo también en otro archivo.
-let portapapeles = "";
+let clipboard = "";
 
 // Edita un archivo en el sitio que le den: un panel propio (extensión `editor`) o una
 // columna de otra vista (`cambios`), que ponen el marco y dicen dónde va el pie.
 export class Editor {
     focused = false;
-    private readonly opciones: Opciones;
-    private documento: Documento;
+    private readonly options: Options;
+    private document: EditorDocument;
     // Las líneas ya coloreadas; la que cambió espera sin color.
-    private colores: (string | undefined)[] = [];
-    private reloj: NodeJS.Timeout | undefined;
-    private pregunta: Pregunta | undefined;
-    private aviso: { texto: string; color: "success" | "warning" | "error" } | undefined;
-    private guardando = false;
-    private arriba = 0;
-    private izquierda = 0;
+    private colors: (string | undefined)[] = [];
+    private clock: NodeJS.Timeout | undefined;
+    private question: Question | undefined;
+    private notice: { text: string; color: "success" | "warning" | "error" } | undefined;
+    private saving = false;
+    private up = 0;
+    private left = 0;
     // Del último dibujo.
-    private alto = 1;
-    private ancho = 1;
-    private colTexto = 0;
-    private botones: { desde: number; hasta: number; indice: number }[] = [];
+    private height = 1;
+    private width = 1;
+    private textCol = 0;
+    private buttons: { from: number; upTo: number; index: number }[] = [];
     // El cursor manda sobre el desplazamiento, salvo tras la rueda.
-    private seguirCursor = true;
+    private followCursor = true;
 
-    constructor(opciones: Opciones) {
-        this.opciones = opciones;
-        this.documento = this.abrir(opciones.contenido);
-        if (opciones.linea !== undefined) {
-            this.documento.irA({ linea: opciones.linea - 1, col: 0 }, false);
+    constructor(options: Options) {
+        this.options = options;
+        this.document = this.open(options.content);
+        if (options.line !== undefined) {
+            this.document.goTo({ line: options.line - 1, col: 0 }, false);
             // Con contexto por encima.
-            this.arriba = Math.max(0, opciones.linea - 6);
+            this.up = Math.max(0, options.line - 6);
         }
     }
 
-    get modificado() {
-        return this.documento.modificado;
+    get modified() {
+        return this.document.modified;
     }
 
-    private abrir(contenido: string) {
-        const documento = new Documento(contenido);
-        documento.alCambiar = (desde, habia, hay) => {
-            this.colores.splice(desde, habia, ...Array<undefined>(hay).fill(undefined));
-            this.programarColor();
+    private open(content: string) {
+        const document = new EditorDocument(content);
+        document.onChange = (from, had, thereIs) => {
+            this.colors.splice(from, had, ...Array<undefined>(thereIs).fill(undefined));
+            this.scheduleColor();
         };
-        this.documento = documento;
-        this.colorear();
-        return documento;
+        this.document = document;
+        this.colorize();
+        return document;
     }
 
     /** El archivo cambió por fuera. Sin cambios propios, se enseña lo nuevo. */
-    cambioFuera(contenido: string | undefined) {
-        const t = textos();
-        if (contenido === undefined || this.modificado) {
-            this.aviso = { texto: t.cambioFuera, color: "warning" };
+    externalChange(content: string | undefined) {
+        const t = texts();
+        if (content === undefined || this.modified) {
+            this.notice = { text: t.externalChange, color: "warning" };
         } else {
-            this.poner(contenido);
-            this.aviso = { texto: t.recargado, color: "success" };
+            this.put(content);
+            this.notice = { text: t.reloaded, color: "success" };
         }
-        this.opciones.redibujar();
+        this.options.redraw();
     }
 
     dispose() {
-        clearTimeout(this.reloj);
+        clearTimeout(this.clock);
     }
 
     invalidate() {
-        this.colorear();
+        this.colorize();
     }
 
-    private poner(contenido: string) {
-        const { cursor } = this.documento;
-        this.abrir(contenido).irA(cursor, false);
+    private put(content: string) {
+        const { cursor } = this.document;
+        this.open(content).goTo(cursor, false);
     }
 
-    private programarColor() {
-        clearTimeout(this.reloj);
-        this.reloj = setTimeout(() => {
-            this.colorear();
-            this.opciones.redibujar();
-        }, ESPERA_COLOR);
+    private scheduleColor() {
+        clearTimeout(this.clock);
+        this.clock = setTimeout(() => {
+            this.colorize();
+            this.options.redraw();
+        }, COLOR_WAIT);
     }
 
-    private colorear() {
-        const texto = this.documento.textos().map(mostrable).join("\n");
-        const lineas = texto.length > COLOREABLE ? [] : this.opciones.colorear(texto);
-        this.colores = Array.from({ length: this.documento.total }, (_, i) => lineas[i]);
+    private colorize() {
+        const text = this.document.texts().map(showable).join("\n");
+        const lines = text.length > COLORABLE ? [] : this.options.colorize(text);
+        this.colors = Array.from({ length: this.document.total }, (_, i) => lines[i]);
     }
 
-    handleInput(datos: string) {
-        if (this.guardando) {
+    handleInput(data: string) {
+        if (this.saving) {
             return;
         }
-        this.aviso = undefined;
-        if (this.pregunta) {
-            this.responder(this.pregunta, datos);
+        this.notice = undefined;
+        if (this.question) {
+            this.answer(this.question, data);
             return;
         }
-        this.seguirCursor = true;
-        const { documento } = this;
-        const pegado = PEGADO.exec(datos);
-        if (pegado) {
-            documento.escribir(pegado[1]!);
+        this.followCursor = true;
+        const { document } = this;
+        const pastedIn = PASTE.exec(data);
+        if (pastedIn) {
+            document.write(pastedIn[1]!);
             return;
         }
-        const tecla = parseKey(datos)?.toLowerCase();
-        const conShift = tecla?.includes("shift+") ?? false;
-        const accion = tecla && this.accionDe(tecla.replace("shift+", ""), conShift);
-        if (accion) {
-            accion();
+        const key = parseKey(data)?.toLowerCase();
+        const withShift = key?.includes("shift+") ?? false;
+        const action = key && this.actionOf(key.replace("shift+", ""), withShift);
+        if (action) {
+            action();
             return;
         }
-        const letra = decodePrintableKey(datos) ?? datos;
-        if (!/\p{Cc}/u.test(letra)) {
-            documento.escribir(letra);
+        const letter = decodePrintableKey(data) ?? data;
+        if (!/\p{Cc}/u.test(letter)) {
+            document.write(letter);
         }
     }
 
-    private accionDe(tecla: string, conShift: boolean): (() => void) | undefined {
-        const { documento } = this;
-        const mover = (a: Parameters<Documento["mover"]>[0]) => () => documento.mover(a, conShift);
-        const lineas = (n: number) => () => documento.moverLineas(n, conShift);
-        const pagina = Math.max(1, this.alto - 1);
-        const acciones: Record<string, () => void> = {
-            left: mover("izquierda"),
-            right: mover("derecha"),
-            "ctrl+left": mover("palabraAntes"),
-            "alt+left": mover("palabraAntes"),
-            "ctrl+right": mover("palabraDespues"),
-            "alt+right": mover("palabraDespues"),
-            home: mover("inicio"),
-            end: mover("fin"),
-            "ctrl+home": mover("principio"),
-            "ctrl+end": mover("final"),
-            up: lineas(-1),
-            down: lineas(1),
-            pageup: lineas(-pagina),
-            pagedown: lineas(pagina),
-            enter: () => documento.saltar(),
-            tab: () => (conShift ? documento.dessangrar() : documento.sangrar()),
-            backspace: () => documento.borrar("antes"),
-            delete: () => documento.borrar("despues"),
-            "ctrl+backspace": () => documento.borrar("palabraAntes"),
-            "alt+backspace": () => documento.borrar("palabraAntes"),
-            "ctrl+w": () => documento.borrar("palabraAntes"),
-            "ctrl+delete": () => documento.borrar("palabraDespues"),
-            "alt+delete": () => documento.borrar("palabraDespues"),
-            "ctrl+a": () => documento.seleccionarTodo(),
-            "ctrl+c": () => this.copiar(),
+    private actionOf(key: string, withShift: boolean): (() => void) | undefined {
+        const { document } = this;
+        const move = (a: Parameters<EditorDocument["move"]>[0]) => () => document.move(a, withShift);
+        const lines = (n: number) => () => document.moveLines(n, withShift);
+        const page = Math.max(1, this.height - 1);
+        const actions: Record<string, () => void> = {
+            left: move("left"),
+            right: move("right"),
+            "ctrl+left": move("wordBefore"),
+            "alt+left": move("wordBefore"),
+            "ctrl+right": move("wordAfter"),
+            "alt+right": move("wordAfter"),
+            home: move("lineStart"),
+            end: move("lineEnd"),
+            "ctrl+home": move("documentStart"),
+            "ctrl+end": move("documentEnd"),
+            up: lines(-1),
+            down: lines(1),
+            pageup: lines(-page),
+            pagedown: lines(page),
+            enter: () => document.skip(),
+            tab: () => (withShift ? document.unindent() : document.indent()),
+            backspace: () => document.erase("before"),
+            delete: () => document.erase("after"),
+            "ctrl+backspace": () => document.erase("wordBefore"),
+            "alt+backspace": () => document.erase("wordBefore"),
+            "ctrl+w": () => document.erase("wordBefore"),
+            "ctrl+delete": () => document.erase("wordAfter"),
+            "alt+delete": () => document.erase("wordAfter"),
+            "ctrl+a": () => document.selectAll(),
+            "ctrl+c": () => this.copy(),
             "ctrl+x": () => {
-                if (this.copiar()) {
-                    documento.borrar("antes");
+                if (this.copy()) {
+                    document.erase("before");
                 }
             },
             "ctrl+v": () => {
-                if (portapapeles !== "") {
-                    documento.escribir(portapapeles);
+                if (clipboard !== "") {
+                    document.write(clipboard);
                 }
             },
-            "ctrl+z": () => (conShift ? documento.rehacer() : documento.deshacer()),
-            "ctrl+y": () => documento.rehacer(),
-            "ctrl+s": () => void this.guardar(false, false),
-            escape: () => this.salir(),
+            "ctrl+z": () => (withShift ? document.redo() : document.undo()),
+            "ctrl+y": () => document.redo(),
+            "ctrl+s": () => void this.save(false, false),
+            escape: () => this.exit(),
         };
-        return acciones[tecla];
+        return actions[key];
     }
 
-    private copiar() {
-        const texto = this.documento.seleccionado();
-        if (texto === "") {
+    private copy() {
+        const text = this.document.selected();
+        if (text === "") {
             return false;
         }
-        portapapeles = texto;
-        this.opciones.copiar(texto);
-        this.aviso = { texto: textos().copiado, color: "success" };
+        clipboard = text;
+        this.options.copy(text);
+        this.notice = { text: texts().copied, color: "success" };
         return true;
     }
 
     /** Cierra, o antes pregunta si hay cambios sin guardar. */
-    salir() {
-        if (!this.modificado) {
-            this.opciones.cerrar();
+    exit() {
+        if (!this.modified) {
+            this.options.close();
             return;
         }
-        this.preguntar(textos().sinGuardar, ["guardar", "descartar", "seguir"], true);
+        this.ask(texts().unsaved, ["save", "discard", "follow"], true);
     }
 
-    private preguntar(texto: string, opciones: readonly Opcion[], alCerrar: boolean) {
-        this.pregunta = { texto, opciones, elegida: 0, alCerrar };
+    private ask(text: string, options: readonly Option[], onClose: boolean) {
+        this.question = { text, options, chosen: 0, onClose };
     }
 
-    private responder(pregunta: Pregunta, datos: string) {
-        const { opciones } = pregunta;
-        const tecla = parseKey(datos);
-        if (tecla === "escape") {
-            this.pregunta = undefined;
-        } else if (tecla === "left" || tecla === "right" || tecla === "tab") {
-            const paso = tecla === "left" ? -1 : 1;
-            pregunta.elegida = (pregunta.elegida + paso + opciones.length) % opciones.length;
-        } else if (tecla === "enter") {
-            this.decidir(pregunta, opciones[pregunta.elegida]!);
+    private answer(question: Question, data: string) {
+        const { options } = question;
+        const key = parseKey(data);
+        if (key === "escape") {
+            this.question = undefined;
+        } else if (key === "left" || key === "right" || key === "tab") {
+            const step = key === "left" ? -1 : 1;
+            question.chosen = (question.chosen + step + options.length) % options.length;
+        } else if (key === "enter") {
+            this.decide(question, options[question.chosen]!);
         }
     }
 
-    private decidir({ alCerrar }: Pregunta, opcion: Opcion) {
-        this.pregunta = undefined;
-        switch (opcion) {
-            case "guardar":
-            case "sobrescribir":
-                void this.guardar(opcion === "sobrescribir", alCerrar);
+    private decide({ onClose }: Question, option: Option) {
+        this.question = undefined;
+        switch (option) {
+            case "save":
+            case "overwrite":
+                void this.save(option === "overwrite", onClose);
                 break;
-            case "descartar":
-                this.opciones.cerrar();
+            case "discard":
+                this.options.close();
                 break;
-            case "recargar":
-                void this.recargar();
+            case "reload":
+                void this.reload();
                 break;
-            case "seguir":
+            case "follow":
                 break;
         }
     }
 
-    private async recargar() {
-        const contenido = await this.opciones.recargar();
-        if (contenido === undefined) {
-            this.aviso = { texto: textos().motivos.noExiste, color: "error" };
+    private async reload() {
+        const content = await this.options.reload();
+        if (content === undefined) {
+            this.notice = { text: texts().reasons.doesNotExist, color: "error" };
         } else {
-            this.poner(contenido);
+            this.put(content);
         }
-        this.opciones.redibujar();
+        this.options.redraw();
     }
 
-    private async guardar(forzar: boolean, alCerrar: boolean) {
-        const t = textos();
-        const { contenido, confirmar } = this.documento.prepararGuardado();
-        this.guardando = true;
-        const resultado = await this.opciones.guardar(contenido, forzar);
-        this.guardando = false;
-        if (resultado.tipo === "guardado") {
-            confirmar();
-            this.aviso = { texto: t.guardado, color: "success" };
-            if (alCerrar) {
-                this.opciones.cerrar();
+    private async save(force: boolean, onClose: boolean) {
+        const t = texts();
+        const { content, confirm } = this.document.prepareSave();
+        this.saving = true;
+        const result = await this.options.save(content, force);
+        this.saving = false;
+        if (result.kind === "saved") {
+            confirm();
+            this.notice = { text: t.saved, color: "success" };
+            if (onClose) {
+                this.options.close();
                 return;
             }
-        } else if (resultado.tipo === "cambiado") {
-            this.preguntar(t.cambioFuera, ["seguir", "sobrescribir", "recargar"], alCerrar);
+        } else if (result.kind === "changed") {
+            this.ask(t.externalChange, ["follow", "overwrite", "reload"], onClose);
         } else {
-            this.aviso = { texto: t.noSeGuarda(resultado.mensaje), color: "error" };
+            this.notice = { text: t.notSaved(result.message), color: "error" };
         }
-        this.opciones.redibujar();
+        this.options.redraw();
     }
 
     /** Con la posición contada desde la esquina de lo que dibuja `dibujar()`. */
-    handleMouse(evento: TuiMouseEvent): TuiMouseEventResult | undefined {
-        if (evento.type === "wheel" && evento.wheelDelta) {
-            this.arriba += Math.sign(evento.wheelDelta) * RUEDA;
-            this.seguirCursor = false;
+    handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
+        if (event.type === "wheel" && event.wheelDelta) {
+            this.up += Math.sign(event.wheelDelta) * WHEEL;
+            this.followCursor = false;
             return { handled: true };
         }
-        if (evento.button !== "left" || this.guardando || this.pregunta) {
+        if (event.button !== "left" || this.saving || this.question) {
             return { handled: true };
         }
-        const enTexto = evento.y >= FILA_TEXTO && evento.y < FILA_TEXTO + this.alto;
-        if (evento.type === "press" && enTexto) {
-            this.documento.irA(this.posicionDe(evento), evento.shift);
-            this.seguirCursor = true;
+        const inText = event.y >= TEXT_ROW && event.y < TEXT_ROW + this.height;
+        if (event.type === "press" && inText) {
+            this.document.goTo(this.positionOf(event), event.shift);
+            this.followCursor = true;
             return { handled: true, capture: true };
         }
-        if (evento.type === "drag") {
-            this.documento.irA(this.posicionDe(evento), true);
-            this.seguirCursor = true;
+        if (event.type === "drag") {
+            this.document.goTo(this.positionOf(event), true);
+            this.followCursor = true;
         }
         return { handled: true };
     }
 
     /** Un clic en esa columna del pie. */
-    pulsarPie(x: number) {
-        const boton = this.botones.find(({ desde, hasta }) => x >= desde && x < hasta);
-        if (this.pregunta && boton && !this.guardando) {
-            this.decidir(this.pregunta, this.pregunta.opciones[boton.indice]!);
+    pressFooter(x: number) {
+        const button = this.buttons.find(({ from, upTo }) => x >= from && x < upTo);
+        if (this.question && button && !this.saving) {
+            this.decide(this.question, this.question.options[button.index]!);
         }
     }
 
-    private posicionDe({ x, y }: TuiMouseEvent): Posicion {
-        const { documento } = this;
-        const linea = Math.max(0, Math.min(this.arriba + y - FILA_TEXTO, documento.total - 1));
-        return { linea, col: posicionEn(documento.linea(linea), Math.max(0, x - this.colTexto) + this.izquierda) };
+    private positionOf({ x, y }: TuiMouseEvent): Position {
+        const { document } = this;
+        const line = Math.max(0, Math.min(this.up + y - TEXT_ROW, document.total - 1));
+        return { line, col: positionAt(document.line(line), Math.max(0, x - this.textCol) + this.left) };
     }
 
     /** El título y el texto: `alto` filas de `interior` columnas. */
-    dibujar(interior: number, alto: number): string[] {
-        const { theme } = this.opciones;
-        const { documento } = this;
-        const linea = (texto = "") => texto + " ".repeat(Math.max(0, interior - visibleWidth(texto)));
+    draw(inner: number, height: number): string[] {
+        const { theme } = this.options;
+        const { document } = this;
+        const line = (text = "") => text + " ".repeat(Math.max(0, inner - visibleWidth(text)));
 
-        const cifras = String(documento.total).length;
-        this.alto = Math.max(1, alto - FILA_TEXTO);
-        this.ancho = Math.max(1, interior - cifras - 2);
-        this.colTexto = cifras + 2;
-        const { cursor } = documento;
-        const x = columnaDe(documento.linea(cursor.linea), cursor.col);
-        if (this.seguirCursor) {
-            this.arriba = Math.max(Math.min(this.arriba, cursor.linea), cursor.linea - this.alto + 1);
-            this.izquierda = Math.max(Math.min(this.izquierda, x), x - this.ancho + 1);
+        const figures = String(document.total).length;
+        this.height = Math.max(1, height - TEXT_ROW);
+        this.width = Math.max(1, inner - figures - 2);
+        this.textCol = figures + 2;
+        const { cursor } = document;
+        const x = columnOf(document.line(cursor.line), cursor.col);
+        if (this.followCursor) {
+            this.up = Math.max(Math.min(this.up, cursor.line), cursor.line - this.height + 1);
+            this.left = Math.max(Math.min(this.left, x), x - this.width + 1);
         }
-        this.arriba = Math.max(0, Math.min(this.arriba, documento.total - this.alto));
+        this.up = Math.max(0, Math.min(this.up, document.total - this.height));
 
-        const cuerpo = Array.from({ length: this.alto }, (_, i) => {
-            const indice = this.arriba + i;
-            if (indice >= documento.total) {
-                return linea();
+        const body = Array.from({ length: this.height }, (_, i) => {
+            const index = this.up + i;
+            if (index >= document.total) {
+                return line();
             }
-            const numero = String(indice + 1).padStart(cifras);
-            const color = indice === cursor.linea ? "accent" : "dim";
-            return linea(`${theme.fg(color, numero)}  ${this.pintarLinea(indice)}`);
+            const num = String(index + 1).padStart(figures);
+            const color = index === cursor.line ? "accent" : "dim";
+            return line(`${theme.fg(color, num)}  ${this.paintLine(index)}`);
         });
 
-        const marca = this.modificado ? " ●" : "";
+        const marker = this.modified ? " ●" : "";
         // En un panel muy estrecho, solo la ruta.
-        const lugar = textos().posicion(cursor.linea + 1, x + 1);
-        const posicion = visibleWidth(lugar) * 2 <= interior ? lugar : "";
-        const sitio = interior - visibleWidth(posicion) - 1 - visibleWidth(marca);
-        const ruta = recortar(escaparLinea(this.opciones.ruta), Math.max(0, sitio), "inicio");
-        const hueco = Math.max(1, interior - visibleWidth(ruta + marca + posicion));
-        const titulo =
-            interior < 4
+        const place = texts().position(cursor.line + 1, x + 1);
+        const position = visibleWidth(place) * 2 <= inner ? place : "";
+        const spot = inner - visibleWidth(position) - 1 - visibleWidth(marker);
+        const path = trim(escapeLine(this.options.path), Math.max(0, spot), "start");
+        const gap = Math.max(1, inner - visibleWidth(path + marker + position));
+        const title =
+            inner < 4
                 ? ""
-                : theme.fg("accent", theme.bold(ruta)) +
-                  theme.fg("warning", marca) +
-                  " ".repeat(hueco) +
-                  theme.fg("dim", posicion);
-        return [linea(titulo), linea(), ...cuerpo];
+                : theme.fg("accent", theme.bold(path)) +
+                  theme.fg("warning", marker) +
+                  " ".repeat(gap) +
+                  theme.fg("dim", position);
+        return [line(title), line(), ...body];
     }
 
     /** La ayuda, un aviso o lo que pregunta, en `ancho` columnas como mucho. */
-    dibujarPie(ancho: number) {
-        const { theme } = this.opciones;
-        const t = textos();
-        if (this.pregunta) {
-            const { texto, opciones, elegida } = this.pregunta;
-            const botones = opciones.map((opcion) => ` ${t.opciones[opcion]} `);
-            const ocupado = botones.reduce((total, boton) => total + visibleWidth(boton) + 1, 0);
-            this.botones = [];
-            if (ocupado >= ancho) {
+    drawFooter(width: number) {
+        const { theme } = this.options;
+        const t = texts();
+        if (this.question) {
+            const { text, options, chosen } = this.question;
+            const buttons = options.map((option) => ` ${t.options[option]} `);
+            const busy = buttons.reduce((total, button) => total + visibleWidth(button) + 1, 0);
+            this.buttons = [];
+            if (busy >= width) {
                 // Solo la opción elegida; las flechas enseñan las demás.
-                return theme.fg("accent", recortar(`‹${botones[elegida]!}›`, ancho, "final"));
+                return theme.fg("accent", trim(`‹${buttons[chosen]!}›`, width, "end"));
             }
             // Los botones importan más que la frase.
-            const frase = recortar(texto, Math.max(0, ancho - ocupado - 1), "final");
-            let x = visibleWidth(frase) + 1;
-            const pintados = botones.map((boton, indice) => {
-                this.botones.push({ desde: x, hasta: x + visibleWidth(boton), indice });
-                x += visibleWidth(boton) + 1;
-                return indice === elegida
-                    ? theme.bg("selectedBg", theme.fg("accent", theme.bold(boton)))
-                    : theme.fg("muted", boton);
+            const phrase = trim(text, Math.max(0, width - busy - 1), "end");
+            let x = visibleWidth(phrase) + 1;
+            const paintedItems = buttons.map((button, index) => {
+                this.buttons.push({ from: x, upTo: x + visibleWidth(button), index });
+                x += visibleWidth(button) + 1;
+                return index === chosen
+                    ? theme.bg("selectedBg", theme.fg("accent", theme.bold(button)))
+                    : theme.fg("muted", button);
             });
-            return `${theme.fg("warning", frase)} ${pintados.join(" ")}`;
+            return `${theme.fg("warning", phrase)} ${paintedItems.join(" ")}`;
         }
-        if (this.aviso) {
-            return theme.fg(this.aviso.color, recortar(escaparLinea(this.aviso.texto), ancho, "final"));
+        if (this.notice) {
+            return theme.fg(this.notice.color, trim(escapeLine(this.notice.text), width, "end"));
         }
-        return theme.fg("dim", recortar(t.ayuda, ancho, "final"));
+        return theme.fg("dim", trim(t.help, width, "end"));
     }
 
-    private pintarLinea(indice: number) {
-        const { documento, izquierda, ancho } = this;
-        const { cursor } = documento;
-        return pintarLinea({
-            theme: this.opciones.theme,
-            texto: documento.linea(indice),
-            coloreada: this.colores[indice],
-            elegido: documento.elegidoEn(indice),
-            cursor: this.focused && !this.pregunta && indice === cursor.linea ? cursor.col : undefined,
-            izquierda,
-            ancho,
+    private paintLine(index: number) {
+        const { document, left, width } = this;
+        const { cursor } = document;
+        return paintLine({
+            theme: this.options.theme,
+            text: document.line(index),
+            colored: this.colors[index],
+            picked: document.pickedIn(index),
+            cursor: this.focused && !this.question && index === cursor.line ? cursor.col : undefined,
+            left,
+            width,
         });
     }
 }

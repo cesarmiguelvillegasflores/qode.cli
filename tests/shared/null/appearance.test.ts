@@ -1,36 +1,36 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { DURACION_APARICION, dibujarAparicion } from "../../../src/shared/null/appearance.ts";
-import { TAMANO_ENTERO, dibujarTamano } from "../../../src/shared/null/size.ts";
-import { braille, octante } from "../../../src/shared/dots.ts";
+import { APPEARANCE_DURATION, drawAppearance } from "../../../src/shared/null/appearance.ts";
+import { FULL_SIZE, drawSize } from "../../../src/shared/null/size.ts";
+import { braille, octant } from "../../../src/shared/dots.ts";
 
-const PANTALLA = { filas: 30, columnas: 100 };
+const SCREEN = { rows: 30, columnCount: 100 };
 
 test("al terminar es null tal cual, en su sitio", () => {
-    for (const trazo of [octante, braille]) {
-        const { punto, lineas } = dibujarAparicion({ fila: 10, col: 20 }, DURACION_APARICION, trazo, PANTALLA);
-        const entero = dibujarTamano(TAMANO_ENTERO, trazo);
-        const fila = 11 - punto.fila;
-        const col = 20 - punto.col;
-        const ancho = TAMANO_ENTERO / 2;
-        assert.deepEqual(lineas.slice(fila, fila + entero.length).map((l) => [...l].slice(col, col + ancho).join("")), entero);
+    for (const stroke of [octant, braille]) {
+        const { dot, lines } = drawAppearance({ row: 10, col: 20 }, APPEARANCE_DURATION, stroke, SCREEN);
+        const whole = drawSize(FULL_SIZE, stroke);
+        const row = 11 - dot.row;
+        const col = 20 - dot.col;
+        const width = FULL_SIZE / 2;
+        assert.deepEqual(lines.slice(row, row + whole.length).map((l) => [...l].slice(col, col + width).join("")), whole);
         // Y nada más alrededor.
-        assert.equal(lineas.join("").replaceAll(" ", "").length, entero.join("").replaceAll(" ", "").length);
+        assert.equal(lines.join("").replaceAll(" ", "").length, whole.join("").replaceAll(" ", "").length);
     }
 });
 
 test("empieza vacío, se va llenando y no se sale por las esquinas", () => {
-    const nada = dibujarAparicion({ fila: 5, col: 5 }, 0, braille, PANTALLA);
-    assert.equal(nada.lineas.join("").trim(), "");
-    const cuenta = (ms: number) => dibujarAparicion({ fila: 5, col: 8 }, ms, braille, PANTALLA).lineas.join("").replaceAll(" ", "").length;
-    assert.ok(cuenta(300) > 0 && cuenta(300) < cuenta(DURACION_APARICION));
-    for (let ms = 0; ms <= DURACION_APARICION; ms += 50) {
-        const { punto, lineas } = dibujarAparicion({ fila: 0, col: 0 }, ms, octante, PANTALLA);
-        assert.ok(punto.fila >= 0 && punto.col >= 0);
-        assert.equal(new Set(lineas.map(visibleWidth)).size, 1);
-        const esquina = dibujarAparicion({ fila: 22, col: 86 }, ms, octante, PANTALLA);
-        assert.ok(esquina.punto.fila + esquina.lineas.length <= 30);
-        assert.ok(esquina.lineas.every((linea) => esquina.punto.col + visibleWidth(linea) <= 100));
+    const nothing = drawAppearance({ row: 5, col: 5 }, 0, braille, SCREEN);
+    assert.equal(nothing.lines.join("").trim(), "");
+    const counter = (ms: number) => drawAppearance({ row: 5, col: 8 }, ms, braille, SCREEN).lines.join("").replaceAll(" ", "").length;
+    assert.ok(counter(300) > 0 && counter(300) < counter(APPEARANCE_DURATION));
+    for (let ms = 0; ms <= APPEARANCE_DURATION; ms += 50) {
+        const { dot, lines } = drawAppearance({ row: 0, col: 0 }, ms, octant, SCREEN);
+        assert.ok(dot.row >= 0 && dot.col >= 0);
+        assert.equal(new Set(lines.map(visibleWidth)).size, 1);
+        const corner = drawAppearance({ row: 22, col: 86 }, ms, octant, SCREEN);
+        assert.ok(corner.dot.row + corner.lines.length <= 30);
+        assert.ok(corner.lines.every((line) => corner.dot.col + visibleWidth(line) <= 100));
     }
 });

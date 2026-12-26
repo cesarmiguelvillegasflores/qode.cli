@@ -3,40 +3,40 @@ import { afterEach, test } from "node:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import type { KeybindingsManager } from "@earendil-works/pi-tui";
-import { nombreDeTecla } from "../../src/shared/shortcuts.ts";
-import { IDIOMAS, ponerIdioma } from "../../src/shared/language.ts";
-import { ANCHO_MENU, Menu } from "../../src/shared/menu.ts";
-import { filtrarAtajos, leerAtajos } from "../../src/extensions/shortcuts/catalog.ts";
+import { keyName } from "../../src/shared/shortcuts.ts";
+import { LANGUAGES, setLanguage } from "../../src/shared/language.ts";
+import { MENU_WIDTH, Menu } from "../../src/shared/menu.ts";
+import { filterShortcuts, readShortcuts } from "../../src/extensions/shortcuts/catalog.ts";
 
-afterEach(() => ponerIdioma("en"));
+afterEach(() => setLanguage("en"));
 
 // Las teclas de Pi, que solo exporta su tipo.
-const { KeybindingsManager: TeclasDePi } = await import(
+const { KeybindingsManager: PiKeys } = await import(
     new URL("core/keybindings.js", import.meta.resolve("@earendil-works/pi-coding-agent")).href
 );
-const dePi: KeybindingsManager = new TeclasDePi();
-const teclasDe = (accion: string) => {
+const fromPi: KeybindingsManager = new PiKeys();
+const keysOf = (action: string) => {
     // Una acción que Pi ya no tenga desaparecería del panel sin avisar.
-    assert.ok(dePi.getDefinition(accion as never), accion);
-    return dePi.getKeys(accion as never);
+    assert.ok(fromPi.getDefinition(action as never), action);
+    return fromPi.getKeys(action as never);
 };
-const titulos = (lista: { titulo: string }[]) => lista.map(({ titulo }) => titulo);
+const titles = (list: { title: string }[]) => list.map(({ title }) => title);
 
 test("los atajos salen en el idioma actual", () => {
-    assert.equal(leerAtajos(teclasDe, true)[0]!.titulo, "Command menu");
-    ponerIdioma("es");
-    const [primero] = leerAtajos(teclasDe, true);
-    assert.deepEqual(primero, { grupo: "General", titulo: "Menú de comandos", teclas: ["ctrl+p"] });
-    assert.equal(nombreDeTecla("ctrl+pageUp"), "ctrl+repág");
-    ponerIdioma("en");
-    assert.equal(nombreDeTecla("ctrl+pageUp"), "ctrl+pgup");
-    assert.equal(nombreDeTecla("alt+left"), "alt+←");
+    assert.equal(readShortcuts(keysOf, true)[0]!.title, "Command menu");
+    setLanguage("es");
+    const [firstOne] = readShortcuts(keysOf, true);
+    assert.deepEqual(firstOne, { group: "General", title: "Menú de comandos", keys: ["ctrl+p"] });
+    assert.equal(keyName("ctrl+pageUp"), "ctrl+repág");
+    setLanguage("en");
+    assert.equal(keyName("ctrl+pageUp"), "ctrl+pgup");
+    assert.equal(keyName("alt+left"), "alt+←");
 });
 
 test("usa las teclas del usuario y omite las acciones sin tecla", () => {
-    const teclas: Record<string, string[]> = { "app.session.new": ["alt+n"] };
-    const lista = leerAtajos((accion) => teclas[accion] ?? [], true);
-    assert.deepEqual(titulos(lista), [
+    const keys: Record<string, string[]> = { "app.session.new": ["alt+n"] };
+    const list = readShortcuts((action) => keys[action] ?? [], true);
+    assert.deepEqual(titles(list), [
         "Command menu",
         "Keyboard shortcuts",
         "Learn with null", "Switch mode: plan, manual or auto",
@@ -55,52 +55,52 @@ test("usa las teclas del usuario y omite las acciones sin tecla", () => {
 });
 
 test("shift+↑ y shift+↓ tienen sus filas; las demás teclas del nivel, si el usuario puso alguna", () => {
-    const con = (teclas: string[]) =>
-        leerAtajos((accion) => (accion === "app.thinking.cycle" ? teclas : []), true)
-            .filter(({ grupo }) => grupo === "Model")
-            .map(({ titulo, teclas }) => [titulo, ...teclas]);
-    const propias = [["Think more", "shift+up"], ["Think less", "shift+down"]];
-    assert.deepEqual(con(["shift+up", "shift+down"]), propias);
-    assert.deepEqual(con(["alt+t", "shift+up", "shift+down"]), [...propias, ["Next thinking level", "alt+t"]]);
+    const withValue = (keys: string[]) =>
+        readShortcuts((action) => (action === "app.thinking.cycle" ? keys : []), true)
+            .filter(({ group }) => group === "Model")
+            .map(({ title, keys }) => [title, ...keys]);
+    const ownOnes = [["Think more", "shift+up"], ["Think less", "shift+down"]];
+    assert.deepEqual(withValue(["shift+up", "shift+down"]), ownOnes);
+    assert.deepEqual(withValue(["alt+t", "shift+up", "shift+down"]), [...ownOnes, ["Next thinking level", "alt+t"]]);
 });
 
 test("los de desplazarse solo salen a pantalla completa", () => {
-    assert.ok(titulos(leerAtajos(teclasDe, true)).includes("Scroll up one page"));
-    assert.ok(!titulos(leerAtajos(teclasDe, false)).includes("Scroll up one page"));
+    assert.ok(titles(readShortcuts(keysOf, true)).includes("Scroll up one page"));
+    assert.ok(!titles(readShortcuts(keysOf, false)).includes("Scroll up one page"));
 });
 
 test("busca por lo que hace y por la tecla", () => {
-    ponerIdioma("es");
-    const lista = leerAtajos(teclasDe, true);
-    assert.equal(filtrarAtajos(lista, " "), lista);
-    assert.equal(filtrarAtajos(lista, "deshacer")[0]!.titulo, "Deshacer");
-    assert.equal(filtrarAtajos(lista, "ctrl+l")[0]!.titulo, "Cambiar modelo");
-    assert.ok(titulos(filtrarAtajos(lista, "repág")).includes("Subir una página"));
+    setLanguage("es");
+    const list = readShortcuts(keysOf, true);
+    assert.equal(filterShortcuts(list, " "), list);
+    assert.equal(filterShortcuts(list, "deshacer")[0]!.title, "Deshacer");
+    assert.equal(filterShortcuts(list, "ctrl+l")[0]!.title, "Cambiar modelo");
+    assert.ok(titles(filterShortcuts(list, "repág")).includes("Subir una página"));
 });
 
 test("en cada idioma caben el título y al menos una tecla de cada atajo", () => {
     const theme = { fg: (_c: string, t: string) => t, bg: (_c: string, t: string) => t, bold: (t: string) => t };
-    for (const idioma of IDIOMAS) {
-        ponerIdioma(idioma);
-        const elementos = leerAtajos(teclasDe, true);
-        const lineas = new Menu({
-            elementos,
-            filtrar: filtrarAtajos,
-            teclasDe: ({ teclas }) => teclas,
-            textos: { buscar: "", sinResultados: "", ayuda: "" },
-            atajos: ["f1"],
+    for (const language of LANGUAGES) {
+        setLanguage(language);
+        const items = readShortcuts(keysOf, true);
+        const lines = new Menu({
+            items,
+            filter: filterShortcuts,
+            keysOf: ({ keys }) => keys,
+            texts: { find: "", noResults: "", help: "" },
+            shortcuts: ["f1"],
             theme: theme as unknown as Theme,
-            filasTerminal: () => 200,
-            borde: (texto) => texto,
-            alElegir() {},
-            cerrar() {},
-        }).render(ANCHO_MENU);
-        for (const { titulo, teclas } of elementos) {
+            terminalRows: () => 200,
+            border: (text) => text,
+            onChoose() {},
+            close() {},
+        }).render(MENU_WIDTH);
+        for (const { title, keys } of items) {
             assert.ok(
-                lineas.some((l) => l.includes(`${titulo}  `) && l.includes(nombreDeTecla(teclas[0]!))),
-                `${idioma}: ${titulo}`,
+                lines.some((l) => l.includes(`${title}  `) && l.includes(keyName(keys[0]!))),
+                `${language}: ${title}`,
             );
         }
-        assert.ok(lineas.every((l) => visibleWidth(l) === ANCHO_MENU));
+        assert.ok(lines.every((l) => visibleWidth(l) === MENU_WIDTH));
     }
 });

@@ -1,82 +1,82 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
-import { resolverComoPi, rutaReal } from "./paths.ts";
+import { resolveLikePi, realPath } from "./paths.ts";
 
 // Lo que el agente editó en la sesión, y por qué.
 
-const DE_EDITAR = new Set(["edit", "write"]);
+const FOR_EDITING = new Set(["edit", "write"]);
 // Las últimas peticiones que se recuerdan de un archivo, y cuánto de cada mensaje.
-const PETICIONES = 3;
-const LARGO = 1500;
+const REQUESTS = 3;
+const LENGTH = 1500;
 
 // Lo que se habló antes de una edición.
-export interface Peticion {
-    usuario: string;
-    agente: string;
+export interface Request {
+    user: string;
+    agent: string;
 }
 
-interface Edicion extends Peticion {
-    ruta: string;
+interface Edit extends Request {
+    path: string;
 }
 
 // Las que salieron bien, en orden. Lo que cambia con `bash` no se puede saber.
-function ediciones(entradas: readonly SessionEntry[], proyecto: string): Edicion[] {
-    const pedidas = new Map<string, Edicion>();
-    const hechas: Edicion[] = [];
-    let usuario = "";
-    let agente = "";
-    for (const entrada of entradas) {
-        if (entrada.type !== "message") {
+function edits(entries: readonly SessionEntry[], project: string): Edit[] {
+    const requestedOnes = new Map<string, Edit>();
+    const doneOnes: Edit[] = [];
+    let user = "";
+    let agent = "";
+    for (const entry of entries) {
+        if (entry.type !== "message") {
             continue;
         }
-        const { message } = entrada;
+        const { message } = entry;
         if (message.role === "user") {
-            usuario = textoDe(message.content);
-            agente = "";
+            user = textOf(message.content);
+            agent = "";
         } else if (message.role === "assistant") {
-            agente = textoDe(message.content) || agente;
-            for (const parte of message.content) {
-                if (parte.type === "toolCall" && DE_EDITAR.has(parte.name)) {
-                    const ruta: unknown = parte.arguments.path;
-                    if (typeof ruta === "string") {
-                        pedidas.set(parte.id, { ruta, usuario, agente });
+            agent = textOf(message.content) || agent;
+            for (const part of message.content) {
+                if (part.type === "toolCall" && FOR_EDITING.has(part.name)) {
+                    const path: unknown = part.arguments.path;
+                    if (typeof path === "string") {
+                        requestedOnes.set(part.id, { path, user, agent });
                     }
                 }
             }
         } else if (message.role === "toolResult" && !message.isError) {
-            const pedida = pedidas.get(message.toolCallId);
-            const ruta = pedida && resolver(pedida.ruta, proyecto);
-            if (pedida && ruta !== undefined) {
-                hechas.push({ ...pedida, ruta });
+            const requestedOne = requestedOnes.get(message.toolCallId);
+            const path = requestedOne && resolveIt(requestedOne.path, project);
+            if (requestedOne && path !== undefined) {
+                doneOnes.push({ ...requestedOne, path });
             }
         }
     }
-    return hechas;
+    return doneOnes;
 }
 
-function textoDe(contenido: string | readonly { type: string; text?: string }[]) {
-    const texto =
-        typeof contenido === "string"
-            ? contenido
-            : contenido.flatMap(({ type, text }) => (type === "text" && text ? [text] : [])).join("\n");
-    return texto.trim().slice(0, LARGO);
+function textOf(content: string | readonly { type: string; text?: string }[]) {
+    const text =
+        typeof content === "string"
+            ? content
+            : content.flatMap(({ type, text }) => (type === "text" && text ? [text] : [])).join("\n");
+    return text.trim().slice(0, LENGTH);
 }
 
 /** Los archivos que el agente editó, del último al primero. */
-export function editadosPorIa(entradas: readonly SessionEntry[], proyecto: string): string[] {
-    return [...new Set(ediciones(entradas, proyecto).map(({ ruta }) => ruta).reverse())];
+export function editedByAi(entries: readonly SessionEntry[], project: string): string[] {
+    return [...new Set(edits(entries, project).map(({ path }) => path).reverse())];
 }
 
 /** Lo que se habló antes de cada edición de ese archivo; vacío si el agente no lo editó. */
-export function peticionesDe(entradas: readonly SessionEntry[], proyecto: string, ruta: string): Peticion[] {
-    const suyas = ediciones(entradas, proyecto).filter((edicion) => edicion.ruta === ruta);
-    const distintas = new Map(suyas.map(({ usuario, agente }) => [usuario + "\0" + agente, { usuario, agente }]));
-    return [...distintas.values()].slice(-PETICIONES);
+export function requestsOf(entries: readonly SessionEntry[], project: string, path: string): Request[] {
+    const theirMany = edits(entries, project).filter((editing) => editing.path === path);
+    const differentOnes = new Map(theirMany.map(({ user, agent }) => [user + "\0" + agent, { user, agent }]));
+    return [...differentOnes.values()].slice(-REQUESTS);
 }
 
 // Sin enlaces; undefined si no se puede saber.
-export function resolver(ruta: string, proyecto: string) {
+export function resolveIt(path: string, project: string) {
     try {
-        return rutaReal(resolverComoPi(ruta, proyecto));
+        return realPath(resolveLikePi(path, project));
     } catch {
         // Un enlace roto o una dirección que no se entiende.
         return undefined;

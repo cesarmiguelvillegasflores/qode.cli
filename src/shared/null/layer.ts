@@ -7,39 +7,39 @@ import type {
     TuiMouseEvent,
     TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
-import type { Punto } from "./motion.ts";
+import type { Point } from "./motion.ts";
 
 // Unos 20 fotogramas por segundo, solo mientras null está en escena.
-export const FOTOGRAMA = 50;
+export const FRAME_IMAGE = 50;
 // Y unos 60 mientras viaja, lo más que Pi dibuja.
-export const FOTOGRAMA_VIAJE = 16;
+export const TRAVEL_FRAME = 16;
 
 // Un overlay sin foco cuyas líneas y posición cambian en cada fotograma: Pi
 // guarda las opciones por referencia, así que basta con cambiarlas.
-export interface Capa {
-    opciones: OverlayOptions;
+export interface Layer {
+    options: OverlayOptions;
     handle: OverlayHandle;
-    lineas: string[];
+    lines: string[];
 }
 
-type Raton = (evento: TuiMouseEvent) => TuiMouseEventResult | undefined;
+type Mouse = (event: TuiMouseEvent) => TuiMouseEventResult | undefined;
 
-export function abrirCapa(tui: TUI, oculta = false, raton?: Raton, visible?: () => boolean): Capa {
-    const opciones: OverlayOptions = { row: 0, col: 0, width: 1, nonCapturing: true, ...(visible && { visible }) };
-    const capa = { opciones, lineas: [] as string[] } as Capa;
-    const componente: Component = {
-        render: () => capa.lineas,
+export function openLayer(tui: TUI, hiddenOne = false, mouse?: Mouse, visible?: () => boolean): Layer {
+    const options: OverlayOptions = { row: 0, col: 0, width: 1, nonCapturing: true, ...(visible && { visible }) };
+    const layer = { options, lines: [] as string[] } as Layer;
+    const component: Component = {
+        render: () => layer.lines,
         invalidate() {},
-        ...(raton && { handleMouse: raton }),
+        ...(mouse && { handleMouse: mouse }),
     };
-    capa.handle = tui.showOverlay(componente, opciones);
-    capa.handle.setHidden(oculta);
-    return capa;
+    layer.handle = tui.showOverlay(component, options);
+    layer.handle.setHidden(hiddenOne);
+    return layer;
 }
 
-export function mover(capa: Capa, punto: Punto, lineas: string[]) {
-    capa.opciones.row = punto.fila;
-    capa.opciones.col = punto.col;
-    capa.opciones.width = Math.max(1, ...lineas.map(visibleWidth));
-    capa.lineas = lineas;
+export function move(layer: Layer, dot: Point, lines: string[]) {
+    layer.options.row = dot.row;
+    layer.options.col = dot.col;
+    layer.options.width = Math.max(1, ...lines.map(visibleWidth));
+    layer.lines = lines;
 }

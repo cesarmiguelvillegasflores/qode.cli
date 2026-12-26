@@ -9,14 +9,14 @@ qode.cli usa la carpeta del agente de pi, `~/.pi/agent`, o la que indique `PI_CO
 | Archivo | Qué guarda |
 |---|---|
 | `qode.json` | El idioma (`/language`), el editor (`/editor`) y si ya viste la bienvenida |
-| `qode-uso.json` | El último uso conocido de tus planes, para que la barra superior lo muestre en cuanto se abre qode.cli |
-| `qode-permisos.json` | Los permisos que guardaste, por proyecto, y las reglas para prohibir |
+| `qode-usage.json` | El último uso conocido de tus planes, para que la barra superior lo muestre en cuanto se abre qode.cli |
+| `qode-permissions.json` | Los permisos que guardaste, por proyecto, y las reglas para prohibir |
 
 Las sesiones también se guardan ahí, salvo que lo abras con `--no-session`.
 
 ## Reglas de permisos
 
-`/permissions` muestra y quita los permisos guardados. Para prohibir algo, edita `qode-permisos.json`. Admite `allow` (permitir) y `deny` (prohibir), cada uno con `bash` (comandos) y `tools` (herramientas), arriba para todos los proyectos o dentro de `projects` para uno:
+`/permissions` muestra y quita los permisos guardados. Para prohibir algo, edita `qode-permissions.json` (si tienes un `qode-permisos.json` de una versión anterior, sigue siendo el que se usa: edita ese). Admite `allow` (permitir) y `deny` (prohibir), cada uno con `bash` (comandos) y `tools` (herramientas), arriba para todos los proyectos o dentro de `projects` para uno:
 
 ```json
 {

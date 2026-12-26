@@ -1,16 +1,16 @@
-import { crearTextos } from "../../shared/language.ts";
+import { createTexts } from "../../shared/language.ts";
 
-export const textos = crearTextos({
+export const texts = createTexts({
     en: {
-        otra: "Other answer…",
-        escribe: "Your answer",
-        respuesta: (texto: string) => `Answered: ${texto}`,
-        sinRespuesta: "Not answered · write what you want",
+        other: "Other answer…",
+        writing: "Your answer",
+        reply: (text: string) => `Answered: ${text}`,
+        noReply: "Not answered · write what you want",
     },
     es: {
-        otra: "Otra respuesta…",
-        escribe: "Tu respuesta",
-        respuesta: (texto) => `Respuesta: ${texto}`,
-        sinRespuesta: "Sin responder · escribe lo que quieras",
+        other: "Otra respuesta…",
+        writing: "Tu respuesta",
+        reply: (text) => `Respuesta: ${text}`,
+        noReply: "Sin responder · escribe lo que quieras",
     },
 });

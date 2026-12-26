@@ -1,72 +1,72 @@
 import { basename, dirname, extname, relative, sep } from "node:path";
 import { DefaultPackageManager, SettingsManager } from "@earendil-works/pi-coding-agent";
 import type { ResolvedResource } from "@earendil-works/pi-coding-agent";
-import type { Integracion } from "./integration.ts";
+import type { Integration } from "./integration.ts";
 
 /**
  * Los paquetes de Pi y las extensiones que puso el usuario, sin las de qode ni
  * las de Pi. Los que tengan apagadas todas sus extensiones no salen.
  */
-export async function leerPlugins({
-    carpetaPi,
-    proyecto,
-    confiado,
+export async function readPlugins({
+    piFolder,
+    project,
+    trusted,
 }: {
-    carpetaPi: string;
-    proyecto: string;
-    confiado: boolean;
-}): Promise<Integracion[]> {
-    const gestor = new DefaultPackageManager({
-        cwd: proyecto,
-        agentDir: carpetaPi,
-        settingsManager: SettingsManager.create(proyecto, carpetaPi, { projectTrusted: confiado }),
+    piFolder: string;
+    project: string;
+    trusted: boolean;
+}): Promise<Integration[]> {
+    const manager = new DefaultPackageManager({
+        cwd: project,
+        agentDir: piFolder,
+        settingsManager: SettingsManager.create(project, piFolder, { projectTrusted: trusted }),
     });
     // Solo mira: lo que falte no se instala.
-    const faltan = new Set<string>();
-    const { extensions, skills, prompts, themes } = await gestor.resolve(async (fuente) => {
-        faltan.add(fuente);
+    const remainingMissing = new Set<string>();
+    const { extensions, skills, prompts, themes } = await manager.resolve(async (source) => {
+        remainingMissing.add(source);
         return "skip";
     });
-    const plugins = new Map<string, Integracion>();
+    const plugins = new Map<string, Integration>();
     // Un paquete puede traer solo skills o temas.
-    const recursos = [
+    const resources = [
         ...extensions,
         ...[...skills, ...prompts, ...themes].filter(({ metadata }) => metadata.origin === "package"),
     ];
-    for (const recurso of recursos) {
-        if (recurso.enabled && recurso.metadata.source !== "builtin") {
-            const nombre = nombreDe(recurso);
-            plugins.set(nombre, { nombre, estado: "lista" });
+    for (const resource of resources) {
+        if (resource.enabled && resource.metadata.source !== "builtin") {
+            const name = nameOf(resource);
+            plugins.set(name, { name, status: "list" });
         }
     }
-    for (const fuente of faltan) {
-        const nombre = nombreDeFuente(fuente);
-        plugins.set(nombre, { nombre, estado: "caida" });
+    for (const source of remainingMissing) {
+        const name = sourceName(source);
+        plugins.set(name, { name, status: "down" });
     }
-    return [...plugins.values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
+    return [...plugins.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function nombreDe({ path, metadata }: Pick<ResolvedResource, "path" | "metadata">) {
+export function nameOf({ path, metadata }: Pick<ResolvedResource, "path" | "metadata">) {
     if (metadata.origin === "package") {
-        return nombreDeFuente(metadata.source);
+        return sourceName(metadata.source);
     }
     // extensions/omarchy/extensions/footer.ts es de «omarchy»; footer.ts, de «footer».
-    const partes = metadata.baseDir ? relative(metadata.baseDir, path).split(sep) : [];
-    if (partes[0] === "extensions" && partes[1]) {
-        return sinExtension(partes[1]);
+    const parts = metadata.baseDir ? relative(metadata.baseDir, path).split(sep) : [];
+    if (parts[0] === "extensions" && parts[1]) {
+        return noExtension(parts[1]);
     }
-    const nombre = sinExtension(path);
-    return nombre === "index" ? basename(dirname(path)) : nombre;
+    const name = noExtension(path);
+    return name === "index" ? basename(dirname(path)) : name;
 }
 
-const sinExtension = (ruta: string) => basename(ruta, extname(ruta));
+const noExtension = (path: string) => basename(path, extname(path));
 
 /** «npm:@a/b@1.0» es «@a/b» y «git:github.com/a/b.git@v1», «b». */
-export function nombreDeFuente(fuente: string) {
-    if (fuente.startsWith("npm:")) {
-        return fuente.slice(4).replace(/(?<=.)@[^/@]*$/, "");
+export function sourceName(source: string) {
+    if (source.startsWith("npm:")) {
+        return source.slice(4).replace(/(?<=.)@[^/@]*$/, "");
     }
-    const ruta = fuente.replace(/[/\\]+$/, "").split(/[/\\]/).at(-1)!;
-    const esRemota = /^(git:|https?:|ssh:)/.test(fuente);
-    return esRemota ? ruta.replace(/@.*$/, "").replace(/\.git$/, "") : ruta;
+    const path = source.replace(/[/\\]+$/, "").split(/[/\\]/).at(-1)!;
+    const isRemote = /^(git:|https?:|ssh:)/.test(source);
+    return isRemote ? path.replace(/@.*$/, "").replace(/\.git$/, "") : path;
 }

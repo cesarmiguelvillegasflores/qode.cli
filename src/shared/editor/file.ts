@@ -1,90 +1,90 @@
 import { copyToClipboard, getLanguageFromPath, highlightCode } from "@earendil-works/pi-coding-agent";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { guardar, leer } from "./disk.ts";
-import type { Leido } from "./disk.ts";
+import { save, read } from "./disk.ts";
+import type { ReadResult } from "./disk.ts";
 import { Editor } from "./editor.ts";
 
 // Cada cuánto se mira si el archivo cambió por fuera.
-const CADA = 1500;
+const EVERY = 1500;
 
-export interface Opciones {
-    ruta: string;
+export interface Options {
+    path: string;
     // Como se enseña, sin escapar.
     visible: string;
-    linea?: number | undefined;
+    line?: number | undefined;
     theme: Theme;
-    redibujar: () => void;
-    cerrar: () => void;
-    alGuardar: () => void;
+    redraw: () => void;
+    close: () => void;
+    onSave: () => void;
 }
 
-export interface EditorAbierto {
+export interface OpenEditor {
     editor: Editor;
     // Hay que llamarla siempre al dejar de usarlo.
-    soltar: () => void;
+    release: () => void;
 }
 
 /** Un editor para lo que `leer()` leyó de ese archivo, que guarda en él y lo vigila. */
-export function editarArchivo(leido: Leido, opciones: Opciones): EditorAbierto {
-    const { ruta, visible, linea, theme, redibujar, cerrar, alGuardar } = opciones;
-    let { bytes } = leido;
-    const lenguaje = getLanguageFromPath(ruta);
+export function editFile(wasRead: ReadResult, options: Options): OpenEditor {
+    const { path, visible, line, theme, redraw, close, onSave } = options;
+    let { bytes } = wasRead;
+    const syntax = getLanguageFromPath(path);
     const editor = new Editor({
-        ruta: visible,
-        contenido: leido.contenido,
-        linea,
-        guardar: async (contenido, forzar) => {
-            const resultado = await guardar(ruta, contenido, bytes, forzar);
-            if (resultado.tipo === "guardado") {
-                bytes = resultado.bytes;
-                alGuardar();
+        path: visible,
+        content: wasRead.content,
+        line,
+        save: async (content, force) => {
+            const result = await save(path, content, bytes, force);
+            if (result.kind === "saved") {
+                bytes = result.bytes;
+                onSave();
             }
-            return resultado;
+            return result;
         },
         // Lo nuevo del disco pasa a ser lo que se está editando.
-        recargar: async () => {
-            const nuevo = await leer(ruta);
-            if ("motivo" in nuevo) {
+        reload: async () => {
+            const added = await read(path);
+            if ("reason" in added) {
                 return undefined;
             }
-            bytes = nuevo.bytes;
-            return nuevo.contenido;
+            bytes = added.bytes;
+            return added.content;
         },
-        colorear: (texto) => (lenguaje ? highlightCode(texto, lenguaje) : []),
-        copiar: (texto) => void copyToClipboard(texto).catch(() => {}),
+        colorize: (text) => (syntax ? highlightCode(text, syntax) : []),
+        copy: (text) => void copyToClipboard(text).catch(() => {}),
         theme,
-        redibujar,
-        cerrar,
+        redraw,
+        close,
     });
 
     // Con cambios propios se avisa una vez, y al guardar se pregunta.
-    let avisado: Buffer | undefined;
-    let mirando = false;
-    const vigilar = setInterval(async () => {
-        if (mirando) {
+    let warned: Buffer | undefined;
+    let looking = false;
+    const watch = setInterval(async () => {
+        if (looking) {
             return;
         }
-        mirando = true;
-        const conocidos = bytes;
-        const nuevo = await leer(ruta);
-        mirando = false;
+        looking = true;
+        const knownItems = bytes;
+        const added = await read(path);
+        looking = false;
         // Mientras se leía pudo guardarse o recargarse.
-        if ("motivo" in nuevo || bytes !== conocidos || nuevo.bytes.equals(bytes) || avisado?.equals(nuevo.bytes)) {
+        if ("reason" in added || bytes !== knownItems || added.bytes.equals(bytes) || warned?.equals(added.bytes)) {
             return;
         }
-        if (editor.modificado) {
-            avisado = nuevo.bytes;
+        if (editor.modified) {
+            warned = added.bytes;
         } else {
-            bytes = nuevo.bytes;
+            bytes = added.bytes;
         }
-        editor.cambioFuera(nuevo.contenido);
-    }, CADA);
-    vigilar.unref();
+        editor.externalChange(added.content);
+    }, EVERY);
+    watch.unref();
 
     return {
         editor,
-        soltar: () => {
-            clearInterval(vigilar);
+        release: () => {
+            clearInterval(watch);
             editor.dispose();
         },
     };

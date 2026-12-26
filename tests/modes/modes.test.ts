@@ -1,183 +1,183 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { EVENTO_IDIOMA, IDIOMAS, ponerIdioma } from "../../src/shared/language.ts";
-import { ESTADO_MODO, HERRAMIENTA_PLAN, modoActual, ponerModo } from "../../src/shared/mode.ts";
-import { EVENTO_PLAN } from "../../src/shared/tasks.ts";
-import { modos } from "../../src/extensions/modes/index.ts";
-import { textos } from "../../src/extensions/modes/texts.ts";
+import { LANGUAGE_EVENT, LANGUAGES, setLanguage } from "../../src/shared/language.ts";
+import { MODE_STATUS, PLAN_TOOL, currentMode, setMode } from "../../src/shared/mode.ts";
+import { PLAN_EVENT } from "../../src/shared/tasks.ts";
+import { modes } from "../../src/extensions/modes/index.ts";
+import { texts } from "../../src/extensions/modes/texts.ts";
 
 afterEach(() => {
-    ponerModo("manual");
-    ponerIdioma("en");
+    setMode("manual");
+    setLanguage("en");
 });
 
 const SHIFT_TAB = "\x1b[Z";
-const PASOS = ["Leer", "Cambiar"];
+const STEPS = ["Leer", "Cambiar"];
 
-function preparar({ mode = "tui", activas = ["read", "edit"] } = {}) {
-    const manejadores = new Map<string, Function>();
-    const comandos = new Map<string, any>();
-    const oyentes = new Map<string, Function>();
-    let herramienta: any;
-    let tecla: Function | undefined;
+function prepare({ mode = "tui", activeOnes = ["read", "edit"] } = {}) {
+    const handlers = new Map<string, Function>();
+    const commands = new Map<string, any>();
+    const subscribers = new Map<string, Function>();
+    let tool: any;
+    let key: Function | undefined;
     const editor = { actionHandlers: new Map(), onSubmit() {} };
-    const estado = { foco: editor as unknown, activas, respuesta: undefined as string | undefined };
-    const estados = new Map<string, string>();
-    const avisos: string[] = [];
-    const emitidos: [string, unknown][] = [];
-    const preguntas: string[][] = [];
-    modos({
-        on: (evento: string, f: Function) => manejadores.set(evento, f),
-        registerTool: (definicion: unknown) => (herramienta = definicion),
-        registerCommand: (nombre: string, opciones: unknown) => comandos.set(nombre, opciones),
-        getActiveTools: () => estado.activas,
-        setActiveTools: (nombres: string[]) => (estado.activas = nombres),
+    const status = { focus: editor as unknown, activeOnes, reply: undefined as string | undefined };
+    const statuses = new Map<string, string>();
+    const notices: string[] = [];
+    const emitted: [string, unknown][] = [];
+    const questions: string[][] = [];
+    modes({
+        on: (event: string, f: Function) => handlers.set(event, f),
+        registerTool: (definition: unknown) => (tool = definition),
+        registerCommand: (name: string, options: unknown) => commands.set(name, options),
+        getActiveTools: () => status.activeOnes,
+        setActiveTools: (names: string[]) => (status.activeOnes = names),
         events: {
-            on: (evento: string, f: Function) => oyentes.set(evento, f),
-            emit: (evento: string, datos: unknown) => evento === EVENTO_PLAN && emitidos.push([evento, datos]),
+            on: (event: string, f: Function) => subscribers.set(event, f),
+            emit: (event: string, data: unknown) => event === PLAN_EVENT && emitted.push([event, data]),
         },
     } as unknown as ExtensionAPI);
     const ctx = {
         mode,
         ui: {
-            theme: { fg: (color: string, texto: string) => `<${color}>${texto}` },
-            setStatus: (clave: string, texto: string) => estados.set(clave, texto),
-            notify: (texto: string) => avisos.push(texto),
-            onTerminalInput: (f: Function) => (tecla = f),
-            custom: (crear: Function) =>
-                void crear({ getFocusedComponent: () => estado.foco }, {}, undefined, () => {}),
-            select: async (_titulo: string, opciones: string[]) => {
-                preguntas.push(opciones);
-                return estado.respuesta;
+            theme: { fg: (color: string, text: string) => `<${color}>${text}` },
+            setStatus: (settingKey: string, text: string) => statuses.set(settingKey, text),
+            notify: (text: string) => notices.push(text),
+            onTerminalInput: (f: Function) => (key = f),
+            custom: (create: Function) =>
+                void create({ getFocusedComponent: () => status.focus }, {}, undefined, () => {}),
+            select: async (_title: string, options: string[]) => {
+                questions.push(options);
+                return status.reply;
             },
         },
     };
-    const empezar = () => manejadores.get("session_start")!({ reason: "startup" }, ctx);
-    empezar();
+    const start = () => handlers.get("session_start")!({ reason: "startup" }, ctx);
+    start();
     return {
-        estado,
-        avisos,
-        emitidos,
-        preguntas,
-        comandos,
-        empezar,
-        cambiarIdioma: () => oyentes.get(EVENTO_IDIOMA)!(),
-        indicador: () => estados.get(ESTADO_MODO),
-        pulsar: (datos: string) => tecla?.(datos),
-        escucha: () => tecla !== undefined,
-        mode: (argumentos: string) => comandos.get("mode").handler(argumentos, ctx),
-        presentar: () => herramienta.execute("1", { plan: "x", steps: PASOS }, undefined, undefined, ctx),
-        herramienta: () => herramienta,
+        status,
+        notices,
+        emitted,
+        questions,
+        commands,
+        start,
+        changeLanguage: () => subscribers.get(LANGUAGE_EVENT)!(),
+        indicator: () => statuses.get(MODE_STATUS),
+        press: (data: string) => key?.(data),
+        listener: () => key !== undefined,
+        mode: (args: string) => commands.get("mode").handler(args, ctx),
+        present: () => tool.execute("1", { plan: "x", steps: STEPS }, undefined, undefined, ctx),
+        tool: () => tool,
     };
 }
 
 test("shift+tab pasa por los tres modos y lo muestra debajo del chat", () => {
-    const m = preparar();
-    assert.match(m.indicador()!, /manual.* · shift\+tab/);
-    const vistos = [1, 2, 3].map(() => {
-        assert.deepEqual(m.pulsar(SHIFT_TAB), { consume: true });
-        assert.ok(m.indicador()!.includes(modoActual()));
-        return modoActual();
+    const m = prepare();
+    assert.match(m.indicator()!, /manual.* · shift\+tab/);
+    const seenItems = [1, 2, 3].map(() => {
+        assert.deepEqual(m.press(SHIFT_TAB), { consume: true });
+        assert.ok(m.indicator()!.includes(currentMode()));
+        return currentMode();
     });
-    assert.deepEqual(vistos, ["auto", "plan", "manual"]);
+    assert.deepEqual(seenItems, ["auto", "plan", "manual"]);
     // Tab, shift+↑ y shift+tab al soltarla.
-    for (const otra of ["\t", "\x1b[1;2A", "\x1b[9;2:3u"]) {
-        assert.equal(m.pulsar(otra), undefined);
+    for (const another of ["\t", "\x1b[1;2A", "\x1b[9;2:3u"]) {
+        assert.equal(m.press(another), undefined);
     }
-    assert.equal(modoActual(), "manual");
+    assert.equal(currentMode(), "manual");
 });
 
 test("con un menú delante la tecla es suya, y fuera de la interfaz no la lee", () => {
-    const m = preparar();
-    m.estado.foco = { render: () => [] };
-    assert.equal(m.pulsar(SHIFT_TAB), undefined);
-    assert.equal(modoActual(), "manual");
-    const sin = preparar({ mode: "print" });
-    assert.equal(sin.escucha(), false);
-    assert.equal(sin.indicador(), undefined);
+    const m = prepare();
+    m.status.focus = { render: () => [] };
+    assert.equal(m.press(SHIFT_TAB), undefined);
+    assert.equal(currentMode(), "manual");
+    const without = prepare({ mode: "print" });
+    assert.equal(without.listener(), false);
+    assert.equal(without.indicator(), undefined);
 });
 
 test("cada sesión empieza en manual y sin la herramienta del plan", () => {
-    const m = preparar({ activas: ["read", HERRAMIENTA_PLAN] });
-    assert.deepEqual(m.estado.activas, ["read"]);
-    ponerModo("auto");
-    m.empezar();
-    assert.equal(modoActual(), "manual");
+    const m = prepare({ activeOnes: ["read", PLAN_TOOL] });
+    assert.deepEqual(m.status.activeOnes, ["read"]);
+    setMode("auto");
+    m.start();
+    assert.equal(currentMode(), "manual");
 });
 
 test("la herramienta del plan solo está activa en plan", async () => {
-    const m = preparar();
+    const m = prepare();
     await m.mode("plan");
-    assert.deepEqual(m.estado.activas, ["read", "edit", HERRAMIENTA_PLAN]);
+    assert.deepEqual(m.status.activeOnes, ["read", "edit", PLAN_TOOL]);
     await m.mode("plan");
-    assert.deepEqual(m.estado.activas, ["read", "edit", HERRAMIENTA_PLAN]);
+    assert.deepEqual(m.status.activeOnes, ["read", "edit", PLAN_TOOL]);
     await m.mode("AUTO ");
-    assert.deepEqual(m.estado.activas, ["read", "edit"]);
-    assert.equal(modoActual(), "auto");
-    assert.equal(m.herramienta().defaultActive, false);
+    assert.deepEqual(m.status.activeOnes, ["read", "edit"]);
+    assert.equal(currentMode(), "auto");
+    assert.equal(m.tool().defaultActive, false);
 });
 
 test("/mode sin nombre pregunta, y con uno desconocido avisa", async () => {
-    const m = preparar();
+    const m = prepare();
     await m.mode("");
-    assert.equal(modoActual(), "manual");
-    m.estado.respuesta = textos().modos.plan;
+    assert.equal(currentMode(), "manual");
+    m.status.reply = texts().modes.plan;
     await m.mode("");
-    assert.equal(modoActual(), "plan");
-    assert.equal(m.preguntas[0]!.length, 3);
+    assert.equal(currentMode(), "plan");
+    assert.equal(m.questions[0]!.length, 3);
     await m.mode("otro");
-    assert.equal(modoActual(), "plan");
-    assert.match(m.avisos[0]!, /otro/);
-    const completar = m.comandos.get("mode").getArgumentCompletions;
-    assert.deepEqual(completar("a").map((o: any) => o.value), ["auto"]);
-    assert.equal(completar("auto"), null);
+    assert.equal(currentMode(), "plan");
+    assert.match(m.notices[0]!, /otro/);
+    const complete = m.commands.get("mode").getArgumentCompletions;
+    assert.deepEqual(complete("a").map((o: any) => o.value), ["auto"]);
+    assert.equal(complete("auto"), null);
 });
 
 test("al aprobar un plan cambia de modo y el agente sigue", async () => {
-    for (const modo of ["manual", "auto"] as const) {
-        const m = preparar();
+    for (const mode of ["manual", "auto"] as const) {
+        const m = prepare();
         await m.mode("plan");
-        m.estado.respuesta = textos().plan[modo];
-        const { content, details, terminate } = await m.presentar();
-        assert.equal(modoActual(), modo);
-        assert.deepEqual(m.estado.activas, ["read", "edit"]);
-        assert.deepEqual(details, { aprobado: modo, pasos: PASOS });
-        assert.deepEqual(m.emitidos, [[EVENTO_PLAN, { pasos: PASOS }]]);
+        m.status.reply = texts().plan[mode];
+        const { content, details, terminate } = await m.present();
+        assert.equal(currentMode(), mode);
+        assert.deepEqual(m.status.activeOnes, ["read", "edit"]);
+        assert.deepEqual(details, { approved: mode, steps: STEPS });
+        assert.deepEqual(m.emitted, [[PLAN_EVENT, { steps: STEPS }]]);
         assert.equal(terminate, undefined);
-        assert.match(content[0].text, new RegExp(`approved.*${modo} mode is on`));
+        assert.match(content[0].text, new RegExp(`approved.*${mode} mode is on`));
     }
 });
 
 test("sin aprobarlo sigue en plan y el agente se detiene", async () => {
-    for (const respuesta of [undefined, textos().plan.seguir]) {
-        const m = preparar();
+    for (const reply of [undefined, texts().plan.follow]) {
+        const m = prepare();
         await m.mode("plan");
-        m.estado.respuesta = respuesta;
-        const { terminate, content } = await m.presentar();
+        m.status.reply = reply;
+        const { terminate, content } = await m.present();
         assert.equal(terminate, true);
         assert.match(content[0].text, /did not approve/);
-        assert.deepEqual(m.emitidos, []);
-        assert.equal(modoActual(), "plan");
+        assert.deepEqual(m.emitted, []);
+        assert.equal(currentMode(), "plan");
     }
 });
 
 test("fuera del modo plan no pregunta por el plan", async () => {
-    const m = preparar();
-    const { terminate } = await m.presentar();
+    const m = prepare();
+    const { terminate } = await m.present();
     assert.equal(terminate, undefined);
-    assert.equal(m.preguntas.length, 0);
+    assert.equal(m.questions.length, 0);
 });
 
 test("las opciones se distinguen en cada idioma y el comando se traduce", () => {
-    const m = preparar();
-    const descripciones = IDIOMAS.map((idioma) => {
-        ponerIdioma(idioma);
-        const { modos: nombres, plan } = textos();
-        assert.equal(new Set(Object.values(nombres)).size, 3);
-        assert.equal(new Set([plan.manual, plan.auto, plan.seguir]).size, 3);
-        m.cambiarIdioma();
-        return m.comandos.get("mode").description;
+    const m = prepare();
+    const descriptions = LANGUAGES.map((language) => {
+        setLanguage(language);
+        const { modes: names, plan } = texts();
+        assert.equal(new Set(Object.values(names)).size, 3);
+        assert.equal(new Set([plan.manual, plan.auto, plan.follow]).size, 3);
+        m.changeLanguage();
+        return m.commands.get("mode").description;
     });
-    assert.equal(new Set(descripciones).size, IDIOMAS.length);
+    assert.equal(new Set(descriptions).size, LANGUAGES.length);
 });

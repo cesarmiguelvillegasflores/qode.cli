@@ -11,6 +11,10 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 - Un flujo de trabajo para el modelo: mide cada tarea, la comprueba y termina con lo pendiente y su riesgo. `/qode:workflow` lo apaga.
 - El agente puede lanzar un comando lento o un servidor, seguir con otra cosa y enterarse solo cuando termine, con los mismos permisos que cualquier comando.
 
+### Cambiado
+
+- Los nombres que estaban en español para todos ahora están en inglés: los temas de `/help` (`/help context`) y los archivos de permisos guardados y de uso del plan (`qode-permissions.json`, `qode-usage.json`). Un `qode-permisos.json` que ya tengas sigue funcionando.
+
 ## [0.5.0] - 2026-12-25
 
 Entiende y controla lo que hace la IA: una vista de cambios a pantalla completa en la que null explica el código, tu propio editor, lazygit y los procesos en segundo plano.

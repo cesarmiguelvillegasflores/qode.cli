@@ -1,40 +1,40 @@
 // Lo que se puede elegir en un menú.
-export interface Elemento {
-    grupo: string;
-    titulo: string;
+export interface Item {
+    group: string;
+    title: string;
     // Texto secundario, detrás del título.
-    detalle?: string;
+    detail?: string;
 }
 
-export type Fila<T extends Elemento> =
-    | { tipo: "vacia" }
-    | { tipo: "grupo"; texto: string }
+export type Row<T extends Item> =
+    | { kind: "empty" }
+    | { kind: "group"; text: string }
     // `indice` es la posición del elemento en la lista.
-    | { tipo: "elemento"; elemento: T; indice: number };
+    | { kind: "item"; item: T; index: number };
 
 // Una fila por elemento, con el título de cada grupo encima y una línea vacía
 // entre grupos. Al buscar no hay grupos: manda el orden de los resultados.
-export function crearFilas<T extends Elemento>(elementos: T[], conGrupos: boolean): Fila<T>[] {
-    return elementos.flatMap((elemento, indice): Fila<T>[] => {
-        const fila: Fila<T> = { tipo: "elemento", elemento, indice };
-        if (!conGrupos || elemento.grupo === elementos[indice - 1]?.grupo) {
-            return [fila];
+export function createRows<T extends Item>(items: T[], withGroups: boolean): Row<T>[] {
+    return items.flatMap((item, index): Row<T>[] => {
+        const row: Row<T> = { kind: "item", item, index };
+        if (!withGroups || item.group === items[index - 1]?.group) {
+            return [row];
         }
-        const grupo: Fila<T> = { tipo: "grupo", texto: elemento.grupo };
-        return indice === 0 ? [grupo, fila] : [{ tipo: "vacia" }, grupo, fila];
+        const group: Row<T> = { kind: "group", text: item.group };
+        return index === 0 ? [group, row] : [{ kind: "empty" }, group, row];
     });
 }
 
 // La primera fila visible: se desplaza lo mínimo desde `desde` para mostrar el
 // elemento elegido y, si es el primero de su grupo, también el título.
-export function desplazar(
-    filas: readonly { tipo: string; indice?: number }[],
-    elegido: number,
-    desde: number,
-    alto: number,
+export function scroll(
+    rows: readonly { kind: string; index?: number }[],
+    picked: number,
+    from: number,
+    height: number,
 ) {
-    const posicion = filas.findIndex((fila) => fila.tipo === "elemento" && fila.indice === elegido);
-    const primera = filas[posicion - 1]?.tipo === "grupo" && alto > 1 ? posicion - 1 : posicion;
-    const inicio = Math.max(Math.min(desde, primera), posicion - alto + 1);
-    return Math.max(0, Math.min(inicio, filas.length - alto));
+    const position = rows.findIndex((row) => row.kind === "item" && row.index === picked);
+    const first = rows[position - 1]?.kind === "group" && height > 1 ? position - 1 : position;
+    const start = Math.max(Math.min(from, first), position - height + 1);
+    return Math.max(0, Math.min(start, rows.length - height));
 }

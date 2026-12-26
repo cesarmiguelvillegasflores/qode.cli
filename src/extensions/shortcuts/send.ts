@@ -1,44 +1,44 @@
 import type { EditorComponent } from "@earendil-works/pi-tui";
 
-type Enviar = NonNullable<EditorComponent["onSubmit"]>;
+type Send = NonNullable<EditorComponent["onSubmit"]>;
 
 // Pi atiende sus propios comandos antes que los de las extensiones, así que
 // registrar otro con el mismo nombre no sirve: se atiende al enviarlo desde el
 // editor, por donde pasan tanto Enter como el menú de comandos.
-export function atenderComando(comando: string, atender: () => void) {
-    const originales = new WeakMap<Enviar, Enviar>();
-    const vigilados = new Set<EditorComponent>();
+export function handleCommand(command: string, handleEvent: () => void) {
+    const originales = new WeakMap<Send, Send>();
+    const watched = new Set<EditorComponent>();
 
     return {
         // Se puede llamar en cada tecla: Pi cambia `onSubmit` al arrancar, y lo
         // copia del editor anterior cuando una extensión pone otro.
-        vigilar(editor: EditorComponent) {
+        watch(editor: EditorComponent) {
             const original = editor.onSubmit;
             if (!original) {
                 return;
             }
-            vigilados.add(editor);
+            watched.add(editor);
             if (originales.has(original)) {
                 return;
             }
-            const propio: Enviar = (texto) => {
-                if (texto.trim() !== comando) {
-                    return original.call(editor, texto);
+            const own: Send = (text) => {
+                if (text.trim() !== command) {
+                    return original.call(editor, text);
                 }
                 editor.setText("");
-                atender();
+                handleEvent();
             };
-            originales.set(propio, original);
-            editor.onSubmit = propio;
+            originales.set(own, original);
+            editor.onSubmit = own;
         },
-        deshacer() {
-            for (const editor of vigilados) {
+        undo() {
+            for (const editor of watched) {
                 const original = editor.onSubmit && originales.get(editor.onSubmit);
                 if (original) {
                     editor.onSubmit = original;
                 }
             }
-            vigilados.clear();
+            watched.clear();
         },
     };
 }

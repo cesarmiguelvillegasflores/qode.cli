@@ -1,62 +1,62 @@
 import { existsSync, readFileSync } from "node:fs";
 
 // Los comandos salen de la documentación de lazygit.
-export const ENLACE = "https://github.com/jesseduffield/lazygit#installation";
+export const LINK = "https://github.com/jesseduffield/lazygit#installation";
 
 // El que recomienda. Sirve en cualquier Linux y macOS, y no pide contraseña.
-const OFICIAL = "curl -fsSL https://raw.githubusercontent.com/jesseduffield/lazygit/HEAD/install.sh | sh";
+const OFFICIAL = "curl -fsSL https://raw.githubusercontent.com/jesseduffield/lazygit/HEAD/install.sh | sh";
 
 // Las distribuciones que lo tienen al día en sus repositorios.
-const DISTRIBUCIONES: Record<string, string> = {
+const DISTROS: Record<string, string> = {
     arch: "sudo pacman -S lazygit",
     fedora: "sudo dnf install lazygit",
     void: "sudo xbps-install -S lazygit",
     solus: "sudo eopkg install lazygit",
 };
 
-export interface Sistema {
-    plataforma: NodeJS.Platform;
+export interface System {
+    platform: NodeJS.Platform;
     // El contenido de /etc/os-release.
-    distribucion?: string | undefined;
+    osRelease?: string | undefined;
     homebrew?: boolean;
 }
 
 /** El comando para instalar lazygit en ese sistema. */
-export function ordenPara({ plataforma, distribucion = "", homebrew = false }: Sistema) {
-    switch (plataforma) {
+export function commandFor({ platform, osRelease = "", homebrew = false }: System) {
+    switch (platform) {
         case "win32":
             return "winget install -e --id=JesseDuffield.lazygit";
         case "darwin":
-            return homebrew ? "brew install lazygit" : OFICIAL;
+            return homebrew ? "brew install lazygit" : OFFICIAL;
         case "freebsd":
             return "pkg install lazygit";
         case "android":
             return "apt install lazygit";
         case "linux": {
-            const id = campo(distribucion, "ID")[0] ?? "";
+            const id = field(osRelease, "ID")[0] ?? "";
             // Las derivadas de Arch usan sus repositorios; las de Fedora, como RHEL, no lo tienen.
-            const base = campo(distribucion, "ID_LIKE").includes("arch") ? "arch" : id;
-            return DISTRIBUCIONES[base] ?? OFICIAL;
+            const base = field(osRelease, "ID_LIKE").includes("arch") ? "arch" : id;
+            return DISTROS[base] ?? OFFICIAL;
         }
         default:
-            return OFICIAL;
+            return OFFICIAL;
     }
 }
 
-function campo(distribucion: string, nombre: string) {
-    const valor = new RegExp(`^${nombre}=(.*)$`, "m").exec(distribucion)?.[1] ?? "";
-    return valor.replace(/["']/g, "").trim().split(/\s+/).filter(Boolean);
+function field(osRelease: string, name: string) {
+    const value = new RegExp(`^${name}=(.*)$`, "m").exec(osRelease)?.[1] ?? "";
+    return value.replace(/["']/g, "").trim().split(/\s+/).filter(Boolean);
 }
 
-export function esteSistema(): Sistema {
+export function thisSystem(): System {
     return {
-        plataforma: process.platform,
-        distribucion: process.platform === "linux" ? leerDistribucion() : undefined,
-        homebrew: ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].some((ruta) => existsSync(ruta)),
+        platform: process.platform,
+        osRelease: process.platform === "linux" ? readOsRelease() : undefined,
+        homebrew: ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].some((path) => existsSync(path)),
     };
 }
 
-function leerDistribucion() {
+function readOsRelease() {
     try {
         return readFileSync("/etc/os-release", "utf8");
     } catch {

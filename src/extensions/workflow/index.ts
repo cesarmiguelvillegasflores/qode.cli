@@ -1,56 +1,56 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { rutaDeAjustes } from "../../shared/settings.ts";
-import { EVENTO_IDIOMA } from "../../shared/language.ts";
-import { escaparLinea } from "../../shared/text.ts";
-import { flujoActivo, guardarFlujo } from "./setting.ts";
-import { CARPETA_SKILLS, leerReglas } from "./methodology.ts";
-import { textos } from "./texts.ts";
+import { settingsPath } from "../../shared/settings.ts";
+import { LANGUAGE_EVENT } from "../../shared/language.ts";
+import { escapeLine } from "../../shared/text.ts";
+import { workflowEnabled, saveWorkflow } from "./setting.ts";
+import { SKILLS_FOLDER, readRules } from "./methodology.ts";
+import { texts } from "./texts.ts";
 
-const COMANDO = "qode:workflow";
+const COMMAND = "qode:workflow";
 
 // La forma de trabajar de qode: unas reglas cortas en el prompt, el detalle en
 // skills y /qode:workflow para apagarla.
-export function flujo(pi: ExtensionAPI) {
-    const ruta = rutaDeAjustes();
-    const reglas = leerReglas();
+export function workflow(pi: ExtensionAPI) {
+    const path = settingsPath();
+    const rules = readRules();
 
     pi.on("before_agent_start", ({ systemPromptOptions }) => {
-        if (flujoActivo(ruta)) {
-            systemPromptOptions.sections["workflow"] = reglas;
+        if (workflowEnabled(path)) {
+            systemPromptOptions.sections["workflow"] = rules;
         }
     });
     // Pi lo pregunta al empezar y con /reload.
-    pi.on("resources_discover", () => (flujoActivo(ruta) ? { skillPaths: [CARPETA_SKILLS] } : undefined));
+    pi.on("resources_discover", () => (workflowEnabled(path) ? { skillPaths: [SKILLS_FOLDER] } : undefined));
 
-    function cambiar(activo: boolean, ctx: ExtensionCommandContext) {
+    function change(isActive: boolean, ctx: ExtensionCommandContext) {
         try {
-            guardarFlujo(ruta, activo);
-            ctx.ui.notify(activo ? textos().activado : textos().desactivado, "info");
+            saveWorkflow(path, isActive);
+            ctx.ui.notify(isActive ? texts().enabled : texts().disabled, "info");
         } catch (error) {
-            const motivo = error instanceof Error ? error.message : String(error);
-            ctx.ui.notify(textos().sinGuardar(escaparLinea(motivo)), "error");
+            const reason = error instanceof Error ? error.message : String(error);
+            ctx.ui.notify(texts().unsaved(escapeLine(reason)), "error");
         }
     }
 
-    function registrar() {
-        pi.registerCommand(COMANDO, {
-            description: textos().descripcion,
-            handler: async (argumentos, ctx) => {
-                const valor = argumentos.trim().toLowerCase();
-                const { titulo, activar, desactivar } = textos();
-                if (valor === "on" || valor === "off") {
-                    cambiar(valor === "on", ctx);
-                } else if (valor) {
-                    ctx.ui.notify(textos().desconocido(escaparLinea(valor)), "error");
+    function register() {
+        pi.registerCommand(COMMAND, {
+            description: texts().description,
+            handler: async (args, ctx) => {
+                const value = args.trim().toLowerCase();
+                const { title, activate, disable } = texts();
+                if (value === "on" || value === "off") {
+                    change(value === "on", ctx);
+                } else if (value) {
+                    ctx.ui.notify(texts().unknown(escapeLine(value)), "error");
                 } else {
-                    const respuesta = await ctx.ui.select(titulo, [activar, desactivar]);
-                    if (respuesta !== undefined) {
-                        cambiar(respuesta === activar, ctx);
+                    const reply = await ctx.ui.select(title, [activate, disable]);
+                    if (reply !== undefined) {
+                        change(reply === activate, ctx);
                     }
                 }
             },
         });
     }
-    registrar();
-    pi.events.on(EVENTO_IDIOMA, registrar);
+    register();
+    pi.events.on(LANGUAGE_EVENT, register);
 }

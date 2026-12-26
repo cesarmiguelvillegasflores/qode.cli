@@ -1,170 +1,170 @@
 import { fuzzyFilter } from "@earendil-works/pi-tui";
 import {
-    ATAJO_AYUDA,
-    ATAJO_COMANDOS,
-    TECLAS_ATAJOS,
-    TECLAS_RAZONAMIENTO,
-    TECLA_CAMBIOS,
-    TECLA_LAZYGIT,
-    TECLA_MODO,
-    TECLA_PANEL_CAMBIOS,
-    TECLA_PROCESOS,
-    TECLA_SESIONES,
-    TECLA_MAS_RAZONAMIENTO,
-    TECLA_MENOS_RAZONAMIENTO,
-    nombreDeTecla,
+    HELP_SHORTCUT,
+    COMMANDS_SHORTCUT,
+    SHORTCUTS_KEYS,
+    THINKING_KEYS,
+    CHANGES_KEY,
+    LAZYGIT_KEY,
+    MODE_KEY,
+    CHANGES_PANEL_KEY,
+    PROCESSES_KEY,
+    SESSIONS_KEY,
+    MORE_THINKING_KEY,
+    LESS_THINKING_KEY,
+    keyName,
 } from "../../shared/shortcuts.ts";
-import type { Elemento } from "../../shared/rows.ts";
-import { textos } from "./texts.ts";
-import type { IdAtajo, IdGrupo } from "./texts.ts";
+import type { Item } from "../../shared/rows.ts";
+import { texts } from "./texts.ts";
+import type { ShortcutId, GroupId } from "./texts.ts";
 
-export interface Atajo extends Elemento {
+export interface Shortcut extends Item {
     // Como las escribe Pi.
-    teclas: readonly string[];
+    keys: readonly string[];
     // No es una tecla, sino un texto con el que empieza el mensaje.
-    escribe?: string;
+    writing?: string;
 }
 
-interface Conocido {
+interface Known {
     // Su título está en textos.ts.
-    id: IdAtajo;
+    id: ShortcutId;
     // La acción de Pi, cuyas teclas puede cambiar el usuario, las teclas fijas
     // de qode o el texto con el que empieza el mensaje.
-    teclas: { accion: string } | { fijas: readonly string[] } | { escribe: string };
+    keys: { action: string } | { fixed: readonly string[] } | { writing: string };
     // Solo cuando Pi ocupa la pantalla completa: en el otro modo, de
     // desplazarse se encarga la terminal.
-    pantallaCompleta?: boolean;
+    fullScreen?: boolean;
 }
 
-const de = (id: IdAtajo, accion: string): Conocido => ({ id, teclas: { accion } });
-const fijo = (id: IdAtajo, ...fijas: string[]): Conocido => ({ id, teclas: { fijas } });
-const alPrincipio = (id: IdAtajo, escribe: string): Conocido => ({ id, teclas: { escribe } });
-const enCompleta = (id: IdAtajo, accion: string): Conocido => ({
-    ...de(id, `tui.altScreen.${accion}`),
-    pantallaCompleta: true,
+const byAction = (id: ShortcutId, action: string): Known => ({ id, keys: { action } });
+const fixed = (id: ShortcutId, ...fixedOnes: string[]): Known => ({ id, keys: { fixed: fixedOnes } });
+const atStart = (id: ShortcutId, writing: string): Known => ({ id, keys: { writing } });
+const inFullscreen = (id: ShortcutId, action: string): Known => ({
+    ...byAction(id, `tui.altScreen.${action}`),
+    fullScreen: true,
 });
 
 // Los atajos que funcionan en el chat, en el orden en que se muestran. Los de
 // dentro de cada menú de Pi los enseña el propio menú.
-const CONOCIDOS: [grupo: IdGrupo, atajos: Conocido[]][] = [
+const KNOWN: [group: GroupId, shortcuts: Known[]][] = [
     [
         "general",
         [
-            fijo("comandos", ATAJO_COMANDOS),
-            fijo("atajos", ...TECLAS_ATAJOS),
-            fijo("ayuda", ATAJO_AYUDA),
-            fijo("modo", TECLA_MODO),
-            fijo("cambios", TECLA_CAMBIOS),
-            fijo("panelCambios", TECLA_PANEL_CAMBIOS),
-            fijo("procesos", TECLA_PROCESOS),
-            fijo("lazygit", TECLA_LAZYGIT),
-            fijo("sesiones", TECLA_SESIONES),
-            de("parar", "app.interrupt"),
-            de("limpiar", "app.clear"),
-            de("salir", "app.exit"),
-            de("suspender", "app.suspend"),
+            fixed("commands", COMMANDS_SHORTCUT),
+            fixed("shortcuts", ...SHORTCUTS_KEYS),
+            fixed("help", HELP_SHORTCUT),
+            fixed("mode", MODE_KEY),
+            fixed("changes", CHANGES_KEY),
+            fixed("changesPanel", CHANGES_PANEL_KEY),
+            fixed("processes", PROCESSES_KEY),
+            fixed("lazygit", LAZYGIT_KEY),
+            fixed("sessions", SESSIONS_KEY),
+            byAction("stop", "app.interrupt"),
+            byAction("clear", "app.clear"),
+            byAction("exit", "app.exit"),
+            byAction("suspend", "app.suspend"),
             // Sin tecla mientras el usuario no les ponga una.
-            de("nueva", "app.session.new"),
-            de("reanudar", "app.session.resume"),
-            de("arbol", "app.session.tree"),
-            de("bifurcar", "app.session.fork"),
+            byAction("new", "app.session.new"),
+            byAction("resume", "app.session.resume"),
+            byAction("tree", "app.session.tree"),
+            byAction("fork", "app.session.fork"),
         ],
     ],
     [
-        "modelo",
+        "model",
         [
-            de("elegirModelo", "app.model.select"),
-            de("modeloSiguiente", "app.model.cycleForward"),
-            de("modeloAnterior", "app.model.cycleBackward"),
-            fijo("masRazonamiento", TECLA_MAS_RAZONAMIENTO),
-            fijo("menosRazonamiento", TECLA_MENOS_RAZONAMIENTO),
+            byAction("chooseModel", "app.model.select"),
+            byAction("nextModel", "app.model.cycleForward"),
+            byAction("previousModel", "app.model.cycleBackward"),
+            fixed("moreThinking", MORE_THINKING_KEY),
+            fixed("lessThinking", LESS_THINKING_KEY),
             // Sin tecla mientras el usuario no le ponga una suya.
-            de("razonamiento", "app.thinking.cycle"),
+            byAction("reasoning", "app.thinking.cycle"),
         ],
     ],
     [
-        "conversacion",
+        "conversation",
         [
-            de("verRazonamiento", "app.thinking.toggle"),
-            de("verHerramientas", "app.tools.expand"),
-            de("copiar", "app.message.copy"),
-            enCompleta("buscar", "search"),
-            enCompleta("paginaArriba", "pageUp"),
-            enCompleta("paginaAbajo", "pageDown"),
-            enCompleta("mensajeAnterior", "previousPrompt"),
-            enCompleta("mensajeSiguiente", "nextPrompt"),
-            enCompleta("principio", "top"),
-            enCompleta("final", "bottom"),
+            byAction("viewThinking", "app.thinking.toggle"),
+            byAction("viewTools", "app.tools.expand"),
+            byAction("copy", "app.message.copy"),
+            inFullscreen("find", "search"),
+            inFullscreen("pageUp", "pageUp"),
+            inFullscreen("pageDown", "pageDown"),
+            inFullscreen("previousMessage", "previousPrompt"),
+            inFullscreen("nextMessage", "nextPrompt"),
+            inFullscreen("beginning", "top"),
+            inFullscreen("end", "bottom"),
         ],
     ],
     [
-        "escribir",
+        "write",
         [
-            de("enviar", "tui.input.submit"),
-            de("linea", "tui.input.newLine"),
-            de("encolar", "app.message.followUp"),
-            de("recuperarCola", "app.message.dequeue"),
-            alPrincipio("comando", "/"),
-            alPrincipio("bash", "!"),
-            alPrincipio("bashSinContexto", "!!"),
-            de("completar", "tui.input.tab"),
-            de("pegar", "app.clipboard.pasteImage"),
-            de("editorExterno", "app.editor.external"),
-            de("deshacer", "tui.editor.undo"),
-            de("borrarPalabraAntes", "tui.editor.deleteWordBackward"),
-            de("borrarPalabraDespues", "tui.editor.deleteWordForward"),
-            de("borrarAlInicio", "tui.editor.deleteToLineStart"),
-            de("borrarAlFinal", "tui.editor.deleteToLineEnd"),
-            de("reinsertar", "tui.editor.yank"),
-            de("reinsertarAnterior", "tui.editor.yankPop"),
+            byAction("send", "tui.input.submit"),
+            byAction("line", "tui.input.newLine"),
+            byAction("enqueue", "app.message.followUp"),
+            byAction("restoreQueue", "app.message.dequeue"),
+            atStart("command", "/"),
+            atStart("bash", "!"),
+            atStart("bashWithoutContext", "!!"),
+            byAction("complete", "tui.input.tab"),
+            byAction("paste", "app.clipboard.pasteImage"),
+            byAction("externalEditor", "app.editor.external"),
+            byAction("undo", "tui.editor.undo"),
+            byAction("eraseWordBefore", "tui.editor.deleteWordBackward"),
+            byAction("eraseWordAfter", "tui.editor.deleteWordForward"),
+            byAction("eraseToStart", "tui.editor.deleteToLineStart"),
+            byAction("eraseToEnd", "tui.editor.deleteToLineEnd"),
+            byAction("reinsert", "tui.editor.yank"),
+            byAction("reinsertPrevious", "tui.editor.yankPop"),
         ],
     ],
     [
         "cursor",
         [
-            de("arriba", "tui.editor.cursorUp"),
-            de("abajo", "tui.editor.cursorDown"),
-            de("izquierda", "tui.editor.cursorLeft"),
-            de("derecha", "tui.editor.cursorRight"),
-            de("palabraAntes", "tui.editor.cursorWordLeft"),
-            de("palabraDespues", "tui.editor.cursorWordRight"),
-            de("inicioLinea", "tui.editor.cursorLineStart"),
-            de("finLinea", "tui.editor.cursorLineEnd"),
-            de("saltarAdelante", "tui.editor.jumpForward"),
-            de("saltarAtras", "tui.editor.jumpBackward"),
+            byAction("up", "tui.editor.cursorUp"),
+            byAction("down", "tui.editor.cursorDown"),
+            byAction("left", "tui.editor.cursorLeft"),
+            byAction("right", "tui.editor.cursorRight"),
+            byAction("wordBefore", "tui.editor.cursorWordLeft"),
+            byAction("wordAfter", "tui.editor.cursorWordRight"),
+            byAction("lineStart", "tui.editor.cursorLineStart"),
+            byAction("lineEnd", "tui.editor.cursorLineEnd"),
+            byAction("skipForward", "tui.editor.jumpForward"),
+            byAction("skipBack", "tui.editor.jumpBackward"),
         ],
     ],
 ];
 
 // `liberarTeclas()` las pone en una acción de Pi, pero aquí tienen sus filas.
-const sinRepetir = (teclas: readonly string[]) =>
-    teclas.filter((tecla) => !TECLAS_RAZONAMIENTO.some((propia) => propia === tecla));
+const unrepeated = (keys: readonly string[]) =>
+    keys.filter((key) => !THINKING_KEYS.some((ownOne) => ownOne === key));
 
 // Los atajos en el idioma actual y con las teclas actuales. Los que no tienen
 // ninguna tecla no salen.
-export function leerAtajos(
-    teclasDe: (accion: string) => readonly string[],
-    pantallaCompleta: boolean,
-): Atajo[] {
-    const { grupos, titulos } = textos();
-    return CONOCIDOS.flatMap(([grupo, atajos]) =>
-        atajos
-            .filter((atajo) => pantallaCompleta || !atajo.pantallaCompleta)
-            .map(({ id, teclas }) => ({
-                grupo: grupos[grupo],
-                titulo: titulos[id],
-                ...("escribe" in teclas
-                    ? { teclas: [teclas.escribe], escribe: teclas.escribe }
-                    : { teclas: "fijas" in teclas ? teclas.fijas : sinRepetir(teclasDe(teclas.accion)) }),
+export function readShortcuts(
+    keysOf: (action: string) => readonly string[],
+    fullScreen: boolean,
+): Shortcut[] {
+    const { groups, titles } = texts();
+    return KNOWN.flatMap(([group, shortcuts]) =>
+        shortcuts
+            .filter((shortcut) => fullScreen || !shortcut.fullScreen)
+            .map(({ id, keys }) => ({
+                group: groups[group],
+                title: titles[id],
+                ...("writing" in keys
+                    ? { keys: [keys.writing], writing: keys.writing }
+                    : { keys: "fixed" in keys ? keys.fixed : unrepeated(keysOf(keys.action)) }),
             })),
-    ).filter(({ teclas }) => teclas.length > 0);
+    ).filter(({ keys }) => keys.length > 0);
 }
 
 // Busca por lo que hace y por la tecla, como se ve o como la escribe Pi.
-export function filtrarAtajos(atajos: Atajo[], busqueda: string) {
-    return busqueda.trim() === ""
-        ? atajos
-        : fuzzyFilter(atajos, busqueda, ({ titulo, teclas }) =>
-              [titulo, ...teclas.map(nombreDeTecla), ...teclas].join(" "),
+export function filterShortcuts(shortcuts: Shortcut[], search: string) {
+    return search.trim() === ""
+        ? shortcuts
+        : fuzzyFilter(shortcuts, search, ({ title, keys }) =>
+              [title, ...keys.map(keyName), ...keys].join(" "),
           );
 }

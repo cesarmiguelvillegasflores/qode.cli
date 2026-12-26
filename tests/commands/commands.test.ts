@@ -4,32 +4,32 @@ import { setTimeout } from "node:timers/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { CombinedAutocompleteProvider, visibleWidth } from "@earendil-works/pi-tui";
 import type { TuiMouseEvent } from "@earendil-works/pi-tui";
-import { comandos } from "../../src/extensions/commands/index.ts";
+import { commands } from "../../src/extensions/commands/index.ts";
 import type { Menu } from "../../src/shared/menu.ts";
 
 const CTRL_P = "\x10";
-const CTRL_P_REPETIDA = "\x1b[112;5:2u";
-const CTRL_P_SOLTADA = "\x1b[112;5:3u";
+const CTRL_P_REPEATED = "\x1b[112;5:2u";
+const CTRL_P_RELEASED = "\x1b[112;5:3u";
 
-function abrir(mode = "tui") {
-    let iniciar: Function = () => {};
-    let tecla: ((datos: string) => { consume?: boolean } | undefined) | undefined;
+function open(mode = "tui") {
+    let begin: Function = () => {};
+    let key: ((data: string) => { consume?: boolean } | undefined) | undefined;
     let menu: Menu | undefined;
-    let texto = "";
-    let posicion: unknown;
+    let text = "";
+    let position: unknown;
     const terminal = { rows: 40 };
-    let dibujado = "";
-    const enviados: string[] = [];
-    const zonas: { origen: string; zonas: { id: string; fila: number }[] }[] = [];
+    let drawn = "";
+    const sentItems: string[] = [];
+    const zones: { origin: string; zones: { id: string; row: number }[] }[] = [];
     const editor = {
         actionHandlers: new Map(),
-        getText: () => texto,
-        setText: (nuevo: string) => void (texto = nuevo),
-        onSubmit: (enviado: string) => void enviados.push(enviado),
+        getText: () => text,
+        setText: (added: string) => void (text = added),
+        onSubmit: (sent: string) => void sentItems.push(sent),
     };
-    const estado = { foco: editor as unknown };
+    const status = { focus: editor as unknown };
     const theme = { fg: (_c: string, t: string) => t, bg: (_c: string, t: string) => t, bold: (t: string) => t };
-    const proveedor = new CombinedAutocompleteProvider(
+    const provider = new CombinedAutocompleteProvider(
         [
             { name: "mia", description: "Mi comando ".repeat(20) },
             { name: "model", description: "Select model" },
@@ -38,177 +38,177 @@ function abrir(mode = "tui") {
         "/",
     );
 
-    comandos({
-        on: (_e: string, f: Function) => (iniciar = f),
+    commands({
+        on: (_e: string, f: Function) => (begin = f),
         getCommands: () => [{ name: "mia", source: "extension" }],
-        events: { emit: (_e: string, datos: (typeof zonas)[number]) => void zonas.push(datos) },
+        events: { emit: (_e: string, data: (typeof zones)[number]) => void zones.push(data) },
     } as unknown as ExtensionAPI);
-    iniciar({}, {
+    begin({}, {
         mode,
         ui: {
-            notify: (mensaje: string) => assert.fail(mensaje),
-            addAutocompleteProvider: (f: Function) => assert.equal(f(proveedor), proveedor),
-            onTerminalInput: (f: typeof tecla) => (tecla = f),
+            notify: (message: string) => assert.fail(message),
+            addAutocompleteProvider: (f: Function) => assert.equal(f(provider), provider),
+            onTerminalInput: (f: typeof key) => (key = f),
             custom: (
-                crear: Function,
-                opciones?: { overlay?: boolean; overlayOptions?: unknown; onHandle?: Function },
+                create: Function,
+                options?: { overlay?: boolean; overlayOptions?: unknown; onHandle?: Function },
             ) =>
-                new Promise((resolver) => {
-                    const terminar = (valor: unknown) => {
+                new Promise((resolveIt) => {
+                    const terminate = (value: unknown) => {
                         menu = undefined;
-                        resolver(valor);
+                        resolveIt(value);
                     };
-                    const tui = { terminal, getFocusedComponent: () => estado.foco, requestRender: () => (dibujado = texto) };
-                    opciones?.onHandle?.({ getBounds: () => ({ row: 5, col: 7, width: 66, height: 20 }) });
-                    const creado = crear(tui, theme, undefined, terminar);
+                    const tui = { terminal, getFocusedComponent: () => status.focus, requestRender: () => (drawn = text) };
+                    options?.onHandle?.({ getBounds: () => ({ row: 5, col: 7, width: 66, height: 20 }) });
+                    const created = create(tui, theme, undefined, terminate);
                     // El otro overlay solo consulta el foco y ya ha terminado.
-                    if (opciones?.overlayOptions) {
-                        menu = creado;
-                        posicion = opciones.overlayOptions;
+                    if (options?.overlayOptions) {
+                        menu = created;
+                        position = options.overlayOptions;
                     }
                 }),
         },
     });
 
     return {
-        estado,
+        status,
         terminal,
-        posicion: () => posicion,
-        enviados,
-        zonas,
-        texto: () => texto,
-        dibujado: () => dibujado,
-        escucha: () => tecla !== undefined,
+        position: () => position,
+        sentItems,
+        zones,
+        text: () => text,
+        drawn: () => drawn,
+        listener: () => key !== undefined,
         menu: () => menu,
-        pulsar: async (datos: string) => {
-            const resultado = tecla?.(datos);
+        press: async (data: string) => {
+            const result = key?.(data);
             await setTimeout(0);
-            return resultado;
+            return result;
         },
-        enMenu: async (datos: string) => {
-            menu?.handleInput(datos);
+        inMenu: async (data: string) => {
+            menu?.handleInput(data);
             await setTimeout(0);
         },
     };
 }
 
 test("ctrl+p abre el menú; filtrar y enter ejecuta el comando", async () => {
-    const t = abrir();
-    assert.deepEqual(await t.pulsar(CTRL_P), { consume: true });
-    const { visible, ...posicion } = t.posicion() as Record<string, unknown>;
-    assert.deepEqual(posicion, { anchor: "center", width: 66, offsetX: 0 });
+    const t = open();
+    assert.deepEqual(await t.press(CTRL_P), { consume: true });
+    const { visible, ...position } = t.position() as Record<string, unknown>;
+    assert.deepEqual(position, { anchor: "center", width: 66, offsetX: 0 });
     // Se esconde mientras haya una pregunta.
     assert.equal(typeof visible, "function");
     assert.match(t.menu()!.render(80).join("\n"), /Suggested[^]*Switch model[^]*New session[^]*Extensions[^]*\/mia/);
-    for (const letra of "new") {
-        await t.enMenu(letra);
+    for (const letter of "new") {
+        await t.inMenu(letter);
     }
     assert.doesNotMatch(t.menu()!.render(80).join("\n"), /Switch model/);
-    await t.enMenu("\r");
-    assert.deepEqual(t.enviados, ["/new"]);
+    await t.inMenu("\r");
+    assert.deepEqual(t.sentItems, ["/new"]);
     assert.equal(t.menu(), undefined);
 });
 
 test("las flechas mueven y tab deja el comando en el editor", async () => {
-    const t = abrir();
-    await t.pulsar(CTRL_P);
-    await t.enMenu("\x1b[B");
-    await t.enMenu("\t");
-    assert.equal(t.texto(), "/new ");
-    assert.equal(t.dibujado(), "/new ");
-    assert.deepEqual(t.enviados, []);
+    const t = open();
+    await t.press(CTRL_P);
+    await t.inMenu("\x1b[B");
+    await t.inMenu("\t");
+    assert.equal(t.text(), "/new ");
+    assert.equal(t.drawn(), "/new ");
+    assert.deepEqual(t.sentItems, []);
 });
 
 test("escape y ctrl+p lo cierran sin ejecutar, y se puede reabrir", async () => {
-    const t = abrir();
-    for (const cerrar of ["\x1b", CTRL_P]) {
-        await t.pulsar(CTRL_P);
-        await t.enMenu(CTRL_P_REPETIDA);
+    const t = open();
+    for (const close of ["\x1b", CTRL_P]) {
+        await t.press(CTRL_P);
+        await t.inMenu(CTRL_P_REPEATED);
         assert.ok(t.menu());
-        await t.enMenu(cerrar);
+        await t.inMenu(close);
         assert.equal(t.menu(), undefined);
     }
-    assert.deepEqual(t.enviados, []);
+    assert.deepEqual(t.sentItems, []);
 });
 
 test("sin resultados, enter y tab no hacen nada", async () => {
-    const t = abrir();
-    await t.pulsar(CTRL_P);
-    await t.enMenu("z");
-    await t.enMenu("\r");
-    await t.enMenu("\t");
+    const t = open();
+    await t.press(CTRL_P);
+    await t.inMenu("z");
+    await t.inMenu("\r");
+    await t.inMenu("\t");
     assert.ok(t.menu());
 });
 
 test("deja pasar otras teclas, y ctrl+p fuera del editor o al soltarla", async () => {
-    const t = abrir();
-    assert.equal(await t.pulsar("a"), undefined);
-    assert.equal(await t.pulsar(CTRL_P_SOLTADA), undefined);
-    t.estado.foco = { render: () => [] };
-    assert.equal(await t.pulsar(CTRL_P), undefined);
+    const t = open();
+    assert.equal(await t.press("a"), undefined);
+    assert.equal(await t.press(CTRL_P_RELEASED), undefined);
+    t.status.focus = { render: () => [] };
+    assert.equal(await t.press(CTRL_P), undefined);
     assert.equal(t.menu(), undefined);
 });
 
 test("cada línea mide el ancho del panel, que cabe en la terminal", async () => {
-    const t = abrir();
-    await t.pulsar(CTRL_P);
-    for (const filas of [7, 10, 24, 60]) {
-        t.terminal.rows = filas;
-        for (let ancho = 1; ancho <= 80; ancho++) {
-            const lineas = t.menu()!.render(ancho);
-            assert.ok(lineas.length <= filas, `${filas} filas`);
-            for (const linea of lineas) {
-                assert.equal(visibleWidth(linea), ancho, `${ancho}: ${linea}`);
+    const t = open();
+    await t.press(CTRL_P);
+    for (const rows of [7, 10, 24, 60]) {
+        t.terminal.rows = rows;
+        for (let width = 1; width <= 80; width++) {
+            const lines = t.menu()!.render(width);
+            assert.ok(lines.length <= rows, `${rows} filas`);
+            for (const line of lines) {
+                assert.equal(visibleWidth(line), width, `${width}: ${line}`);
             }
         }
     }
 });
 
 test("el panel no cambia de alto al filtrar", async () => {
-    const t = abrir();
-    await t.pulsar(CTRL_P);
-    const alto = t.menu()!.render(64).length;
-    await t.enMenu("z");
-    assert.equal(t.menu()!.render(64).length, alto);
+    const t = open();
+    await t.press(CTRL_P);
+    const height = t.menu()!.render(64).length;
+    await t.inMenu("z");
+    assert.equal(t.menu()!.render(64).length, height);
     assert.match(t.menu()!.render(64).join("\n"), /No matching commands/);
 });
 
 test("un clic ejecuta el comando de su fila, y no los títulos", async () => {
-    const t = abrir();
-    await t.pulsar(CTRL_P);
-    const lineas = t.menu()!.render(64);
-    const clic = (texto: string) =>
+    const t = open();
+    await t.press(CTRL_P);
+    const lines = t.menu()!.render(64);
+    const click = (text: string) =>
         t.menu()!.handleMouse({
             type: "click",
             button: "left",
-            y: lineas.findIndex((l) => l.includes(texto)),
+            y: lines.findIndex((l) => l.includes(text)),
         } as TuiMouseEvent);
-    clic("Suggested");
+    click("Suggested");
     assert.ok(t.menu());
-    clic("New session");
+    click("New session");
     await setTimeout(0);
-    assert.deepEqual(t.enviados, ["/new"]);
+    assert.deepEqual(t.sentItems, ["/new"]);
 });
 
 test("no hace nada fuera de la interfaz", () => {
-    for (const modo of ["rpc", "json", "print"]) {
-        assert.equal(abrir(modo).escucha(), false);
+    for (const mode of ["rpc", "json", "print"]) {
+        assert.equal(open(mode).listener(), false);
     }
 });
 
 test("dice dónde están el panel y cada comando visible, y nada al cerrarse", async () => {
-    const t = abrir();
-    await t.pulsar(CTRL_P);
+    const t = open();
+    await t.press(CTRL_P);
     t.menu()!.render(66);
     // Pi sabe dónde quedó el panel después de dibujarlo.
     await setTimeout(0);
-    const ultimas = t.zonas.at(-1)!;
-    assert.equal(ultimas.origen, "menu");
-    assert.deepEqual(ultimas.zonas[0], { id: "menu", fila: 5, col: 7, ancho: 66, alto: 20 });
+    const lastOnes = t.zones.at(-1)!;
+    assert.equal(lastOnes.origin, "menu");
+    assert.deepEqual(lastOnes.zones[0], { id: "menu", row: 5, col: 7, width: 66, height: 20 });
     // La fila 0 del panel es su borde: «Switch model» va bajo el título del grupo.
-    const modelo = ultimas.zonas.find(({ id }) => id === "comando:model")!;
-    const dibujo = t.menu()!.render(66);
-    assert.match(dibujo[modelo.fila - 5]!, /Switch model/);
-    await t.enMenu("\x1b");
-    assert.deepEqual(t.zonas.at(-1), { origen: "menu", zonas: [] });
+    const model = lastOnes.zones.find(({ id }) => id === "command:model")!;
+    const drawing = t.menu()!.render(66);
+    assert.match(drawing[model.row - 5]!, /Switch model/);
+    await t.inMenu("\x1b");
+    assert.deepEqual(t.zones.at(-1), { origin: "menu", zones: [] });
 });

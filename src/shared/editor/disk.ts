@@ -1,50 +1,50 @@
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 
-const TAMANO_MAXIMO = 1024 * 1024;
+const MAX_SIZE = 1024 * 1024;
 // Una línea más larga (código minificado) no se edita a mano, y bloquearía la
 // pantalla.
-const LINEA_MAXIMA = 10_000;
+const MAX_LINE = 10_000;
 
 // Por qué no se puede abrir un archivo.
-export type Motivo = "noExiste" | "noEsArchivo" | "grande" | "binario" | "codificacion" | "lineaLarga" | "ilegible";
+export type Reason = "doesNotExist" | "notAFile" | "large" | "binary" | "encodingName" | "longLine" | "unreadable";
 
-export interface Leido {
-    contenido: string;
+export interface ReadResult {
+    content: string;
     // Lo que había en el disco, para saber si otro lo cambia.
     bytes: Buffer;
 }
 
-export type Resultado =
-    | { tipo: "guardado"; bytes: Buffer }
+export type Result =
+    | { kind: "saved"; bytes: Buffer }
     // Ya no es lo que se abrió: lo cambió el agente u otro programa, o no está.
-    | { tipo: "cambiado" }
-    | { tipo: "error"; mensaje: string };
+    | { kind: "changed" }
+    | { kind: "error"; message: string };
 
-const codigoDe = (error: unknown) => (error as NodeJS.ErrnoException).code;
+const codeOf = (error: unknown) => (error as NodeJS.ErrnoException).code;
 
-export async function leer(ruta: string): Promise<Leido | { motivo: Motivo }> {
+export async function read(path: string): Promise<ReadResult | { reason: Reason }> {
     try {
-        const datos = await stat(ruta);
+        const data = await stat(path);
         // Leer una tubería no terminaría nunca.
-        if (!datos.isFile()) return { motivo: "noEsArchivo" };
-        if (datos.size > TAMANO_MAXIMO) return { motivo: "grande" };
-        const bytes = await readFile(ruta);
+        if (!data.isFile()) return { reason: "notAFile" };
+        if (data.size > MAX_SIZE) return { reason: "large" };
+        const bytes = await readFile(path);
         // Git reconoce igual los binarios.
-        if (bytes.subarray(0, 8000).includes(0)) return { motivo: "binario" };
-        let contenido: string;
+        if (bytes.subarray(0, 8000).includes(0)) return { reason: "binary" };
+        let content: string;
         try {
-            contenido = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+            content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
         } catch {
             // Al guardarlo se perderían los caracteres que no se entienden.
-            return { motivo: "codificacion" };
+            return { reason: "encodingName" };
         }
-        if (contenido.split(/\r\n|\n|\r/).some(({ length }) => length > LINEA_MAXIMA)) {
-            return { motivo: "lineaLarga" };
+        if (content.split(/\r\n|\n|\r/).some(({ length }) => length > MAX_LINE)) {
+            return { reason: "longLine" };
         }
-        return { contenido, bytes };
+        return { content, bytes };
     } catch (error) {
-        return { motivo: codigoDe(error) === "ENOENT" ? "noExiste" : "ilegible" };
+        return { reason: codeOf(error) === "ENOENT" ? "doesNotExist" : "unreadable" };
     }
 }
 
@@ -52,24 +52,24 @@ export async function leer(ruta: string): Promise<Leido | { motivo: Motivo }> {
  * Guarda en el mismo archivo, así que conserva sus permisos y, si es un enlace, el
  * enlace. Si no contiene `antes` no lo toca, salvo con `forzar`.
  */
-export function guardar(ruta: string, contenido: string, antes: Buffer, forzar = false): Promise<Resultado> {
+export function save(path: string, content: string, before: Buffer, force = false): Promise<Result> {
     // En la cola de Pi, para no cruzarse con una edición del agente.
-    return withFileMutationQueue(ruta, async (): Promise<Resultado> => {
-        const bytes = Buffer.from(contenido, "utf8");
+    return withFileMutationQueue(path, async (): Promise<Result> => {
+        const bytes = Buffer.from(content, "utf8");
         try {
-            if (!forzar) {
-                const ahora = await readFile(ruta).catch((error: unknown) => {
-                    if (codigoDe(error) === "ENOENT") return undefined;
+            if (!force) {
+                const now = await readFile(path).catch((error: unknown) => {
+                    if (codeOf(error) === "ENOENT") return undefined;
                     throw error;
                 });
-                if (!ahora?.equals(antes)) {
-                    return { tipo: "cambiado" };
+                if (!now?.equals(before)) {
+                    return { kind: "changed" };
                 }
             }
-            await writeFile(ruta, bytes);
-            return { tipo: "guardado", bytes };
+            await writeFile(path, bytes);
+            return { kind: "saved", bytes };
         } catch (error) {
-            return { tipo: "error", mensaje: error instanceof Error ? error.message : String(error) };
+            return { kind: "error", message: error instanceof Error ? error.message : String(error) };
         }
     });
 }

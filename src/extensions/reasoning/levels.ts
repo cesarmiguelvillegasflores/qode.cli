@@ -1,11 +1,11 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-type Nivel = ReturnType<ExtensionAPI["getThinkingLevel"]>;
+type Level = ReturnType<ExtensionAPI["getThinkingLevel"]>;
 
 // De menos a más. Cada modelo admite solo algunos.
-const NIVELES: readonly Nivel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+const LEVELS: readonly Level[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 
-export type Direccion = 1 | -1;
+export type Direction = 1 | -1;
 
 /**
  * Pasa al nivel siguiente (1) o anterior (-1) que admita el modelo y dice si
@@ -14,14 +14,14 @@ export type Direccion = 1 | -1;
  * o, si no hay, hacia abajo: se prueba hasta que el nivel cambia. Mientras es
  * el mismo, Pi no avisa ni lo guarda.
  */
-export function moverNivel(
+export function moveLevel(
     pi: Pick<ExtensionAPI, "getThinkingLevel" | "setThinkingLevel">,
-    direccion: Direccion,
+    direction: Direction,
 ): boolean {
-    const actual = pi.getThinkingLevel();
-    for (let i = NIVELES.indexOf(actual) + direccion; i >= 0 && i < NIVELES.length; i += direccion) {
-        pi.setThinkingLevel(NIVELES[i]!);
-        if (pi.getThinkingLevel() !== actual) {
+    const current = pi.getThinkingLevel();
+    for (let i = LEVELS.indexOf(current) + direction; i >= 0 && i < LEVELS.length; i += direction) {
+        pi.setThinkingLevel(LEVELS[i]!);
+        if (pi.getThinkingLevel() !== current) {
             return true;
         }
     }

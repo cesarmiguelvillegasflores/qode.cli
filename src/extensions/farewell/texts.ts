@@ -1,26 +1,26 @@
-import { crearTextos } from "../../shared/language.ts";
+import { createTexts } from "../../shared/language.ts";
 
-export const textos = crearTextos({
+export const texts = createTexts({
     en: {
-        gracias: "Thanks for using qode.cli! See you soon.",
-        sesion: "SESSION",
-        duracion: "TIME",
-        actividad: "ACTIVITY",
-        modelo: "MODEL",
-        carpeta: "FOLDER",
-        mensajes: (n: number) => `${n} ${n === 1 ? "message" : "messages"}`,
-        herramientas: (n: number) => `${n} ${n === 1 ? "tool call" : "tool calls"}`,
-        retomar: "To resume this session:",
+        thanks: "Thanks for using qode.cli! See you soon.",
+        session: "SESSION",
+        duration: "TIME",
+        activity: "ACTIVITY",
+        model: "MODEL",
+        folder: "FOLDER",
+        messages: (n: number) => `${n} ${n === 1 ? "message" : "messages"}`,
+        tools: (n: number) => `${n} ${n === 1 ? "tool call" : "tool calls"}`,
+        resumeSession: "To resume this session:",
     },
     es: {
-        gracias: "¡Gracias por usar qode.cli! Hasta pronto.",
-        sesion: "SESIÓN",
-        duracion: "DURACIÓN",
-        actividad: "ACTIVIDAD",
-        modelo: "MODELO",
-        carpeta: "CARPETA",
-        mensajes: (n: number) => `${n} ${n === 1 ? "mensaje" : "mensajes"}`,
-        herramientas: (n: number) => `${n} ${n === 1 ? "herramienta" : "herramientas"}`,
-        retomar: "Para retomar esta sesión:",
+        thanks: "¡Gracias por usar qode.cli! Hasta pronto.",
+        session: "SESIÓN",
+        duration: "DURACIÓN",
+        activity: "ACTIVIDAD",
+        model: "MODELO",
+        folder: "CARPETA",
+        messages: (n: number) => `${n} ${n === 1 ? "mensaje" : "mensajes"}`,
+        tools: (n: number) => `${n} ${n === 1 ? "herramienta" : "herramientas"}`,
+        resumeSession: "Para retomar esta sesión:",
     },
 });

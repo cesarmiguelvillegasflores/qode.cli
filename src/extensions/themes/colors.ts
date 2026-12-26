@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CARPETA_PALETAS, SISTEMA, TEMAS } from "./catalog.ts";
+import { PALETTES_FOLDER, SYSTEM, THEMES } from "./catalog.ts";
 
 // Los temas de Pi no pintan el fondo general ni lo que se escribe en el editor:
 // salen con los colores por defecto de la terminal. Con un tema de qode activo
@@ -8,58 +8,58 @@ import { CARPETA_PALETAS, SISTEMA, TEMAS } from "./catalog.ts";
 // le devuelven los suyos (OSC 110 y 111) al pasar a otro tema o al salir. Van
 // siempre juntos: con uno solo, el texto podría no verse sobre el fondo.
 
-export const RESTAURAR_COLORES = "\x1b]110\x1b\\\x1b]111\x1b\\";
+export const RESTORE_COLORS = "\x1b]110\x1b\\\x1b]111\x1b\\";
 
-export interface ColoresBase {
-    texto: string;
-    fondo: string;
+export interface BaseColors {
+    text: string;
+    background: string;
 }
 
-export function secuenciaColores({ texto, fondo }: ColoresBase): string {
-    return `\x1b]10;${texto}\x1b\\\x1b]11;${fondo}\x1b\\`;
+export function colorSequence({ text, background }: BaseColors): string {
+    return `\x1b]10;${text}\x1b\\\x1b]11;${background}\x1b\\`;
 }
 
-type Valor = string | number;
+type Value = string | number;
 
-interface TemaJson {
-    vars?: Record<string, Valor>;
-    colors?: { text?: Valor };
-    export?: { pageBg?: Valor };
+interface ThemeJson {
+    vars?: Record<string, Value>;
+    colors?: { text?: Value };
+    export?: { pageBg?: Value };
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
 // Un color del tema, directo o como nombre de una variable.
-function resolver(tema: TemaJson, color: Valor | undefined): string | undefined {
-    let valor = color;
-    const vistos = new Set<string>();
-    while (typeof valor === "string" && !HEX.test(valor)) {
-        if (vistos.has(valor)) {
+function resolveIt(theme: ThemeJson, color: Value | undefined): string | undefined {
+    let value = color;
+    const seenItems = new Set<string>();
+    while (typeof value === "string" && !HEX.test(value)) {
+        if (seenItems.has(value)) {
             return undefined;
         }
-        vistos.add(valor);
-        valor = tema.vars?.[valor];
+        seenItems.add(value);
+        value = theme.vars?.[value];
     }
-    return typeof valor === "string" ? valor.toLowerCase() : undefined;
+    return typeof value === "string" ? value.toLowerCase() : undefined;
 }
 
 // El texto es `colors.text` y el fondo, `export.pageBg`.
-export function coloresDeTema(tema: TemaJson): ColoresBase | undefined {
-    const texto = resolver(tema, tema.colors?.text);
-    const fondo = resolver(tema, tema.export?.pageBg);
-    return texto && fondo ? { texto, fondo } : undefined;
+export function themeColors(theme: ThemeJson): BaseColors | undefined {
+    const text = resolveIt(theme, theme.colors?.text);
+    const background = resolveIt(theme, theme.export?.pageBg);
+    return text && background ? { text, background } : undefined;
 }
 
-export function leerColores(): Map<string, ColoresBase> {
-    const colores = new Map<string, ColoresBase>();
-    for (const { nombre } of TEMAS) {
-        const ruta = join(CARPETA_PALETAS, `${nombre}.json`);
-        const base = coloresDeTema(JSON.parse(readFileSync(ruta, "utf8")));
+export function readColors(): Map<string, BaseColors> {
+    const colors = new Map<string, BaseColors>();
+    for (const { name } of THEMES) {
+        const path = join(PALETTES_FOLDER, `${name}.json`);
+        const base = themeColors(JSON.parse(readFileSync(path, "utf8")));
         if (base) {
-            colores.set(nombre, base);
+            colors.set(name, base);
         }
     }
-    return colores;
+    return colors;
 }
 
 // Con `system` o un par claro/oscuro guardados, Pi sigue los colores de la
@@ -67,29 +67,29 @@ export function leerColores(): Map<string, ColoresBase> {
 // volvería a aplicar el tema guardado encima de la vista previa de /settings.
 // Solo es seguro con un tema fijo guardado, o mientras /theme está abierto,
 // porque su vista previa deja de seguir a la terminal.
-export function puedeCambiarColores(
-    ajuste: string | undefined,
-    eligiendo: boolean,
+export function canChangeColors(
+    setting: string | undefined,
+    choosing: boolean,
 ): boolean {
-    return eligiendo || (ajuste !== undefined && ajuste !== SISTEMA && !ajuste.includes("/"));
+    return choosing || (setting !== undefined && setting !== SYSTEM && !setting.includes("/"));
 }
 
 // Los colores que qode puso en la terminal, o undefined si son los de ella.
-export type ColoresPuestos = ColoresBase | undefined;
+export type AppliedColors = BaseColors | undefined;
 
 // La secuencia que lleva la terminal a los colores del tema activo, o undefined
 // si ya los tiene. Un tema que no es de qode deja los de la terminal.
-export function cambioDeColores(
-    puestos: ColoresPuestos,
-    temaActivo: string | undefined,
-    colores: ReadonlyMap<string, ColoresBase>,
-): { secuencia: string; puestos: ColoresPuestos } | undefined {
-    const deseados = temaActivo ? colores.get(temaActivo) : undefined;
-    if (deseados?.texto === puestos?.texto && deseados?.fondo === puestos?.fondo) {
+export function colorChange(
+    placedItems: AppliedColors,
+    activeTheme: string | undefined,
+    colors: ReadonlyMap<string, BaseColors>,
+): { sequence: string; placedItems: AppliedColors } | undefined {
+    const desiredOnes = activeTheme ? colors.get(activeTheme) : undefined;
+    if (desiredOnes?.text === placedItems?.text && desiredOnes?.background === placedItems?.background) {
         return undefined;
     }
     return {
-        secuencia: deseados ? secuenciaColores(deseados) : RESTAURAR_COLORES,
-        puestos: deseados,
+        sequence: desiredOnes ? colorSequence(desiredOnes) : RESTORE_COLORS,
+        placedItems: desiredOnes,
     };
 }

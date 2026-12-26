@@ -1,260 +1,260 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRepeat, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { TECLA_PROCESOS } from "../../shared/shortcuts.ts";
-import { formatearTiempo } from "../../shared/format.ts";
-import { enmarcar, ladoDelMarco } from "../../shared/frame.ts";
-import type { Proceso } from "../../shared/processes.ts";
-import { escaparLinea, recortar } from "../../shared/text.ts";
-import { textos } from "./texts.ts";
+import { PROCESSES_KEY } from "../../shared/shortcuts.ts";
+import { formatTime } from "../../shared/format.ts";
+import { frameLines, frameSide } from "../../shared/frame.ts";
+import type { ProcessInfo } from "../../shared/processes.ts";
+import { escapeLine, trim } from "../../shared/text.ts";
+import { texts } from "./texts.ts";
 
-export const ANCHO_VISTA = 78;
+export const VIEW_WIDTH = 78;
 
-const MARGEN = 3;
+const MARGIN = 3;
 // El borde, un aire, el título y otro aire.
-const FILAS_ARRIBA = 4;
+const ROWS_ABOVE = 4;
 // Aire, el comando entero, aire, los botones, aire y el borde.
-const FILAS_ABAJO = 6;
+const ROWS_BELOW = 6;
 
-export type Orden = "pausar" | "reanudar" | "terminar";
+export type Order = "pause" | "resume" | "terminate";
 
-export interface Opciones {
-    procesos: readonly Proceso[];
+export interface Options {
+    processes: readonly ProcessInfo[];
     // El que sale elegido.
-    inicial?: number | undefined;
+    initial?: number | undefined;
     // Devuelve por qué no se pudo.
-    hacer: (orden: Orden, proceso: Proceso) => Promise<string | undefined>;
+    make: (shellCommand: Order, proc: ProcessInfo) => Promise<string | undefined>;
     theme: Theme;
-    filasTerminal: () => number;
-    borde: (texto: string) => string;
-    redibujar: () => void;
-    cerrar: () => void;
+    terminalRows: () => number;
+    border: (text: string) => string;
+    redraw: () => void;
+    close: () => void;
 }
 
-interface Boton {
-    texto: string;
-    pulsar: () => void;
-    peligro?: boolean;
+interface Button {
+    text: string;
+    press: () => void;
+    danger?: boolean;
 }
 
 // Los procesos en segundo plano, para pausarlos, reanudarlos o terminarlos.
-export class Vista implements Component {
-    private readonly opciones: Opciones;
-    private procesos: readonly Proceso[];
+export class View implements Component {
+    private readonly options: Options;
+    private processes: readonly ProcessInfo[];
     // Por su número: la lista cambia mientras se mira.
-    private elegido: number | undefined;
-    private readonly terminando = new Set<number>();
+    private picked: number | undefined;
+    private readonly ending = new Set<number>();
     // El que se va a terminar, a falta de confirmarlo.
-    private seguro: number | undefined;
-    private aviso = "";
+    private confirming: number | undefined;
+    private notice = "";
     // Para el ratón: la primera fila visible, cuántas hay y dónde quedó cada botón.
-    private inicio = 0;
-    private alto = 1;
-    private puestos: { desde: number; hasta: number; pulsar: () => void }[] = [];
+    private start = 0;
+    private height = 1;
+    private placedItems: { from: number; upTo: number; press: () => void }[] = [];
 
-    constructor(opciones: Opciones) {
-        this.opciones = opciones;
-        this.procesos = opciones.procesos;
-        this.elegido = opciones.inicial ?? this.procesos[0]?.pid;
+    constructor(options: Options) {
+        this.options = options;
+        this.processes = options.processes;
+        this.picked = options.initial ?? this.processes[0]?.pid;
     }
 
     invalidate() {}
 
     /** La lista de ahora. Si el elegido ya no está, el que ocupa su sitio. */
-    actualizar(procesos: readonly Proceso[]) {
-        const { indice } = this;
-        this.procesos = procesos;
-        if (!procesos.some(({ pid }) => pid === this.elegido)) {
-            this.elegido = procesos[Math.min(indice, procesos.length - 1)]?.pid;
-            this.seguro = undefined;
+    update(processes: readonly ProcessInfo[]) {
+        const { index } = this;
+        this.processes = processes;
+        if (!processes.some(({ pid }) => pid === this.picked)) {
+            this.picked = processes[Math.min(index, processes.length - 1)]?.pid;
+            this.confirming = undefined;
         }
-        this.opciones.redibujar();
+        this.options.redraw();
     }
 
-    private get indice() {
-        return Math.max(0, this.procesos.findIndex(({ pid }) => pid === this.elegido));
+    private get index() {
+        return Math.max(0, this.processes.findIndex(({ pid }) => pid === this.picked));
     }
 
-    private get actual(): Proceso | undefined {
-        return this.procesos[this.indice];
+    private get current(): ProcessInfo | undefined {
+        return this.processes[this.index];
     }
 
-    handleInput(datos: string) {
-        const teclas = getKeybindings();
-        this.aviso = "";
-        if (matchesKey(datos, TECLA_PROCESOS)) {
+    handleInput(data: string) {
+        const keys = getKeybindings();
+        this.notice = "";
+        if (matchesKey(data, PROCESSES_KEY)) {
             // Mantener pulsada la tecla que lo abrió no lo cierra.
-            if (!isKeyRepeat(datos)) {
-                this.opciones.cerrar();
+            if (!isKeyRepeat(data)) {
+                this.options.close();
             }
-        } else if (teclas.matches(datos, "tui.select.cancel")) {
-            if (this.seguro === undefined) {
-                this.opciones.cerrar();
+        } else if (keys.matches(data, "tui.select.cancel")) {
+            if (this.confirming === undefined) {
+                this.options.close();
             }
-            this.seguro = undefined;
-        } else if (teclas.matches(datos, "tui.select.up")) {
-            this.mover(-1);
-        } else if (teclas.matches(datos, "tui.select.down")) {
-            this.mover(1);
-        } else if (isKeyRepeat(datos)) {
+            this.confirming = undefined;
+        } else if (keys.matches(data, "tui.select.up")) {
+            this.move(-1);
+        } else if (keys.matches(data, "tui.select.down")) {
+            this.move(1);
+        } else if (isKeyRepeat(data)) {
             return;
-        } else if (matchesKey(datos, "x") || matchesKey(datos, "delete")) {
-            this.terminar();
-        } else if (this.seguro !== undefined) {
+        } else if (matchesKey(data, "x") || matchesKey(data, "delete")) {
+            this.terminate();
+        } else if (this.confirming !== undefined) {
             // Enter también reanuda: aquí no puede significar que sí.
-            this.seguro = undefined;
-        } else if (teclas.matches(datos, "tui.select.confirm") || matchesKey(datos, "space")) {
-            this.alternar();
+            this.confirming = undefined;
+        } else if (keys.matches(data, "tui.select.confirm") || matchesKey(data, "space")) {
+            this.toggle();
         }
     }
 
-    handleMouse(evento: TuiMouseEvent): TuiMouseEventResult | undefined {
-        if (evento.type === "wheel" && evento.wheelDelta) {
-            this.mover(Math.sign(evento.wheelDelta));
-        } else if (evento.type === "click" && evento.button === "left") {
-            const fila = evento.y - FILAS_ARRIBA;
-            if (fila >= 0 && fila < this.alto) {
-                this.elegir(this.inicio + fila);
-            } else if (evento.y === evento.height - 3) {
-                const x = evento.x - ladoDelMarco(evento.width) - MARGEN;
-                this.puestos.find(({ desde, hasta }) => x >= desde && x < hasta)?.pulsar();
+    handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
+        if (event.type === "wheel" && event.wheelDelta) {
+            this.move(Math.sign(event.wheelDelta));
+        } else if (event.type === "click" && event.button === "left") {
+            const row = event.y - ROWS_ABOVE;
+            if (row >= 0 && row < this.height) {
+                this.choose(this.start + row);
+            } else if (event.y === event.height - 3) {
+                const x = event.x - frameSide(event.width) - MARGIN;
+                this.placedItems.find(({ from, upTo }) => x >= from && x < upTo)?.press();
             }
         }
         return { handled: true };
     }
 
-    private mover(pasos: number) {
-        this.elegir(this.indice + pasos);
+    private move(steps: number) {
+        this.choose(this.index + steps);
     }
 
-    private elegir(indice: number) {
-        this.seguro = undefined;
-        this.elegido = this.procesos[Math.max(0, Math.min(indice, this.procesos.length - 1))]?.pid;
+    private choose(index: number) {
+        this.confirming = undefined;
+        this.picked = this.processes[Math.max(0, Math.min(index, this.processes.length - 1))]?.pid;
     }
 
-    private alternar() {
-        const { actual } = this;
-        if (actual && !this.terminando.has(actual.pid)) {
-            void this.hacer(actual.pausado ? "reanudar" : "pausar", actual);
+    private toggle() {
+        const { current } = this;
+        if (current && !this.ending.has(current.pid)) {
+            void this.make(current.isPaused ? "resume" : "pause", current);
         }
     }
 
     // La primera vez solo pregunta.
-    private terminar() {
-        const { actual } = this;
-        if (!actual || this.terminando.has(actual.pid)) {
+    private terminate() {
+        const { current } = this;
+        if (!current || this.ending.has(current.pid)) {
             return;
         }
-        if (this.seguro !== actual.pid) {
-            this.seguro = actual.pid;
+        if (this.confirming !== current.pid) {
+            this.confirming = current.pid;
             return;
         }
-        this.seguro = undefined;
-        this.terminando.add(actual.pid);
-        void this.hacer("terminar", actual).finally(() => this.terminando.delete(actual.pid));
+        this.confirming = undefined;
+        this.ending.add(current.pid);
+        void this.make("terminate", current).finally(() => this.ending.delete(current.pid));
     }
 
-    private async hacer(orden: Orden, proceso: Proceso) {
-        this.aviso = (await this.opciones.hacer(orden, proceso)) ?? "";
-        this.opciones.redibujar();
+    private async make(shellCommand: Order, proc: ProcessInfo) {
+        this.notice = (await this.options.make(shellCommand, proc)) ?? "";
+        this.options.redraw();
     }
 
-    render(anchoTotal: number) {
-        const { theme, borde, filasTerminal } = this.opciones;
-        const t = textos();
-        const ancho = anchoTotal - 2 * ladoDelMarco(anchoTotal);
-        const margen = " ".repeat(Math.min(MARGEN, Math.floor(ancho / 4)));
-        const interior = Math.max(1, ancho - 2 * margen.length);
-        const linea = (izquierda = "", derecha = "") => {
-            const hueco = interior - visibleWidth(izquierda) - visibleWidth(derecha);
-            return margen + izquierda + " ".repeat(Math.max(0, hueco)) + (hueco < 0 ? "" : derecha) + margen;
+    render(totalWidth: number) {
+        const { theme, border, terminalRows } = this.options;
+        const t = texts();
+        const width = totalWidth - 2 * frameSide(totalWidth);
+        const margin = " ".repeat(Math.min(MARGIN, Math.floor(width / 4)));
+        const inner = Math.max(1, width - 2 * margin.length);
+        const line = (left = "", right = "") => {
+            const gap = inner - visibleWidth(left) - visibleWidth(right);
+            return margin + left + " ".repeat(Math.max(0, gap)) + (gap < 0 ? "" : right) + margin;
         };
 
-        const total = this.procesos.length;
-        this.alto = Math.max(1, Math.min(total, filasTerminal() - FILAS_ARRIBA - FILAS_ABAJO));
-        this.inicio = Math.max(
+        const total = this.processes.length;
+        this.height = Math.max(1, Math.min(total, terminalRows() - ROWS_ABOVE - ROWS_BELOW));
+        this.start = Math.max(
             0,
-            Math.min(this.indice, Math.max(this.inicio, this.indice - this.alto + 1), total - this.alto),
+            Math.min(this.index, Math.max(this.start, this.index - this.height + 1), total - this.height),
         );
-        const visibles = this.procesos.slice(this.inicio, this.inicio + this.alto);
-        const { actual } = this;
-        return enmarcar(
+        const visibleOnes = this.processes.slice(this.start, this.start + this.height);
+        const { current } = this;
+        return frameLines(
             [
-                linea(),
-                linea(theme.fg("accent", theme.bold(recortar(t.titulo, interior, "final"))), theme.fg("muted", "esc")),
-                linea(),
+                line(),
+                line(theme.fg("accent", theme.bold(trim(t.title, inner, "end"))), theme.fg("muted", "esc")),
+                line(),
                 ...(total === 0
-                    ? [linea(theme.fg("muted", recortar(t.yaNinguno, interior, "final")))]
-                    : visibles.map((proceso) => this.dibujarProceso(proceso, ancho, margen))),
-                linea(),
-                linea(actual && theme.fg("dim", recortar(`PID ${actual.pid} · ${escaparLinea(actual.comando)}`, interior, "final"))),
-                linea(),
-                linea(this.dibujarPie(interior)),
-                linea(),
+                    ? [line(theme.fg("muted", trim(t.noneLeft, inner, "end")))]
+                    : visibleOnes.map((proc) => this.drawProcess(proc, width, margin))),
+                line(),
+                line(current && theme.fg("dim", trim(`PID ${current.pid} · ${escapeLine(current.command)}`, inner, "end"))),
+                line(),
+                line(this.drawFooter(inner)),
+                line(),
             ],
-            anchoTotal,
-            borde,
+            totalWidth,
+            border,
         );
     }
 
-    private dibujarProceso(proceso: Proceso, ancho: number, margen: string) {
-        const { theme } = this.opciones;
-        const t = textos();
-        const elegido = proceso.pid === this.elegido;
-        const [signo, completo] = this.terminando.has(proceso.pid)
-            ? [theme.fg("error", "○"), theme.fg("error", t.terminando)]
-            : proceso.pausado
-              ? [theme.fg("warning", "○"), theme.fg("warning", t.enPausa)]
-              : [theme.fg("success", "●"), theme.fg("muted", t.enMarcha(formatearTiempo(Date.now() - proceso.desde)))];
-        const interior = Math.max(1, ancho - 2 * margen.length);
+    private drawProcess(proc: ProcessInfo, width: number, margin: string) {
+        const { theme } = this.options;
+        const t = texts();
+        const picked = proc.pid === this.picked;
+        const [sign, full] = this.ending.has(proc.pid)
+            ? [theme.fg("error", "○"), theme.fg("error", t.ending)]
+            : proc.isPaused
+              ? [theme.fg("warning", "○"), theme.fg("warning", t.paused)]
+              : [theme.fg("success", "●"), theme.fg("muted", t.underway(formatTime(Date.now() - proc.from)))];
+        const inner = Math.max(1, width - 2 * margin.length);
         // En una terminal muy estrecha importa más cuál es.
-        const estado = visibleWidth(completo) + 8 > interior ? "" : completo;
-        const sitio = Math.max(1, interior - 2 - (estado === "" ? 0 : visibleWidth(estado) + 2));
-        const comando = recortar(escaparLinea(proceso.comando), sitio, "final");
-        const texto = `${signo} ${theme.fg("text", elegido ? theme.bold(comando) : comando)}`;
-        const relleno = " ".repeat(Math.max(0, interior - visibleWidth(texto) - visibleWidth(estado)));
-        const fila = texto + relleno + estado;
-        if (!elegido || margen.length < 2) {
-            return margen + fila + margen;
+        const status = visibleWidth(full) + 8 > inner ? "" : full;
+        const spot = Math.max(1, inner - 2 - (status === "" ? 0 : visibleWidth(status) + 2));
+        const command = trim(escapeLine(proc.command), spot, "end");
+        const text = `${sign} ${theme.fg("text", picked ? theme.bold(command) : command)}`;
+        const filler = " ".repeat(Math.max(0, inner - visibleWidth(text) - visibleWidth(status)));
+        const row = text + filler + status;
+        if (!picked || margin.length < 2) {
+            return margin + row + margin;
         }
         // La marca y el fondo no tocan el borde.
-        const resto = margen.slice(2);
-        return ` ${theme.bg("selectedBg", `${theme.fg("accent", "▌")}${resto}${fila}${resto} `)} `;
+        const rest = margin.slice(2);
+        return ` ${theme.bg("selectedBg", `${theme.fg("accent", "▌")}${rest}${row}${rest} `)} `;
     }
 
-    private dibujarPie(ancho: number) {
-        const { theme } = this.opciones;
-        const t = textos();
-        this.puestos = [];
-        if (this.aviso !== "") {
-            return theme.fg("warning", recortar(this.aviso, ancho, "final"));
+    private drawFooter(width: number) {
+        const { theme } = this.options;
+        const t = texts();
+        this.placedItems = [];
+        if (this.notice !== "") {
+            return theme.fg("warning", trim(this.notice, width, "end"));
         }
-        const { actual } = this;
-        const botones: Boton[] = [];
-        if (actual && this.seguro === actual.pid) {
-            botones.push(
-                { texto: t.seguro, pulsar: () => this.terminar(), peligro: true },
-                { texto: t.no, pulsar: () => (this.seguro = undefined) },
+        const { current } = this;
+        const buttons: Button[] = [];
+        if (current && this.confirming === current.pid) {
+            buttons.push(
+                { text: t.confirm, press: () => this.terminate(), danger: true },
+                { text: t.no, press: () => (this.confirming = undefined) },
             );
-        } else if (actual && !this.terminando.has(actual.pid)) {
-            botones.push(
-                { texto: actual.pausado ? t.reanudar : t.pausar, pulsar: () => this.alternar() },
-                { texto: t.terminar, pulsar: () => this.terminar() },
+        } else if (current && !this.ending.has(current.pid)) {
+            buttons.push(
+                { text: current.isPaused ? t.resume : t.pause, press: () => this.toggle() },
+                { text: t.terminate, press: () => this.terminate() },
             );
         }
-        let linea = "";
-        let ocupado = 0;
-        for (const { texto, pulsar, peligro } of botones) {
-            const boton = ` ${texto} `;
-            const hasta = ocupado + visibleWidth(boton);
-            if (hasta > ancho) {
+        let line = "";
+        let busy = 0;
+        for (const { text, press, danger } of buttons) {
+            const button = ` ${text} `;
+            const upTo = busy + visibleWidth(button);
+            if (upTo > width) {
                 break;
             }
-            this.puestos.push({ desde: ocupado, hasta, pulsar });
-            linea += `${theme.bg("selectedBg", theme.fg(peligro ? "error" : "accent", theme.bold(boton)))} `;
-            ocupado = hasta + 1;
+            this.placedItems.push({ from: busy, upTo, press });
+            line += `${theme.bg("selectedBg", theme.fg(danger ? "error" : "accent", theme.bold(button)))} `;
+            busy = upTo + 1;
         }
-        const ayuda = this.seguro === undefined ? recortar(t.ayuda, Math.max(0, ancho - ocupado - 1), "final") : "";
-        return linea + (ayuda === "" ? "" : `${ocupado > 0 ? " " : ""}${theme.fg("dim", ayuda)}`);
+        const help = this.confirming === undefined ? trim(t.help, Math.max(0, width - busy - 1), "end") : "";
+        return line + (help === "" ? "" : `${busy > 0 ? " " : ""}${theme.fg("dim", help)}`);
     }
 }

@@ -1,26 +1,26 @@
 // Lecturas de git que comparten varias extensiones.
 
-export type Ejecutar = (
-    comando: string,
+export type Run = (
+    command: string,
     args: string[],
-    opciones: { cwd: string; timeout: number },
+    options: { cwd: string; timeout: number },
 ) => Promise<{ code: number; stdout: string }>;
 
 // Lo que se lee de git en la carpeta de la sesión, que manda como dato, ha cambiado: se
 // creó un repositorio o se cerró lazygit o el editor del usuario.
-export const EVENTO_REPOSITORIO = "qode:repositorio";
+export const REPOSITORY_EVENT = "qode:repository";
 
 // Abrir lazygit (extensión `lazygit`).
-export const EVENTO_LAZYGIT = "qode:lazygit";
+export const LAZYGIT_EVENT = "qode:lazygit";
 
-const ESPERA = 3000;
+const WAITING = 3000;
 
 // La salida de git, o undefined si falla o no hay git.
-export async function git(ejecutar: Ejecutar, carpeta: string, args: string[], espera = ESPERA) {
+export async function git(execute: Run, folder: string, args: string[], waiting = WAITING) {
     try {
-        const { code, stdout } = await ejecutar("git", args, {
-            cwd: carpeta,
-            timeout: espera,
+        const { code, stdout } = await execute("git", args, {
+            cwd: folder,
+            timeout: waiting,
         });
         return code === 0 ? stdout : undefined;
     } catch {
@@ -28,8 +28,8 @@ export async function git(ejecutar: Ejecutar, carpeta: string, args: string[], e
     }
 }
 
-export async function leerRama(ejecutar: Ejecutar, carpeta: string) {
-    const salida = await git(ejecutar, carpeta, ["branch", "--show-current"]);
+export async function readBranch(execute: Run, folder: string) {
+    const output = await git(execute, folder, ["branch", "--show-current"]);
     // Vacía con HEAD separado.
-    return salida?.trim() || undefined;
+    return output?.trim() || undefined;
 }

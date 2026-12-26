@@ -1,55 +1,55 @@
-import { ANCHO_PET, PET } from "../pet.ts";
-import type { Trazo } from "../dots.ts";
-import type { Zona } from "../zones.ts";
-import { TAMANO_ENTERO, TAMANO_MINI, dibujarTamano } from "./size.ts";
+import { PET_WIDTH, PET } from "../pet.ts";
+import type { Stroke } from "../dots.ts";
+import type { Zone } from "../zones.ts";
+import { FULL_SIZE, MINI_SIZE, drawSize } from "./size.ts";
 
-export interface Punto {
-    fila: number;
+export interface Point {
+    row: number;
     col: number;
 }
 
 // Dónde está el bloque de null y qué tamaño tiene la mascota (tamano.ts).
-export interface Pose extends Punto {
-    tamano: number;
+export interface Pose extends Point {
+    size: number;
 }
 
-export interface Medida {
-    ancho: number;
-    alto: number;
+export interface Measure {
+    width: number;
+    height: number;
 }
 
-export interface Pantalla {
-    filas: number;
-    columnas: number;
+export interface Screen {
+    rows: number;
+    columnCount: number;
 }
 
 // La mascota flota una fila arriba y abajo: su overlay tiene una fila más que
 // el dibujo, vacía arriba o abajo según el momento.
-export const ALTO_MASCOTA = PET.length + 1;
+export const MASCOT_HEIGHT = PET.length + 1;
 
 // Columnas entre la mascota y el globo (cuya primera columna es la colita).
-const SEPARACION = 1;
+const SEPARATION = 1;
 
-export const DURACION_VIAJE = 450;
+export const TRAVEL_DURATION = 450;
 // Si además cambia de tamaño, tarda más, para que se vea cómo encoge o crece.
-export const DURACION_CAMBIO = 750;
-export const PERIODO_FLOTACION = 1600;
+export const CHANGE_DURATION = 750;
+export const FLOAT_PERIOD = 1600;
 
 // El bloque es la mascota a la izquierda y el globo a la derecha, una fila
 // más abajo para que la colita quede a la altura de los ojos.
-export function medidaBloque(globo: Medida): Medida {
+export function blockMeasure(balloon: Measure): Measure {
     return {
-        ancho: ANCHO_PET + SEPARACION + globo.ancho,
-        alto: Math.max(ALTO_MASCOTA, globo.alto + 1),
+        width: PET_WIDTH + SEPARATION + balloon.width,
+        height: Math.max(MASCOT_HEIGHT, balloon.height + 1),
     };
 }
 
-export function posicionGlobo(bloque: Punto): Punto {
-    return { fila: bloque.fila + 1, col: bloque.col + ANCHO_PET + SEPARACION };
+export function balloonPosition(block: Point): Point {
+    return { row: block.row + 1, col: block.col + PET_WIDTH + SEPARATION };
 }
 
-function limitar(valor: number, minimo: number, maximo: number) {
-    return Math.max(minimo, Math.min(valor, Math.max(minimo, maximo)));
+function limitTo(value: number, minimum: number, maximum: number) {
+    return Math.max(minimum, Math.min(value, Math.max(minimum, maximum)));
 }
 
 // Dónde va el bloque. Si se posa, la mascota queda justo sobre la zona (el
@@ -57,116 +57,116 @@ function limitar(valor: number, minimo: number, maximo: number) {
 // su marco si cabe (o siempre, con `soloDebajo`), si no encima, y si tampoco,
 // donde haya más sitio; en horizontal, centrado con la zona. Siempre dentro de
 // la pantalla.
-export function ubicar(
-    zona: Zona | undefined,
-    posar: boolean,
-    bloque: Medida,
-    pantalla: Pantalla,
-    soloDebajo = false,
-): Punto {
-    const dentro = (punto: Punto): Punto => ({
-        fila: limitar(punto.fila, 0, pantalla.filas - bloque.alto),
-        col: limitar(punto.col, 0, pantalla.columnas - bloque.ancho),
+export function locate(
+    zone: Zone | undefined,
+    poseIt: boolean,
+    block: Measure,
+    screen: Screen,
+    onlyBelow = false,
+): Point {
+    const inside = (dot: Point): Point => ({
+        row: limitTo(dot.row, 0, screen.rows - block.height),
+        col: limitTo(dot.col, 0, screen.columnCount - block.width),
     });
-    if (!zona) {
-        return dentro({
-            fila: Math.floor((pantalla.filas - bloque.alto) / 2),
-            col: Math.floor((pantalla.columnas - bloque.ancho) / 2),
+    if (!zone) {
+        return inside({
+            row: Math.floor((screen.rows - block.height) / 2),
+            col: Math.floor((screen.columnCount - block.width) / 2),
         });
     }
-    if (posar) {
+    if (poseIt) {
         // La primera fila del overlay es la que queda libre al flotar.
-        return dentro({ fila: zona.fila - 1, col: zona.col });
+        return inside({ row: zone.row - 1, col: zone.col });
     }
 
     // Lo que ocupa el marco fuera de la zona. Con `soloDebajo` la zona es
     // solo un ancla, sin marco.
-    const margen = zona.borde === "dentro" || soloDebajo ? 0 : 1;
-    const col = Math.round(zona.col + zona.ancho / 2 - bloque.ancho / 2);
-    const abajo = zona.fila + zona.alto + margen;
-    const arriba = zona.fila - margen - bloque.alto;
-    if (soloDebajo || abajo + bloque.alto <= pantalla.filas) {
-        return dentro({ fila: abajo, col });
+    const margin = zone.border === "inside" || onlyBelow ? 0 : 1;
+    const col = Math.round(zone.col + zone.width / 2 - block.width / 2);
+    const down = zone.row + zone.height + margin;
+    const up = zone.row - margin - block.height;
+    if (onlyBelow || down + block.height <= screen.rows) {
+        return inside({ row: down, col });
     }
-    if (arriba >= 0) {
-        return dentro({ fila: arriba, col });
+    if (up >= 0) {
+        return inside({ row: up, col });
     }
-    const sitioAbajo = pantalla.filas - abajo;
-    const sitioArriba = zona.fila - margen;
-    return dentro({ fila: sitioAbajo >= sitioArriba ? abajo : arriba, col });
+    const spotBelow = screen.rows - down;
+    const spotAbove = zone.row - margin;
+    return inside({ row: spotBelow >= spotAbove ? down : up, col });
 }
 
 // null justo sobre un dibujo suyo y con su tamaño, o lo más cerca que quepa.
-export function poseEn(zona: Zona, pantalla: Pantalla): Pose {
+export function poseAt(zone: Zone, screen: Screen): Pose {
     // La zona de la miniatura junto al chat, que siempre cabe.
-    if (zona.id === "null") {
-        return { fila: zona.fila - 1, col: zona.col, tamano: TAMANO_MINI };
+    if (zone.id === "null") {
+        return { row: zone.row - 1, col: zone.col, size: MINI_SIZE };
     }
-    const punto = ubicar(zona, true, { ancho: ANCHO_PET, alto: ALTO_MASCOTA }, pantalla);
-    return { ...punto, tamano: TAMANO_ENTERO };
+    const dot = locate(zone, true, { width: PET_WIDTH, height: MASCOT_HEIGHT }, screen);
+    return { ...dot, size: FULL_SIZE };
 }
 
 // Lo que ocupa null entero en una pose, con la fila que deja libre al flotar.
-export function zonaDePose({ fila, col }: Punto): Zona {
-    return { id: "null", fila, col, ancho: ANCHO_PET, alto: ALTO_MASCOTA };
+export function poseZone({ row, col }: Point): Zone {
+    return { id: "null", row, col, width: PET_WIDTH, height: MASCOT_HEIGHT };
 }
 
-export function duracionDe(desde: Pose, hasta: Pose) {
-    return desde.tamano === hasta.tamano ? DURACION_VIAJE : DURACION_CAMBIO;
+export function durationOf(from: Pose, upTo: Pose) {
+    return from.size === upTo.size ? TRAVEL_DURATION : CHANGE_DURATION;
 }
 
 // La pose a los `ms` milisegundos de salir. Al cambiar de tamaño arranca y
 // frena despacio, y avanza por fracciones de celda.
-export function enCamino(desde: Pose, hasta: Pose, ms: number): Pose {
-    const p = Math.max(0, Math.min(1, ms / duracionDe(desde, hasta)));
-    if (desde.tamano === hasta.tamano) {
-        return { ...interpolar(desde, hasta, p), tamano: hasta.tamano };
+export function onTheWay(from: Pose, upTo: Pose, ms: number): Pose {
+    const p = Math.max(0, Math.min(1, ms / durationOf(from, upTo)));
+    if (from.size === upTo.size) {
+        return { ...interpolate(from, upTo, p), size: upTo.size };
     }
-    const suave = p * p * (3 - 2 * p);
-    const entre = (a: number, b: number) => a + (b - a) * suave;
+    const soft = p * p * (3 - 2 * p);
+    const between = (a: number, b: number) => a + (b - a) * soft;
     return {
-        fila: entre(desde.fila, hasta.fila),
-        col: entre(desde.col, hasta.col),
-        tamano: entre(desde.tamano, hasta.tamano),
+        row: between(from.row, upTo.row),
+        col: between(from.col, upTo.col),
+        size: between(from.size, upTo.size),
     };
 }
 
 // null en una pose: las líneas de su overlay y dónde va. Entero es el dibujo de
 // siempre; en los demás tamaños se coloca al punto más cercano, no a la celda.
-export function dibujarPose(pose: Pose, subida: 0 | 1, trazo: Trazo): { punto: Punto; lineas: string[] } {
-    if (pose.tamano === TAMANO_ENTERO && Number.isInteger(pose.fila) && Number.isInteger(pose.col)) {
-        return { punto: { fila: pose.fila, col: pose.col }, lineas: lineasMascota(subida) };
+export function drawPose(pose: Pose, lift: 0 | 1, stroke: Stroke): { dot: Point; lines: string[] } {
+    if (pose.size === FULL_SIZE && Number.isInteger(pose.row) && Number.isInteger(pose.col)) {
+        return { dot: { row: pose.row, col: pose.col }, lines: mascotLines(lift) };
     }
     const x = Math.max(0, Math.round(pose.col * 2));
     // La primera fila es la que queda libre al flotar.
-    const y = Math.max(0, Math.round((pose.fila + 1 - subida) * 4));
+    const y = Math.max(0, Math.round((pose.row + 1 - lift) * 4));
     return {
-        punto: { fila: Math.floor(y / 4), col: Math.floor(x / 2) },
-        lineas: dibujarTamano(Math.round(pose.tamano), trazo, x % 2, y % 4),
+        dot: { row: Math.floor(y / 4), col: Math.floor(x / 2) },
+        lines: drawSize(Math.round(pose.size), stroke, x % 2, y % 4),
     };
 }
 
 // Viaje de un punto a otro que frena al llegar. `progreso` va de 0 a 1.
-export function interpolar(desde: Punto, hasta: Punto, progreso: number): Punto {
-    const p = Math.max(0, Math.min(1, progreso));
-    const suave = 1 - (1 - p) ** 3;
+export function interpolate(from: Point, upTo: Point, progressState: number): Point {
+    const p = Math.max(0, Math.min(1, progressState));
+    const soft = 1 - (1 - p) ** 3;
     return {
-        fila: Math.round(desde.fila + (hasta.fila - desde.fila) * suave),
-        col: Math.round(desde.col + (hasta.col - desde.col) * suave),
+        row: Math.round(from.row + (upTo.row - from.row) * soft),
+        col: Math.round(from.col + (upTo.col - from.col) * soft),
     };
 }
 
 // Cuánto sube la mascota al flotar (0 o 1 fila) a los `ms` milisegundos.
-export function flotacion(ms: number): 0 | 1 {
-    return ms % PERIODO_FLOTACION < PERIODO_FLOTACION / 2 ? 0 : 1;
+export function floating(ms: number): 0 | 1 {
+    return ms % FLOAT_PERIOD < FLOAT_PERIOD / 2 ? 0 : 1;
 }
 
 // Las líneas del overlay de la mascota: el dibujo, intacto, con la fila libre
 // abajo cuando sube y arriba cuando baja, y la separación con el globo a la
 // derecha, para que el bloque mida siempre lo mismo. Al componerse con
 // transparencia (transparencia.ts), esos huecos dejan ver lo de debajo.
-export function lineasMascota(subida: 0 | 1): string[] {
-    const relleno = " ".repeat(SEPARACION);
-    const vacia = " ".repeat(ANCHO_PET);
-    return (subida ? [...PET, vacia] : [vacia, ...PET]).map((linea) => linea + relleno);
+export function mascotLines(lift: 0 | 1): string[] {
+    const filler = " ".repeat(SEPARATION);
+    const blank = " ".repeat(PET_WIDTH);
+    return (lift ? [...PET, blank] : [blank, ...PET]).map((line) => line + filler);
 }

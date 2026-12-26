@@ -3,332 +3,332 @@ import { afterEach, test } from "node:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { TUI, TuiMouseEvent } from "@earendil-works/pi-tui";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import type { Archivo } from "../../src/shared/changes.ts";
-import { ponerIdioma } from "../../src/shared/language.ts";
-import { DURACION_APARICION } from "../../src/shared/null/appearance.ts";
-import type { Pedido } from "../../src/extensions/changes/query.ts";
-import { Guia } from "../../src/extensions/changes/guide.ts";
-import { Recuerdo } from "../../src/extensions/changes/recall.ts";
-import { Vista } from "../../src/extensions/changes/view.ts";
+import type { File } from "../../src/shared/changes.ts";
+import { setLanguage } from "../../src/shared/language.ts";
+import { APPEARANCE_DURATION } from "../../src/shared/null/appearance.ts";
+import type { Ask } from "../../src/extensions/changes/query.ts";
+import { Guide } from "../../src/extensions/changes/guide.ts";
+import { MemoryEntry } from "../../src/extensions/changes/recall.ts";
+import { View } from "../../src/extensions/changes/view.ts";
 
-afterEach(() => ponerIdioma("en"));
+afterEach(() => setLanguage("en"));
 
 const ENTER = "\r";
 const ESC = "\x1b";
 const CTRL_N = "\x0e";
-const IZQUIERDA = "\x1b[D";
+const LEFT = "\x1b[D";
 const theme = {
-    fg: (_c: string, texto: string) => texto,
-    bg: (_c: string, texto: string) => texto,
-    bold: (texto: string) => texto,
+    fg: (_c: string, text: string) => text,
+    bg: (_c: string, text: string) => text,
+    bold: (text: string) => text,
 } as unknown as Theme;
-const A: Archivo = { ruta: "a.ts", tipo: "modificado", mas: 1, menos: 1 };
+const A: File = { path: "a.ts", kind: "modified", more: 1, less: 1 };
 const DIFF = ["@@ -1,3 +1,3 @@", " uno", "-dos", "+DOS", " tres"];
 
-const tictac = () => new Promise((seguir) => setImmediate(seguir));
+const ticking = () => new Promise((follow) => setImmediate(follow));
 
 // Un modelo que responde lo que se le va dando.
-function modelo() {
-    const pedidos: (Pedido & { signal: AbortSignal })[] = [];
-    let cola: (string | Error | undefined)[] = [];
-    let avisar = () => {};
+function model() {
+    const asks: (Ask & { signal: AbortSignal })[] = [];
+    let queue: (string | Error | undefined)[] = [];
+    let announce = () => {};
     return {
-        pedidos,
-        decir: async (...trozos: (string | Error | undefined)[]) => {
-            cola.push(...trozos);
-            avisar();
-            await tictac();
-            await tictac();
+        asks,
+        say: async (...chunks: (string | Error | undefined)[]) => {
+            queue.push(...chunks);
+            announce();
+            await ticking();
+            await ticking();
         },
-        consultar(pedido: Pedido, signal: AbortSignal) {
-            pedidos.push({ ...pedido, signal });
-            cola = [];
+        query(requested: Ask, signal: AbortSignal) {
+            asks.push({ ...requested, signal });
+            queue = [];
             return (async function* () {
                 for (;;) {
-                    while (cola.length === 0) {
-                        await new Promise<void>((seguir) => (avisar = seguir));
+                    while (queue.length === 0) {
+                        await new Promise<void>((follow) => (announce = follow));
                     }
-                    const trozo = cola.shift();
-                    if (trozo === undefined) return;
-                    if (trozo instanceof Error) throw trozo;
-                    yield trozo;
+                    const chunk = queue.shift();
+                    if (chunk === undefined) return;
+                    if (chunk instanceof Error) throw chunk;
+                    yield chunk;
                 }
             })();
         },
     };
 }
 
-async function preparar({ saludar = false, sinModelo = false, filas = 30, columnas = 100, archivo = A, diff = DIFF, recuerdo = new Recuerdo() } = {}) {
+async function prepare({ greet = false, noModel = false, rows = 30, columnCount = 100, file = A, diff = DIFF, memoryEntry = new MemoryEntry() } = {}) {
     const overlays: any[] = [];
     const tui = {
-        terminal: { rows: filas, columns: columnas },
+        terminal: { rows: rows, columns: columnCount },
         children: [],
         requestRender() {},
-        showOverlay(componente: any, opciones: any) {
-            const overlay = { componente, opciones, abierto: true, oculto: false };
+        showOverlay(component: any, options: any) {
+            const overlay = { component, options, open: true, isHidden: false };
             overlays.push(overlay);
-            return { hide: () => (overlay.abierto = false), setHidden: (v: boolean) => (overlay.oculto = v) };
+            return { hide: () => (overlay.open = false), setHidden: (v: boolean) => (overlay.isHidden = v) };
         },
     } as unknown as TUI;
-    const ia = modelo();
-    const estado = { saludos: 0, cerrada: false };
-    let guia!: Guia;
-    const vista = new Vista({
-        arboles: [{ nombre: "r", rama: "main", cambios: { raiz: "/r", base: "x", archivos: [archivo] } }],
-        abrirEditor: async () => "no",
-        releer: async () => undefined,
-        leerDiff: async () => (archivo.opaco ? undefined : diff),
-        colorear: () => [],
-        copiar: () => {},
-        crearGuia: (anfitrion) =>
-            (guia = new Guia(
+    const ai = model();
+    const status = { greetings: 0, closed: false };
+    let guide!: Guide;
+    const view = new View({
+        trees: [{ name: "r", branch: "main", changes: { root: "/r", base: "x", files: [file] } }],
+        openEditor: async () => "no",
+        reread: async () => undefined,
+        readDiff: async () => (file.opaque ? undefined : diff),
+        colorize: () => [],
+        copy: () => {},
+        createGuide: (host) =>
+            (guide = new Guide(
                 {
                     tui,
-                    tema: () => theme,
-                    saludar,
-                    alSaludar: () => void estado.saludos++,
-                    consultar: (pedido, signal) => (sinModelo ? undefined : ia.consultar(pedido, signal)),
-                    peticionesDe: () => [],
-                    recuerdo,
+                    topic: () => theme,
+                    greet,
+                    onGreet: () => void status.greetings++,
+                    query: (requested, signal) => (noModel ? undefined : ai.query(requested, signal)),
+                    requestsOf: () => [],
+                    memoryEntry,
                 },
-                anfitrion,
+                host,
             )),
         theme,
-        filasTerminal: () => filas,
-        borde: (texto) => texto,
-        redibujar: () => {},
-        abrirLazygit: () => {},
-        abrirEnElSuyo: () => {},
-        siempreEnElSuyo: () => false,
-        cerrar: () => (estado.cerrada = true),
+        terminalRows: () => rows,
+        border: (text) => text,
+        redraw: () => {},
+        openLazygit: () => {},
+        openInItsOwn: () => {},
+        alwaysInItsOwn: () => false,
+        close: () => (status.closed = true),
     });
-    const ver = () => vista.render(columnas).map(stripTerminalSequences).join("\n");
-    ver();
-    guia.aparecer();
+    const see = () => view.render(columnCount).map(stripTerminalSequences).join("\n");
+    see();
+    guide.appear();
     // El reloj de la escena, sin esperar de verdad.
-    let ahora = Date.now();
-    const pasar = async (ms: number) => {
-        ahora += ms;
-        (guia as any).escena?.actualizar(ahora);
-        await tictac();
-        (guia as any).escena?.actualizar(ahora);
+    let now = Date.now();
+    const pass = async (ms: number) => {
+        now += ms;
+        (guide as any).scene?.update(now);
+        await ticking();
+        (guide as any).scene?.update(now);
     };
-    await pasar(0);
-    const abiertos = () => overlays.filter((o) => o.abierto);
-    const globo = async () => {
-        ver();
-        await pasar(3000);
-        await pasar(3000);
-        return abiertos()
-            .filter((o) => !o.oculto)
-            .flatMap((o) => o.componente.render(o.opciones.width) as string[])
+    await pass(0);
+    const openOnes = () => overlays.filter((o) => o.open);
+    const balloon = async () => {
+        see();
+        await pass(3000);
+        await pass(3000);
+        return openOnes()
+            .filter((o) => !o.isHidden)
+            .flatMap((o) => o.component.render(o.options.width) as string[])
             .map(stripTerminalSequences)
             .join("\n");
     };
     return {
-        ...ia, vista, guia: () => guia, estado, ver, pasar, abiertos, globo,
-        pulsar: async (...teclas: string[]) => {
-            for (const tecla of teclas) {
-                vista.handleInput(tecla);
-                await tictac();
+        ...ai, view, guide: () => guide, status, see, pass, openOnes, balloon,
+        press: async (...keys: string[]) => {
+            for (const key of keys) {
+                view.handleInput(key);
+                await ticking();
             }
         },
-        cerrar: () => vista.dispose(),
+        close: () => view.dispose(),
     };
 }
 
 test("aparece en espiral, saluda una vez y vuelve a su sitio con cualquier tecla, que también vale", async () => {
-    const v = await preparar({ saludar: true });
-    assert.equal((v.guia() as any).escena.apareciendo, true);
-    assert.equal(v.estado.saludos, 0);
-    await v.pasar(DURACION_APARICION + 100);
-    assert.match(await v.globo(), /Boo!/);
-    (v.guia() as any).estado.desde -= 5000;
-    await v.pulsar(ENTER);
-    assert.equal(v.estado.saludos, 1);
+    const v = await prepare({ greet: true });
+    assert.equal((v.guide() as any).scene.appearing, true);
+    assert.equal(v.status.greetings, 0);
+    await v.pass(APPEARANCE_DURATION + 100);
+    assert.match(await v.balloon(), /Boo!/);
+    (v.guide() as any).status.from -= 5000;
+    await v.press(ENTER);
+    assert.equal(v.status.greetings, 1);
     // Enter ya pasó al archivo.
-    assert.match(v.ver(), /e edit/);
-    await v.pasar(5000);
-    await v.pasar(5000);
-    assert.equal(v.abiertos().length, 0);
-    assert.match(v.ver(), /Ask null[^]*ctrl\+n/);
-    v.cerrar();
+    assert.match(v.see(), /e edit/);
+    await v.pass(5000);
+    await v.pass(5000);
+    assert.equal(v.openOnes().length, 0);
+    assert.match(v.see(), /Ask null[^]*ctrl\+n/);
+    v.close();
 });
 
 test("explica en nubes que van llegando, resalta sus filas y avanza a tu ritmo", async () => {
-    const v = await preparar();
-    await v.pulsar(CTRL_N);
-    assert.match(await v.globo(), /Let me take a look/);
-    assert.match(v.pedidos[0]!.mensaje, /2 - dos\n3 \+ DOS/);
-    await v.decir("[-] Resumen.\n");
-    assert.match(await v.globo(), /Resumen\.[^]*thinking[^]*1\/…/);
+    const v = await prepare();
+    await v.press(CTRL_N);
+    assert.match(await v.balloon(), /Let me take a look/);
+    assert.match(v.asks[0]!.message, /2 - dos\n3 \+ DOS/);
+    await v.say("[-] Resumen.\n");
+    assert.match(await v.balloon(), /Resumen\.[^]*thinking[^]*1\/…/);
     // Aún no hay más.
-    await v.pulsar(ENTER);
-    await v.decir("[2-3] Pasa a mayúsculas.", undefined);
-    assert.match(await v.globo(), /Resumen\.[^]*enter next[^]*1\/2/);
-    await v.pulsar(ENTER);
-    assert.match(await v.globo(), /Pasa a mayúsculas\.[^]*p ask me[^]*2\/2/);
-    assert.match(v.ver(), /2▌- dos[^]*2▌\+ DOS/);
-    assert.doesNotMatch(v.ver(), /▌ {2}uno/);
-    await v.pulsar(IZQUIERDA);
-    assert.match(await v.globo(), /Resumen/);
-    await v.pulsar(ESC);
-    assert.doesNotMatch(v.ver(), /2▌/);
-    assert.equal(v.estado.cerrada, false);
+    await v.press(ENTER);
+    await v.say("[2-3] Pasa a mayúsculas.", undefined);
+    assert.match(await v.balloon(), /Resumen\.[^]*enter next[^]*1\/2/);
+    await v.press(ENTER);
+    assert.match(await v.balloon(), /Pasa a mayúsculas\.[^]*p ask me[^]*2\/2/);
+    assert.match(v.see(), /2▌- dos[^]*2▌\+ DOS/);
+    assert.doesNotMatch(v.see(), /▌ {2}uno/);
+    await v.press(LEFT);
+    assert.match(await v.balloon(), /Resumen/);
+    await v.press(ESC);
+    assert.doesNotMatch(v.see(), /2▌/);
+    assert.equal(v.status.closed, false);
     // Otra vez, sin volver a pedirlo.
-    await v.pulsar(CTRL_N);
-    assert.match(await v.globo(), /Resumen/);
-    assert.equal(v.pedidos.length, 1);
-    v.cerrar();
-    assert.equal(v.abiertos().length, 0);
+    await v.press(CTRL_N);
+    assert.match(await v.balloon(), /Resumen/);
+    assert.equal(v.asks.length, 1);
+    v.close();
+    assert.equal(v.openOnes().length, 0);
 });
 
 test("explica lo señalado", async () => {
-    const v = await preparar();
-    await v.pulsar(ENTER, "\x1b[1;2B");
-    assert.match(v.ver(), /ctrl\+n explain selection/);
-    await v.pulsar(CTRL_N);
-    assert.match(v.pedidos[0]!.mensaje, /rows 2-2\./);
-    v.cerrar();
+    const v = await prepare();
+    await v.press(ENTER, "\x1b[1;2B");
+    assert.match(v.see(), /ctrl\+n explain selection/);
+    await v.press(CTRL_N);
+    assert.match(v.asks[0]!.message, /rows 2-2\./);
+    v.close();
 });
 
 test("al final se le pregunta, y la respuesta llega igual", async () => {
-    const v = await preparar();
-    await v.pulsar(CTRL_N);
-    await v.decir("[2] Cambia.", undefined);
-    await v.pulsar("p");
-    const globo = v.abiertos().at(-1)!;
-    for (const tecla of ["w", "h", "y", ENTER]) {
-        globo.componente.handleInput(tecla);
+    const v = await prepare();
+    await v.press(CTRL_N);
+    await v.say("[2] Cambia.", undefined);
+    await v.press("p");
+    const balloon = v.openOnes().at(-1)!;
+    for (const key of ["w", "h", "y", ENTER]) {
+        balloon.component.handleInput(key);
     }
-    await tictac();
-    assert.equal(globo.abierto, false);
-    assert.match(v.pedidos[1]!.mensaje, /Cambia\.[^]*question about it: why$/);
-    await v.decir("[-] Porque sí.", undefined);
-    assert.match(await v.globo(), /Porque sí\./);
-    v.cerrar();
+    await ticking();
+    assert.equal(balloon.open, false);
+    assert.match(v.asks[1]!.message, /Cambia\.[^]*question about it: why$/);
+    await v.say("[-] Porque sí.", undefined);
+    assert.match(await v.balloon(), /Porque sí\./);
+    v.close();
 });
 
 test("Esc cancela lo que estaba pidiendo, y cerrar la vista también", async () => {
-    const v = await preparar();
-    await v.pulsar(CTRL_N, ESC);
-    assert.equal(v.pedidos[0]!.signal.aborted, true);
-    await v.decir("[-] Tarde.", undefined);
-    assert.equal(v.guia().hablando, false);
-    await v.pulsar(CTRL_N);
-    v.cerrar();
-    assert.equal(v.pedidos[1]!.signal.aborted, true);
-    assert.equal(v.abiertos().length, 0);
+    const v = await prepare();
+    await v.press(CTRL_N, ESC);
+    assert.equal(v.asks[0]!.signal.aborted, true);
+    await v.say("[-] Tarde.", undefined);
+    assert.equal(v.guide().talking, false);
+    await v.press(CTRL_N);
+    v.close();
+    assert.equal(v.asks[1]!.signal.aborted, true);
+    assert.equal(v.openOnes().length, 0);
 });
 
 test("si falla lo dice y se reintenta; sin modelo dice cómo ponerlo", async () => {
-    const v = await preparar();
-    await v.pulsar(CTRL_N);
-    await v.decir(new Error("sin red"));
-    assert.match(await v.globo(), /sin red/);
-    await v.pulsar(ENTER);
-    assert.equal(v.pedidos.length, 2);
-    await v.decir(undefined);
-    assert.match(await v.globo(), /the model didn't/);
-    v.cerrar();
-    const sin = await preparar({ sinModelo: true });
-    await sin.pulsar(CTRL_N);
-    assert.match(await sin.globo(), /\/login/);
-    await sin.pulsar(ENTER);
-    assert.equal(sin.guia().hablando, false);
-    sin.cerrar();
+    const v = await prepare();
+    await v.press(CTRL_N);
+    await v.say(new Error("sin red"));
+    assert.match(await v.balloon(), /sin red/);
+    await v.press(ENTER);
+    assert.equal(v.asks.length, 2);
+    await v.say(undefined);
+    assert.match(await v.balloon(), /the model didn't/);
+    v.close();
+    const without = await prepare({ noModel: true });
+    await without.press(CTRL_N);
+    assert.match(await without.balloon(), /\/login/);
+    await without.press(ENTER);
+    assert.equal(without.guide().talking, false);
+    without.close();
 });
 
 test("un clic en la vista termina la explicación, y lo que no se ve no se explica", async () => {
-    const v = await preparar();
-    await v.pulsar(CTRL_N);
-    v.vista.handleMouse({ type: "press", button: "left", x: 60, y: 4, height: 30 } as TuiMouseEvent);
-    assert.equal(v.guia().hablando, false);
-    v.cerrar();
-    const opaco = await preparar({ archivo: { ...A, opaco: true } });
-    await opaco.pulsar(CTRL_N);
-    assert.match(opaco.ver(), /null can't explain this file/);
-    opaco.cerrar();
+    const v = await prepare();
+    await v.press(CTRL_N);
+    v.view.handleMouse({ type: "press", button: "left", x: 60, y: 4, height: 30 } as TuiMouseEvent);
+    assert.equal(v.guide().talking, false);
+    v.close();
+    const opaque = await prepare({ file: { ...A, opaque: true } });
+    await opaque.press(CTRL_N);
+    assert.match(opaque.see(), /null can't explain this file/);
+    opaque.close();
 });
 
 test("en terminales pequeñas nada se sale, y sin sitio propio se deshace al terminar", async () => {
-    for (const idioma of ["en", "es"] as const) {
-        ponerIdioma(idioma);
-        for (const [columnas, filas] of [[200, 50], [81, 18], [60, 16], [30, 10]] as const) {
-            const v = await preparar({ columnas, filas, saludar: true });
-            await v.pasar(5000);
-            await v.pulsar(CTRL_N);
-            await v.decir(`[2-3] ${"larga ".repeat(30)}\n`, undefined);
-            await v.globo();
-            for (const linea of v.vista.render(columnas)) {
-                assert.equal(visibleWidth(linea), columnas);
+    for (const language of ["en", "es"] as const) {
+        setLanguage(language);
+        for (const [columnCount, rows] of [[200, 50], [81, 18], [60, 16], [30, 10]] as const) {
+            const v = await prepare({ columnCount, rows, greet: true });
+            await v.pass(5000);
+            await v.press(CTRL_N);
+            await v.say(`[2-3] ${"larga ".repeat(30)}\n`, undefined);
+            await v.balloon();
+            for (const line of v.view.render(columnCount)) {
+                assert.equal(visibleWidth(line), columnCount);
             }
-            await v.pulsar(ESC);
+            await v.press(ESC);
             for (let i = 0; i < 4; i++) {
-                await v.pasar(2000);
+                await v.pass(2000);
             }
-            assert.equal(v.abiertos().length, 0, `${columnas}x${filas}`);
-            v.cerrar();
+            assert.equal(v.openOnes().length, 0, `${columnCount}x${rows}`);
+            v.close();
         }
     }
 });
 
 test("después de la primera vez ya está en su sitio, sin espiral", async () => {
-    const v = await preparar();
-    assert.equal(v.abiertos().length, 0);
-    assert.match(v.ver(), /Ask null/);
-    v.cerrar();
+    const v = await prepare();
+    assert.equal(v.openOnes().length, 0);
+    assert.match(v.see(), /Ask null/);
+    v.close();
     // Donde no tiene sitio, viene y se va sin ella.
-    const estrecha = await preparar({ columnas: 60, filas: 16 });
-    await estrecha.pulsar(CTRL_N);
-    assert.equal((estrecha.guia() as any).escena.apareciendo, false);
-    await estrecha.pulsar(ESC);
-    assert.equal(estrecha.abiertos().length, 0);
-    estrecha.cerrar();
+    const narrowOne = await prepare({ columnCount: 60, rows: 16 });
+    await narrowOne.press(CTRL_N);
+    assert.equal((narrowOne.guide() as any).scene.appearing, false);
+    await narrowOne.press(ESC);
+    assert.equal(narrowOne.openOnes().length, 0);
+    narrowOne.close();
 });
 
 test("lo señalado sin contenido no se explica, y la letra n ya no hace nada", async () => {
-    const v = await preparar({ diff: ["@@ -1 +1,4 @@", "+", "+   ", "+algo", " tres"] });
-    await v.pulsar(ENTER, "n");
-    assert.equal(v.pedidos.length, 0);
-    assert.match(v.ver(), /ctrl\+n explain file/);
-    await v.pulsar("\x1b[1;2B", "\x1b[1;2B");
-    assert.doesNotMatch(v.ver(), /ctrl\+n explain/);
-    await v.pulsar(CTRL_N);
-    assert.match(v.ver(), /no code in the selection/);
-    assert.equal(v.pedidos.length, 0);
+    const v = await prepare({ diff: ["@@ -1 +1,4 @@", "+", "+   ", "+algo", " tres"] });
+    await v.press(ENTER, "n");
+    assert.equal(v.asks.length, 0);
+    assert.match(v.see(), /ctrl\+n explain file/);
+    await v.press("\x1b[1;2B", "\x1b[1;2B");
+    assert.doesNotMatch(v.see(), /ctrl\+n explain/);
+    await v.press(CTRL_N);
+    assert.match(v.see(), /no code in the selection/);
+    assert.equal(v.asks.length, 0);
     // Con una línea más ya hay algo que explicar.
-    await v.pulsar("\x1b[1;2B", CTRL_N);
-    assert.match(v.pedidos[0]!.mensaje, /rows 1-3\./);
-    v.cerrar();
+    await v.press("\x1b[1;2B", CTRL_N);
+    assert.match(v.asks[0]!.message, /rows 1-3\./);
+    v.close();
 });
 
 test("al volver a abrir los cambios repite lo ya explicado sin gastar, salvo que cambiara", async () => {
-    const recuerdo = new Recuerdo();
-    const primera = await preparar({ recuerdo });
-    await primera.pulsar(CTRL_N);
-    await primera.decir("[-] Lo de siempre.\n", undefined);
-    await primera.pulsar(ESC);
-    primera.cerrar();
+    const memoryEntry = new MemoryEntry();
+    const first = await prepare({ memoryEntry });
+    await first.press(CTRL_N);
+    await first.say("[-] Lo de siempre.\n", undefined);
+    await first.press(ESC);
+    first.close();
 
-    const segunda = await preparar({ recuerdo, archivo: { ...A } });
-    await segunda.pulsar(CTRL_N);
-    assert.match(await segunda.globo(), /Lo de siempre/);
-    assert.equal(segunda.pedidos.length, 0);
-    segunda.cerrar();
+    const second = await prepare({ memoryEntry, file: { ...A } });
+    await second.press(CTRL_N);
+    assert.match(await second.balloon(), /Lo de siempre/);
+    assert.equal(second.asks.length, 0);
+    second.close();
 
-    const cambiada = await preparar({ recuerdo, diff: ["@@ -1,3 +1,3 @@", " uno", "-dos", "+OTRO", " tres"] });
-    await cambiada.pulsar(CTRL_N);
-    assert.equal(cambiada.pedidos.length, 1);
+    const changed = await prepare({ memoryEntry, diff: ["@@ -1,3 +1,3 @@", " uno", "-dos", "+OTRO", " tres"] });
+    await changed.press(CTRL_N);
+    assert.equal(changed.asks.length, 1);
     // A medias no se recuerda.
-    await cambiada.decir("[-] Empieza.\n");
-    await cambiada.pulsar(ESC, CTRL_N);
-    assert.equal(cambiada.pedidos.length, 2);
-    cambiada.cerrar();
+    await changed.say("[-] Empieza.\n");
+    await changed.press(ESC, CTRL_N);
+    assert.equal(changed.asks.length, 2);
+    changed.close();
 
-    ponerIdioma("es");
-    const traducida = await preparar({ recuerdo });
-    await traducida.pulsar(CTRL_N);
-    assert.equal(traducida.pedidos.length, 1);
-    traducida.cerrar();
+    setLanguage("es");
+    const translated = await prepare({ memoryEntry });
+    await translated.press(CTRL_N);
+    assert.equal(translated.asks.length, 1);
+    translated.close();
 });

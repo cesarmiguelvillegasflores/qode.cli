@@ -4,105 +4,105 @@ import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { IDIOMAS, ponerIdioma } from "../../src/shared/language.ts";
-import { dibujarLinea } from "../../src/extensions/topbar/line.ts";
-import { textos as textosBarra } from "../../src/extensions/topbar/texts.ts";
-import { dibujarGlobo } from "../../src/shared/null/balloon.ts";
-import { PASOS } from "../../src/extensions/welcome/steps.ts";
-import { textos as textosBienvenida } from "../../src/extensions/welcome/texts.ts";
-import { inicio } from "../../src/extensions/startup/index.ts";
-import { permisos } from "../../src/extensions/permissions/index.ts";
-import { textos as textosPermisos } from "../../src/extensions/permissions/texts.ts";
+import { LANGUAGES, setLanguage } from "../../src/shared/language.ts";
+import { drawLine } from "../../src/extensions/topbar/line.ts";
+import { texts as barTexts } from "../../src/extensions/topbar/texts.ts";
+import { drawBalloon } from "../../src/shared/null/balloon.ts";
+import { STEPS } from "../../src/extensions/welcome/steps.ts";
+import { texts as welcomeTexts } from "../../src/extensions/welcome/texts.ts";
+import { start } from "../../src/extensions/startup/index.ts";
+import { permissions } from "../../src/extensions/permissions/index.ts";
+import { texts as permissionTexts } from "../../src/extensions/permissions/texts.ts";
 
 // Lo que podría romperse en las demás extensiones al salir del inglés.
-beforeEach(() => ponerIdioma("es"));
-afterEach(() => ponerIdioma("en"));
+beforeEach(() => setLanguage("es"));
+afterEach(() => setLanguage("en"));
 
-const plano = (_color: unknown, texto: string) => texto;
+const plain = (_color: unknown, text: string) => text;
 
 test("los permisos en español: una vez, sesión, bloquear y Esc", async () => {
-    const { unaVez, sesion, bloquear, siempreAqui } = textosPermisos();
-    let manejador: Function = () => {};
-    let respuesta: string | undefined;
-    let preguntas = 0;
+    const { once, session, block, alwaysHere } = permissionTexts();
+    let handlerFn: Function = () => {};
+    let reply: string | undefined;
+    let questions = 0;
     // Que no lea los permisos de quien ejecuta las pruebas.
     process.env["PI_CODING_AGENT_DIR"] = join(tmpdir(), "qode-sin-permisos");
-    permisos({
-        on: (e: string, f: Function) => e === "tool_call" && (manejador = f),
+    permissions({
+        on: (e: string, f: Function) => e === "tool_call" && (handlerFn = f),
         registerFlag() {},
         registerCommand() {},
         events: { emit() {}, on() {} },
     } as unknown as ExtensionAPI);
-    const llamar = async (dada: string | undefined) => {
-        respuesta = dada;
-        const r = await manejador({ toolName: "bash", input: { command: "npm test > x" } }, {
+    const callIt = async (given: string | undefined) => {
+        reply = given;
+        const r = await handlerFn({ toolName: "bash", input: { command: "npm test > x" } }, {
             cwd: process.cwd(),
             hasUI: true,
             ui: {
-                select: async (_titulo: string, opciones: string[]) => {
-                    preguntas++;
-                    assert.deepEqual(opciones, [unaVez, sesion, siempreAqui("npm test > x"), bloquear]);
-                    return respuesta;
+                select: async (_title: string, options: string[]) => {
+                    questions++;
+                    assert.deepEqual(options, [once, session, alwaysHere("npm test > x"), block]);
+                    return reply;
                 },
             },
         });
         return r?.block !== true;
     };
-    assert.equal(await llamar(undefined), false);
-    assert.equal(await llamar(bloquear), false);
-    assert.equal(await llamar(unaVez), true);
-    assert.equal(await llamar(undefined), false);
-    assert.equal(await llamar(sesion), true);
+    assert.equal(await callIt(undefined), false);
+    assert.equal(await callIt(block), false);
+    assert.equal(await callIt(once), true);
+    assert.equal(await callIt(undefined), false);
+    assert.equal(await callIt(session), true);
     // Con permiso de sesión ya no pregunta.
-    assert.equal(await llamar(undefined), true);
-    assert.equal(preguntas, 5);
+    assert.equal(await callIt(undefined), true);
+    assert.equal(questions, 5);
 });
 
 test("las opciones de un permiso son distintas entre sí en cada idioma", () => {
-    for (const idioma of IDIOMAS) {
-        ponerIdioma(idioma);
-        const { unaVez, sesion, bloquear } = textosPermisos();
-        assert.equal(new Set([unaVez, sesion, bloquear]).size, 3, idioma);
+    for (const language of LANGUAGES) {
+        setLanguage(language);
+        const { once, session, block } = permissionTexts();
+        assert.equal(new Set([once, session, block]).size, 3, language);
     }
 });
 
 test("la bienvenida encuentra los atajos del inicio aunque cambie su texto", () => {
-    const avisos: any[] = [];
-    let cabecera: any;
-    inicio("1.0.0")({
+    const notices: any[] = [];
+    let header: any;
+    start("1.0.0")({
         on: (_e: string, f: Function) =>
             f({}, {
                 mode: "tui",
                 cwd: "/proyecto",
                 ui: {
-                    setHeader: (crear: Function) =>
-                        (cabecera = crear({ terminal: { rows: 50 }, children: [], requestRender() {} }, { fg: plano })),
+                    setHeader: (create: Function) =>
+                        (header = create({ terminal: { rows: 50 }, children: [], requestRender() {} }, { fg: plain })),
                 },
             }),
         exec: async () => ({ code: 1, stdout: "" }),
         getActiveTools: () => [],
-        events: { on() {}, emit: (_e: string, datos: unknown) => avisos.push(datos) },
+        events: { on() {}, emit: (_e: string, data: unknown) => notices.push(data) },
     } as unknown as ExtensionAPI);
-    cabecera.render(120);
-    const zonas = new Set(PASOS.map(({ zona }) => zona));
-    const atajos = avisos[0].zonas.filter((z: any) => z.id.startsWith("atajo:"));
-    assert.ok(atajos.length > 0);
-    for (const { id } of atajos) {
-        assert.ok(zonas.has(id), id);
+    header.render(120);
+    const zones = new Set(STEPS.map(({ zone }) => zone));
+    const shortcuts = notices[0].zones.filter((z: any) => z.id.startsWith("shortcut:"));
+    assert.ok(shortcuts.length > 0);
+    for (const { id } of shortcuts) {
+        assert.ok(zones.has(id), id);
     }
 });
 
 test("el globo muestra las teclas en cada idioma y nunca se sale", () => {
-    for (const idioma of IDIOMAS) {
-        ponerIdioma(idioma);
-        const { pasos, ayuda, ayudaFinal } = textosBienvenida();
-        PASOS.forEach(({ texto }, i) => {
-            const pie = { ayuda: i + 1 === PASOS.length ? ayudaFinal : ayuda, cuenta: `${i + 1}/${PASOS.length}` };
-            const globo = dibujarGlobo(pasos[texto], pie, 90, plano).join("\n");
-            assert.ok(globo.includes(i + 1 === PASOS.length ? ayudaFinal : ayuda), idioma);
-            for (let columnas = 1; columnas <= 90; columnas++) {
-                for (const linea of dibujarGlobo(pasos[texto], pie, columnas, plano)) {
-                    assert.ok(visibleWidth(linea) <= columnas, `${idioma} ${columnas}`);
+    for (const language of LANGUAGES) {
+        setLanguage(language);
+        const { steps, help, finalHelp } = welcomeTexts();
+        STEPS.forEach(({ text }, i) => {
+            const footer = { help: i + 1 === STEPS.length ? finalHelp : help, counter: `${i + 1}/${STEPS.length}` };
+            const balloon = drawBalloon(steps[text], footer, 90, plain).join("\n");
+            assert.ok(balloon.includes(i + 1 === STEPS.length ? finalHelp : help), language);
+            for (let columnCount = 1; columnCount <= 90; columnCount++) {
+                for (const line of drawBalloon(steps[text], footer, columnCount, plain)) {
+                    assert.ok(visibleWidth(line) <= columnCount, `${language} ${columnCount}`);
                 }
             }
         });
@@ -110,5 +110,5 @@ test("el globo muestra las teclas en cada idioma y nunca se sale", () => {
 });
 
 test("la barra dice en español que no hay modelo", () => {
-    assert.ok(dibujarLinea({ carpeta: "~" }, 80, plano).includes(textosBarra().sinModelo));
+    assert.ok(drawLine({ folder: "~" }, 80, plain).includes(barTexts().noModel));
 });

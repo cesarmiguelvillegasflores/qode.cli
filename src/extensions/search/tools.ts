@@ -1,33 +1,33 @@
 // Herramientas de Pi que solo leen. Pi las trae desactivadas y el modelo busca
 // con bash, que en qode pide permiso.
-export const BUSQUEDA = ["grep", "find", "ls"];
+export const SEARCH = ["grep", "find", "ls"];
 
 // Va al modelo, así que no se traduce. Hace falta porque Pi describe bash como
 // la herramienta para "ls, grep, find, etc.".
-export const REGLA =
+export const RULE =
     "Use the grep, find and ls tools to search and list files instead of running those commands " +
     "with bash: they need no permission from the user, and bash does";
 
 // Las que hay que activar, según las activas y el ajuste `defaultTools` de Pi.
-export function porActivar(activas: readonly string[], ajuste: unknown): string[] {
+export function toActivate(activeOnes: readonly string[], setting: unknown): string[] {
     // Sin read, el usuario ha quitado las herramientas de Pi (--no-tools,
     // --no-builtin-tools) o ha elegido otras.
-    if (!activas.includes("read")) {
+    if (!activeOnes.includes("read")) {
         return [];
     }
-    const entradas = Array.isArray(ajuste) ? ajuste.filter((e) => typeof e === "string") : [];
+    const entries = Array.isArray(setting) ? setting.filter((e) => typeof e === "string") : [];
     // Un nombre sin + ni - reemplaza la selección: es la lista completa que quiere.
-    if (entradas.some((e) => !/^[+-]/.test(e))) {
+    if (entries.some((e) => !/^[+-]/.test(e))) {
         return [];
     }
-    return BUSQUEDA.filter(
-        (nombre) =>
-            !activas.includes(nombre) &&
+    return SEARCH.filter(
+        (name) =>
+            !activeOnes.includes(name) &&
             // Como en Pi, cuenta la última vez que se nombra.
-            entradas.findLast((e) => e.slice(1) === nombre) !== `-${nombre}`,
+            entries.findLast((e) => e.slice(1) === name) !== `-${name}`,
     );
 }
 
-export function tieneBusqueda(activas: readonly string[]) {
-    return [...BUSQUEDA, "bash"].every((nombre) => activas.includes(nombre));
+export function hasSearch(activeOnes: readonly string[]) {
+    return [...SEARCH, "bash"].every((name) => activeOnes.includes(name));
 }

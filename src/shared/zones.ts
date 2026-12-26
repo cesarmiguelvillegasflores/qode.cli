@@ -2,52 +2,52 @@
 // con nombre. Las extensiones no se importan entre sí: las publican por el
 // bus de eventos de Pi (`pi.events`) para que la bienvenida pueda señalarlas.
 
-export interface Zona {
+export interface Zone {
     id: string;
     // Fila y columna de la terminal, desde 0.
-    fila: number;
+    row: number;
     col: number;
-    ancho: number;
-    alto: number;
+    width: number;
+    height: number;
     // «fuera» rodea la zona con el marco; «dentro» lo dibuja sobre su
     // contorno, para lo que ya tiene bordes propios (el editor); «flechas»
     // pone solo ▶ y ◀ a sus lados, para una fila de una lista, sin tapar las
     // de alrededor.
-    borde?: "fuera" | "dentro" | "flechas";
+    border?: "outside" | "inside" | "arrows";
 }
 
-export const EVENTO_ZONAS = "qode:zonas";
+export const ZONES_EVENT = "qode:zones";
 
 // Cada aviso reemplaza todas las zonas anteriores del mismo origen.
-export interface AvisoZonas {
-    origen: "barra" | "inicio" | "menu" | "chat" | "lateral";
-    zonas: Zona[];
+export interface ZonesNotice {
+    origin: "bar" | "start" | "menu" | "chat" | "sidebar";
+    zones: Zone[];
 }
 
 // Clave para no repetir un aviso igual al anterior en cada fotograma.
-export function claveDeZonas(zonas: Zona[]) {
-    return JSON.stringify(zonas);
+export function zonesKey(zones: Zone[]) {
+    return JSON.stringify(zones);
 }
 
 // Dónde está null. Mientras flota por la pantalla (la bienvenida, una lección) no
 // puede verse también dibujado en su sitio: quien lo mueve lo avisa y quien lo
 // dibuja lo quita.
-export const EVENTO_NULL = "qode:null";
+export const NULL_EVENT = "qode:null";
 
-export type LugarNull = "saliendo" | "fuera" | "volviendo" | "en-casa";
+export type NullPlace = "leaving" | "outside" | "returning" | "at-home";
 
-export interface AvisoNull {
-    lugar: LugarNull;
+export interface NullNotice {
+    place: NullPlace;
 }
 
 // El chat (extensión `chat`): escondido en la «portada», ya visible mientras
 // null viaja de la tarjeta del inicio a su lado («abriendo») y «abierto».
-export const EVENTO_CHAT = "qode:chat";
+export const CHAT_EVENT = "qode:chat";
 
-export type EstadoChat = "portada" | "abriendo" | "abierto";
+export type ChatStatus = "cover" | "opening" | "open";
 
-export interface AvisoChat {
-    estado: EstadoChat;
+export interface ChatNotice {
+    status: ChatStatus;
     // El usuario acaba de entrar desde la portada con Enter.
-    conEnter?: boolean;
+    withEnter?: boolean;
 }
