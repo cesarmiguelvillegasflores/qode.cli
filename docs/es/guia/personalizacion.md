@@ -14,6 +14,12 @@
 
 `/language en` o `/language es` cambia los textos propios de qode.cli. Por defecto usa el idioma de tu sistema. Los menús y avisos de pi siguen en inglés.
 
+## Sonidos
+
+qode.cli suena cuando el agente pide un permiso o te pregunta algo (dos notas que suben) y cuando termina (dos que bajan), para que puedas mirar otra cosa mientras tanto. `/qode:sound` los desactiva y los vuelve a activar.
+
+Usan el reproductor de tu sistema (PipeWire, PulseAudio o ALSA en Linux, el propio en macOS y Windows). Por SSH, o sin reproductor, suena la campana de tu terminal.
+
 ## Nivel de razonamiento
 
 `Shift+↑` y `Shift+↓` cambian cuánto piensa el modelo antes de responder, entre los niveles que admite. Pensar más tarda más y cuesta más.

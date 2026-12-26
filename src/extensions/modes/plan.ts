@@ -34,7 +34,10 @@ const APPROVED: Record<Exclude<Mode, "plan">, string> = {
  * in plan mode, and with it the mode's rules enter and leave the prompt, also in the middle of
  * a turn.
  */
-export function planTool(onApprove: (mode: Exclude<Mode, "plan">, steps: string[]) => void) {
+export function planTool(
+    onApprove: (mode: Exclude<Mode, "plan">, steps: string[]) => void,
+    onAsk: () => void = () => {},
+) {
     return defineTool<ReturnType<typeof createParameters>, Details>({
         name: PLAN_TOOL,
         label: "Plan",
@@ -64,6 +67,7 @@ export function planTool(onApprove: (mode: Exclude<Mode, "plan">, steps: string[
                 };
             }
             const t = texts().plan;
+            onAsk();
             const reply = await ctx.ui.select(t.question, [t.manual, t.auto, t.follow], {
                 blockedKind: "permission",
                 ...(signal && { signal }),

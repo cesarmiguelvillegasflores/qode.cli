@@ -24,6 +24,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Changed
 
+- qode.cli sounds when the agent asks you for something and when it finishes; `/qode:sound` turns it off.
 - The up arrow also recalls what you wrote in earlier sessions of the project.
 - The STATS panel says which profile is in use.
 - The subagents screen says which model each agent uses and how much it thinks.

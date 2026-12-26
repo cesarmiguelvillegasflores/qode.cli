@@ -1,5 +1,6 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isKeyRelease, matchesKey } from "@earendil-works/pi-tui";
+import { ASK_EVENT } from "../../shared/ask.ts";
 import { MODE_KEY, keyName } from "../../shared/shortcuts.ts";
 import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import {
@@ -55,10 +56,13 @@ export function modes(pi: ExtensionAPI) {
     }
 
     pi.registerTool(
-        planTool((mode, steps) => {
-            change(mode);
-            pi.events.emit(PLAN_EVENT, { steps } satisfies PlanNotice);
-        }),
+        planTool(
+            (mode, steps) => {
+                change(mode);
+                pi.events.emit(PLAN_EVENT, { steps } satisfies PlanNotice);
+            },
+            () => pi.events.emit(ASK_EVENT, undefined),
+        ),
     );
 
     pi.on("session_start", (_e, ctx) => {

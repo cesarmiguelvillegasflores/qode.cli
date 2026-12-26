@@ -60,6 +60,7 @@ const KNOWN: [group: GroupId, commands: Known[]][] = [
             { name: "resume", action: "app.session.resume" },
             { name: "theme" },
             { name: "language" },
+            { name: "qode:sound" },
             { name: "settings" },
         ],
     ],

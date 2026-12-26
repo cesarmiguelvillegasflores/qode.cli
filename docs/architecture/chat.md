@@ -30,6 +30,14 @@
 - It relies on pi adding a resumed session's prompts after `session_start`, and on `addToHistory()` moving a repeated one to the latest: check both when updating pi.
 - The editor keeps its history across `/new` and `/reload`, so each one is filled once per folder.
 
+## Sounds
+
+**Sounds** (`src/extensions/sounds/`) plays a chime when the user is wanted: a permission (`PERMISSION_EVENT`), another question of the agent (`ASK_EVENT`, `src/shared/ask.ts`, told by whoever asks it: `ask_user`, the plan's approval and the workflow's questions) and the end of a run that was not aborted (`agent_settled`). A new question for the user must tell `ASK_EVENT`.
+
+- The two WAV files are computed (`chimes.ts`) and written to `qode-sounds/` in pi's agent directory. They are played with the system's player (`player.ts`); over SSH, or if none works, the terminal's bell.
+- Questions the user opens from a command or the help do not sound, and neither does `-p` or RPC.
+- On or off is `sound` in `qode.json`, changed with `/qode:sound`.
+
 ## Images
 
 **Images** (`src/extensions/images/`) attaches the images pasted in the chat. Pi saves the clipboard's image in a temporary file and writes its path with the editor's `insertTextAtCursor()`; the extension wraps it and writes `[Image 1]` instead (`markers.ts`), except in a `!` command, which needs the path. On `input` it reads the files the message names and sends them with it; pi resizes them.

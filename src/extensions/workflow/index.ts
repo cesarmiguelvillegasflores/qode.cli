@@ -1,5 +1,6 @@
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext, MessageRenderer } from "@earendil-works/pi-coding-agent";
 import { Box, Text } from "@earendil-works/pi-tui";
+import { ASK_EVENT } from "../../shared/ask.ts";
 import { userRulesSection } from "../../shared/guides.ts";
 import { readSetting, settingsPath } from "../../shared/settings.ts";
 import { LANGUAGE_EVENT, currentLanguage } from "../../shared/language.ts";
@@ -137,6 +138,7 @@ export function workflow(pi: ExtensionAPI) {
             pending = move;
         },
         canVerify: () => pi.getActiveTools().includes(SUBAGENT_TOOL),
+        asks: () => pi.events.emit(ASK_EVENT, undefined),
     };
     pi.registerTool(sizeTaskTool((size) => (request.size = size)));
     pi.registerTool(startWorkTool(tools));

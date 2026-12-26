@@ -23,6 +23,7 @@ Type `/` in the chat, or press `Ctrl+P` to search them.
 | `/editor` | Choose your editor |
 | `/theme [name]` | Choose the theme |
 | `/language [en\|es]` | Change the language |
+| `/qode:sound [on\|off]` | The [sounds](../guide/customization.md#sounds) when the agent asks or finishes |
 | `/clear` | New, empty chat (the previous one stays saved) |
 | `/help [topic]` | Learn with null |
 | `/welcome` | See the welcome again |

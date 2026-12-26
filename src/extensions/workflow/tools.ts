@@ -30,6 +30,8 @@ export interface Move {
 }
 
 export interface WorkToolOptions {
+    // The user is about to be asked something.
+    asks?: () => void;
     run: Run;
     documentLanguage: () => Language;
     today: () => string;
@@ -63,6 +65,7 @@ async function guardClosing(
     }
     const t = texts().verify;
     const why = risky.length > 0 ? risky.slice(0, 3).map((r) => `${t[r.kind]}: ${escapeLine(r.path)}`) : [t.declared];
+    options.asks?.();
     const answer = await ctx.ui.select(`${t.question(escapeLine(after.title))}\n\n${why.join("\n")}`, [t.first, t.without], {
         blockedKind: "question",
         ...(signal && { signal }),
@@ -135,6 +138,7 @@ export function startWorkTool(options: WorkToolOptions) {
             ].join("\n\n");
             const ask = (text: string, choices: string[]) =>
                 ctx.ui.select(text, choices, { blockedKind: "question", ...(signal && { signal }) });
+            options.asks?.();
             const answer = await ask(question, [...(elsewhere ? [elsewhere] : []), here, t.cancel]);
             const commits = answer && answer !== t.cancel && repository ? await ask(t.commits, [t.eachTask, t.whenAsked]) : t.whenAsked;
             if (!answer || answer === t.cancel || !commits) {
