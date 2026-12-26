@@ -36,7 +36,7 @@ Then type `/reload`. It also resets the permissions you had given for the sessio
 
 ## See, turn off and remove
 
-`/qode:plugins` lists your packages and extensions; choose one to turn it off or remove it. From a terminal: `qode list`, `qode remove <source>`, `qode update --extensions` and `qode config`, which turns single pieces of a package on and off.
+`/qode:plugins` lists your packages and extensions, with the same names as the STATS panel: those of one folder, such as Omarchy's, are one plugin, which you turn off whole or piece by piece; choose one to turn it off or remove it. From a terminal: `qode list`, `qode remove <source>`, `qode update --extensions` and `qode config`, which turns single pieces of a package on and off.
 
 ## Write your own
 

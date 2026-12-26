@@ -107,9 +107,20 @@ async function run(
             await setEnabled(where(ctx), "skills", entry.skill, enabled);
         } else if (entry.kind === "extension") {
             await setEnabled(where(ctx), "extensions", entry.extension, enabled);
+        } else if (entry.kind === "plugin") {
+            for (const part of entry.parts.filter((each) => each.enabled !== enabled)) {
+                await setEnabled(where(ctx), "extensions", part, enabled);
+            }
         }
         const done = entry.kind === "server" ? t.server : t.done;
         return enabled ? done.turnedOn(entry.title) : done.turnedOff(entry.title);
+    }
+    if (entry.kind === "plugin" && action === "parts") {
+        const names = entry.parts.map(({ name }) => escapeLine(name));
+        const chosen = await ctx.ui.select(entry.title, [...names, t.actions.back]);
+        const extension = entry.parts[names.indexOf(chosen ?? "")];
+        const title = chosen ?? "";
+        return extension && choose(pi, ctx, section, { ...entry, kind: "extension", title, extension, isPart: true });
     }
     if (entry.kind === "server" && action === "tools") {
         await showTools(pi, ctx, entry.server.name);

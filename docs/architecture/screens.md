@@ -18,6 +18,8 @@ Three screens in one place, switched with Tab (`Tabs` of `shared/browser.ts`). E
 
 - **Ask as little as possible** (the user's rule): a server's name is taken from its address (`freeName()`), and one chosen from the featured list is added with no question. What runs third-party code or is not reviewed is confirmed.
 - **What can be got** is a `Shelf` per screen (`store/shelf.ts`): the featured rows, a search and, for plugins, the most downloaded of npm, which arrive after the screen is open (`Browser.replace()`). Nothing is asked of the internet until a screen that needs it is opened or a search is made. Nothing runs without the user: these are commands and keys, not tools, so the model cannot install anything.
+- **Plugins** are named by `shared/plugins.ts`, as in STATS: the user's extensions of one folder are one row (`pluginsOf()`), turned off together; a piece of one is never removed, which could break it or delete through a linked folder.
+- **A server's tools** (`tools.ts`) go under its description, one line each, and in a searchable screen with their parameters. Which only read is the server's word (`readOnlyHint`).
 - **Listing never installs**: `resolve()` is called with `skip` for what is missing, and it does not connect MCP servers; the tool count of each one comes from the tools the session already has.
 - **Turning off** writes `-path` (and `+path` to turn on) in the settings, as `pi config` does; only for the user's and the project's own files. Single pieces of a package are left to `qode config`.
 - **Removing** a skill or an extension moves it to `qode-removed/` in the agent directory: nothing of the user's is deleted. Only what is inside a `skills` or `extensions` folder.

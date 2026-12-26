@@ -95,7 +95,7 @@ function arrange(content: Content, height: number, theme: Theme): ReadonlyMap<Pa
 
 // What can be clicked: the branch or the session in the STATS panel, a process or a file of the
 // changes.
-export type Action = { kind: "lazygit" } | { kind: "sessions" } | { kind: "processes"; pid?: number } | { kind: "change"; option: string } | { kind: "subagents"; id?: string };
+export type Action = { kind: "lazygit" } | { kind: "sessions" } | { kind: "addons" } | { kind: "processes"; pid?: number } | { kind: "change"; option: string } | { kind: "subagents"; id?: string };
 
 export interface Button {
     action: Action;
@@ -116,7 +116,11 @@ export interface Column {
 }
 
 // What each clickable STATS row opens.
-const OPENS: Record<string, Action> = { branch: { kind: "lazygit" }, session: { kind: "sessions" } };
+const OPENS: Record<string, Action> = {
+    branch: { kind: "lazygit" },
+    session: { kind: "sessions" },
+    integrations: { kind: "addons" },
+};
 
 // The one that leads to each panel.
 const KEYS: Partial<Record<Panel, string>> = {

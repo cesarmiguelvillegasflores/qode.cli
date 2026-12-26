@@ -18,6 +18,7 @@ import { serverShelf } from "./store/servers.ts";
 import type { Rows, Shelf } from "./store/shelf.ts";
 import { skillShelf } from "./store/skills.ts";
 import { texts } from "./texts.ts";
+import { toolList } from "./tools.ts";
 
 // The screens of skills, MCP servers and plugins: one for each, with what the user has and
 // what can be got.
@@ -107,7 +108,10 @@ export async function openHub(pi: ExtensionAPI, ctx: ExtensionContext, live: Liv
             title: t.title,
             tabs: { labels: SECTIONS.map((each) => t.tabs[each]), current: SECTIONS.indexOf(section) },
             items: entries(section, current, store()),
-            markdown: (entry) => details(entry, current),
+            markdown: (entry) =>
+                entry.kind === "server"
+                    ? `${details(entry, current)}\n\n${toolList(entry.server.name, pi.getAllTools(), t.toolList)}`
+                    : details(entry, current),
             texts: t,
             picked,
             note: said,

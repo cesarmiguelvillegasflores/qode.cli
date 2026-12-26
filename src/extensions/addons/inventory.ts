@@ -8,6 +8,7 @@ import {
     parseFrontmatter,
 } from "@earendil-works/pi-coding-agent";
 import type { ResolvedResource, SlashCommandInfo } from "@earendil-works/pi-coding-agent";
+import { nameOf } from "../../shared/plugins.ts";
 
 // What the user can have added to qode.cli: skills, MCP servers, packages and extensions.
 
@@ -35,7 +36,8 @@ export interface Skill extends Resource {
     description: string;
 }
 
-export type Extension = Resource;
+// Several can be one plugin: those of a folder such as extensions/omarchy.
+export type Extension = Resource & { plugin: string };
 
 export interface Server {
     name: string;
@@ -264,6 +266,7 @@ export async function readInventory(session: Session): Promise<Inventory> {
             .filter((resource) => !isOfPi(resource))
             .map((resource) => ({
                 name: extensionName(resource.path),
+                plugin: nameOf(resource),
                 path: resource.path,
                 scope: resource.metadata.scope,
                 enabled: resource.enabled,

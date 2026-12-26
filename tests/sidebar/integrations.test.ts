@@ -6,7 +6,8 @@ import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { readServers } from "../../src/extensions/sidebar/mcp.ts";
 import { statusOf } from "../../src/shared/mcp.ts";
-import { readPlugins, sourceName } from "../../src/extensions/sidebar/plugins.ts";
+import { readPlugins } from "../../src/extensions/sidebar/plugins.ts";
+import { sourceName } from "../../src/shared/plugins.ts";
 
 function folders(t: TestContext, files: Record<string, string | object>) {
     const root = mkdtempSync(join(tmpdir(), "qode-lateral-"));

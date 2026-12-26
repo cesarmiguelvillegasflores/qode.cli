@@ -32,7 +32,8 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Changed
 
-- The STATS panel shows the first three MCP servers and plugins, with `/qode:mcp` and `/qode:plugins` to see the rest, set apart from the session.
+- The STATS panel shows the first three MCP servers and plugins, with `Alt+E` (or a click) to see all of them, set apart from the session.
+- A plugin that brings several extensions is one in the screen of plugins too, under the same name as in STATS.
 - After a plan you choose to carry it out in auto or manual mode, or write what to improve and get it again.
 - Dictate the message with your voice (`Alt+M` or `/qode:voice`), transcribed on your computer.
 - Pasted images show a thumbnail above the chat before you send them.

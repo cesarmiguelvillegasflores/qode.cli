@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { toolRows } from "../../src/extensions/addons/tools.ts";
+import { toolList, toolRows } from "../../src/extensions/addons/tools.ts";
 import { texts } from "../../src/extensions/addons/texts.ts";
 
 type Tool = Parameters<typeof toolRows>[1][number];
@@ -40,4 +40,17 @@ test("without any saying whether it only reads, they are not told apart", () => 
     const t = texts().toolList;
     const rows = toolRows("a", [tool("mcp__a__y"), tool("mcp__a__x")], t);
     assert.deepEqual(rows.map(({ title, group }) => [title, group]), [["x", t.all], ["y", t.all]]);
+});
+
+test("under a server, its tools go in one line each, by group", () => {
+    const t = texts().toolList;
+    const said = toolList(
+        "a",
+        [
+            tool("mcp__a__read", { description: "Reads.\nThen much more.", annotations: { readOnlyHint: true } }),
+            tool("mcp__a__write", { annotations: { readOnlyHint: false } }),
+        ],
+        t,
+    );
+    assert.equal(said, `## ${t.onlyRead} (1)\n\n- **read**: Reads.\n\n## ${t.changing} (1)\n\n- **write**: Does mcp__a__write`);
 });

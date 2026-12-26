@@ -12,7 +12,7 @@ On the left: folder, branch, model and thinking level. On the right, what you ha
 
 <img src="../../../assets/screenshots/panels.webp" alt="The STATS, CHANGES, PROCESSES and TASKS panels" width="420">
 
-- **STATS**: project, path (on a tall enough terminal), branch, model, the [profile](workflow.md#models-for-each-role) in use (Quality, Balanced, Saving or your own, and where it comes from), mode, session and, apart, MCP servers and plugins (`●` ready, `◐` connecting, `○` unavailable): the first three of each, and `/qode:mcp` or `/qode:plugins` shows the rest. A click on the branch opens lazygit, and on the session, the sessions.
+- **STATS**: project, path (on a tall enough terminal), branch, model, the [profile](workflow.md#models-for-each-role) in use (Quality, Balanced, Saving or your own, and where it comes from), mode, session and, apart, MCP servers and plugins (`●` ready, `◐` connecting, `○` unavailable): the first three of each, and `Alt+E` or a click opens the screen with all of them and the skills. A click on the branch opens lazygit, and on the session, the sessions.
 - **CHANGES**: the last 5 files changed and not yet committed, with `✦` on the ones the agent edited in this session. See [Review changes](changes.md).
 - **PROCESSES**: what keeps running in the background. It only appears while there is something. See [Processes and tasks](processes-and-tasks.md).
 - **TASKS**: the steps of the current work. It only appears while there are steps.

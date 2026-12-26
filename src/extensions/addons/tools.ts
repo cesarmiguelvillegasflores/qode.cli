@@ -1,6 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { BrowserItem } from "../../shared/browser.ts";
-import { escapeLine, escapeText } from "../../shared/text.ts";
+import { escapeLine, escapeText, trim } from "../../shared/text.ts";
 import { toolPrefix } from "./inventory.ts";
 import type { texts } from "./texts.ts";
 
@@ -9,7 +9,12 @@ import type { texts } from "./texts.ts";
 
 export interface ToolRow extends BrowserItem {
     markdown: () => string;
+    // The first thing it says it does, in one line.
+    summary: string;
 }
+
+// Columns of a summary.
+const SUMMARY = 100;
 
 type Tool = ReturnType<ExtensionAPI["getAllTools"]>[number];
 type Words = ReturnType<typeof texts>["toolList"];
@@ -28,6 +33,8 @@ function parameters(schema: unknown, t: Words) {
     });
 }
 
+const firstSentence = (description: string) => description.replace(/\s+/g, " ").trim().split(/(?<=\.) /)[0]!;
+
 export function toolRows(server: string, tools: readonly Tool[], t: Words): ToolRow[] {
     const prefix = toolPrefix(server);
     const theirs = tools.filter(({ name, exposure }) => name.startsWith(prefix) && exposure !== "hidden");
@@ -42,6 +49,7 @@ export function toolRows(server: string, tools: readonly Tool[], t: Words): Tool
                 id: tool.name,
                 group: groupOf(tool),
                 title: name,
+                summary: trim(escapeLine(firstSentence(tool.description)), SUMMARY, "end"),
                 markdown: () => {
                     const asked = parameters(tool.parameters, t);
                     return [
@@ -54,4 +62,15 @@ export function toolRows(server: string, tools: readonly Tool[], t: Words): Tool
             };
         })
         .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.title.localeCompare(b.title));
+}
+
+// All of them in a list, by groups, to go under what the screen says of the server.
+export function toolList(server: string, tools: readonly Tool[], t: Words) {
+    const groups = Map.groupBy(toolRows(server, tools, t), ({ group }) => group);
+    return [...groups]
+        .map(([group, rows]) => {
+            const lines = rows.map(({ title, summary }) => `- **${title}**: ${summary}`);
+            return `## ${group} (${rows.length})\n\n${lines.join("\n")}`;
+        })
+        .join("\n\n");
 }

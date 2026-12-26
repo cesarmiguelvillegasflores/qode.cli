@@ -36,7 +36,7 @@ Después escribe `/reload`. Eso también reinicia los permisos que diste para la
 
 ## Ver, apagar y quitar
 
-`/qode:plugins` lista tus paquetes y extensiones; elige uno para apagarlo o quitarlo. Desde una terminal: `qode list`, `qode remove <fuente>`, `qode update --extensions` y `qode config`, que enciende y apaga piezas sueltas de un paquete.
+`/qode:plugins` lista tus paquetes y extensiones, con los mismos nombres que el panel de estado: las de una misma carpeta, como las de Omarchy, son un solo plugin, que apagas entero o por partes; elige uno para apagarlo o quitarlo. Desde una terminal: `qode list`, `qode remove <fuente>`, `qode update --extensions` y `qode config`, que enciende y apaga piezas sueltas de un paquete.
 
 ## Escribir la tuya
 

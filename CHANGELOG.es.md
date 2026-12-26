@@ -32,7 +32,8 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ### Cambiado
 
-- El panel de estado muestra los tres primeros servidores MCP y plugins, con `/qode:mcp` y `/qode:plugins` para ver el resto, separados de la sesión.
+- El panel de estado muestra los tres primeros servidores MCP y plugins, con `Alt+E` (o un clic) para verlos todos, separados de la sesión.
+- Un plugin que trae varias extensiones es uno solo también en la pantalla de plugins, con el mismo nombre que en el panel.
 - Cuando el agente te pregunta algo, la primera opción sale como recomendada y escribes tu propia respuesta directamente en la última fila, sin elegir antes «Otra respuesta…».
 - qode.cli ahora abre en modo auto, y el modo auto ya no pregunta: además de editar el proyecto, ejecuta los comandos y todo lo demás después de que un segundo modelo los revise, y bloquea lo que puede hacer daño. El modo manual pregunta como antes (Shift+Tab). Sin interfaz no cambia nada.
 - Tras un plan eliges ejecutarlo en modo auto o manual, o escribes qué mejorar y lo recibes rehecho.

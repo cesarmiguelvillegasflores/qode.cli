@@ -1,6 +1,6 @@
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { LAZYGIT_KEY, SESSIONS_KEY, keyName } from "../../shared/shortcuts.ts";
+import { ADDONS_KEY, LAZYGIT_KEY, SESSIONS_KEY, keyName } from "../../shared/shortcuts.ts";
 import { LEVEL_COLOR } from "../../shared/model.ts";
 import type { Level } from "../../shared/model.ts";
 import type { ProfileNotice } from "../../shared/profiles.ts";
@@ -39,7 +39,7 @@ export type Detail = (typeof DETAILS)[number];
 export type StatusZone = Zone;
 
 const SEPARATOR = " · ";
-// Those shown of each list: the rest are in the screen its command opens.
+// Those shown of each list: the rest are in the screen of ADDONS_KEY.
 const SHOWN = 3;
 
 // The sign tells the statuses apart without color too.
@@ -113,15 +113,21 @@ export function drawStatus(status: Status, detail: Detail, theme: Theme) {
         // Apart from what is of the session.
         lines.push("");
         pointTo("integrations", () => {
-            put("MCP", ...drawList(status.mcp, "/qode:mcp", isFree, theme));
-            put("Plugins", ...drawList(status.plugins, "/qode:plugins", isFree, theme));
+            // Each with the key of the screen that has them all, and the skills.
+            const key = keyName(ADDONS_KEY);
+            const room = isFree - visibleWidth(key) - 2;
+            for (const [label, list] of [["MCP", status.mcp], ["Plugins", status.plugins]] as const) {
+                const row = lines.length;
+                put(label, ...drawList(list, room, theme));
+                lines[row] = onBothSides(lines[row]!, theme.fg("muted", key));
+            }
         });
     }
     return { lines, zones };
 }
 
-// "● docs ◐ sentry +2 more · /qode:mcp", in as many rows as needed.
-function drawList(list: readonly Integration[], command: string, width: number, theme: Theme): Line[] {
+// "● docs ◐ sentry +2 more", in as many rows as needed.
+function drawList(list: readonly Integration[], width: number, theme: Theme): Line[] {
     const t = texts();
     if (list.length === 0) {
         return [theme.fg("dim", t.noneOf)];
@@ -131,7 +137,7 @@ function drawList(list: readonly Integration[], command: string, width: number, 
         return `${theme.fg(color, sign)} ${theme.fg("text", trim(escapeLine(name), width - 2, "end"))}`;
     });
     if (list.length > SHOWN) {
-        pieces.push(theme.fg("dim", t.others(list.length - SHOWN) + SEPARATOR) + theme.fg("muted", command));
+        pieces.push(theme.fg("dim", t.others(list.length - SHOWN)));
     }
     const rows: Line[] = [];
     for (const piece of pieces) {

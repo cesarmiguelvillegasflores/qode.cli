@@ -16,6 +16,8 @@ import { realModel } from "../../shared/model.ts";
 import { currentMode } from "../../shared/mode.ts";
 import { PROCESSES_EVENT, SHOW_PROCESSES_EVENT } from "../../shared/processes.ts";
 import type { ProcessesNotice, ShowProcessesNotice, ProcessInfo } from "../../shared/processes.ts";
+import { ADDONS_EVENT } from "../../shared/screens.ts";
+import type { AddonsNotice } from "../../shared/screens.ts";
 import { SHOW_SESSIONS_EVENT, firstMessageOf, sessionTitle } from "../../shared/session.ts";
 import { agentArt } from "../../shared/null/icon.ts";
 import { SHOW_SUBAGENTS_EVENT, SUBAGENTS_EVENT, isUnderway } from "../../shared/subagents.ts";
@@ -164,6 +166,8 @@ export function sidebar(pi: ExtensionAPI) {
             release();
             if (action.kind === "sessions") {
                 pi.events.emit(SHOW_SESSIONS_EVENT, undefined);
+            } else if (action.kind === "addons") {
+                pi.events.emit(ADDONS_EVENT, { section: "mcp" } satisfies AddonsNotice);
             } else if (action.kind === "lazygit") {
                 pi.events.emit(LAZYGIT_EVENT, undefined);
             } else if (action.kind === "subagents") {

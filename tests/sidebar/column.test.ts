@@ -72,8 +72,8 @@ test("STATS shows the project, the session and the integrations", () => {
         "│ Mode     plan                                    │",
         "│ Session  Fix the login                     alt+r │",
         "│                                                  │",
-        "│ MCP      ● docs  ○ sentry                        │",
-        "│ Plugins  ● omarchy                               │",
+        "│ MCP      ● docs  ○ sentry                  alt+e │",
+        "│ Plugins  ● omarchy                         alt+e │",
         "╰──────────────────────────────────────────────────╯",
     ]);
 });
@@ -126,15 +126,15 @@ test("without a repository or without a model it says so or leaves it out", () =
     assert.match(draw({ mcp: [] }).text, /MCP +none/);
 });
 
-test("only the first three of each list are shown, with the command that shows the rest", () => {
+test("only the first three of each list are shown, with the key that shows the rest", () => {
     const list = (kind: string) =>
         Array.from({ length: 5 }, (_, i) => ({ name: `${kind}-${i}`, status: "list" as const }));
     const { text } = draw({ mcp: list("server"), plugins: list("plugin") });
     assert.deepEqual(text.match(/server-\d/g), ["server-0", "server-1", "server-2"]);
     assert.deepEqual(text.match(/plugin-\d/g), ["plugin-0", "plugin-1", "plugin-2"]);
-    assert.match(text, /\+2 more · \/qode:mcp/);
-    assert.match(text, /\+2 more · \/qode:plugins/);
-    assert.doesNotMatch(draw({}).text, /qode:/);
+    assert.equal(text.match(/\+2 more/g)!.length, 2);
+    // The key of the screen with all of them, beside each list.
+    assert.match(text, /MCP[^\n]*alt\+e[^]*Plugins[^\n]*alt\+e/);
 });
 
 test("nothing goes off even if the names are very long or wide, in both languages", () => {

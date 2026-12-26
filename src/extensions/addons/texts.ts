@@ -34,6 +34,8 @@ export const texts = createTexts({
             required: "required",
             none: "Nothing.",
         },
+        pieces: (n: number) => `${n} extensions`,
+        brings: "The extensions it brings",
         notReady: { connecting: "connecting…", reload: "needs /reload", down: "not connected" },
         add: {
             createSkill: "+ Create a skill",
@@ -78,6 +80,7 @@ export const texts = createTexts({
             signOut: "Sign out",
             addValue: "Give it a token, header or variable",
             tools: "See its tools",
+            parts: "Choose one of its extensions",
             back: "Back",
         },
         cancelKey: "esc cancel",
@@ -184,6 +187,8 @@ export const texts = createTexts({
             required: "obligatorio",
             none: "Nada.",
         },
+        pieces: (n) => `${n} extensiones`,
+        brings: "Extensiones que trae",
         notReady: { connecting: "conectando…", reload: "falta /reload", down: "sin conexión" },
         add: {
             createSkill: "+ Crear una skill",
@@ -228,6 +233,7 @@ export const texts = createTexts({
             signOut: "Cerrar sesión",
             addValue: "Darle un token, cabecera o variable",
             tools: "Ver sus herramientas",
+            parts: "Elegir una de sus extensiones",
             back: "Volver",
         },
         cancelKey: "esc cancelar",

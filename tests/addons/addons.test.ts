@@ -165,3 +165,30 @@ test("each screen has what there is, what can be got and the other ways to add",
     assert.doesNotMatch(`${server.title}${details(server, inventory)}`, /\x1b|\x07/);
     assert.deepEqual(actionsOf(server), ["learn"]);
 });
+
+test("the extensions of one folder are one plugin, turned off together and never removed apart", () => {
+    const part = (name: string, plugin: string, enabled = true) => ({
+        name,
+        plugin,
+        path: `/a/extensions/${plugin}/extensions/${name}.ts`,
+        scope: "user" as const,
+        enabled,
+    });
+    const inventory: Inventory = {
+        skills: [],
+        servers: [],
+        packages: [],
+        extensions: [part("footer", "omarchy"), part("backdrop", "omarchy", false), part("mine", "mine")],
+        errors: [],
+    };
+    const [omarchy, mine] = entries("extensions", inventory, NOTHING);
+    assert.deepEqual(
+        [omarchy!.kind, omarchy!.title, mine!.kind, mine!.title],
+        ["plugin", "omarchy", "extension", "mine"],
+    );
+    assert.deepEqual(actionsOf(omarchy!), ["turnOff", "turnOn", "parts", "learn"]);
+    assert.match(details(omarchy!, inventory), /footer[^]*backdrop/);
+    assert.ok(actionsOf(mine!).includes("remove"));
+    const piece = { ...mine!, kind: "extension" as const, extension: inventory.extensions[0]!, isPart: true };
+    assert.ok(!actionsOf(piece).includes("remove"));
+});

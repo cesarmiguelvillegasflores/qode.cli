@@ -6,6 +6,7 @@ import { isOwn } from "./manage.ts";
 import type { StoreRow } from "./store/shelf.ts";
 import type { Extension, Inventory, Package, Server, Skill } from "./inventory.ts";
 import { texts } from "./texts.ts";
+import { sourceName } from "../../shared/plugins.ts";
 
 // The rows of the screen and what each one says on the right.
 
@@ -15,8 +16,10 @@ export type Entry = BrowserItem &
     (
         | { kind: "skill"; skill: Skill }
         | { kind: "server"; server: Server }
+        // Several extensions that are one plugin.
+        | { kind: "plugin"; name: string; parts: Extension[] }
         | { kind: "package"; installed: Package }
-        | { kind: "extension"; extension: Extension }
+        | { kind: "extension"; extension: Extension; isPart?: boolean }
         // Something of the store, not there yet.
         | { kind: "store"; row: StoreRow }
         | { kind: "search"; help: string }
@@ -60,20 +63,37 @@ function mine(section: AddonsSection, { skills, servers, packages, extensions }:
         case "extensions":
             return [
                 ...packages.map((installed): Entry => ({
-                    ...row(`package:${installed.scope}:${installed.source}`, installed.source, undefined),
+                    ...row(`package:${installed.scope}:${installed.source}`, sourceName(installed.source), undefined),
                     kind: "package",
                     installed,
                 })),
-                ...extensions
-                    // Those of a package are listed with it.
-                    .filter(({ source }) => source === undefined)
-                    .map((extension): Entry => ({
-                        ...row(`extension:${extension.path}`, extension.name, note(!extension.enabled && t.off)),
-                        kind: "extension",
-                        extension,
-                    })),
+                ...[...pluginsOf(extensions)].map(([id, parts]): Entry => {
+                    const name = parts[0]!.plugin;
+                    const off = parts.filter(({ enabled }) => !enabled).length;
+                    if (parts.length === 1) {
+                        const extension = parts[0]!;
+                        return {
+                            ...row(`extension:${extension.path}`, name, note(off > 0 && t.off)),
+                            kind: "extension",
+                            extension,
+                        };
+                    }
+                    const detail = note(t.pieces(parts.length), off === parts.length && t.off);
+                    return { ...row(`plugin:${id}`, name, detail), kind: "plugin", name, parts };
+                }),
             ];
     }
+}
+
+// The extensions of the user's own, by the plugin they make up. Those of a package are listed
+// with it.
+function pluginsOf(extensions: readonly Extension[]) {
+    const plugins = new Map<string, Extension[]>();
+    for (const extension of extensions.filter(({ source }) => source === undefined)) {
+        const id = `${extension.scope}:${extension.plugin}`;
+        plugins.set(id, [...(plugins.get(id) ?? []), extension]);
+    }
+    return plugins;
 }
 
 export interface Store {
@@ -160,6 +180,20 @@ export function details(entry: Entry, inventory: Inventory): string {
                 t.enter,
             ].join("\n\n");
         }
+        case "plugin": {
+            const { name, parts } = entry;
+            const each = parts.map((part) => {
+                const off = part.enabled ? "" : ` (${t.off})`;
+                return `- **${escapeLine(part.name)}**${off}: ${code(part.path)}`;
+            });
+            return [
+                `# ${escapeLine(name)}`,
+                line(t.where, t.scopes[parts[0]!.scope]),
+                t.enter,
+                `## ${t.brings}`,
+                each.join("\n"),
+            ].join("\n\n");
+        }
         case "extension": {
             const { extension } = entry;
             return [
@@ -175,7 +209,7 @@ export function details(entry: Entry, inventory: Inventory): string {
     }
 }
 
-export type ActionId = "use" | "turnOn" | "turnOff" | "remove" | "update" | "edit" | "openFile" | "learn" | "signIn" | "signOut" | "addValue" | "tools";
+export type ActionId = "use" | "turnOn" | "turnOff" | "remove" | "update" | "edit" | "openFile" | "learn" | "signIn" | "signOut" | "addValue" | "tools" | "parts";
 
 // What can be done with each one.
 export function actionsOf(entry: Entry): ActionId[] {
@@ -206,10 +240,22 @@ export function actionsOf(entry: Entry): ActionId[] {
             ];
         case "package":
             return ["update", "remove", "learn"];
+        case "plugin":
+            // None is removed: a plugin without one of its pieces may break.
+            return [
+                ...(entry.parts.some(({ enabled }) => enabled) ? (["turnOff"] as const) : []),
+                ...(entry.parts.some(({ enabled }) => !enabled) ? (["turnOn"] as const) : []),
+                "parts",
+                "learn",
+            ];
         case "extension":
             return [
                 ...(isOwn(entry.extension)
-                    ? ([entry.extension.enabled ? "turnOff" : "turnOn", "edit", "remove"] as const)
+                    ? ([
+                          entry.extension.enabled ? "turnOff" : "turnOn",
+                          "edit",
+                          ...(entry.isPart ? [] : (["remove"] as const)),
+                      ] as const)
                     : []),
                 "learn",
             ];

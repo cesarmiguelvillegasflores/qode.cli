@@ -17,7 +17,7 @@ Un servidor es un programa hecho para hablar MCP, no cualquier comando. Corre en
 
 Pulsa `Enter` sobre uno: se añade a todos tus proyectos, se conecta y, si necesita tu cuenta, se abre el navegador. No pregunta nada más, y el agente puede usarlo al momento.
 
-`Enter` sobre uno de los tuyos › **Ver sus herramientas** lista lo que da, con buscador, qué hace cada una y qué datos pide. Las que solo consultan van aparte de las que pueden cambiar cosas, según lo que diga el servidor.
+Debajo de cada uno de los tuyos, a la derecha, están sus herramientas y qué hace cada una (`→` para desplazarte). `Enter` › **Ver sus herramientas** las lista con buscador, qué hace cada una y qué datos pide. Las que solo consultan van aparte de las que pueden cambiar cosas, según lo que diga el servidor.
 
 Junto a cada uno de los tuyos dice cuántas herramientas da, o por qué ninguna todavía: «conectando…», «sin conexión» (pulsa `Enter` e inicia sesión) o «falta /reload», cuando se añadió desde fuera de qode o cambiaste uno que ya estaba al abrirlo.
 
