@@ -7,7 +7,7 @@ export type Ejecutar = (
 ) => Promise<{ code: number; stdout: string }>;
 
 // Lo que se lee de git en la carpeta de la sesión, que manda como dato, ha cambiado: se
-// creó un repositorio o se cerró lazygit.
+// creó un repositorio o se cerró lazygit o el editor del usuario.
 export const EVENTO_REPOSITORIO = "qode:repositorio";
 
 // Abrir lazygit (extensión `lazygit`).

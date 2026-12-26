@@ -10,6 +10,7 @@ import { abreviarCarpeta } from "../../comun/carpeta.ts";
 import { peticionesDe } from "../../comun/ediciones.ts";
 import { editarArchivo } from "../../comun/editor/archivo.ts";
 import { leer } from "../../comun/editor/disco.ts";
+import { leerEditorPropio } from "../../comun/editorPropio.ts";
 import { textos as textosDelEditor } from "../../comun/editor/textos.ts";
 import { EVENTO_LAZYGIT, EVENTO_REPOSITORIO } from "../../comun/git.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
@@ -149,6 +150,14 @@ export function cambios(pi: ExtensionAPI) {
                     arboles,
                     inicial: ruta,
                     abrirEditor: (...pedido) => abrirEditor(theme, redibujar, ...pedido),
+                    abrirEnElSuyo: ({ ruta }, linea) =>
+                        pi.events.emit(EVENTO_EDITAR, {
+                            ruta,
+                            ...(linea !== undefined && { linea }),
+                            enElSuyo: true,
+                            avisar: (texto) => vista?.avisar(texto),
+                        } satisfies AvisoEditar),
+                    siempreEnElSuyo: () => leerEditorPropio().siempre,
                     releer: () => leerArboles(ejecutar, ctx.cwd),
                     leerDiff: ({ cambios, archivo }) => leerEntero(ejecutar, cambios, archivo),
                     colorear: (archivo, texto) => {
@@ -186,7 +195,7 @@ export function cambios(pi: ExtensionAPI) {
             void abrir(contexto, (datos as AvisoVerCambios).ruta);
         }
     });
-    // Al volver de lazygit, por ejemplo.
+    // Al volver de lazygit o del editor del usuario, por ejemplo.
     pi.events.on(EVENTO_REPOSITORIO, () => void vista?.releer());
     pi.on("session_shutdown", () => {
         contexto = undefined;

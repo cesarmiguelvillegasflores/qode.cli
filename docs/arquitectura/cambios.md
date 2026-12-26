@@ -20,9 +20,16 @@
 - `archivo.ts` checks the file every 1.5 s: without unsaved changes it reloads it; with them it warns. The files saved (`EVENTO_GUARDADO`) are told to the model with the next message (`before_agent_start`, in the extension), without starting a turn.
 - `editor.ts` recolors the whole file with pi's `highlightCode()` 150 ms after the last change; the line being typed has no color until then.
 
+## The user's editor
+
+`src/extensiones/editor/propio.ts` opens a file in the user's own editor: Ctrl+E (`TECLA_EDITOR`) in the changes view emits `EVENTO_EDITAR` with `enElSuyo`. `/editor` chooses it, and whether it replaces qode's everywhere; both are saved as `editor` in `qode.json` (`src/comun/editorPropio.ts`).
+
+- `catalogo.ts` holds the known editors, how each one takes the line and whether it has its own window, and finds the installed ones in `PATH`. Without a choice it uses pi's `externalEditor`, `$VISUAL` or `$EDITOR`; an unknown one gets only the file. Omarchy's launcher takes no line, so its chosen editor is run directly.
+- One in the terminal takes it until it closes (`src/comun/terminal.ts`); if the file changed, `EVENTO_GUARDADO` tells the model. One with a window is opened apart and the file is watched, which only reads git again: who saved it, the user or the agent, cannot be known.
+
 ## lazygit
 
 **lazygit** (`src/extensiones/lazygit/`) opens that program with `/lazygit`, Alt+G (`TECLA_LAZYGIT`), a click on the branch in STATS or the button in the changes view; the last two emit `EVENTO_LAZYGIT`. It is not a dependency: without it, `instalar.ts` chooses the command for the system from lazygit's own documentation, and the user can copy it. qode never installs it.
 
-- `terminal.ts` stops pi's TUI, gives the terminal to the program and starts the TUI again, as pi does with the external editor. The agent goes on meanwhile, so it asks first if it is working: a permission question waits, unseen, until the user comes back.
+- `src/comun/terminal.ts` stops pi's TUI, gives the terminal to the program and starts the TUI again, as pi does with the external editor. The agent goes on meanwhile, so it asks first if it is working: a permission question waits, unseen, until the user comes back.
 - On closing it emits `EVENTO_REPOSITORIO`: the bar, the side panel and the changes view, if it is open, read git again.

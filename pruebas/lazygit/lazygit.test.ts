@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { EVENTO_REPOSITORIO } from "../../src/comun/git.ts";
+import { prestarTerminal } from "../../src/comun/terminal.ts";
 import { lazygit } from "../../src/extensiones/lazygit/index.ts";
 import { ordenPara } from "../../src/extensiones/lazygit/instalar.ts";
-import { prestarTerminal } from "../../src/extensiones/lazygit/terminal.ts";
 import { textos } from "../../src/extensiones/lazygit/textos.ts";
 
 const linux = (distribucion?: string) => ordenPara({ plataforma: "linux", distribucion });
@@ -93,6 +93,6 @@ test("con el agente trabajando pregunta antes", { skip: process.platform === "wi
 test("si el programa falla, la terminal vuelve a ser de qode", async () => {
     const hecho: string[] = [];
     const tui: any = { stop: () => hecho.push("parar"), start: () => hecho.push("seguir"), requestRender() {} };
-    assert.match((await prestarTerminal(tui, "qode-no-existe", tmpdir()))!, /ENOENT/);
+    assert.match((await prestarTerminal(tui, { programa: "qode-no-existe", args: [], carpeta: tmpdir() }))!, /ENOENT/);
     assert.deepEqual(hecho, ["parar", "seguir"]);
 });

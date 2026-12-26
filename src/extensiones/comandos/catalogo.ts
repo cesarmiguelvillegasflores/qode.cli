@@ -47,6 +47,7 @@ const CONOCIDOS: [grupo: IdGrupo, comandos: Conocido[]][] = [
             { nombre: "qode:changes", teclas: [TECLA_CAMBIOS] },
             { nombre: "qode:changes-panel", teclas: [TECLA_PANEL_CAMBIOS] },
             { nombre: "lazygit", teclas: [TECLA_LAZYGIT] },
+            { nombre: "editor" },
             { nombre: "qode:sessions", teclas: [TECLA_SESIONES] },
             { nombre: "resume", accion: "app.session.resume" },
             { nombre: "theme" },

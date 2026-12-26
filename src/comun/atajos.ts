@@ -31,6 +31,9 @@ export const TECLA_CAMBIOS = "ctrl+r" satisfies KeyId;
 // Dentro de los cambios, le pide a null que explique el archivo elegido.
 export const TECLA_NULL = "ctrl+n" satisfies KeyId;
 
+// También ahí, lo abre en el editor del usuario (extensión `editor`).
+export const TECLA_EDITOR = "ctrl+e" satisfies KeyId;
+
 // Le da el teclado al panel de cambios de la derecha (extensión `lateral`).
 export const TECLA_PANEL_CAMBIOS = "alt+a" satisfies KeyId;
 

@@ -3,7 +3,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { recortar } from "../../comun/texto.ts";
 import { aLosLados } from "./linea.ts";
 
-export type Accion = "editar" | "explicar" | "lazygit";
+export type Accion = "editar" | "enElSuyo" | "explicar" | "lazygit";
 
 export interface Boton {
     accion: Accion;

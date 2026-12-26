@@ -98,6 +98,8 @@ async function preparar({ saludar = false, sinModelo = false, filas = 30, column
         borde: (texto) => texto,
         redibujar: () => {},
         abrirLazygit: () => {},
+        abrirEnElSuyo: () => {},
+        siempreEnElSuyo: () => false,
         cerrar: () => (estado.cerrada = true),
     });
     const ver = () => vista.render(columnas).map(stripTerminalSequences).join("\n");

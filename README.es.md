@@ -121,6 +121,7 @@ qode --help                                    # todas las opciones (las de pi)
 
 - **Revisar los cambios** (`Ctrl+R` o `/qode:changes`): a pantalla completa, los archivos sin confirmar en git, los haya cambiado quien los haya cambiado, por worktree (rama y carpeta), junto al archivo elegido entero, con lo agregado y lo eliminado. `Enter` pasa al archivo, para moverte por él, señalar con `Shift` o el ratón, saltar entre cambios con `[` `]` y editarlo ahí mismo con `E`; en la lista, edita `Tab`. Si la carpeta no tiene un repositorio de git, te ofrece crearlo.
 - **null explica los cambios**: pulsa `Ctrl+N` en un archivo, o tras señalar en él unas líneas, y null va hasta ellas y te cuenta lo que la IA hizo ahí, nube a nube. Después puedes preguntarle con `P`. Usa tu modelo actual, aparte de la conversación.
+- **Tu propio editor** (`Ctrl+E` en los cambios): abre el archivo, en la línea donde estás, en Neovim, LazyVim, Vim, Helix, VS Code, Zed… y al volver los cambios están al día. Por defecto es el de tu sistema (`$VISUAL` o `$EDITOR`); `/editor` muestra los que tienes instalados, y permite usar siempre el tuyo en vez del de qode.cli.
 - **lazygit** (`Alt+G`, `/lazygit` o clic en la rama del panel ESTADO): commits, ramas, push, conflictos e historial con [lazygit](https://github.com/jesseduffield/lazygit), en toda la terminal; con `q` vuelves a qode.cli. Es un programa aparte: si no lo tienes, qode.cli te muestra el comando para instalarlo en tu sistema.
 - **Editor integrado**: colores de sintaxis, selección con el teclado o el ratón, copiar y pegar, y deshacer. `Ctrl+S` guarda y `Esc` cierra, y pregunta antes si queda algo sin guardar.
   - Si el agente u otro programa cambió el archivo mientras tanto, pregunta antes de sobrescribirlo.
@@ -145,6 +146,7 @@ qode --help                                    # todas las opciones (las de pi)
 | `Shift+↑`, `Shift+↓` | Subir o bajar el nivel de razonamiento |
 | `Ctrl+R` | Revisar y editar los cambios sin confirmar (también `/qode:changes`) |
 | `Ctrl+N` | En los cambios, pedir a null que explique el archivo o las líneas señaladas |
+| `Ctrl+E` | En los cambios, abrir el archivo en tu editor |
 | `Alt+G` | Abrir lazygit (también `/lazygit`) |
 | `Alt+A` | Elegir un cambio en el panel Cambios (también `/qode:changes-panel`) |
 | `Ctrl+V` | Pegar una imagen copiada: sale como `[Imagen 1]` y se envía con tu mensaje |
@@ -154,6 +156,7 @@ qode --help                                    # todas las opciones (las de pi)
 | `/login` | Conectar un proveedor de modelos |
 | `/model` | Elegir el modelo |
 | `/permissions` | Ver y quitar los permisos guardados |
+| `/editor` | Elegir tu editor |
 | `/theme [nombre]` | Elegir el tema |
 | `/language [en\|es]` | Cambiar el idioma de qode.cli |
 | `/clear` | Chat nuevo y vacío (el anterior queda guardado) |
@@ -167,7 +170,7 @@ Los atajos y comandos propios de pi también funcionan; el panel de atajos y el 
 
 qode.cli usa la carpeta del agente de pi, `~/.pi/agent` (o la que indique `PI_CODING_AGENT_DIR`). Si ya usas pi, qode.cli comparte sus credenciales, modelos, ajustes, extensiones y sesiones. qode.cli añade ahí tres archivos:
 
-- `qode.json`: el idioma elegido con `/language` y si ya viste la bienvenida.
+- `qode.json`: el idioma elegido con `/language`, el editor elegido con `/editor` y si ya viste la bienvenida.
 - `qode-uso.json`: el último uso conocido de tus planes, para que la barra superior lo muestre en cuanto se abre qode.cli.
 - `qode-permisos.json`: los permisos que guardaste, por proyecto, y las reglas para prohibir. Nunca se leen del propio proyecto. Admite `allow` y `deny`, cada uno con `bash` (comandos) y `tools` (herramientas), arriba para todos los proyectos o dentro de `projects`.
 

@@ -38,11 +38,12 @@ function preparar(
 ) {
     const deArboles = lista.length > 0 && "cambios" in lista[0]!;
     const arboles = deArboles ? (lista as Arbol[]) : [arbol(lista as Archivo[])];
-    const estado = { arboles, guardado: "", soltados: 0 };
+    const estado = { arboles, guardado: "", soltados: 0, siempre: false };
     let cerrada = false;
     const leidos: string[] = [];
     const copiados: string[] = [];
     const editados: [string, number | undefined][] = [];
+    const enElSuyo: [string, number | undefined][] = [];
     const vista = new Vista({
         arboles,
         inicial,
@@ -86,6 +87,8 @@ function preparar(
         borde: (texto) => texto,
         redibujar: () => {},
         abrirLazygit: () => {},
+        abrirEnElSuyo: ({ archivo }, linea) => enElSuyo.push([archivo.ruta, linea]),
+        siempreEnElSuyo: () => estado.siempre,
         cerrar: () => (cerrada = true),
     });
     const ver = (ancho = 100) => {
@@ -101,6 +104,7 @@ function preparar(
         ver,
         cerrada: () => cerrada,
         editados,
+        enElSuyo,
         estado,
         vista,
         leidos,
@@ -414,4 +418,26 @@ test("arrastrar señala, y un clic lleva el cursor", async () => {
     await v.pulsar("\x03");
     // Sin nada señalado, ctrl+c vuelve a la lista.
     assert.match(v.ver(), /tab edit/);
+});
+
+test("ctrl+e abre el archivo en el editor del usuario, y con «siempre» también las demás", async () => {
+    const p = preparar([A, B]);
+    assert.match(p.ver(150), /tab edit +ctrl\+e my editor/);
+    await p.pulsar("\x05");
+    assert.deepEqual(p.enElSuyo.map(([ruta]) => ruta), [A.ruta]);
+    assert.deepEqual(p.editados, []);
+    p.vista.avisar("no se pudo");
+    assert.match(p.ver(), /no se pudo/);
+
+    p.estado.siempre = true;
+    await p.pulsar("\t");
+    assert.equal(p.enElSuyo.length, 2);
+    assert.deepEqual(p.editados, []);
+    assert.doesNotMatch(p.ver(150), /my editor/);
+});
+
+test("lo borrado no se abre en ningún editor", async () => {
+    const p = preparar([{ ruta: "c.ts", tipo: "borrado", mas: 0, menos: 3 }]);
+    await p.pulsar("\x05");
+    assert.deepEqual(p.enElSuyo, []);
 });

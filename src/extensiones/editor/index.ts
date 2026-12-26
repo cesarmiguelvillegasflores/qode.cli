@@ -4,19 +4,23 @@ import type { AvisoEditar, AvisoGuardado } from "../../comun/archivos.ts";
 import { editarArchivo } from "../../comun/editor/archivo.ts";
 import { leer } from "../../comun/editor/disco.ts";
 import { textos } from "../../comun/editor/textos.ts";
+import { leerEditorPropio } from "../../comun/editorPropio.ts";
 import { desplazamientoX } from "../../comun/lado.ts";
 import { rutaVisible } from "../../comun/rutas.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { transparentar } from "../../comun/transparencia.ts";
 import { buscarContenedor, esEditor, obtenerTui, sinPreguntas } from "../../comun/tui.ts";
 import { ANCHO_EDITOR, Panel } from "./panel.ts";
+import { editorPropio } from "./propio.ts";
 
 // Edita un archivo en un panel. Lo abre `cambios` con `EVENTO_EDITAR` cuando el
-// archivo no tiene cambios; los que sí, los edita en su vista. El editor de Pi no
+// archivo no tiene cambios; los que sí, los edita en su vista, salvo que el usuario
+// quiera su editor (`propio.ts`). El editor de Pi no
 // sirve: cambia los tabuladores y los finales de línea de lo que edita.
 export function editor(pi: ExtensionAPI) {
     let contexto: ExtensionContext | undefined;
     let abierto = false;
+    const abrirEnElSuyo = editorPropio(pi);
     // Los que guardó el usuario desde el último mensaje.
     const guardados = new Set<string>();
 
@@ -57,7 +61,8 @@ export function editor(pi: ExtensionAPI) {
             return;
         }
         abierto = true;
-        editar(ctx, datos as AvisoEditar)
+        const aviso = datos as AvisoEditar;
+        (aviso.enElSuyo || leerEditorPropio().siempre ? abrirEnElSuyo : editar)(ctx, aviso)
             .catch((error: unknown) => {
                 const mensaje = error instanceof Error ? error.message : String(error);
                 ctx.ui.notify(textos().fallo(escaparLinea(mensaje)), "error");

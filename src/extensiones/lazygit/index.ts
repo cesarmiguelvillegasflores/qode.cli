@@ -4,10 +4,10 @@ import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import { TECLA_CAMBIOS, TECLA_LAZYGIT, nombreDeTecla } from "../../comun/atajos.ts";
 import { EVENTO_LAZYGIT, EVENTO_REPOSITORIO, git } from "../../comun/git.ts";
 import { EVENTO_IDIOMA } from "../../comun/idioma.ts";
+import { prestarTerminal } from "../../comun/terminal.ts";
 import { escaparLinea } from "../../comun/texto.ts";
 import { componenteConFoco, esEditor, obtenerTui, sinPreguntas } from "../../comun/tui.ts";
 import { ENLACE, esteSistema, ordenPara } from "./instalar.ts";
-import { prestarTerminal } from "./terminal.ts";
 import { textos } from "./textos.ts";
 
 const PROGRAMA = "lazygit";
@@ -48,7 +48,11 @@ export function lazygit(pi: ExtensionAPI) {
                 return;
             }
         }
-        const fallo = await prestarTerminal(obtenerTui(ctx), PROGRAMA, ctx.cwd);
+        const fallo = await prestarTerminal(obtenerTui(ctx), {
+            programa: PROGRAMA,
+            args: [],
+            carpeta: ctx.cwd,
+        });
         // Otra rama, otro commit…
         pi.events.emit(EVENTO_REPOSITORIO, ctx.cwd);
         if (fallo !== undefined) {

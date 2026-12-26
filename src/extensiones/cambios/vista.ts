@@ -1,7 +1,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import type { Component, Focusable, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { TECLA_CAMBIOS, TECLA_LAZYGIT, TECLA_NULL } from "../../comun/atajos.ts";
+import { TECLA_CAMBIOS, TECLA_EDITOR, TECLA_LAZYGIT, TECLA_NULL } from "../../comun/atajos.ts";
 import { bordeConTitulo } from "../../comun/caja.ts";
 import { sumar } from "../../comun/cambios.ts";
 import type { Arbol } from "../../comun/cambios.ts";
@@ -40,6 +40,10 @@ export interface Opciones extends OpcionesVisor {
     inicial?: string | undefined;
     // Un editor para ese archivo, que llama a `cerrar` al acabar, o por qué no se puede.
     abrirEditor: (elegido: Elegible, linea: number | undefined, cerrar: () => void) => Promise<EditorAbierto | string>;
+    // Lo abre en el editor del usuario. Al cerrarlo hay que llamar a `releer()` de la vista.
+    abrirEnElSuyo: (elegido: Elegible, linea: number | undefined) => void;
+    // Si lo usa también para editar aquí.
+    siempreEnElSuyo: () => boolean;
     // Los cambios que hay ahora.
     releer: () => Promise<readonly Arbol[] | undefined>;
     // Al cerrarlo hay que llamar a `releer()` de la vista.
@@ -136,6 +140,8 @@ export class Vista implements Component, Focusable {
             if (!isKeyRepeat(datos)) {
                 this.opciones.cerrar();
             }
+        } else if (matchesKey(datos, TECLA_EDITOR)) {
+            this.pedirEditar(datos, true);
         } else if (matchesKey(datos, TECLA_LAZYGIT)) {
             if (!isKeyRepeat(datos)) {
                 this.opciones.abrirLazygit();
@@ -250,6 +256,9 @@ export class Vista implements Component, Focusable {
             case "editar":
                 this.pedirEditar();
                 break;
+            case "enElSuyo":
+                this.pedirEditar(undefined, true);
+                break;
             case "explicar":
                 this.explicar();
                 break;
@@ -306,10 +315,15 @@ export class Vista implements Component, Focusable {
         this.focused = this.enfocada;
     }
 
-    private pedirEditar(tecla?: string) {
+    private pedirEditar(tecla?: string, enElSuyo = this.opciones.siempreEnElSuyo()) {
         const { elegido } = this.lista;
         // Lo que ya no está no se puede editar.
-        if (elegido && elegido.archivo.tipo !== "borrado" && !(tecla && isKeyRepeat(tecla))) {
+        if (!elegido || elegido.archivo.tipo === "borrado" || (tecla && isKeyRepeat(tecla))) {
+            return;
+        }
+        if (enElSuyo) {
+            this.opciones.abrirEnElSuyo(elegido, this.visor.lineaActual);
+        } else {
             void this.editar(elegido);
         }
     }
@@ -347,6 +361,12 @@ export class Vista implements Component, Focusable {
         this.editando = undefined;
         this.focused = this.enfocada;
         await this.releer();
+    }
+
+    /** Dice algo en el pie, hasta la próxima tecla. */
+    avisar(texto: string) {
+        this.aviso = texto;
+        this.opciones.redibujar();
     }
 
     /** Lee otra vez los cambios, que pudieron cambiar fuera de la vista. */
@@ -423,6 +443,9 @@ export class Vista implements Component, Focusable {
         if (elegido && elegido.archivo.tipo !== "borrado") {
             // En la lista, las letras son de la búsqueda.
             botones.push({ accion: "editar", texto: this.enElDiff ? t.editarDiff : t.editarLista });
+            if (!this.opciones.siempreEnElSuyo()) {
+                botones.push({ accion: "enElSuyo", texto: t.enElSuyo });
+            }
         }
         if (this.guia && elegido && !elegido.archivo.opaco && !this.visor.senaladoVacio) {
             botones.push({
