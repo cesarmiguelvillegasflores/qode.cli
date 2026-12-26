@@ -23,6 +23,7 @@ function open(t: TestContext) {
     const handlers = new Map<string, Function>();
     const commands = new Map<string, Function>();
     const tools = new Map<string, any>();
+    let active = ["read", "write", "bash"];
     const notes: string[] = [];
     workflow({
         on: (event: string, fn: Function) => handlers.set(event, fn),
@@ -30,8 +31,8 @@ function open(t: TestContext) {
         registerTool: (tool: { name: string }) => tools.set(tool.name, tool),
         exec: execute,
         registerMessageRenderer: () => {},
-        getActiveTools: () => [],
-        setActiveTools: () => {},
+        getActiveTools: () => active,
+        setActiveTools: (names: string[]) => (active = names),
         events: { on: () => {}, emit: () => {} },
     } as unknown as ExtensionAPI);
 
@@ -48,7 +49,7 @@ function open(t: TestContext) {
         return sections["workflow"];
     };
     const skills = () => handlers.get("resources_discover")!({}) as { skillPaths: string[] } | undefined;
-    return { folder, handlers, tools, execute: run, rules, skills, notes };
+    return { folder, handlers, tools, active: () => active, execute: run, rules, skills, notes };
 }
 
 test("the rules go in the prompt and the skills are offered, unless turned off", async (t) => {
@@ -103,6 +104,49 @@ test("while the conversation moves to a worktree, every other call is blocked", 
         },
     );
     assert.equal(call().block, true);
+});
+
+// A conversation with an interface, as pi starts it.
+function converse(t: TestContext) {
+    const opened = open(t);
+    const { handlers, tools } = opened;
+    handlers.get("session_start")!({ reason: "new" }, { hasUI: true, mode: "rpc", sessionManager: { getBranch: () => [] } });
+    const ask = () => handlers.get("message_start")!({ message: { role: "user" } });
+    const call = (toolName: string, input: object = {}) => handlers.get("tool_call")!({ toolName, input })?.reason as string | undefined;
+    const size = (answers: object) =>
+        tools.get("qode_size_task").execute("1", {
+            new_feature: false,
+            across_project: false,
+            several_parts: false,
+            can_be_lost: false,
+            ...answers,
+        });
+    return { ...opened, ask, call, size };
+}
+
+test("each request is sized before it changes anything", async (t) => {
+    const { active, ask, call, size } = converse(t);
+    assert.ok(active().includes("qode_size_task") && active().includes("qode_start_work"));
+    ask();
+    assert.match(call("write")!, /size this request/);
+    assert.match(call("bash", { command: "npm run build" })!, /size this request/);
+    assert.equal(call("bash", { command: "git status" }), undefined);
+
+    assert.deepEqual((await size({})).details, { size: "small", reasons: [] });
+    assert.equal(call("write"), undefined);
+    ask();
+    assert.match(call("edit")!, /size this request/);
+
+    assert.deepEqual((await size({ new_feature: true })).details, { size: "large", reasons: ["new_feature"] });
+    assert.match(call("write")!, /qode_start_work/);
+});
+
+test("without the workflow nothing is refused", async (t) => {
+    const { active, execute: run, ask, call } = converse(t);
+    await run("off");
+    ask();
+    assert.ok(!active().includes("qode_size_task"));
+    assert.equal(call("write"), undefined);
 });
 
 test("the rules are short: they go in every request", () => {

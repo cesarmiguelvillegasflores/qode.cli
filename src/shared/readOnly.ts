@@ -1,4 +1,4 @@
-// Recognizes the commands that only read, for plan mode. Unlike dangerous.ts, it is a closed
+// Recognizes the commands that only read, for plan mode and for the workflow. Unlike dangerous.ts, it is a closed
 // list: what is not fully understood does not pass.
 
 import { separate } from "./segments.ts";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isReadOnly } from "../../src/extensions/permissions/readOnly.ts";
+import { isReadOnly } from "../../src/shared/readOnly.ts";
 
 test("recognizes commands that only read", () => {
     for (const command of [

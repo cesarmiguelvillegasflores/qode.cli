@@ -156,8 +156,10 @@ export const TOPICS: readonly Topic[] = [
             "outcome (a fix, a text, a style, one function): it is just done. It is large when it adds a " +
             "feature (user management, a cart, a search), is a migration or redesign, has several parts " +
             "that could be checked on their own or requirements that could be lost; there is no medium " +
-            "size, and in doubt it is large. If qode starts a feature without saying so, the user can " +
-            "tell it that it is a large task. For a large one qode lists the requirements and steps before " +
+            "size, and in doubt it is large. This is enforced: the model sizes each request with a tool, " +
+            "shown in the chat as Small task or Large task, and its edits and the commands that change " +
+            "something are refused until it does, and for a large task until the document is open. If it " +
+            "sized it wrong, the user can say so. For a large one qode lists the requirements and steps before " +
             "changing files and opens its task document, odd/tasks/<name>.md in the project, with " +
             "the user's requirements in their words, the tasks with the evidence of each one done, " +
             "the risk and a log; the TASKS panel follows it. When opening it, qode asks whether to " +

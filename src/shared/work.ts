@@ -4,6 +4,7 @@
 
 import type { Task } from "./tasks.ts";
 
+export const SIZE_TOOL = "qode_size_task";
 export const START_WORK_TOOL = "qode_start_work";
 export const UPDATE_WORK_TOOL = "qode_update_work";
 

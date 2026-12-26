@@ -16,14 +16,16 @@ qode.cli gives the model a way of working, so that the effort matches the task. 
 
 ## Small and large tasks
 
-There are two sizes, and no medium one.
+Before changing anything, the model has to size your request, and you see the result in the chat, such as «Large task · new feature». There are two sizes, and no medium one.
 
 | | When | What happens |
 |---|---|---|
 | Small | One bounded change with a clear outcome: a fix, a text, a style, one element or one function | It is just done, with no plan or commit unless you ask |
 | Large | A new feature (user management, a cart, a search…), a migration or redesign, several parts that could be checked on their own, or requirements that could be lost | It says so, lists the requirements and steps, and opens a task document before changing files |
 
-In doubt it treats the task as large: you can still work without a branch, or cancel. The number of files or lines does not decide it. If it starts a feature without doing this, tell it that it is a large task.
+In doubt it treats the task as large: you can still work without a branch, or cancel. The number of files or lines does not decide it.
+
+This is not left to the model's memory: until the request is sized, qode.cli refuses its edits and the commands that change something, and for a large task it goes on refusing them until the task document is open. Reading is always possible. The model still answers the questions that size the task: if you think it got it wrong, tell it. It is not a protection against damage: for that there are the [modes and permissions](modes-and-permissions.md).
 
 The method is Organic Driven Development (ODD). What the model is told is in the [`odd/`](../../../odd/README.md) folder of qode.cli.
 

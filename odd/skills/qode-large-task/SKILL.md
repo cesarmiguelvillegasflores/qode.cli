@@ -9,6 +9,8 @@ A large task gets a document, `odd/tasks/<name>.md`, so that it can be continued
 
 ## 1. Understand, before changing anything
 
+`qode_size_task` said it is large. Until its document is open, nothing can be changed: reading and read-only commands are all you need.
+
 - Read the project's context files and the code the task touches. Find how it is checked (package scripts, Makefile, CI).
 - Run `git status` if it is a repository. A new worktree starts from the last commit: if the task builds on changes that are not committed, say so before opening it and recommend committing them or working here. Never commit them on your own.
 - Ask only what only the user can decide.

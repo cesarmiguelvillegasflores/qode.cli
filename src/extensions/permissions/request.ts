@@ -3,17 +3,17 @@ import { isToolCallEventType } from "@earendil-works/pi-coding-agent";
 import type { ToolCallEvent } from "@earendil-works/pi-coding-agent";
 import { PLAN_TOOL } from "../../shared/mode.ts";
 import { QUESTION_TOOL } from "../../shared/question.ts";
+import { isReadOnly } from "../../shared/readOnly.ts";
 import { runsCommands } from "../../shared/shell.ts";
 import { TASKS_TOOL } from "../../shared/tasks.ts";
 import { escapeText } from "../../shared/text.ts";
-import { START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
+import { SIZE_TOOL, START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
 import type { Classroom } from "./decision.ts";
 import { OLD_PERMISSIONS_FILE, PERMISSIONS_FILE } from "./saved.ts";
 import { isDangerous } from "./dangerous.ts";
 import { realRoot, locate } from "./paths.ts";
 import type { Location } from "./paths.ts";
 import { isSensitive, namesSensitive } from "./sensitive.ts";
-import { isReadOnly } from "./readOnly.ts";
 import { texts } from "./texts.ts";
 
 export interface PermissionRequest {
@@ -24,9 +24,9 @@ export interface PermissionRequest {
 
 type Call = Pick<ToolCallEvent, "toolName" | "input">;
 
-// Besides reading, these change nothing: present_plan and ask_user only ask the user and
-// update_todos only changes the list they see.
-const FREE = new Set(["find", "ls", PLAN_TOOL, QUESTION_TOOL, TASKS_TOOL]);
+// Besides reading, these change nothing: present_plan and ask_user only ask the user,
+// update_todos only changes the list they see and qode_size_task only notes a request's size.
+const FREE = new Set(["find", "ls", PLAN_TOOL, QUESTION_TOOL, TASKS_TOOL, SIZE_TOOL]);
 
 const WORK = new Set([START_WORK_TOOL, UPDATE_WORK_TOOL]);
 

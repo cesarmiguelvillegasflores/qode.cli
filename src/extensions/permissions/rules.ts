@@ -1,8 +1,8 @@
 // Which commands a permission covers. A rule is a whole command, valid only as is, or a prefix
 // ("npm test *"), valid with more arguments.
 
-import { separate } from "./segments.ts";
-import { readOnlySegment } from "./readOnly.ts";
+import { readOnlySegment } from "../../shared/readOnly.ts";
+import { separate } from "../../shared/segments.ts";
 
 interface Program {
     // The subcommands whose prefix can be allowed. "run" also carries the script's name.

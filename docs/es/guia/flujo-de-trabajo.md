@@ -16,14 +16,16 @@ qode.cli le da al modelo una forma de trabajar, para que el esfuerzo vaya con la
 
 ## Tareas pequeñas y grandes
 
-Hay dos tamaños, sin término medio.
+Antes de cambiar nada, el modelo tiene que medir tu petición, y ves el resultado en el chat, como «Tarea grande · función nueva». Hay dos tamaños, sin término medio.
 
 | | Cuándo | Qué pasa |
 |---|---|---|
 | Pequeña | Un cambio acotado con un resultado claro: un arreglo, un texto, un estilo, un elemento o una función | Se hace sin más, sin plan ni commit salvo que lo pidas |
 | Grande | Una funcionalidad nueva (gestionar usuarios, un carrito, un buscador…), una migración o rediseño, varias partes que se pueden comprobar por separado o requisitos que se podrían perder | Lo avisa, enumera los requisitos y los pasos, y abre un documento de tarea antes de cambiar archivos |
 
-Ante la duda la trata como grande: puedes seguir trabajando sin rama, o cancelar. El número de archivos o de líneas no lo decide. Si empieza una funcionalidad sin hacer esto, dile que es una tarea grande.
+Ante la duda la trata como grande: puedes seguir trabajando sin rama, o cancelar. El número de archivos o de líneas no lo decide.
+
+Esto no depende de que el modelo se acuerde: hasta que mide la petición, qode.cli le rechaza las ediciones y los comandos que cambian algo, y en una tarea grande se los sigue rechazando hasta que el documento está abierto. Leer siempre puede. Las preguntas que miden la tarea las responde el modelo: si crees que se equivocó, díselo. No es una protección contra daños: para eso están los [modos y permisos](modos-y-permisos.md).
 
 El método es Organic Driven Development (ODD). Lo que se le explica al modelo está en la carpeta [`odd/`](../../../odd/README.md) de qode.cli.
 

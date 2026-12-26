@@ -17,6 +17,14 @@ export const texts = createTexts({
         unknown: (value: string) => `Unknown option "${value}". Options: on, off, docs en, docs auto`,
         unsaved: (reason: string) => `The setting could not be saved: ${reason}`,
         document: "Task document",
+        size: {
+            small: "Small task",
+            large: "Large task",
+            newFeature: "new feature",
+            acrossProject: "across the project",
+            severalParts: "several parts",
+            canBeLost: "things that could be lost",
+        },
         counter: (done: number, total: number) => `${done} of ${total}`,
         start: {
             question: (title: string) => `Large task: ${title}`,
@@ -68,6 +76,14 @@ export const texts = createTexts({
         unknown: (value) => `Opción desconocida «${value}». Opciones: on, off, docs en, docs auto`,
         unsaved: (reason) => `No se pudo guardar el ajuste: ${reason}`,
         document: "Documento de tarea",
+        size: {
+            small: "Tarea pequeña",
+            large: "Tarea grande",
+            newFeature: "función nueva",
+            acrossProject: "cambia todo el proyecto",
+            severalParts: "varias partes",
+            canBeLost: "cosas que se podrían perder",
+        },
         counter: (done, total) => `${done} de ${total}`,
         start: {
             question: (title) => `Tarea grande: ${title}`,

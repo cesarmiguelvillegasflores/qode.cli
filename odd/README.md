@@ -8,4 +8,6 @@ This folder is the methodology qode.cli gives the model, taken from the Organic 
 | [`skills/qode-large-task/`](skills/qode-large-task/SKILL.md) | The whole flow of a large task, and its document | On starting or continuing one |
 | [`skills/qode-verify/`](skills/qode-verify/SKILL.md) | Test first, checking and risk | On changing code |
 
+Two things do not depend on the model remembering them: nothing is changed until the request is sized (`qode_size_task` decides small or large from the model's answers), and a large task changes nothing until its document is open (`src/extensions/workflow/gate.ts`).
+
 Each large task of a project gets its document in that project, `odd/tasks/<name>.md`.
