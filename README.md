@@ -102,7 +102,7 @@ The side panels show what is running in the background, such as a local server, 
 
 ### Effort that matches the task
 
-A small change is just done. A large one is announced and its steps are agreed with you; it gets a task document with your requirements and, if you want, its own branch and folder, so you can continue it another day with `/qode:work`. Either way it is checked before saying it is done, and it ends with what is pending and its risk. To read through a large project it can send explorers, subagents that only read. `/qode:workflow` turns it off. [Workflow](docs/en/guide/workflow.md)
+A small change is just done. A large one is announced and its steps are agreed with you; it gets a task document with your requirements and, if you want, its own branch and folder, so you can continue it another day with `/qode:work`. Either way it is checked before saying it is done, and it ends with what is pending and its risk. It can send subagents: explorers that read, writers for separate parts, a verifier for risky changes and, with `/qode:review`, four reviewers. `/qode:workflow` turns it off. [Workflow](docs/en/guide/workflow.md)
 
 ### Permissions and modes
 
@@ -150,7 +150,7 @@ Time, tools, cost and tokens, and the command to resume where you were. [Session
 ## Roadmap
 
 - Publish qode.cli as an npm package (`npm install -g`).
-- More features as pi extensions, such as subagents.
+- More features as pi extensions, such as model profiles for each subagent.
 
 ## Contributing
 

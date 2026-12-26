@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { AGENTS_FOLDER, loadDefinitions } from "../../src/extensions/subagents/definitions.ts";
+import { reviewMessage } from "../../src/extensions/subagents/review.ts";
 import { newRun } from "../../src/extensions/subagents/run.ts";
 import { createRelay, subagentTool } from "../../src/extensions/subagents/tool.ts";
 import { setLanguage } from "../../src/shared/language.ts";
@@ -12,7 +13,15 @@ afterEach(() => setLanguage("en"));
 test("each kind has the tools and the access of its work", () => {
     const definitions = loadDefinitions(AGENTS_FOLDER);
     const access = Object.fromEntries(definitions.map((d) => [d.name, d.access]));
-    assert.deepEqual(access, { explorer: "read", verifier: "check", writer: "write" });
+    assert.deepEqual(access, {
+        explorer: "read",
+        "review-readability": "read",
+        "review-reliability": "read",
+        "review-resilience": "read",
+        "review-risk": "read",
+        verifier: "check",
+        writer: "write",
+    });
     for (const { name, tools, prompt, description, access } of definitions) {
         assert.ok(prompt.length > 0 && description.length > 0, name);
         assert.equal(tools.includes("edit") || tools.includes("write"), access === "write", name);
@@ -119,4 +128,14 @@ test("a writer needs its own paths, and two cannot share one", async () => {
     setMode("plan");
     await assert.rejects(send(["src"]), /Plan mode/);
     setMode("manual");
+});
+
+test("a review asks for the four reviewers, about what the user named", () => {
+    const { content, details } = reviewMessage("the last commit");
+    for (const { name } of loadDefinitions().filter(({ name }) => name.startsWith("review-"))) {
+        assert.ok(content.includes(`\`${name}\``), name);
+    }
+    assert.match(content, /The user asks to review: the last commit/);
+    assert.deepEqual(details, { scope: "the last commit" });
+    assert.doesNotMatch(reviewMessage("").content, /asks to review:|^---/);
 });

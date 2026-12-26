@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | explorer | `read` | read, grep, find, ls, bash | decided as in plan mode, whatever the mode |
 | verifier | `check` | read, grep, find, ls, bash | edits no file; its commands are asked as the mode says |
+| review-risk, -reliability, -resilience, -readability | `read` | read, grep, find, ls, bash | as the explorer |
 | writer | `write` | read, grep, find, ls, edit, write | edits only the `paths` of its task; no command that changes anything |
 
 - A subagent is a Markdown file in `odd/agents/` (name, description, tools, `access`, instructions). `definitions.ts` loads them; without `access` it only reads.
@@ -19,6 +20,8 @@
 - For the workflow, sending a writer is a change (`workflow/gate.ts`): the request is sized first.
 - `run.ts` follows one run from its events and never throws: Esc aborts them all. At most 4 run at once, 8 per call.
 - The tool is only active with an interface and `read` available: without one nobody could answer their questions.
+
+**Review.** `/qode:review [what]` (`review.ts`) sends the model the instructions of `odd/skills/qode-review/` as a message, so it also works with the workflow off. The model sends the four reviewers in one call and merges their reports. They are one kind for the color.
 
 ## Seeing them
 

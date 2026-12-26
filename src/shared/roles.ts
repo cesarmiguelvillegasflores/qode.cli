@@ -59,7 +59,7 @@ export type Rgb = readonly [number, number, number];
 const KINDS = ["explorer", "writer", "verifier", "review"] as const;
 type Kind = (typeof KINDS)[number];
 const AGENT_COLORS: Record<"dark" | "light", Record<Kind, Rgb>> = {
-    dark: { explorer: [245, 158, 66], writer: [106, 200, 110], verifier: [245, 100, 140], review: [50, 170, 240] },
+    dark: { explorer: [245, 158, 66], writer: [106, 200, 110], verifier: [245, 100, 140], review: [80, 190, 245] },
     light: { explorer: [176, 86, 0], writer: [40, 125, 45], verifier: [180, 40, 105], review: [0, 105, 175] },
 };
 // For themes whose main color is close to one of those.
@@ -68,7 +68,7 @@ const SPARE_COLORS: Record<"dark" | "light", readonly Rgb[]> = {
     light: [[110, 75, 190], [125, 105, 0], [0, 125, 110], [0, 140, 190], [150, 30, 160], [70, 70, 70]],
 };
 // Nearer than this, two colors are taken for one.
-export const APART = 90;
+export const APART = 70;
 
 export const distance = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 

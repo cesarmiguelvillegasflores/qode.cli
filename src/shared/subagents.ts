@@ -49,7 +49,15 @@ export interface ShowSubagentsNotice {
 
 export const subagentTexts = createTexts({
     en: {
-        agents: { explorer: "Explorer", writer: "Writer", verifier: "Verifier" } as Record<string, string>,
+        agents: {
+            explorer: "Explorer",
+            writer: "Writer",
+            verifier: "Verifier",
+            "review-risk": "Risk reviewer",
+            "review-reliability": "Reliability reviewer",
+            "review-resilience": "Resilience reviewer",
+            "review-readability": "Readability reviewer",
+        } as Record<string, string>,
         waiting: "waiting",
         running: "working",
         starting: "starting",
@@ -59,7 +67,15 @@ export const subagentTexts = createTexts({
         calls: (count: number) => `${count} ${count === 1 ? "call" : "calls"}`,
     },
     es: {
-        agents: { explorer: "Explorador", writer: "Escritor", verifier: "Verificador" },
+        agents: {
+            explorer: "Explorador",
+            writer: "Escritor",
+            verifier: "Verificador",
+            "review-risk": "Revisor de riesgo",
+            "review-reliability": "Revisor de fiabilidad",
+            "review-resilience": "Revisor de resiliencia",
+            "review-readability": "Revisor de legibilidad",
+        },
         waiting: "en espera",
         running: "trabajando",
         starting: "empezando",

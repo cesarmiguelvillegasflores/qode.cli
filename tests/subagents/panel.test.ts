@@ -91,7 +91,7 @@ test("only a new run at work is born, and only with the panel and the chat's nul
 test("each kind's color is far from the main null's and from the others', in every theme", () => {
     const folder = join(import.meta.dirname, "../../src/extensions/themes/palettes");
     // Also a theme built from the terminal's colors, whose main one can be any of these.
-    const others = [[106, 200, 110], [245, 158, 66], [245, 100, 140], [50, 170, 240]].map(
+    const others = [[106, 200, 110], [245, 158, 66], [245, 100, 140], [80, 190, 245]].map(
         (color) => ({ main: color as unknown as Rgb, appearance: "dark", name: "system" }),
     );
     const palettes = readdirSync(folder).map((file) => {
@@ -115,4 +115,12 @@ test("each kind's color is far from the main null's and from the others', in eve
         // The reviewers are one kind.
         assert.deepEqual(agentRgb("review-readability", topic), colors[3]);
     }
+});
+
+test("a muted main color keeps each kind's own", () => {
+    const topic = { name: "system", appearance: "dark", getFgAnsi: () => "\x1b[38;2;134;152;162m" } as never;
+    assert.deepEqual(
+        ["explorer", "writer", "verifier", "review-risk"].map((agent) => agentRgb(agent, topic)),
+        [[245, 158, 66], [106, 200, 110], [245, 100, 140], [80, 190, 245]],
+    );
 });

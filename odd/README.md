@@ -7,9 +7,11 @@ This folder is the methodology qode.cli gives the model, taken from the Organic 
 | [`rules.md`](rules.md) | Sizing each task, verifying and closing with the risk | In every request |
 | [`skills/qode-large-task/`](skills/qode-large-task/SKILL.md) | The whole flow of a large task, and its document | On starting or continuing one |
 | [`skills/qode-verify/`](skills/qode-verify/SKILL.md) | Test first, checking and risk | On changing code |
+| [`skills/qode-review/`](skills/qode-review/SKILL.md) | A review by four subagents | When a review is asked for |
 | [`agents/explorer.md`](agents/explorer.md) | The subagent that only reads and reports | By that subagent |
 | [`agents/writer.md`](agents/writer.md) | The one that edits only the paths it is given | By that subagent |
 | [`agents/verifier.md`](agents/verifier.md) | The one that checks a change and edits nothing | By that subagent |
+| [`agents/review-*.md`](agents/) | The four reviewers: risk, reliability, resilience and readability | By each of them |
 
 Two things do not depend on the model remembering them: nothing is changed until the request is sized (`qode_size_task` decides small or large from the model's answers), and a large task changes nothing until its document is open (`src/extensions/workflow/gate.ts`).
 

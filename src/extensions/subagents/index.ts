@@ -10,6 +10,7 @@ import { escapeLine } from "../../shared/text.ts";
 import { focusedComponent, getTui, isEditor, noQuestions } from "../../shared/tui.ts";
 import { createChild, sessionsFolder } from "./child.ts";
 import { loadDefinitions } from "./definitions.ts";
+import { reviewCommand } from "./review.ts";
 import type { Definition } from "./definitions.ts";
 import { openScreen } from "./screen.ts";
 import { Store } from "./store.ts";
@@ -124,7 +125,9 @@ export function subagents(guard: Guard) {
             }
         });
 
+        const review = reviewCommand(pi);
         function register() {
+            review();
             pi.registerCommand(COMMAND, {
                 description: texts().command,
                 handler: async (args, ctx) => {

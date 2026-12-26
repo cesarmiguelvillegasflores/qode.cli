@@ -62,12 +62,15 @@ qode.cli can send parts of the work to **subagents**, assistants of its own that
 | Explorer | Only reads and reports | Understanding something takes a lot of reading |
 | Writer | Edits only the files and folders it is given; runs nothing | A large task with big parts that share no file |
 | Verifier | Runs the project's checks and looks for faults; edits nothing | After a high risk change |
+| Four reviewers | Only read, each looking for one thing: risk, reliability, resilience and readability | Only when you ask, with `/qode:review` |
 
 Small changes qode.cli does itself. Several can work at once. You see each one in the chat: what it is doing, how long it has been and what it has spent, which is also counted in the top bar. Ctrl+O shows their reports, and Esc stops them.
 
 Each one has its own null, in the color of its kind: it comes out of the one beside the chat and takes its place in the **SUBAGENTS** panel on the right, with its name and what it is doing.
 
 `Alt+W`, `/qode:agents` or a click on that panel opens the **subagents screen**. On the left are your agent and its subagents; on the right, what the chosen one is doing: its task, the tools it uses, what they return, the changes it makes and its report. `a` shows all the sessions of the project, each with its agents below it, and `o` opens another one. `↑↓` choose, `PgUp` and `PgDn` scroll, `f` follows the latest and `Esc` closes it; the mouse works too.
+
+`/qode:review` reviews the uncommitted changes, or what you name after it (`/qode:review the last commit`): the four reviewers read them at once and qode.cli gives you one list with what they found. It changes nothing until you ask.
 
 A large task of **high risk** is not closed until a verifier has checked it since its last change. It counts as high risk when qode.cli says so in the document or when it edited permissions or passwords, stored data or what gets installed and published. qode.cli asks you, and you can close it without verifying.
 

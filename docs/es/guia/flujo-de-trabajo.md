@@ -62,12 +62,15 @@ qode.cli puede encargar partes del trabajo a **subagentes**, ayudantes suyos que
 | Explorador | Solo lee e informa | Entender algo pide leer mucho |
 | Escritor | Edita solo los archivos y carpetas que se le dan; no ejecuta nada | Una tarea grande con partes amplias que no comparten archivos |
 | Verificador | Ejecuta las comprobaciones del proyecto y busca fallos; no edita nada | Después de un cambio de riesgo alto |
+| Cuatro revisores | Solo leen, cada uno buscando una cosa: riesgo, fiabilidad, resiliencia y legibilidad | Solo cuando lo pides, con `/qode:review` |
 
 Los cambios pequeños los hace qode.cli directamente. Pueden trabajar varios a la vez. Ves a cada uno en el chat: qué está haciendo, cuánto lleva y cuánto ha gastado, que también se suma en la barra superior. Ctrl+O muestra sus informes y Esc los detiene.
 
 Cada uno tiene su propio null, del color de su tipo: sale del que está junto al chat y ocupa su lugar en el panel **SUBAGENTES** de la derecha, con su nombre y lo que está haciendo.
 
 `Alt+W`, `/qode:agents` o un clic en ese panel abren la **pantalla de subagentes**. A la izquierda están tu agente y sus subagentes; a la derecha, lo que hace el elegido: su encargo, las herramientas que usa, lo que devuelven, los cambios que hace y su informe. `a` muestra todas las sesiones del proyecto, cada una con sus agentes debajo, y `o` abre otra. `↑↓` eligen, `RePág` y `AvPág` desplazan, `f` sigue lo último y `Esc` la cierra; el ratón también sirve.
+
+`/qode:review` revisa los cambios sin confirmar, o lo que nombres después (`/qode:review el último commit`): los cuatro revisores los leen a la vez y qode.cli te da una sola lista con lo que encontraron. No cambia nada hasta que lo pidas.
 
 Una tarea grande de **riesgo alto** no se cierra hasta que un verificador la haya revisado desde su último cambio. Es de riesgo alto si qode.cli lo anota en el documento o si editó permisos o contraseñas, datos guardados o lo que se instala y publica. qode.cli te pregunta, y puedes cerrarla sin verificar.
 

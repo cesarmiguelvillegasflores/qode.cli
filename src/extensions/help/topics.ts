@@ -163,7 +163,8 @@ export const TOPICS: readonly Topic[] = [
             "send explorer subagents (tool qode_subagent) that only read, several at once. In a large task " +
             "with big parts that share no file it can send writer subagents, which edit only the paths " +
             "they are given and run nothing, and after a high risk change a verifier subagent, which runs " +
-            "the checks and edits nothing. They have the session's model, permissions and mode; the writer " +
+            "the checks and edits nothing. /qode:review [what] (only when the user asks) sends four reviewers that " +
+            "only read (risk, reliability, resilience, readability) over the uncommitted changes or what is named. They have the session's model, permissions and mode; the writer " +
             "and the verifier also load the user's extensions. The chat shows what each does and spends, " +
             "Ctrl+O shows their reports and Esc stops them. Each kind has a null of its own color that goes from the chat " +
             "to the SUBAGENTS panel on the right. Alt+W, /qode:agents or a click on that panel opens the " +
