@@ -443,19 +443,28 @@ test("what was deleted is not opened in any editor", async () => {
     assert.deepEqual(p.inItsOwn, []);
 });
 
-test("ctrl+t changes what the files are compared with, and alt+v marks them as reviewed", async () => {
-    const asked: string[] = [];
-    const chosen: string[] = [];
-    let marked = 0;
+test("the review lists what is left and what was seen, and alt+v moves a file between them", async () => {
+    const file = (path: string): File => ({ path, kind: "modified", more: 1, less: 0 });
+    const section = (name: "pending" | "reviewed", ...paths: string[]): Tree => ({
+        ...tree(paths.map(file)),
+        section: name,
+    });
+    let trees = [section("pending", "a.js", "b.js"), section("reviewed", "c.js")];
+    const marked: [string, boolean][] = [];
+    let all = 0;
     const view = new View({
-        trees: [tree([{ path: "a.js", kind: "modified", more: 1, less: 0 }])],
-        comparison: {
-            current: "uncommitted",
-            available: ["uncommitted", "reviewed", "task"],
-            chosen: (comparison) => chosen.push(comparison),
-            markReviewed: async () => (marked++, true),
+        trees,
+        review: {
+            mark: async (picked, seen) => {
+                marked.push([picked.file.path, seen]);
+                trees = seen
+                    ? [section("pending", "b.js"), section("reviewed", "a.js", "c.js")]
+                    : [section("pending", "b.js", "c.js"), section("reviewed", "a.js")];
+                return true;
+            },
+            markAll: async () => (all++, true),
         },
-        reread: async (comparison) => (asked.push(comparison), [tree([])]),
+        reread: async () => trees,
         openEditor: async () => "no",
         openInItsOwn: () => {},
         alwaysInItsOwn: () => false,
@@ -469,20 +478,33 @@ test("ctrl+t changes what the files are compared with, and alt+v marks them as r
         redraw: () => {},
         close: () => {},
     });
-    const see = (width = 130) => view.render(width).map(stripTerminalSequences);
-    assert.match(see()[0]!, /CHANGES +Uncommitted +Since my review +Whole task +· 1 worktree/);
-    assert.match(see().at(-2)!, /ctrl\+t compare .*alt\+v mark reviewed/);
+    const see = () => view.render(130).map(stripTerminalSequences);
+    // The list, its column only.
+    const column = () => see().slice(1, -3).map((line) => line.slice(2).split("│")[0]!.trimEnd()).filter((line) => line !== "");
+    const press = async (key: string) => {
+        view.handleInput(key);
+        await new Promise((done) => setImmediate(done));
+    };
+    assert.match(see()[0]!, /CHANGES · 1 worktree/);
+    assert.deepEqual(column().slice(1).map((line) => line.replace(/ +\+1 -0$/, "")), [
+        "main · recipes",
+        "TO REVIEW 2",
+        "▌ M a.js",
+        "  M b.js",
+        "REVIEWED 1",
+        "✓ M c.js",
+    ]);
+    assert.match(see().at(-2)!, /alt\+v mark reviewed .*alt\+t all reviewed/);
 
-    view.handleInput("\x14");
-    assert.match(see(70)[0]!, /CHANGES · Since my review/);
-    view.handleInput("\x14");
-    view.handleInput("\x14");
-    assert.deepEqual(chosen, ["reviewed", "task", "uncommitted"]);
-    await new Promise((done) => setImmediate(done));
+    await press("\x1bv");
+    // The next one to review is chosen, not the one that went down.
+    assert.match(column().join("\n"), /TO REVIEW 1\n▌ M b\.js[^]*REVIEWED 2/);
 
-    view.handleInput("\x1bv");
-    await new Promise((done) => setImmediate(done));
-    assert.equal(marked, 1);
-    assert.equal(asked.at(-1), "uncommitted");
-    assert.match(see().at(-2)!, /Marked as reviewed/);
+    await press(DOWN);
+    await press(DOWN);
+    assert.match(see().at(-2)!, /alt\+v review again/);
+    await press("\x1bv");
+    assert.deepEqual(marked, [["a.js", true], ["c.js", false]]);
+    await press("\x1bt");
+    assert.equal(all, 1);
 });

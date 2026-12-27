@@ -2,23 +2,25 @@
 
 # Revisar los cambios
 
-`Ctrl+R` o `/qode:changes` abre, a pantalla completa, los archivos sin confirmar en git, los haya cambiado quien los haya cambiado, junto al archivo elegido entero.
+`Ctrl+R` o `/qode:changes` abre, a pantalla completa, los archivos sin confirmar en git y los de una tarea grande que no has revisado, los haya cambiado quien los haya cambiado, junto al archivo elegido entero.
 
 ![La vista de cambios: la lista de archivos a la izquierda y el elegido, con lo agregado y lo eliminado, a la derecha](../../../assets/screenshots/changes.webp)
 
-Los archivos van agrupados por worktree (rama y carpeta). Si la carpeta no tiene un repositorio de git, qode.cli te ofrece [crearlo](flujo-de-trabajo.md#el-git-de-tu-proyecto). Un archivo sale de la lista cuando se confirma en un commit, salvo que compares con otra cosa.
+Los archivos van agrupados por worktree (rama y carpeta). Si la carpeta no tiene un repositorio de git, qode.cli te ofrece [crearlo](flujo-de-trabajo.md#el-git-de-tu-proyecto). En una carpeta donde no ha habido una tarea grande ni has marcado nada, un archivo sale de la lista cuando se confirma en un commit.
 
-## Con qué se comparan los archivos
+## Por revisar y ya revisado
 
-`Ctrl+T`, o un clic en el título, alterna entre:
+La lista tiene dos partes, para que los commits del agente no se lleven lo que no has visto:
 
-| Vista | Qué muestra |
+- **Por revisar:** lo que no has visto. Muestra solo lo nuevo desde que marcaste el archivo.
+- **Ya revisado:** lo que marcaste, con su cambio entero.
+
+| Tecla | Qué hace |
 |---|---|
-| Sin commit | Lo que aún no está en un commit, como siempre |
-| Desde mi revisión | Lo que cambió desde que pulsaste `Alt+V` (marcar revisado), con commit o sin él |
-| Toda la tarea | Todo desde que empezó la [tarea grande](flujo-de-trabajo.md#tareas-grandes) de esa carpeta, con commit o sin él |
+| `Alt+V` | Marcar el archivo elegido como revisado, o devolverlo |
+| `Alt+T` | Marcar todo como revisado |
 
-Usa «Desde mi revisión» para revisar por tandas lo que hace el agente, también cuando hace commit en cada tarea. Hasta que marques algo, muestra lo mismo que «Toda la tarea». La marca es solo un marcapáginas: no cambia tus archivos ni tu historial. «Toda la tarea» aparece cuando en la carpeta empezó una tarea grande, con esta versión de qode.cli o una posterior, y cuenta desde la última. Si no hay nada sin commit, la pantalla se abre en una vista que sí tenga algo.
+Un archivo revisado que vuelve a cambiar sube otra vez con solo las líneas nuevas. Desde que empieza una [tarea grande](flujo-de-trabajo.md#tareas-grandes), sus cambios se quedan hasta que los revisas, con commit o sin él, también cuando la tarea termina, cierras qode.cli o empieza otra. Marcar es solo un marcapáginas: no cambia tus archivos ni tu historial. La lista es de cada worktree, así que antes de borrar uno con archivos por revisar, qode.cli te pregunta.
 
 ## En la lista
 

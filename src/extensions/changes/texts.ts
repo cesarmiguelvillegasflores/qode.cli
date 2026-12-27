@@ -2,11 +2,11 @@ import { createTexts } from "../../shared/language.ts";
 
 export const texts = createTexts({
     en: {
-        description: "Review the changes not yet committed in git",
+        description: "Review the changes: uncommitted and not yet reviewed",
         noGit: "This folder isn't in a git repository",
         offerRepo: (folder: string) =>
             `To see the changes, this folder needs a git repository, which keeps the versions of your files. Create one in ${folder}?`,
-        noChanges: "There are no uncommitted changes",
+        noChanges: "There are no changes to review",
         failure: (error: string) => `The changes couldn't be shown: ${error}`,
         // Outside the interface.
         summary: (files: number, more: number, less: number) =>
@@ -30,10 +30,12 @@ export const texts = createTexts({
         // null.
         query: "Ask null",
         lazygit: "alt+g lazygit",
-        comparisons: { uncommitted: "Uncommitted", reviewed: "Since my review", task: "Whole task" },
-        compare: "ctrl+t compare",
-        reviewed: "alt+v mark reviewed",
-        marked: "Marked as reviewed: “Since my review” now shows only what changes from here",
+        toReview: "TO REVIEW",
+        wasReviewed: "REVIEWED",
+        nothingToReview: "nothing to review",
+        review: "alt+v mark reviewed",
+        reviewAgain: "alt+v review again",
+        reviewAll: "alt+t all reviewed",
         notMarked: "It couldn't be marked as reviewed",
         explain: "ctrl+n explain file",
         explainPointed: "ctrl+n explain selection",
@@ -60,11 +62,11 @@ export const texts = createTexts({
         questionHelp: "enter send · esc back",
     },
     es: {
-        description: "Revisar los cambios sin confirmar en git",
+        description: "Revisar los cambios: sin confirmar y sin revisar",
         noGit: "Esta carpeta no está en un repositorio de git",
         offerRepo: (folder) =>
             `Para ver los cambios, esta carpeta necesita un repositorio de git, que guarda las versiones de tus archivos. ¿Crearlo en ${folder}?`,
-        noChanges: "No hay cambios sin confirmar",
+        noChanges: "No hay cambios que revisar",
         failure: (error) => `No se pudieron mostrar los cambios: ${error}`,
         summary: (files, more, less) =>
             `${files} ${files === 1 ? "archivo" : "archivos"} · +${more} -${less}`,
@@ -86,10 +88,12 @@ export const texts = createTexts({
         trimmed: (lines) => `… ${lines} líneas más`,
         query: "Pregúntale a null",
         lazygit: "alt+g lazygit",
-        comparisons: { uncommitted: "Sin commit", reviewed: "Desde mi revisión", task: "Toda la tarea" },
-        compare: "ctrl+t comparar",
-        reviewed: "alt+v marcar revisado",
-        marked: "Marcado como revisado: «Desde mi revisión» muestra ahora solo lo que cambie desde aquí",
+        toReview: "POR REVISAR",
+        wasReviewed: "YA REVISADO",
+        nothingToReview: "nada por revisar",
+        review: "alt+v marcar revisado",
+        reviewAgain: "alt+v volver a revisar",
+        reviewAll: "alt+t todo revisado",
         notMarked: "No se pudo marcar como revisado",
         explain: "ctrl+n explicar archivo",
         explainPointed: "ctrl+n explicar lo señalado",

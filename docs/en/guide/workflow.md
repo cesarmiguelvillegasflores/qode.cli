@@ -65,6 +65,8 @@ With the last step of a task in its own branch, qode.cli asks what to do:
 
 Integrating makes one merge commit, so the whole task can be reverted at once. It asks before committing what is left, does nothing over uncommitted changes in the destination, and takes back a merge with conflicts, offering that the agent solve them in the task's branch. It never pushes. Afterwards you can delete the worktree and the branch: the conversation moves back and the task document is kept.
 
+If the worktree still has [files to review](changes.md#to-review-and-reviewed), it says how many before deleting it, and offers to review them first.
+
 ## The task document
 
 Each large task has a file in your project, `odd/tasks/<name>.md`, that you can read and edit:

@@ -8,6 +8,7 @@ import type { TestContext } from "node:test";
 import { newDocument, readBase } from "../../src/extensions/workflow/document.ts";
 import { writeText } from "../../src/extensions/workflow/documents.ts";
 import { finishWork } from "../../src/extensions/workflow/finish.ts";
+import { startReview } from "../../src/shared/review.ts";
 import { defaultTarget, merge } from "../../src/extensions/workflow/integrate.ts";
 import { readRepository } from "../../src/extensions/workflow/worktree.ts";
 import { createRepository, execute } from "../shared/repository.ts";
@@ -169,4 +170,17 @@ test("from the worktree, the conversation moves out before it is deleted, and sa
     assert.equal(existsSync(worktree), false);
     assert.deepEqual(sent[0]!.details, { target: "dev", removed: true, folder, branch: "dev" });
     assert.match(sent[0]!.content, /integrated into dev and its worktree deleted/);
+});
+
+test("with files not reviewed yet, it says so before deleting and offers to review them", async (t) => {
+    const { folder, worktree, commit } = prepare(t);
+    await startReview(execute, worktree);
+    writeFileSync(join(worktree, "cart.txt"), "cart and total\n");
+    commit();
+    // Integrate into dev, then "Review them first".
+    const { asked, notices } = await finish(folder, 1, 0);
+    assert.match(asked.at(-1)!.title, /1 file you haven't reviewed yet/);
+    assert.deepEqual(asked.at(-1)!.choices, ["Review them first", "Delete them", "Keep them"]);
+    assert.ok(notices.some((notice) => notice.includes("/qode:work")));
+    assert.ok(existsSync(worktree));
 });

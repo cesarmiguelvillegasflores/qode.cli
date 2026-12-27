@@ -8,7 +8,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Added
 
-- The changes view can also compare, with Ctrl+T, with your last review (marked with Alt+V) or with the start of the large task, so the agent's commits do not empty it.
+- The changes view lists what you have to review and what you already did (Alt+V marks a file, Alt+T all), so the agent's commits do not take a large task's changes away before you see them.
 - The size of a task can be expanded with Ctrl+O: a longer explanation and how each question was answered.
 - In a folder without git, qode.cli offers to create it when you first open it, with a first commit and the branches `main` and `dev`; secrets and dependencies stay out, and your name and email are kept in that project only.
 - A large task that starts on `main` or `master` recommends working on `dev`.

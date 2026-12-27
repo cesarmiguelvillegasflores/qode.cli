@@ -7,9 +7,12 @@ import { REPOSITORY_EVENT, processRun } from "../../shared/git.ts";
 import type { Run } from "../../shared/git.ts";
 import { repositoryTexts } from "../../shared/offerRepository.ts";
 import { ensureIdentity } from "../../shared/repository.ts";
+import { SHOW_CHANGES_EVENT } from "../../shared/files.ts";
+import type { ShowChangesNotice } from "../../shared/files.ts";
+import { carryReview, pendingFiles } from "../../shared/review.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { readBase, readDocument } from "./document.ts";
-import { readText } from "./documents.ts";
+import { FOLDER, readText } from "./documents.ts";
 import { commitAll, defaultTarget, ignoredFiles, keepDocument, listBranches, merge, removeWorktree, uncommitted } from "./integrate.ts";
 import { copySession, sessionIn, switchTo } from "./sessions.ts";
 import { branchOf, readRepository } from "./worktree.ts";
@@ -143,10 +146,22 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
     }
     pi.events.emit(REPOSITORY_EVENT, ctx.cwd);
     ctx.ui.notify(t.merged(safe), "info");
+    const arrived = repository.copies.find(({ branch }) => branch === chosen)?.path;
+    if (arrived) {
+        await carryReview(run, copy.path, arrived);
+    }
 
     const ignored = await ignoredFiles(run, copy.path);
     const warning = ignored.length > 0 ? `\n\n${t.ignored}\n${list(ignored)}` : "";
-    if ((await ask(`${t.remove(source)}${warning}`, [t.delete, t.keep])) !== t.delete) {
+    // What there is to review is listed per worktree: deleting it would lose the list.
+    const unseen = (await pendingFiles(run, copy.path)).filter(({ path }) => !path.startsWith(`${FOLDER}/`)).length;
+    const pending = unseen > 0 ? `\n\n${t.unreviewed(unseen)}` : "";
+    const removing = await ask(`${t.remove(source)}${pending}${warning}`, [...(unseen > 0 ? [t.reviewFirst] : []), t.delete, t.keep]);
+    if (removing === t.reviewFirst) {
+        ctx.ui.notify(t.reviewThen, "info");
+        pi.events.emit(SHOW_CHANGES_EVENT, {} satisfies ShowChangesNotice);
+    }
+    if (removing !== t.delete) {
         return;
     }
     const open = (await readRepository(run, ctx.cwd))!.copies;

@@ -2,23 +2,25 @@
 
 # Review changes
 
-`Ctrl+R` or `/qode:changes` opens, full screen, the files not yet committed in git, whoever changed them, next to the whole chosen file.
+`Ctrl+R` or `/qode:changes` opens, full screen, the files not yet committed in git, and those of a large task you have not reviewed, whoever changed them, next to the whole chosen file.
 
 ![The changes view: the list of files on the left and the chosen file, with what was added and removed, on the right](../../../assets/screenshots/changes.webp)
 
-The files are grouped by worktree (branch and folder). If the folder has no git repository, qode.cli offers to [create one](workflow.md#your-projects-git). A file leaves the list when it is committed, unless you compare with something else.
+The files are grouped by worktree (branch and folder). If the folder has no git repository, qode.cli offers to [create one](workflow.md#your-projects-git). In a folder where there has been no large task and you have marked nothing, a file leaves the list when it is committed.
 
-## What the files are compared with
+## To review and reviewed
 
-`Ctrl+T`, or a click on the title, switches between:
+The list has two parts, so that the agent's commits do not take away what you have not seen:
 
-| View | What it shows |
+- **To review:** what you have not seen. It shows only what is new since you marked the file.
+- **Reviewed:** what you marked, with its whole change.
+
+| Key | What it does |
 |---|---|
-| Uncommitted | What is not in a commit yet, as always |
-| Since my review | What changed since you pressed `Alt+V` (mark reviewed), committed or not |
-| Whole task | Everything since the [large task](workflow.md#large-tasks) of that folder began, committed or not |
+| `Alt+V` | Mark the chosen file as reviewed, or take it back |
+| `Alt+T` | Mark all as reviewed |
 
-Use «Since my review» to go through what the agent does in batches, also when it commits each task. Until you mark something, it shows the same as «Whole task». The mark is only a bookmark: it changes nothing in your files or your history. «Whole task» is there once a large task has started in the folder, with this version of qode.cli or a later one, and it counts from the latest one. If nothing is uncommitted, the screen opens on a view that has something.
+A reviewed file that changes again goes back up with only the new lines. From the moment a [large task](workflow.md#large-tasks) starts, its changes stay until you review them, committed or not, also when the task is done, qode.cli is closed or another task starts. Marking is only a bookmark: it changes nothing in your files or your history. The list belongs to its worktree, so before deleting one with files to review, qode.cli asks.
 
 ## In the list
 

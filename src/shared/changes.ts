@@ -2,7 +2,6 @@ import { lstat, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { git, readBranch } from "./git.ts";
 import type { Run } from "./git.ts";
-import { snapshot } from "./snapshot.ts";
 
 // What git has uncommitted: read by the status panel and the changes view (/qode:changes).
 
@@ -26,16 +25,10 @@ export interface Changes {
     root: string;
     // The commit compared with, or the empty tree if there is none yet.
     base: string;
-    // Compared with a saved tree instead: that of the files now, as `base` is not a commit.
+    // Compared between two saved trees instead: that of the files then.
     to?: string;
     files: File[];
-    // Left out of the comparison.
-    left?: boolean;
 }
-
-// What a worktree is compared with: that tree, its last commit if undefined, or nothing, and it
-// is left out, if null.
-export type Since = (root: string) => Promise<string | null | undefined>;
 
 // A working copy of the repository (git worktree): the main one is just one more.
 export interface Tree {
@@ -44,6 +37,8 @@ export interface Tree {
     // Or the commit, if it is on none.
     branch: string | undefined;
     changes: Changes;
+    // In the review, what its files are.
+    section?: "pending" | "reviewed";
 }
 
 // More than the other reads: in a large repository, git looks at every file.
@@ -59,17 +54,10 @@ const CAUTIOUS = ["--no-optional-locks", "--literal-pathspecs", "-c", "core.fsmo
 const DIFF = [...CAUTIOUS, "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--ignore-submodules=dirty", "-M"];
 
 // undefined if the folder is not in a repository or git does not respond.
-export async function readChanges(execute: Run, folder: string, since?: Since): Promise<Changes | undefined> {
+export async function readChanges(execute: Run, folder: string): Promise<Changes | undefined> {
     const root = (await git(execute, folder, ["rev-parse", "--show-toplevel"]))?.replace(/\r?\n$/, "");
     if (!root) {
         return undefined;
-    }
-    const from = await since?.(root);
-    if (from === null) {
-        return { root, base: "", files: [], left: true };
-    }
-    if (from !== undefined) {
-        return readSince(execute, root, from);
     }
     const base =
         (await git(execute, root, ["rev-parse", "--verify", "--quiet", "HEAD"])) ??
@@ -89,20 +77,16 @@ export async function readChanges(execute: Run, folder: string, since?: Since): 
     return { root, base: base.trim(), files };
 }
 
-// Between two trees, so that new files are in it whether git follows them or not.
-async function readSince(execute: Run, root: string, base: string): Promise<Changes | undefined> {
-    const to = await snapshot(execute, root);
-    const output = to && (await git(execute, root, [...DIFF, "--raw", "--numstat", "-z", base, to, "--"], WAITING));
-    if (!to || output === undefined) {
-        return undefined;
-    }
-    return { root, base, to, files: readDiff(output).sort((a, b) => (a.path < b.path ? -1 : 1)) };
+/** What differs between two saved trees: new files are in them whether git follows them or not. */
+export async function diffTrees(execute: Run, root: string, from: string, to: string): Promise<File[] | undefined> {
+    const output = await git(execute, root, [...DIFF, "--raw", "--numstat", "-z", from, to, "--"], WAITING);
+    return output === undefined ? undefined : readDiff(output).sort((a, b) => (a.path < b.path ? -1 : 1));
 }
 
 /** Those of all the repository's working copies, that folder's first. */
-export async function readTrees(execute: Run, folder: string, since?: Since): Promise<Tree[] | undefined> {
+export async function readTrees(execute: Run, folder: string): Promise<Tree[] | undefined> {
     const [current, branch, output] = await Promise.all([
-        readChanges(execute, folder, since),
+        readChanges(execute, folder),
         readBranch(execute, folder),
         git(execute, folder, [...CAUTIOUS, "worktree", "list", "--porcelain", "-z"]),
     ]);
@@ -115,14 +99,14 @@ export async function readTrees(execute: Run, folder: string, since?: Since): Pr
         list
             .filter(({ path }) => path !== current.root)
             .map(async ({ path, branch }): Promise<Tree | undefined> => {
-                const changes = await readChanges(execute, path, since);
+                const changes = await readChanges(execute, path);
                 return changes && { name: basename(path), branch, changes };
             }),
     );
     return [
         { name: basename(current.root), branch: theirOne, changes: current },
         ...others.filter((tree) => tree !== undefined),
-    ].filter(({ changes }) => !changes.left);
+    ];
 }
 
 // The output of `git worktree list --porcelain -z`: each one's data, and an empty one after.
