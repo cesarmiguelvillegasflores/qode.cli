@@ -25,7 +25,7 @@ Before changing anything, the model has to size your request, and you see the re
 | | When | What happens |
 |---|---|---|
 | Small | One bounded change with a clear outcome: a fix, a text, a style, one element or one function | It is just done, with no plan or commit unless you ask |
-| Large | A new feature (user management, a cart, a search…), a migration or redesign, several parts that could be checked on their own, or requirements that could be lost | It says so, lists the requirements and steps, and opens a task document before changing files |
+| Large | A new feature (user management, a cart, a search…), a migration or redesign, several parts that could be checked on their own, or requirements that could be lost | It switches to [plan mode](modes-and-permissions.md#plan-mode), shows you the plan and, once you approve it, opens a task document before changing files |
 
 In doubt it treats the task as large: you can still work without a branch, or cancel. The number of files or lines does not decide it.
 
@@ -35,7 +35,9 @@ What the model is told is in the [`odd/`](../../../odd/README.md) folder of qode
 
 ## Large tasks
 
-Before changing anything, qode.cli asks you two things:
+qode.cli goes to plan mode by itself, also if you were in manual mode. The plan says what gets done and what stays out, the requirements and the steps. If something is not right, write it under the plan; when you approve it, you choose whether to carry it out in auto or manual mode. It does not go to plan mode while the conversation has another large task unfinished.
+
+Then, before changing anything, it asks you two things:
 
 1. **Where to work.** A new branch, `feat/<name>`, in its own folder next to the project (`<project>-worktrees/<name>`), or right here. With the branch, the conversation moves to that folder by itself, and your other work is left as it was.
 2. **When to commit.** After each task, or only when you ask.
@@ -50,8 +52,9 @@ Each large task has a file in your project, `odd/tasks/<name>.md`, that you can 
 
 | Section | What it holds |
 |---|---|
+| Plan | The plan you approved, with what is in and out |
 | Specs | What you asked for, in your words |
-| Tasks | The steps; each one done has the proof that it works |
+| Tasks | The steps of the plan, with their status; each one done has the proof that it works |
 | Risk | What the change could break |
 | Log | Decisions and blockers, for whoever continues |
 

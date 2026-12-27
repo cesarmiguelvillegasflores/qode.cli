@@ -90,3 +90,15 @@ test("the high risk mark is written once, and read in either language", () => {
         assert.equal(readDocument(marked).highRisk, true);
     }
 });
+
+test("the approved plan is a section of its own, whose headings and lists are not read as the document's", () => {
+    const plan = "# Export\n\n## Tasks\n\n- [ ] not a task\n\n## Tareas\n\n```sh\n# a comment\n```\n\n```\nnot closed";
+    const text = newDocument({ ...work, plan }, "en", DATE);
+    assert.match(text, /## Plan\n\n### Export\n\n### Tasks\n\n- \[ \] not a task\n\n### Tareas\n\n```sh\n# a comment\n```\n\n```\nnot closed\n```\n\n## Specs\n/);
+    assert.deepEqual(readDocument(text).tasks.map(({ title }) => title), work.tasks);
+
+    const changed = changeDocument(text, { updates: [{ step: 1, status: "completed", evidence: "seen" }], log: "done" }, DATE);
+    assert.match(changed, /- \[x\] T1 — Add the button\n  - Evidence: seen/);
+    assert.match(changed, /- \[ \] not a task/);
+    assert.match(changed, /- 2026-01-02: done\n$/);
+});

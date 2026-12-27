@@ -3,7 +3,7 @@ import { afterEach, test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { getKeybindings } from "@earendil-works/pi-tui";
 import { LANGUAGE_EVENT, LANGUAGES, setLanguage } from "../../src/shared/language.ts";
-import { MODE_STATUS, PLAN_TOOL, carryMode, currentMode, setMode } from "../../src/shared/mode.ts";
+import { MODE_STATUS, PLAN_MODE_EVENT, PLAN_TOOL, carryMode, currentMode, setMode } from "../../src/shared/mode.ts";
 import { PLAN_EVENT } from "../../src/shared/tasks.ts";
 import { QuestionView } from "../../src/shared/questionView.ts";
 import { modes } from "../../src/extensions/modes/index.ts";
@@ -74,6 +74,7 @@ function prepare({ mode = "tui", activeOnes = ["read", "edit"] } = {}) {
         commands,
         start,
         changeLanguage: () => subscribers.get(LANGUAGE_EVENT)!(),
+        askForPlan: () => subscribers.get(PLAN_MODE_EVENT)!(undefined),
         indicator: () => statuses.get(MODE_STATUS),
         press: (data: string) => key?.(data),
         listener: () => key !== undefined,
@@ -133,6 +134,14 @@ test("the plan tool is only active in plan", async () => {
     assert.deepEqual(m.status.activeOnes, ["read", "edit"]);
     assert.equal(currentMode(), "auto");
     assert.equal(m.tool().defaultActive, false);
+});
+
+test("another extension can put the session in plan mode", () => {
+    const m = prepare();
+    m.askForPlan();
+    assert.equal(currentMode(), "plan");
+    assert.deepEqual(m.status.activeOnes, ["read", "edit", PLAN_TOOL]);
+    assert.match(m.indicator()!, /plan/);
 });
 
 test("/mode without a name asks, and with an unknown one warns", async () => {

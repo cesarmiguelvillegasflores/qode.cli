@@ -19,6 +19,9 @@ export const HEADLESS_MODE: Mode = "manual";
 // With it the model presents its plan; it only exists for the model in plan mode.
 export const PLAN_TOOL = "present_plan";
 
+// Emitted through `pi.events` by the workflow, for `modes` to put the session in plan mode.
+export const PLAN_MODE_EVENT = "qode:enter-plan";
+
 // The `setStatus()` key with which the mode is shown below the chat.
 export const MODE_STATUS = "qode-mode";
 

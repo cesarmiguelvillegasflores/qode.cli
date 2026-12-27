@@ -180,9 +180,11 @@ export const TOPICS: readonly Topic[] = [
             "doubt it is large. This is enforced: the model sizes each request with a tool, shown in the " +
             "chat as Small task or Large task, and its edits and the commands that change something are " +
             "refused until it does, and for a large task until the document is open. If it sized it " +
-            "wrong, the user can say so. For a large one qode lists the requirements and steps before " +
-            "changing files and opens its task document, odd/tasks/<name>.md in the project, with the " +
-            "user's requirements in their words, the tasks with the evidence of each one done, the risk " +
+            "wrong, the user can say so. For a large one qode switches to plan mode by itself (unless " +
+            "another large task of the conversation is unfinished), presents scope, requirements and " +
+            "steps, and once the user approves them opens its task " +
+            "document, odd/tasks/<name>.md in the project, before changing files, with the " +
+            "approved plan, the user's requirements in their words, the tasks with the evidence of each one done, the risk " +
             "and a log; the TASKS panel follows it. When opening it, qode asks whether to create the " +
             "branch feat/<name> in its own worktree (the folder <project>-worktrees/<name>, next to the " +
             "project, where the conversation moves) or to work here, and whether to commit after each " +

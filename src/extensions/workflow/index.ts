@@ -4,7 +4,7 @@ import { ASK_EVENT } from "../../shared/ask.ts";
 import { userRulesSection } from "../../shared/guides.ts";
 import { readSetting, settingsPath } from "../../shared/settings.ts";
 import { LANGUAGE_EVENT, currentLanguage } from "../../shared/language.ts";
-import { MODE_EVENT, currentMode } from "../../shared/mode.ts";
+import { MODE_EVENT, PLAN_MODE_EVENT, PLAN_TOOL, currentMode } from "../../shared/mode.ts";
 import { SpeechBubble } from "../../shared/null/bubble.ts";
 import { completedCount } from "../../shared/tasks.ts";
 import { SUBAGENT_TOOL } from "../../shared/subagents.ts";
@@ -18,12 +18,13 @@ import type { MessageDetails } from "./command.ts";
 import { isDone, isName } from "./documents.ts";
 import type { Work } from "./documents.ts";
 import { isChange, newRequest, refusal } from "./gate.ts";
+import type { Size } from "./gate.ts";
 import { SKILLS_FOLDER, readRules } from "./methodology.ts";
 import { Reminder } from "./reminder.ts";
 import { documentLanguage, documentsInEnglish, saveDocumentsInEnglish, saveWorkflow, workflowEnabled } from "./setting.ts";
 import { sizeTaskTool } from "./size.ts";
 import { startWorkTool, updateWorkTool } from "./tools.ts";
-import type { Move } from "./tools.ts";
+import type { ApprovedPlan, Move } from "./tools.ts";
 import { listAllWorks, readRepository, rootOf } from "./worktree.ts";
 import { texts } from "./texts.ts";
 
@@ -44,6 +45,8 @@ export function workflow(pi: ExtensionAPI) {
     let pending: Move | undefined;
     let unfinished = false;
     let request = newRequest();
+    // Approved in this turn and without its document yet.
+    let approved: ApprovedPlan | undefined;
     let hasUI = false;
     const zones = new Map<string, Zone>();
     // What waits for the chat to open, on the cover.
@@ -85,6 +88,7 @@ export function workflow(pi: ExtensionAPI) {
 
     function adopt({ name, tasks }: WorkDetails) {
         current = name;
+        approved = undefined;
         unfinished = hasUnfinished(tasks);
         // It stays so for this request after its last task is done: the commit comes later.
         if (unfinished) {
@@ -139,8 +143,25 @@ export function workflow(pi: ExtensionAPI) {
         },
         canVerify: () => pi.getActiveTools().includes(SUBAGENT_TOOL),
         asks: () => pi.events.emit(ASK_EVENT, undefined),
+        approved: () => approved,
     };
-    pi.registerTool(sizeTaskTool((size) => (request.size = size)));
+
+    // A large task starts in plan mode, so that what the user approves is what gets written
+    // down. Not to go on with a work half done, whose plan is already in its document.
+    function sized(size: Size) {
+        request.size = size;
+        if (size !== "large" || unfinished || request.documented) {
+            return undefined;
+        }
+        if (approved) {
+            return "approved";
+        }
+        if (currentMode() !== "plan") {
+            pi.events.emit(PLAN_MODE_EVENT, undefined);
+        }
+        return currentMode() === "plan" ? "plan" : undefined;
+    }
+    pi.registerTool(sizeTaskTool(sized));
     pi.registerTool(startWorkTool(tools));
     pi.registerTool(updateWorkTool(tools));
 
@@ -158,8 +179,27 @@ export function workflow(pi: ExtensionAPI) {
         return reason ? { block: true, reason } : undefined;
     });
 
+    pi.on("tool_result", (event) => {
+        if (event.toolName !== PLAN_TOOL) {
+            return undefined;
+        }
+        const details = event.details as { approved?: unknown; steps?: string[] } | undefined;
+        const text = (event.input as { plan?: unknown }).plan;
+        if (!details?.approved || !details.steps || typeof text !== "string") {
+            return undefined;
+        }
+        approved = { text, steps: details.steps };
+        if (request.size !== "large") {
+            return undefined;
+        }
+        const next = `This is a large task: open it now with ${START_WORK_TOOL}, and the plan goes into its document.`;
+        return { content: [...event.content, { type: "text" as const, text: next }] };
+    });
+
     // Pi only allows switching sessions from a command.
     pi.on("agent_settled", () => {
+        // A plan left without a document is not the one of the next request.
+        approved = undefined;
         if (pending) {
             pi.sendUserMessage(`/${WORK_COMMAND} ${MOVE}`, { expandPromptTemplates: true });
         }
@@ -235,6 +275,7 @@ export function workflow(pi: ExtensionAPI) {
     pi.on("session_start", (event, ctx) => {
         hasUI = ctx.hasUI;
         pending = undefined;
+        approved = undefined;
         request = newRequest();
         recover(ctx);
         activate();

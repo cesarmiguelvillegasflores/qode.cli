@@ -1,4 +1,4 @@
-<!-- translation of odd/skills/qode-large-task/SKILL.md 8ce82df7af99 -->
+<!-- translation of odd/skills/qode-large-task/SKILL.md 522a1a5b60d1 -->
 ---
 name: qode-large-task
 description: El flujo completo de una tarea grande (una función nueva, una migración, varias partes), con su documento en odd/tasks/, su rama, commits, pruebas y cómo retomarla. Se lee antes de empezar o continuar una.
@@ -10,7 +10,7 @@ Una tarea grande lleva un documento, `odd/tasks/<nombre>.md`, para poder continu
 
 ## 1. Entender, antes de cambiar nada
 
-`qode_size_task` dijo que es grande. Hasta que su documento esté abierto no se puede cambiar nada: con leer y comandos de solo lectura basta.
+`qode_size_task` dijo que es grande, y qode pasó a modo plan. Hasta que el plan esté aprobado y el documento abierto no se puede cambiar nada: con leer y comandos de solo lectura basta.
 
 - Lee los archivos de contexto del proyecto y el código que toca la tarea. Averigua cómo se comprueba (scripts del paquete, Makefile, CI). Si la tarea es amplia, envía exploradores (`qode_subagent`), una pregunta concreta cada uno.
 - Ejecuta `git status` si es un repositorio. Un worktree nuevo parte del último commit: si la tarea se apoya en cambios sin confirmar, dilo antes de abrirla y recomienda hacer commit de ellos o trabajar aquí. Nunca hagas tú ese commit por tu cuenta.
@@ -19,24 +19,25 @@ Una tarea grande lleva un documento, `odd/tasks/<nombre>.md`, para poder continu
 
 ## 2. Acordar qué y cómo
 
-Escribe en tu respuesta, en breve:
+El plan dice, en breve y en el idioma del usuario:
 
-- Los requisitos: solo lo que el usuario pidió o eligió en una respuesta, y cómo se aceptará. Cita sus palabras exactas, textos, comandos y ejemplos. Nada se supone: si un requisito no es ninguna de las dos cosas, pregunta antes de escribirlo. Di en una línea qué queda fuera.
+- El alcance: qué se hace y qué queda fuera.
+- Los requisitos: solo lo que el usuario pidió o eligió en una respuesta, y cómo se aceptará. Cita sus palabras exactas, textos, comandos y ejemplos. Nada se supone: si un requisito no es ninguna de las dos cosas, pregunta antes de escribirlo.
 - Los pasos: cada uno deja algo que funciona y se puede comprobar, lo bastante pequeño para un commit. Un paso es un trozo de comportamiento con sus pruebas, como «iniciar sesión», no una capa como «escribir los estilos» o «probarlo todo».
 
-En modo plan, preséntalos con `present_plan` y sigue cuando se apruebe.
+Preséntalo con `present_plan` y sigue cuando se apruebe. qode escribe el plan aprobado en el documento de la tarea y toma sus pasos como tareas, así que haz que el plan se entienda solo. Si no estás en modo plan y no tienes `present_plan`, escríbelo en tu respuesta y espera la aprobación.
 
 ## 3. Abrirla
 
 Llama a `qode_start_work` una vez, antes del primer cambio:
 
 - `name`: unas pocas palabras con guiones, como `user-management`.
-- `requirements` y `tasks`: los del paso 2.
+- `requirements` y `tasks`: los del paso 2. Con un plan aprobado, sus pasos son las tareas.
 - `worktree`: false si las instrucciones del proyecto dicen que se trabaje en la rama actual.
 
 El usuario elige entre una rama nueva en su propio worktree y trabajar aquí, y cuándo hacer commit. Si cancela, para y espera. Si la herramienta dice que la conversación se está mudando, para: seguirás en la carpeta nueva.
 
-Si no tienes la herramienta (sin interfaz, o modo plan), no escribas el documento a mano: di lo que harías.
+En modo plan la herramienta no está hasta que se aprueba el plan. Sin interfaz no hay herramienta: escribe tú `odd/tasks/<nombre>.md`, con la forma que se muestra abajo.
 
 ## 4. Trabajar un paso cada vez
 
@@ -73,7 +74,7 @@ Los pasos pequeños, y los que dependen unos de otros, los haces tú.
 
 ## Retomar
 
-Lee primero el documento entero y comprueba lo que hay de verdad (`git status`, `git log`, los archivos) antes de fiarte de una marca. Sigue con el siguiente paso sin terminar.
+Lee primero el documento entero y comprueba lo que hay de verdad (`git status`, `git log`, los archivos) antes de fiarte de una marca. Sigue con el siguiente paso sin terminar. Su plan ya se aprobó: no lo pidas otra vez.
 
 ## El documento
 
@@ -85,6 +86,10 @@ Lee primero el documento entero y comprueba lo que hay de verdad (`git status`, 
 - Objetivo: Administrar los usuarios desde la página
 - Rama: feat/user-management
 - Commits: tras cada tarea
+
+## Plan
+
+(el plan aprobado, como lo vio el usuario)
 
 ## Especificaciones
 

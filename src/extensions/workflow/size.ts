@@ -41,9 +41,19 @@ const NEXT = {
         "Large task: change nothing yet. Read the qode-large-task skill, list the requirements and steps to the " +
         "user, and open it with qode_start_work. If it is part of a task document you are already working on, " +
         "add it there with qode_update_work instead.",
+    plan:
+        "Large task: change nothing yet. qode is in plan mode. Read the qode-large-task skill, settle the " +
+        "scope with the user, and present what stays in and out, the requirements and the steps with " +
+        "present_plan. Once it is approved, open the work with qode_start_work.",
+    approved:
+        "Large task, and its plan is already approved: do not ask for it again, open the work with " +
+        "qode_start_work.",
 };
 
-export function sizeTaskTool(sized: (size: Size) => void) {
+// What is left to do before a large task can start: present its plan, or only open it.
+export type Planning = "plan" | "approved" | undefined;
+
+export function sizeTaskTool(sized: (size: Size) => Planning | void) {
     return defineTool<ReturnType<typeof parameters>, SizeDetails>({
         name: SIZE_TOOL,
         label: "Size the task",
@@ -61,8 +71,9 @@ export function sizeTaskTool(sized: (size: Size) => void) {
         async execute(_id, params) {
             const reasons = NAMES.filter((name) => params[name] === true);
             const size: Size = reasons.length > 0 ? "large" : "small";
-            sized(size);
-            return { content: [{ type: "text", text: NEXT[size] }], details: { size, reasons } };
+            const planning = sized(size);
+            const next = NEXT[planning ?? size];
+            return { content: [{ type: "text", text: next }], details: { size, reasons } };
         },
         renderCall: () => new Container(),
         renderResult(result, _options, theme) {

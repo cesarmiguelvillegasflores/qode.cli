@@ -10,6 +10,7 @@ type Section = "specs" | "tasks" | "risk" | "log";
 // The headings and labels, in the language the document is written in. Reading accepts both.
 const WORDS = {
     en: {
+        plan: "Plan",
         specs: "Specs",
         tasks: "Tasks",
         risk: "Risk",
@@ -28,6 +29,7 @@ const WORDS = {
         unverified: "Closed without a verifier, by the user's choice, although its risk is high.",
     },
     es: {
+        plan: "Plan",
         specs: "Requisitos",
         tasks: "Tareas",
         risk: "Riesgo",
@@ -60,6 +62,8 @@ export interface NewWork {
     eachTask: boolean;
     requirements: readonly string[];
     tasks: readonly string[];
+    // The one the user approved, as it was shown to them.
+    plan?: string | undefined;
 }
 
 export interface Change {
@@ -96,6 +100,19 @@ function item(prefix: string, text: string) {
     return [`${prefix}${first}`, ...rest.map((line) => (line === "" ? "" : `  ${line}`))];
 }
 
+// The plan inside a section: its titles go below the document's, and a code block left open is
+// closed, so that nothing of it reads as a section or hides the ones after it.
+function quoted(plan: string) {
+    let fenced = false;
+    const lines = plan.trim().split(/\r?\n/).map((line) => {
+        if (/^(```|~~~)/.test(line)) {
+            fenced = !fenced;
+        }
+        return fenced ? line : line.replace(/^#{1,2}(?=\s|$)/, "###");
+    });
+    return fenced ? [...lines, "```"] : lines;
+}
+
 export function newDocument(work: NewWork, language: Language, date: string) {
     const w = WORDS[language];
     return [
@@ -105,6 +122,7 @@ export function newDocument(work: NewWork, language: Language, date: string) {
         ...(work.branch ? [`- ${w.branch}: ${work.branch}`] : []),
         `- ${w.commits}: ${work.eachTask ? w.eachTask : w.whenAsked}`,
         "",
+        ...(work.plan?.trim() ? [`## ${w.plan}`, "", ...quoted(work.plan), ""] : []),
         `## ${w.specs}`,
         "",
         ...work.requirements.flatMap((text, i) => item(`- S${i + 1}. `, text)),
@@ -150,7 +168,8 @@ function findSection(lines: readonly string[], section: Section) {
 
 // The language a document is written in, by its tasks heading.
 function languageOf(lines: readonly string[]): Language {
-    return lines.some((line) => line.trim() === `## ${WORDS.es.tasks}`) ? "es" : "en";
+    const tasks = findSection(lines, "tasks");
+    return tasks && lines[tasks.start - 1]!.includes(WORDS.es.tasks) ? "es" : "en";
 }
 
 // Where each task is, with its further (indented) lines.

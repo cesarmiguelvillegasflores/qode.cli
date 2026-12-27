@@ -35,7 +35,7 @@
 
 ## Modes
 
-**Modes** (`src/extensions/modes/`) are plan, manual and auto. Shift+Tab (`MODE_KEY`, read like the thinking keys) or `/mode [name]` changes the one in `src/shared/mode.ts`, process state that the permissions extension reads on each call. Every `session_start` returns to auto (`INITIAL_MODE`), whatever the last one was in.
+**Modes** (`src/extensions/modes/`) are plan, manual and auto. Shift+Tab (`MODE_KEY`, read like the thinking keys) or `/mode [name]` changes the one in `src/shared/mode.ts`, process state that the permissions extension reads on each call. Every `session_start` returns to auto (`INITIAL_MODE`), whatever the last one was in. Another extension asks for plan mode with `PLAN_MODE_EVENT` (the workflow, for a large task, see `workflow.md`); nothing asks to leave it: only the user does, by approving a plan or changing the mode.
 
 - The mode is shown with `setStatus()` (`MODE_STATUS`); `chat/footer.ts` draws it first in the line below the chat, and `chat` publishes its zone, `mode`, for the welcome and the help.
 - `plan.ts` is `present_plan`, the tool the model ends a plan with. It is active only in plan mode, and the mode's instructions are its description and `promptGuidelines`, so they enter and leave the prompt with it, even halfway through a turn. Approving changes the mode and the agent goes on in the same turn. Its question is the one of `ask_user` (`src/shared/questionView.ts`) with auto, manual and a row to write in: what is written goes back to the model, which revises the plan and presents it again; Esc returns `terminate: true`, which stops it. Over RPC the row is an option that opens `ui.input`. What the model reads is in English and not translated.

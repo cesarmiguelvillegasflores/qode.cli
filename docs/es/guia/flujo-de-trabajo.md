@@ -25,7 +25,7 @@ Antes de cambiar nada, el modelo tiene que medir tu petición, y ves el resultad
 | | Cuándo | Qué pasa |
 |---|---|---|
 | Pequeña | Un cambio acotado con un resultado claro: un arreglo, un texto, un estilo, un elemento o una función | Se hace sin más, sin plan ni commit salvo que lo pidas |
-| Grande | Una funcionalidad nueva (gestionar usuarios, un carrito, un buscador…), una migración o rediseño, varias partes que se pueden comprobar por separado o requisitos que se podrían perder | Lo avisa, enumera los requisitos y los pasos, y abre un documento de tarea antes de cambiar archivos |
+| Grande | Una funcionalidad nueva (gestionar usuarios, un carrito, un buscador…), una migración o rediseño, varias partes que se pueden comprobar por separado o requisitos que se podrían perder | Pasa a [modo plan](modos-y-permisos.md#modo-plan), te enseña el plan y, cuando lo apruebas, abre un documento de tarea antes de cambiar archivos |
 
 Ante la duda la trata como grande: puedes seguir trabajando sin rama, o cancelar. El número de archivos o de líneas no lo decide.
 
@@ -35,7 +35,9 @@ Lo que se le explica al modelo está en la carpeta [`odd/`](../../../odd/README.
 
 ## Tareas grandes
 
-Antes de cambiar nada, qode.cli te pregunta dos cosas:
+qode.cli pasa solo a modo plan, también si estabas en manual. El plan dice qué se hace y qué queda fuera, los requisitos y los pasos. Si algo no está bien, escríbelo debajo del plan; al aprobarlo eliges si se ejecuta en modo auto o manual. No pasa a modo plan mientras la conversación tenga otra tarea grande sin terminar.
+
+Después, antes de cambiar nada, te pregunta dos cosas:
 
 1. **Dónde trabajar.** En una rama nueva, `feat/<nombre>`, con su propia carpeta junto al proyecto (`<proyecto>-worktrees/<nombre>`), o aquí mismo. Con la rama, la conversación se muda sola a esa carpeta, y lo demás que tengas queda como estaba.
 2. **Cuándo hacer commit.** Al terminar cada tarea, o solo cuando lo pidas.
@@ -50,8 +52,9 @@ Cada tarea grande tiene un archivo en tu proyecto, `odd/tasks/<nombre>.md`, que 
 
 | Sección | Qué guarda |
 |---|---|
+| Plan | El plan que aprobaste, con lo que entra y lo que no |
 | Requisitos | Lo que pediste, con tus palabras |
-| Tareas | Los pasos; cada uno hecho lleva la prueba de que funciona |
+| Tareas | Los pasos del plan, con su estado; cada uno hecho lleva la prueba de que funciona |
 | Riesgo | Lo que el cambio podría romper |
 | Registro | Decisiones y bloqueos, para quien lo continúe |
 

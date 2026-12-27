@@ -30,7 +30,8 @@ const APPROVED: Record<Exclude<Mode, "plan">, string> = {
         "each change and command. Carry out the plan now.",
     auto:
         "The user approved the plan. Plan mode is off and auto mode is on: edits inside the project " +
-        "need no permission, commands still ask. Carry out the plan now.",
+        "need no permission, and commands that change something are reviewed without asking the user. " +
+        "Carry out the plan now.",
 };
 
 // The modes to carry out the plan in, or else what to improve in it, written in the last row.
@@ -132,8 +133,8 @@ function createParameters() {
     return Type.Object({
         plan: Type.String({
             description:
-                "The plan, in Markdown and in the user's language: what will change and why, the files " +
-                "involved, the steps in order and how to check the result. Concise, with no code dumps " +
+                "The plan, in Markdown and in the user's language: what will change and why, what stays " +
+                "out, the files involved, the steps in order and how to check the result. Concise, with no code dumps " +
                 "and no title: the user already sees it under «Plan»",
         }),
         steps: Type.Array(Type.String(), {

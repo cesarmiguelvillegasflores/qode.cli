@@ -21,6 +21,12 @@ import { texts } from "./texts.ts";
 
 // What the model reads is in English and is not translated.
 
+// The plan the user approved and has no document yet.
+export interface ApprovedPlan {
+    text: string;
+    steps: string[];
+}
+
 export interface Move {
     // The folder the conversation goes to.
     folder: string;
@@ -35,6 +41,7 @@ export interface WorkToolOptions {
     run: Run;
     documentLanguage: () => Language;
     today: () => string;
+    approved?: () => ApprovedPlan | undefined;
     // The name of the work of this session.
     current: () => string | undefined;
     // The session works on this one now, with these tasks.
@@ -151,12 +158,17 @@ export function startWorkTool(options: WorkToolOptions) {
             const eachTask = commits === t.eachTask;
             const branch = branched ? branchOf(name) : repository?.branch;
             const language = options.documentLanguage();
-            const text = newDocument({ title, objective, branch, eachTask, requirements, tasks }, language, options.today());
+            // What the user approved is what gets done: its steps are the tasks.
+            const plan = options.approved?.();
+            const work = { title, objective, branch, eachTask, requirements, tasks: plan?.steps ?? tasks, plan: plan?.text };
+            const text = newDocument(work, language, options.today());
             const path = writeText(folder, name, text, { isNew: true });
             const details: WorkDetails = { name, tasks: readDocument(text).tasks };
             options.adopt(details);
 
-            const note = `Task document: ${path}. ${eachTask ? COMMITS.each : COMMITS.asked}`;
+            const note =
+                `Task document: ${path}. ${eachTask ? COMMITS.each : COMMITS.asked}` +
+                (plan ? " It holds the approved plan, and its tasks are the plan's steps." : "");
             if (branched) {
                 options.move({ folder: sameFolderIn(root, ctx.cwd, folder), branch: branchOf(name), title, details });
                 return {

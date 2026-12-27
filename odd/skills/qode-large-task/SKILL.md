@@ -9,7 +9,7 @@ A large task gets a document, `odd/tasks/<name>.md`, so that it can be continued
 
 ## 1. Understand, before changing anything
 
-`qode_size_task` said it is large. Until its document is open, nothing can be changed: reading and read-only commands are all you need.
+`qode_size_task` said it is large, and qode switched to plan mode. Until the plan is approved and the document open, nothing can be changed: reading and read-only commands are all you need.
 
 - Read the project's context files and the code the task touches. Find how it is checked (package scripts, Makefile, CI). For a wide task, send explorers (`qode_subagent`), one concrete question each.
 - Run `git status` if it is a repository. A new worktree starts from the last commit: if the task builds on changes that are not committed, say so before opening it and recommend committing them or working here. Never commit them on your own.
@@ -18,24 +18,25 @@ A large task gets a document, `odd/tasks/<name>.md`, so that it can be continued
 
 ## 2. Agree on what and how
 
-Write in your reply, briefly:
+The plan says, briefly and in the user's language:
 
-- The requirements: only what the user asked or chose in an answer, and how it will be accepted. Quote their exact words, texts, commands and examples. Nothing is assumed: if a requirement is neither, ask before writing it. Say in one line what stays out.
+- The scope: what gets done and what stays out.
+- The requirements: only what the user asked or chose in an answer, and how it will be accepted. Quote their exact words, texts, commands and examples. Nothing is assumed: if a requirement is neither, ask before writing it.
 - The steps: each leaves something that works and can be checked, small enough for one commit. A step is a piece of behavior with its tests, such as "sign in", not a layer such as "write the styles" or "test everything".
 
-In plan mode, present them with `present_plan`, and go on once it is approved.
+Present it with `present_plan` and go on once it is approved. qode writes the approved plan into the task document and takes its steps as the tasks, so make the plan readable on its own. If you are not in plan mode and have no `present_plan`, write it in your reply and wait for approval.
 
 ## 3. Open it
 
 Call `qode_start_work` once, before the first change:
 
 - `name`: a few words with dashes, such as `user-management`.
-- `requirements` and `tasks`: the ones of step 2.
+- `requirements` and `tasks`: the ones of step 2. With an approved plan, its steps are the tasks.
 - `worktree`: false if the project's instructions say to work on the current branch.
 
 The user chooses between a new branch in its own worktree and working here, and when to commit. If they cancel, stop and wait. If the tool says the conversation is moving, stop: you will go on in the new folder.
 
-If you don't have the tool (no interface, or plan mode), don't write the document by hand: say what you would do.
+In plan mode the tool is not there until the plan is approved. Without an interface there is no tool: write `odd/tasks/<name>.md` yourself, with the shape shown below.
 
 ## 4. Work one step at a time
 
@@ -72,7 +73,7 @@ Small steps, and steps that depend on each other, you do yourself.
 
 ## Resuming
 
-Read the whole document first, then check what is really there (`git status`, `git log`, the files) before trusting a mark. Continue with the next unfinished step.
+Read the whole document first, then check what is really there (`git status`, `git log`, the files) before trusting a mark. Continue with the next unfinished step: its plan was already approved, so don't ask for it again.
 
 ## The document
 
@@ -84,6 +85,10 @@ Read the whole document first, then check what is really there (`git status`, `g
 - Objective: Administer the users from the page
 - Branch: feat/user-management
 - Commits: after each task
+
+## Plan
+
+(the approved plan, as the user saw it)
 
 ## Specs
 

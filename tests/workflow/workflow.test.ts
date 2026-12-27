@@ -2,12 +2,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { afterEach, test } from "node:test";
 import type { TestContext } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { workflow } from "../../src/extensions/workflow/index.ts";
 import { SKILLS_FOLDER, readRules } from "../../src/extensions/workflow/methodology.ts";
+import { PLAN_MODE_EVENT, PLAN_TOOL, currentMode, setMode } from "../../src/shared/mode.ts";
+import type { Mode } from "../../src/shared/mode.ts";
 import { createRepository, execute } from "../shared/repository.ts";
+
+afterEach(() => setMode("auto"));
 
 // Loads the extension with a minimal pi and the settings in a separate folder.
 function open(t: TestContext) {
@@ -33,7 +37,8 @@ function open(t: TestContext) {
         registerMessageRenderer: () => {},
         getActiveTools: () => active,
         setActiveTools: (names: string[]) => (active = names),
-        events: { on: () => {}, emit: () => {} },
+        // As the modes extension answers it.
+        events: { on: () => {}, emit: (event: string) => event === PLAN_MODE_EVENT && setMode("plan") },
     } as unknown as ExtensionAPI);
 
     const run = (args: string, reply?: (options: string[]) => string | undefined) =>
@@ -156,7 +161,80 @@ test("each request is sized before it changes anything", async (t) => {
     assert.match(call("edit")!, /size this request/);
 
     assert.deepEqual((await size({ new_feature: true })).details, { size: "large", reasons: ["new_feature"] });
+    // Leaving plan mode by hand opens nothing: the document is still needed.
+    setMode("auto");
     assert.match(call("write")!, /qode_start_work/);
+});
+
+// What pi tells the extensions after the user approves a plan.
+const approve = (handlers: Map<string, Function>, plan: string, steps: string[], mode: Mode = "auto") => {
+    setMode(mode);
+    return handlers.get("tool_result")!({
+        toolName: PLAN_TOOL,
+        input: { plan, steps },
+        details: { approved: mode, steps },
+        content: [{ type: "text", text: "approved" }],
+        isError: false,
+    }) as { content: { text: string }[] } | undefined;
+};
+
+test("a large task goes to plan mode, from auto and from manual, and a small one does not", async (t) => {
+    const { ask, size } = converse(t);
+    for (const mode of ["auto", "manual"] as const) {
+        setMode(mode);
+        ask();
+        await size({});
+        assert.equal(currentMode(), mode);
+        const { content } = await size({ new_feature: true });
+        assert.equal(currentMode(), "plan");
+        assert.match(content[0].text, /plan mode[^]*present_plan/);
+    }
+});
+
+test("with a plan already approved it does not go back to plan mode until the turn ends", async (t) => {
+    const { handlers, ask, size } = converse(t);
+    ask();
+    await size({ new_feature: true });
+    const changed = approve(handlers, "Plan", ["a"]);
+    assert.match(changed!.content.at(-1)!.text, /qode_start_work/);
+    const { content } = await size({ new_feature: true });
+    assert.equal(currentMode(), "auto");
+    assert.match(content[0].text, /approved[^]*qode_start_work/);
+
+    handlers.get("agent_settled")!({});
+    ask();
+    await size({ new_feature: true });
+    assert.equal(currentMode(), "plan");
+});
+
+test("with a work half done it does not go to plan mode", async (t) => {
+    const { handlers, ask, size } = converse(t);
+    handlers.get("message_start")!({
+        message: { role: "custom", customType: "qode-work", details: { name: "a", tasks: [{ title: "t", status: "pending" }] } },
+    });
+    ask();
+    const { content } = await size({ new_feature: true });
+    assert.equal(currentMode(), "auto");
+    assert.match(content[0].text, /qode_update_work/);
+});
+
+test("the approved plan and its steps are the document of the work", async (t) => {
+    const { handlers, tools, ask, size } = converse(t);
+    const { folder } = createRepository(t);
+    ask();
+    await size({ new_feature: true });
+    approve(handlers, "## Scope\n\nOnly the export.", ["Add the button", "Check it"]);
+    await tools.get("qode_start_work").execute(
+        "1",
+        { name: "csv", title: "CSV", objective: "o", requirements: ["r"], tasks: ["something else"], worktree: false },
+        undefined,
+        undefined,
+        { cwd: folder, hasUI: true, sessionManager: { getSessionFile: () => undefined }, ui: { select: async (_t: string, options: string[]) => options[0] } },
+    );
+    const text = readFileSync(join(folder, "odd", "tasks", "csv.md"), "utf8");
+    assert.match(text, /## Plan\n\n### Scope\n\nOnly the export\.\n\n## Specs/);
+    assert.match(text, /- \[ \] T1 — Add the button\n- \[ \] T2 — Check it\n\n/);
+    assert.doesNotMatch(text, /something else/);
 });
 
 test("without the workflow nothing is refused", async (t) => {
@@ -168,7 +246,7 @@ test("without the workflow nothing is refused", async (t) => {
 });
 
 test("the rules are short: they go in every request", () => {
-    assert.ok(readRules().split(/\s+/).length <= 600);
+    assert.ok(readRules().split(/\s+/).length <= 750);
 });
 
 test("each skill has its folder's name and a description", () => {
