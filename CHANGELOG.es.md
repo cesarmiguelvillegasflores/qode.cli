@@ -26,6 +26,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ### Cambiado
 
+- pi pasa a 1.12.0, que corrige una denegación de servicio al leer rangos de versiones (`semver`).
 - Junto a «Tarea pequeña» o «Tarea grande», el modelo dice ahora por qué lo decidió.
 - Una tarea grande empieza sola en modo plan, también desde manual, y el plan que apruebas queda escrito en su documento de tarea, con los pasos del plan como tareas.
 - Las reglas del flujo de trabajo dicen qué hacer cuando falta una herramienta y dan ejemplos de tareas pequeñas y grandes.

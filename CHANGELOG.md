@@ -26,6 +26,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Changed
 
+- pi is now 1.12.0, which fixes a denial of service in how it reads version ranges (`semver`).
 - Next to «Small task» or «Large task», the model now says why it decided so.
 - A large task starts in plan mode by itself, also from manual mode, and the plan you approve is written into its task document, whose tasks are the plan's steps.
 - The workflow's rules say what to do when a tool is missing and give examples of small and large tasks.
