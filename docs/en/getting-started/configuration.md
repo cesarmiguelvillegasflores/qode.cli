@@ -11,6 +11,10 @@ qode.cli uses pi's agent directory, `~/.pi/agent`, or the one in `PI_CODING_AGEN
 | `qode.json` | The language (`/language`), the editor (`/editor`), your [model profiles](../guide/workflow.md#models-for-each-role) and whether you have seen the welcome |
 | `qode-usage.json` | The last known usage of your plans, so the top bar shows it as soon as qode.cli opens |
 | `qode-permissions.json` | The permissions you saved, per project, and the rules that forbid |
+| `mcp.json` | Your [MCP servers](../learn/mcp.md) |
+| `qode-keys/` | The keys of the servers that only take a key, unencrypted, readable only by your user |
+| `qode-rules.md` | Your [own rules](../guide/workflow.md), sent with every request |
+| `qode-sounds/` | The sound files, written by qode.cli |
 
 Sessions are saved there too, unless you start with `--no-session`.
 

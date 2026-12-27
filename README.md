@@ -9,6 +9,8 @@
 
 </div>
 
+qode.cli is a [pi](https://github.com/earendil-works/pi)-native workspace for AI-assisted development, bringing parallel coding agents, live tasks, Git diffs, permission controls, skills, MCP servers and plugins into one terminal interface. Powered by [Organic Driven Development (ODD)](docs/en/learn/odd.md).
+
 **AI writes code faster than you can understand it. With qode.cli, you don't fall behind.**
 
 Ask for what you need and qode.cli builds it in your project, from the terminal. Then null, its guide, walks you through the changes and explains what the AI did in each part. Some lines you don't understand? Select them and ask. You move at the speed of AI, and the code is still yours.
@@ -104,6 +106,18 @@ The side panels show what is running in the background, such as a local server, 
 
 A small change is just done. A large one is announced and its steps are agreed with you; it gets a task document with your requirements and, if you want, its own branch and folder, so you can continue it another day with `/qode:work`. Either way it is checked before saying it is done, and it ends with what is pending and its risk. It can send subagents: explorers that read, writers for separate parts, a verifier for risky changes and, with `/qode:review`, four reviewers. With `/qode:profiles` each one, and your agent, can use its own model. `/qode:workflow` turns it off. [Workflow](docs/en/guide/workflow.md)
 
+### Skills, MCP servers and plugins, from inside
+
+`Alt+E` shows yours, to turn off or remove, and what you can get: add an MCP server with `Enter` (your browser opens if it needs your account), install a skill after reading it, or search plugins. A skill that writes skills comes included. [Skills](docs/en/learn/skills.md) · [MCP servers](docs/en/learn/mcp.md) · [Extensions](docs/en/learn/extensions.md)
+
+### The documentation, in the terminal
+
+`Alt+H` shows these same pages without leaving qode.cli, in your language, including what ODD, a skill or an MCP server is.
+
+### Comfortable to use
+
+Dictate with your voice (`Alt+M`), transcribed on your computer. Paste an image and see it before sending it. It sounds when it asks you something or finishes. The up arrow recalls what you wrote in earlier sessions. And after a plan you decide: carry it out, or say what to improve.
+
 ### Permissions and modes
 
 `Shift+Tab` changes how much freedom the agent has:
@@ -132,6 +146,9 @@ Time, tools, cost and tokens, and the command to resume where you were. [Session
 | `Shift+Tab` | Switch mode |
 | `Ctrl+R` | Review the changes |
 | `Alt+R` | Sessions |
+| `Alt+E` | Skills, MCP servers and plugins |
+| `Alt+H` | The documentation |
+| `Alt+W` | The subagents |
 | `Esc` | Stop the agent |
 | `Ctrl+D` | Exit |
 
@@ -159,6 +176,7 @@ Issues and suggestions are welcome [on GitHub](https://github.com/cesarmiguelvil
 ## Credits
 
 - [pi](https://github.com/earendil-works/pi) by Earendil Works (MIT), on which qode.cli is built.
+- The bundled `skill-creator` skill is by Anthropic (Apache 2.0).
 - Except for its own two, the themes are adaptations of the palettes of Catppuccin, Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine and Tokyo Night, all credit to their authors.
 
 ## License

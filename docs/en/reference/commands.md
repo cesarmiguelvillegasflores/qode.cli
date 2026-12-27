@@ -28,6 +28,7 @@ Type `/` in the chat, or press `Ctrl+P` to search them.
 | `/qode:skills` | Your [skills](../learn/skills.md), and more to install |
 | `/qode:mcp` | Your [MCP servers](../learn/mcp.md), and more to add |
 | `/qode:plugins` | Your [plugins and extensions](../learn/extensions.md), and more to install |
+| `/qode:addons` | The three above, the one you left open (`Alt+E`) |
 | `/qode:sound [on\|off]` | The [sounds](../guide/customization.md#sounds) when the agent asks or finishes |
 | `/clear` | New, empty chat (the previous one stays saved) |
 | `/help [topic]` | Learn with null |

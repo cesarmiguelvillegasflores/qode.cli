@@ -31,7 +31,7 @@ node --test tests/permissions/paths.test.ts   # a single test file
 node src/cli.ts                              # run qode.cli from the repository
 ```
 
-There is no build step or linter. Before sending a change, make sure that the typecheck and the tests pass. GitHub also runs them on Linux, macOS and Windows for each pull request.
+Nothing needs building to develop (only the npm package is built, by `npm pack`), and there is no linter. Before sending a change, make sure that the typecheck and the tests pass. GitHub also runs them on Linux, macOS and Windows for each pull request.
 
 ## Architecture
 

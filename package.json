@@ -1,7 +1,7 @@
 {
     "name": "qode.cli",
-    "version": "0.5.0",
-    "description": "A coding agent and harness for the terminal, built on pi: permissions, subagents, a workflow for large tasks, and skills, MCP servers and plugins from its own screens",
+    "version": "0.6.0",
+    "description": "A pi-native workspace for AI-assisted development: parallel coding agents, live tasks, Git diffs explained, permission modes, and skills, MCP servers and plugins, in one terminal interface. Powered by Organic Driven Development (ODD).",
     "keywords": [
         "coding-agent",
         "harness",

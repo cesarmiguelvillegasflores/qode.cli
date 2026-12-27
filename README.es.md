@@ -9,6 +9,8 @@
 
 </div>
 
+qode.cli es un espacio de trabajo nativo de [pi](https://github.com/earendil-works/pi) para programar con IA: reúne agentes en paralelo, tareas en vivo, cambios de Git, control de permisos, skills, servidores MCP y plugins en una sola interfaz de terminal. Impulsado por [Organic Driven Development (ODD)](docs/es/aprender/odd.md).
+
 **La IA escribe código más rápido de lo que puedes entenderlo. Con qode.cli no te quedas atrás.**
 
 Pídele lo que necesitas y qode.cli lo programa en tu proyecto, desde la terminal. Después, null, su guía, recorre los cambios contigo y te explica qué hizo la IA en cada parte. ¿Hay unas líneas que no entiendes? Señálalas y pregúntale. Así avanzas al ritmo de la IA y el código sigue siendo tuyo.
@@ -104,6 +106,18 @@ Los paneles laterales muestran lo que sigue en segundo plano, como un servidor l
 
 Un cambio pequeño se hace sin más. Uno grande se avisa y sus pasos se acuerdan contigo; tiene un documento de tarea con tus requisitos y, si quieres, su propia rama y carpeta, para continuarlo otro día con `/qode:work`. En los dos casos se comprueba antes de decir que está listo, y termina con lo pendiente y su riesgo. Puede enviar subagentes: exploradores que leen, escritores para partes separadas, un verificador para cambios delicados y, con `/qode:review`, cuatro revisores. Con `/qode:profiles` cada uno, y tu agente, puede usar su propio modelo. `/qode:workflow` lo apaga. [Flujo de trabajo](docs/es/guia/flujo-de-trabajo.md)
 
+### Skills, servidores MCP y plugins, desde dentro
+
+`Alt+E` muestra los tuyos, para apagarlos o quitarlos, y lo que puedes añadir: un servidor MCP con `Enter` (se abre tu navegador si necesita tu cuenta), una skill después de leerla, o plugins que busques. Trae incluida una skill que crea skills. [Skills](docs/es/aprender/skills.md) · [Servidores MCP](docs/es/aprender/mcp.md) · [Extensiones](docs/es/aprender/extensiones.md)
+
+### La documentación, en la terminal
+
+`Alt+H` muestra estas mismas páginas sin salir de qode.cli, en tu idioma, incluido qué es ODD, una skill o un servidor MCP.
+
+### Cómodo de usar
+
+Dicta con la voz (`Alt+M`), transcrita en tu computadora. Pega una imagen y la ves antes de enviarla. Suena cuando te pregunta algo o termina. La flecha arriba recupera lo que escribiste en sesiones anteriores. Y después de un plan decides: ejecutarlo, o decir qué mejorar.
+
 ### Permisos y modos
 
 `Shift+Tab` cambia cuánta libertad tiene el agente:
@@ -132,6 +146,9 @@ Tiempo, herramientas, costo y tokens, y el comando para seguir donde estabas. [S
 | `Shift+Tab` | Cambiar de modo |
 | `Ctrl+R` | Revisar los cambios |
 | `Alt+R` | Sesiones |
+| `Alt+E` | Skills, servidores MCP y plugins |
+| `Alt+H` | La documentación |
+| `Alt+W` | Los subagentes |
 | `Esc` | Detener al agente |
 | `Ctrl+D` | Salir |
 
@@ -159,6 +176,7 @@ Los avisos de errores y las sugerencias son bienvenidos [en GitHub](https://gith
 ## Créditos
 
 - [pi](https://github.com/earendil-works/pi), de Earendil Works (MIT), sobre el que está construido qode.cli.
+- La skill `skill-creator` incluida es de Anthropic (Apache 2.0).
 - Salvo los dos propios, los temas son adaptaciones de las paletas de Catppuccin, Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine y Tokyo Night; todo el mérito es de sus autores.
 
 ## Licencia

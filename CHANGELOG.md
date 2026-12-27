@@ -6,8 +6,11 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
 ### Added
 
+- qode.cli is ready to be installed as an npm package: it carries only what running it needs, already built, with the tested version of pi, and each release is published in the repository's Packages section.
 - The agent searches the web (through Exa, no account needed) and reads web pages. Reading a page asks, or is reviewed in auto mode. If you already have `web_search` or `web_fetch` tools, yours are used.
 - In `/help`, «Skills», «MCP servers» and «Extensions and packages» open their own list: what they are, how to install or create them, null's lesson, and yours.
 - Screens for skills (`/qode:skills`), MCP servers (`/qode:mcp`) and plugins (`/qode:plugins`), switched with `Tab` (`Alt+E`): yours, to turn off or remove, and below what you can get.
@@ -135,6 +138,7 @@ The first version: a chat with an AI model in the terminal.
 - Interactive chat connected to an AI model, with `/help` and `/tools`.
 - Tools to read the files of the project.
 
+[0.6.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.3.0...v0.4.0

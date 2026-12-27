@@ -18,7 +18,7 @@ qode.cli follows [semantic versioning](https://semver.org/). While it starts wit
 1. The version goes up in `package.json`, with its section in `CHANGELOG.md` and `CHANGELOG.es.md`.
 2. The tests pass on Linux, macOS and Windows.
 3. `dev` is published in `main`, and that commit gets the tag `vX.Y.Z`.
-4. GitHub creates the release from the tag, with the text of the changelog.
+4. GitHub creates the release from the tag, with the text of the changelog, and publishes that version in the repository's Packages section.
 
 ---
 

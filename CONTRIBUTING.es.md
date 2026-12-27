@@ -31,7 +31,7 @@ node --test tests/permissions/paths.test.ts   # un solo archivo de pruebas
 node src/cli.ts                              # ejecutar qode.cli desde el repositorio
 ```
 
-No hay paso de compilación ni linter. Antes de enviar un cambio, comprueba que pasan la revisión de tipos y las pruebas. GitHub también las ejecuta en Linux, macOS y Windows en cada pull request.
+Para desarrollar no hay que compilar nada (solo se compila el paquete de npm, con `npm pack`) y no hay linter. Antes de enviar un cambio, comprueba que pasan la revisión de tipos y las pruebas. GitHub también las ejecuta en Linux, macOS y Windows en cada pull request.
 
 ## Arquitectura
 

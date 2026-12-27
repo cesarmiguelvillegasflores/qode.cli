@@ -6,8 +6,11 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ## [Sin publicar]
 
+## [0.6.0] - 2026-12-26
+
 ### Añadido
 
+- qode.cli está preparado para instalarse como paquete de npm: lleva solo lo necesario para ejecutarse, ya compilado, con la versión de pi probada, y cada versión se publica en el apartado Packages del repositorio.
 - El agente busca en la web (con Exa, sin cuenta) y lee páginas. Leer una página pregunta, o se revisa en modo auto. Si ya tienes herramientas `web_search` o `web_fetch`, se usan las tuyas.
 - En `/help`, «Skills», «Servidores MCP» y «Extensiones y paquetes» abren su propia lista: qué son, cómo instalarlos o crearlos, la lección de null y los tuyos.
 - Pantallas para skills (`/qode:skills`), servidores MCP (`/qode:mcp`) y plugins (`/qode:plugins`), entre las que se cambia con `Tab` (`Alt+E`): lo tuyo, para apagarlo o quitarlo, y debajo lo que puedes añadir.
@@ -135,6 +138,7 @@ La primera versión: un chat con un modelo de IA en la terminal.
 - Chat interactivo conectado a un modelo de IA, con `/help` y `/tools`.
 - Herramientas para leer los archivos del proyecto.
 
+[0.6.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.3.0...v0.4.0
