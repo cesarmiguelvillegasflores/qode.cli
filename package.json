@@ -1,7 +1,7 @@
 {
     "name": "qode.cli",
     "version": "0.5.0",
-    "description": "A coding agent and harness for the terminal, built on pi, that asks before it changes anything (in development)",
+    "description": "A coding agent and harness for the terminal, built on pi: permissions, subagents, a workflow for large tasks, and skills, MCP servers and plugins from its own screens",
     "keywords": [
         "coding-agent",
         "harness",
@@ -22,18 +22,34 @@
     "author": "Cesar Miguel Villegas Flores",
     "type": "module",
     "bin": {
-        "qode": "src/cli.ts"
+        "qode": "src/qode.js"
     },
+    "files": [
+        "src/qode.js",
+        "dist/",
+        "odd/",
+        "docs/README.md",
+        "docs/README.es.md",
+        "docs/en/",
+        "docs/es/",
+        "README.es.md",
+        "CHANGELOG.md",
+        "CHANGELOG.es.md",
+        "!odd/tasks",
+        "!**/__pycache__"
+    ],
     "scripts": {
         "test": "node --test \"tests/**/*.test.ts\"",
-        "typecheck": "tsc"
+        "typecheck": "tsc",
+        "build": "node scripts/build.mjs",
+        "prepack": "node scripts/build.mjs"
     },
     "engines": {
         "node": ">=22.19.0"
     },
     "dependencies": {
-        "@earendil-works/pi-coding-agent": "^1.11.0",
-        "@earendil-works/pi-tui": "^1.11.0",
+        "@earendil-works/pi-coding-agent": "1.11.0",
+        "@earendil-works/pi-tui": "1.11.0",
         "typebox": "~1.3.27"
     },
     "devDependencies": {

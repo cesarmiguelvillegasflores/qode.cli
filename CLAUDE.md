@@ -16,7 +16,7 @@ node src/cli.ts -p "a question" # print the answer and exit
 node src/cli.ts -v             # qode's version, from package.json
 ```
 
-There is no build step or linter. Node runs the `.ts` files directly by stripping types, and the `qode` bin points at `src/cli.ts`. Consequently:
+There is no linter, and no build step to develop: Node runs the `.ts` files directly by stripping types. The `qode` bin is `src/qode.js`, which runs `src/cli.ts` from a clone and `dist/cli.js` from the npm package, because Node does not strip types inside `node_modules`; `npm pack` and `npm publish` build `dist/` first (`scripts/build.mjs`, `tsconfig.build.json`), with the same folders as `src/`, so paths relative to a module keep working. What the package holds is `files` in `package.json`, and pi's versions are pinned. CI installs the package and runs it. Consequently:
 
 - Relative imports must include the `.ts` extension.
 - Only erasable TypeScript syntax works at runtime (no `enum`, parameter properties, etc.); `tsc` is not configured to flag it.

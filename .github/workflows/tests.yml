@@ -41,3 +41,10 @@ jobs:
           --test-reporter=spec --test-reporter-destination=stdout
           --test-reporter=./.github/report.mjs --test-reporter-destination=stdout
           "tests/**/*.test.ts"
+      # What a user of the npm package gets: packed, installed and run.
+      - name: Install the package and run it
+        shell: bash
+        run: |
+          npm pack
+          npm install -g ./qode.cli-*.tgz
+          qode -v

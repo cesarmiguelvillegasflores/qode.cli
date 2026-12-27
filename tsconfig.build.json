@@ -1,0 +1,14 @@
+{
+    // What the npm package runs: src/ as JavaScript in dist/, with the same folders.
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "noEmit": false,
+        "rootDir": "./src",
+        "outDir": "./dist",
+        "rewriteRelativeImportExtensions": true,
+        "declaration": false,
+        "declarationMap": false,
+        "sourceMap": false
+    },
+    "include": ["src"]
+}

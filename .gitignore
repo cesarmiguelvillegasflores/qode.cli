@@ -5,3 +5,5 @@ node_modules/
 *.log
 # qode's task documents: in this repository they stay local.
 odd/tasks/
+# What the npm package runs, built by scripts/build.mjs.
+dist/

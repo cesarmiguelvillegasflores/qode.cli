@@ -36,3 +36,41 @@ jobs:
             gh release create "$tag" --verify-tag --title "qode.cli ${tag#v}" \
               --notes-file "$RUNNER_TEMP/notes.md" --latest="$is_latest"
           done
+
+  # The same version in the Packages section of the repository. Users install from npmjs.com:
+  # GitHub's registry asks for a token even for public packages.
+  package:
+    needs: releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          registry-url: https://npm.pkg.github.com
+          scope: "@${{ github.repository_owner }}"
+      - name: Publish the latest version, if it is not there
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(git tag --list 'v*' --sort=-version:refname | head -n 1)
+          name="@${GITHUB_REPOSITORY_OWNER,,}/qode.cli"
+          if npm view "$name@${latest#v}" version > /dev/null 2>&1; then
+            exit 0
+          fi
+          # The tag has what main has; how it is built is only on dev.
+          git checkout --quiet "$latest"
+          # Older versions could not be installed as a package.
+          if [ ! -f src/qode.js ]; then
+            exit 0
+          fi
+          git checkout --quiet origin/dev -- scripts tsconfig.json tsconfig.build.json
+          npm ci
+          npm pkg set name="$name"
+          npm publish
