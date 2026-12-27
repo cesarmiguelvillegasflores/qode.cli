@@ -103,13 +103,31 @@ Los paneles laterales muestran lo que sigue en segundo plano, como un servidor l
 
 Un cambio pequeño se hace sin más. Uno grande se avisa y sus pasos se acuerdan contigo; tiene un documento de tarea con tus requisitos y, si quieres, su propia rama y carpeta, para continuarlo otro día con `/qode:work`. En los dos casos se comprueba antes de decir que está listo, y termina con lo pendiente y su riesgo. Puede enviar subagentes: exploradores que leen, escritores para partes separadas, un verificador para cambios delicados y, con `/qode:review`, cuatro revisores. Con `/qode:profiles` cada uno, y tu agente, puede usar su propio modelo. `/qode:workflow` lo apaga. [Flujo de trabajo](docs/es/guia/flujo-de-trabajo.md)
 
+### Subagentes a la vista
+
+Cada uno tiene un null de su color. El panel dice qué está haciendo cada cual, y `Alt+W` abre lo que dicen y gastan; con `/qode:profiles` eliges el modelo de cada uno.
+
+<img src="assets/screenshots/subagents.webp" alt="Tres exploradores trabajando a la vez, cada uno en el panel SUBAGENTES">
+
+| Cada agente | Un modelo para cada rol |
+|---|---|
+| <img src="assets/screenshots/agents.webp" alt="La pantalla de subagentes, con lo que hace uno de ellos"> | <img src="assets/screenshots/profiles.webp" alt="Los perfiles de modelos por rol"> |
+
 ### Skills, servidores MCP y plugins, desde dentro
 
 `Alt+E` muestra los tuyos, para apagarlos o quitarlos, y lo que puedes añadir: un servidor MCP con `Enter` (se abre tu navegador si necesita tu cuenta), una skill después de leerla, o plugins que busques. Trae incluida una skill que crea skills. [Skills](docs/es/aprender/skills.md) · [Servidores MCP](docs/es/aprender/mcp.md) · [Extensiones](docs/es/aprender/extensiones.md)
 
+<img src="assets/screenshots/mcp.webp" alt="La pantalla de MCP: tu servidor con sus herramientas, y más para añadir">
+
+| Skills | Plugins |
+|---|---|
+| <img src="assets/screenshots/skills.webp" alt="La pantalla de skills"> | <img src="assets/screenshots/plugins.webp" alt="La pantalla de plugins"> |
+
 ### La documentación, en la terminal
 
 `Alt+H` muestra estas mismas páginas sin salir de qode.cli, en tu idioma, incluido qué es ODD, una skill o un servidor MCP.
+
+<img src="assets/screenshots/docs.webp" alt="La documentación dentro de la terminal">
 
 ### Cómodo de usar
 
