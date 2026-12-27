@@ -33,6 +33,8 @@ const NAMES = Object.keys(REASONS) as Reason[];
 export interface SizeDetails {
     size: Size;
     reasons: Reason[];
+    // The model's conclusion, for the user. Conversations saved before it was asked have none.
+    reason?: string;
 }
 
 const NEXT = {
@@ -73,7 +75,7 @@ export function sizeTaskTool(sized: (size: Size) => Planning | void) {
             const size: Size = reasons.length > 0 ? "large" : "small";
             const planning = sized(size);
             const next = NEXT[planning ?? size];
-            return { content: [{ type: "text", text: next }], details: { size, reasons } };
+            return { content: [{ type: "text", text: next }], details: { size, reasons, reason: params.reason } };
         },
         renderCall: () => new Container(),
         renderResult(result, _options, theme) {
@@ -82,10 +84,11 @@ export function sizeTaskTool(sized: (size: Size) => Planning | void) {
                 return new Container();
             }
             const t = texts().size;
-            const why = details.reasons.filter((name) => Object.hasOwn(REASONS, name)).map((name) => t[REASONS[name].text]);
+            const kinds = details.reasons.filter((name) => Object.hasOwn(REASONS, name)).map((name) => t[REASONS[name].text]);
+            const why = [kinds.join(", "), details.reason?.replace(/\s+/g, " ").trim()].filter(Boolean).join(" · ");
             return new Text(
                 theme.fg("toolTitle", theme.bold(t[details.size])) +
-                    (why.length > 0 ? theme.fg("muted", ` · ${escapeLine(why.join(", "))}`) : ""),
+                    (why ? theme.fg("muted", ` · ${escapeLine(why)}`) : ""),
                 0,
                 0,
             );
@@ -100,5 +103,11 @@ function parameters() {
         across_project: answer("across_project"),
         several_parts: answer("several_parts"),
         can_be_lost: answer("can_be_lost"),
+        // Last, so it concludes from the answers.
+        reason: Type.String({
+            description:
+                "Why this request is small or large, for the user to read next to the size: one short sentence in " +
+                "the language they write in, about what this request changes, without repeating the questions.",
+        }),
     });
 }

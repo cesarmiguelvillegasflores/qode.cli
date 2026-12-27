@@ -178,7 +178,7 @@ export const TOPICS: readonly Topic[] = [
             "management, a cart, a search), is a migration or redesign, has several parts that could be " +
             "checked on their own or requirements that could be lost; there is no medium size, and in " +
             "doubt it is large. This is enforced: the model sizes each request with a tool, shown in the " +
-            "chat as Small task or Large task, and its edits and the commands that change something are " +
+            "chat as Small task or Large task with why next to it, and its edits and the commands that change something are " +
             "refused until it does, and for a large task until the document is open. If it sized it " +
             "wrong, the user can say so. For a large one qode switches to plan mode by itself (unless " +
             "another large task of the conversation is unfinished), presents scope, requirements and " +

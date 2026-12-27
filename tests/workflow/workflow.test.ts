@@ -142,6 +142,7 @@ function converse(t: TestContext) {
             across_project: false,
             several_parts: false,
             can_be_lost: false,
+            reason: "why",
             ...answers,
         });
     return { ...opened, ask, call, size };
@@ -155,12 +156,12 @@ test("each request is sized before it changes anything", async (t) => {
     assert.match(call("bash", { command: "npm run build" })!, /size this request/);
     assert.equal(call("bash", { command: "git status" }), undefined);
 
-    assert.deepEqual((await size({})).details, { size: "small", reasons: [] });
+    assert.deepEqual((await size({})).details, { size: "small", reasons: [], reason: "why" });
     assert.equal(call("write"), undefined);
     ask();
     assert.match(call("edit")!, /size this request/);
 
-    assert.deepEqual((await size({ new_feature: true })).details, { size: "large", reasons: ["new_feature"] });
+    assert.deepEqual((await size({ new_feature: true })).details, { size: "large", reasons: ["new_feature"], reason: "why" });
     // Leaving plan mode by hand opens nothing: the document is still needed.
     setMode("auto");
     assert.match(call("write")!, /qode_start_work/);

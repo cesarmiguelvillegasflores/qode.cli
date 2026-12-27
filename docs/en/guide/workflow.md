@@ -20,7 +20,7 @@ Risk does not depend on size: one line in a sign-in can be high risk. Problems i
 
 ## Small and large tasks
 
-Before changing anything, the model has to size your request, and you see the result in the chat, such as «Large task · new feature». There are two sizes, and no medium one.
+Before changing anything, the model has to size your request, and you see the result in the chat, with why it decided so next to it, such as «Small task · only changes how one section looks» or «Large task · new feature · adds a cart the shop does not have». There are two sizes, and no medium one.
 
 | | When | What happens |
 |---|---|---|

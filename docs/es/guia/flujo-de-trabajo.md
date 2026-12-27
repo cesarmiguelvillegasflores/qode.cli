@@ -20,7 +20,7 @@ El riesgo no depende del tamaño: una línea en un inicio de sesión puede ser d
 
 ## Tareas pequeñas y grandes
 
-Antes de cambiar nada, el modelo tiene que medir tu petición, y ves el resultado en el chat, como «Tarea grande · función nueva». Hay dos tamaños, sin término medio.
+Antes de cambiar nada, el modelo tiene que medir tu petición, y ves el resultado en el chat, con el porqué al lado, como «Tarea pequeña · solo cambia cómo se ve una sección» o «Tarea grande · función nueva · añade un carrito que la tienda no tiene». Hay dos tamaños, sin término medio.
 
 | | Cuándo | Qué pasa |
 |---|---|---|

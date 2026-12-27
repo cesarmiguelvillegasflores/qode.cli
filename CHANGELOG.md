@@ -12,6 +12,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Changed
 
+- Next to «Small task» or «Large task», the model now says why it decided so.
 - A large task starts in plan mode by itself, also from manual mode, and the plan you approve is written into its task document, whose tasks are the plan's steps.
 - The workflow's rules say what to do when a tool is missing and give examples of small and large tasks.
 - The workflow's rules are clearer about some things: the model reuses what the project has, mentions other problems instead of fixing them, judges risk apart from size, reproduces a bug before fixing it, and ends each change saying apart what it did, what it checked and what is pending.

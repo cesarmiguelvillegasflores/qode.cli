@@ -12,6 +12,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ### Cambiado
 
+- Junto a «Tarea pequeña» o «Tarea grande», el modelo dice ahora por qué lo decidió.
 - Una tarea grande empieza sola en modo plan, también desde manual, y el plan que apruebas queda escrito en su documento de tarea, con los pasos del plan como tareas.
 - Las reglas del flujo de trabajo dicen qué hacer cuando falta una herramienta y dan ejemplos de tareas pequeñas y grandes.
 - Las reglas del flujo de trabajo son más claras en algunas cosas: el modelo reutiliza lo que el proyecto ya tiene, menciona otros problemas en vez de arreglarlos, valora el riesgo aparte del tamaño, reproduce un fallo antes de arreglarlo y termina cada cambio diciendo por separado qué hizo, qué comprobó y qué queda pendiente.
