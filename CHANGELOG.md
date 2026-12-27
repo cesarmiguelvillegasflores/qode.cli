@@ -6,6 +6,8 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
 ### Added
 
 - The changes view lists what you have to review and what you already did (Alt+V marks a file, Alt+T all), so the agent's commits do not take a large task's changes away before you see them. Each branch has its own list, kept apart inside `.git`, where nothing pushes it.
@@ -164,6 +166,7 @@ The first version: a chat with an AI model in the terminal.
 - Interactive chat connected to an AI model, with `/help` and `/tools`.
 - Tools to read the files of the project.
 
+[0.7.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.0...v0.4.1
