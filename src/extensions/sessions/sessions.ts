@@ -1,0 +1,48 @@
+import type { SessionInfo } from "@earendil-works/pi-coding-agent";
+import { sessionTitle } from "../../shared/session.ts";
+import { texts } from "./texts.ts";
+
+export interface Session {
+    id: string;
+    path: string;
+    // The one the user gave it. Without it, the title is its first message.
+    name?: string;
+    firstMessageText: string;
+    modified: number;
+    current: boolean;
+}
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** "now", "5m", "2h", "3d" or "6w": how long ago it was. */
+export function age(date: number, now: number) {
+    const does = now - date;
+    if (does < MINUTE) return texts().now;
+    if (does < HOUR) return `${Math.floor(does / MINUTE)}m`;
+    if (does < DAY) return `${Math.floor(does / HOUR)}h`;
+    if (does < 14 * DAY) return `${Math.floor(does / DAY)}d`;
+    return `${Math.floor(does / (7 * DAY))}w`;
+}
+
+/**
+ * Only what is shown: pi also gives all the text of each conversation. The current one goes
+ * first, and is there even if pi has not saved it yet (it does with the first reply).
+ */
+export function summarize(savedOnes: readonly SessionInfo[], current: Omit<Session, "current" | "modified">, now: number): Session[] {
+    const theirOne = savedOnes.find(({ id }) => id === current.id);
+    return [
+        { ...current, modified: theirOne?.modified.getTime() ?? now, current: true },
+        ...savedOnes
+            .filter(({ messageCount, id }) => messageCount > 0 && id !== current.id)
+            .map(({ id, path, name, firstMessage, modified }) => ({
+                id,
+                path: path,
+                ...(name !== undefined && { name: name }),
+                firstMessageText: sessionTitle(undefined, firstMessage),
+                modified: modified.getTime(),
+                current: false,
+            })),
+    ];
+}

@@ -14,10 +14,15 @@
 | `Ctrl+R` | Revisar y editar los cambios sin confirmar | `/qode:changes` |
 | `Alt+A` | Elegir un cambio en el panel CAMBIOS | `/qode:changes-panel` |
 | `Alt+S` | Pausar, reanudar o terminar los procesos en segundo plano | `/qode:processes` |
+| `Alt+W` | La pantalla de subagentes | `/qode:agents` |
 | `Alt+G` | Abrir lazygit | `/lazygit` |
 | `Alt+R` | Abrir o renombrar una sesión | `/qode:sessions` |
+| `↑`, `↓` | Recuperar lo que escribiste antes, también en las otras sesiones del proyecto | |
 | `Ctrl+G` | Escribir el mensaje en tu editor | |
 | `Ctrl+V` | Pegar una imagen copiada | |
+| `Alt+M` | [Dictar](../guia/personalizacion.md#dictado-por-voz) con la voz; otra vez para terminar | `/qode:voice` |
+| `Alt+H` | Leer la [documentación](../../README.es.md) dentro de qode.cli | `/qode:docs` |
+| `Alt+E` | [Skills](../aprender/skills.md), [servidores MCP](../aprender/mcp.md) y [plugins](../aprender/extensiones.md); `Tab` cambia entre ellos | `/qode:addons` |
 | `Esc` | Detener al agente | |
 | `Ctrl+D` | Salir | `/quit` |
 

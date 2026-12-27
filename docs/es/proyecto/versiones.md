@@ -18,7 +18,7 @@ qode.cli sigue el [versionado semántico](https://semver.org/lang/es/). Mientras
 1. Se sube la versión en `package.json`, con su apartado en `CHANGELOG.md` y `CHANGELOG.es.md`.
 2. Las pruebas pasan en Linux, macOS y Windows.
 3. `dev` se publica en `main`, y ese commit recibe la etiqueta `vX.Y.Z`.
-4. GitHub crea la versión a partir de la etiqueta, con el texto del registro de cambios.
+4. GitHub crea la versión a partir de la etiqueta, con el texto del registro de cambios, y publica esa versión en el apartado Packages del repositorio.
 
 ---
 

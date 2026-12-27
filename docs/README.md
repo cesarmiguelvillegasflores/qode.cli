@@ -4,7 +4,7 @@
 
 New here? Start with [Installation](en/getting-started/installation.md) and [First steps](en/getting-started/first-steps.md).
 
-![qode.cli](../imagenes/capturas/sesion.webp)
+![qode.cli](../assets/screenshots/session.webp)
 
 ## Getting started
 
@@ -14,6 +14,15 @@ Install it, open it for the first time and configure it.
 - [First steps](en/getting-started/first-steps.md): from opening it to your first request.
 - [Configuration and data](en/getting-started/configuration.md): files, permission rules and tools.
 
+## Learn
+
+The ideas behind qode.cli and what you can add to it. In qode.cli, `Alt+H` shows all these pages.
+
+- [What is ODD](en/learn/odd.md): the way of working, and your part in it.
+- [Skills](en/learn/skills.md): what they are, how to install and create them.
+- [MCP servers](en/learn/mcp.md): new tools for the agent, and how to add them.
+- [Extensions and packages](en/learn/extensions.md): what pi allows to add, and how.
+
 ## Guide
 
 How to use each part.
@@ -21,6 +30,7 @@ How to use each part.
 - [The interface](en/guide/interface.md): top bar, side panels, chat and menus.
 - [Sessions](en/guide/sessions.md): open, rename and resume conversations.
 - [Modes and permissions](en/guide/modes-and-permissions.md): how much freedom the agent has.
+- [Workflow](en/guide/workflow.md): how it works on each task, by its size.
 - [Review changes](en/guide/changes.md): see, understand and edit what changed.
 - [null, your guide](en/guide/null.md): it explains the application and the AI's code.
 - [Your editor and lazygit](en/guide/editor-and-git.md): Neovim, VS Code…, and git without leaving.
@@ -45,6 +55,6 @@ How it is made and its versions.
 ## For contributors
 
 - [Contributing guide](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CONTRIBUTING.md): set up the repository and send a change.
-- [Technical notes](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/arquitectura): each part from the inside, with its reasons and limits.
-- [Decisions](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/adr) (in Spanish): why the project is organized this way.
+- [Technical notes](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/architecture): each part from the inside, with its reasons and limits.
+- [Decisions](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/adr): why the project is organized this way.
 - [Changelog](../CHANGELOG.md): what changed in each version.

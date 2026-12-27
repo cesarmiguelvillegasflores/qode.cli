@@ -29,13 +29,14 @@ flowchart TD
 | Carpeta | Qué contiene |
 |---|---|
 | `src/cli.ts` | Lee los argumentos y abre pi con las extensiones |
-| `src/extensiones/` | Una carpeta por función, que no importa a las demás |
-| `src/comun/` | Lo que comparten varias extensiones |
-| `pruebas/` | Las pruebas, con las mismas carpetas |
+| `src/extensions/` | Una carpeta por función, que no importa a las demás |
+| `src/shared/` | Lo que comparten varias extensiones |
+| `odd/` | Cómo se le dice al modelo que trabaje, en Markdown ([flujo de trabajo](../guia/flujo-de-trabajo.md)) |
+| `tests/` | Las pruebas, con las mismas carpetas |
 
 Node ejecuta el TypeScript directamente, sin paso de compilación.
 
-Para cambiar el código, empieza por la [guía para contribuir](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CONTRIBUTING.es.md). Las [notas técnicas](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/arquitectura) (en inglés) explican cada parte por dentro, y las [decisiones](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/adr), por qué es así.
+Para cambiar el código, empieza por la [guía para contribuir](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CONTRIBUTING.es.md). Las [notas técnicas](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/architecture) (en inglés) explican cada parte por dentro, y las [decisiones](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/adr), por qué es así.
 
 ---
 

@@ -4,6 +4,52 @@
 
 Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el [versionado semántico](https://semver.org/lang/es/). Las versiones anteriores a la 0.5.0 se numeraron después, a partir de cada subida a `main`.
 
+## [Sin publicar]
+
+## [0.6.0] - 2026-12-26
+
+### Añadido
+
+- qode.cli está preparado para instalarse como paquete de npm: lleva solo lo necesario para ejecutarse, ya compilado, con la versión de pi probada, y cada versión se publica en el apartado Packages del repositorio.
+- El agente busca en la web (con Exa, sin cuenta) y lee páginas. Leer una página pregunta, o se revisa en modo auto. Si ya tienes herramientas `web_search` o `web_fetch`, se usan las tuyas.
+- En `/help`, «Skills», «Servidores MCP» y «Extensiones y paquetes» abren su propia lista: qué son, cómo instalarlos o crearlos, la lección de null y los tuyos.
+- Pantallas para skills (`/qode:skills`), servidores MCP (`/qode:mcp`) y plugins (`/qode:plugins`), entre las que se cambia con `Tab` (`Alt+E`): lo tuyo, para apagarlo o quitarlo, y debajo lo que puedes añadir.
+- Servidores MCP que se añaden con `Enter` (Expo, Sentry, Linear, Notion, Vercel, Supabase, Stripe, Canva, GitHub, Context7, Playwright y más) o se buscan en el registro oficial. Se abre el navegador si hace falta tu cuenta; lo demás que necesite (un token, una cabecera, parte de su dirección) se te pide, con los secretos ocultos. Cualquier otro servidor se añade pegando su URL. Se puede usar al momento, sin `/reload`, y cada uno dice cuántas herramientas da o por qué ninguna, y deja ver cuáles son y qué hace cada una.
+- Las skills de Anthropic y una búsqueda en skills.sh: se descarga solo esa skill, y la ves antes de instalarla.
+- Los plugins más descargados de npm y su búsqueda.
+- La skill `skill-creator` de Anthropic viene con qode.cli (Apache 2.0): pídele una skill con tus palabras.
+- Una pantalla de documentación (`Alt+H`, `/qode:docs`) que muestra dentro de la terminal las mismas páginas que GitHub, en tu idioma, con páginas nuevas sobre qué son ODD, las skills, los servidores MCP y las extensiones.
+- Un flujo de trabajo para el modelo (ODD): te pregunta cada decisión tuya en vez de suponerla, mide cada tarea antes de cambiar nada, la comprueba y termina con lo pendiente y su riesgo. Las ediciones y los comandos que cambian algo se rechazan hasta medir la petición, y una tarea grande necesita antes su documento. `/qode:workflow` lo apaga.
+- Las tareas grandes tienen, si quieres, rama y carpeta propias, y un documento de tarea (`odd/tasks/<nombre>.md`) con tus requisitos, las tareas y la prueba de cada una, el riesgo y un registro. El panel TAREAS lo sigue.
+- `/qode:work` muestra, abre y continúa esos documentos desde cualquier worktree, y null te avisa al abrir si hay uno sin terminar.
+- Subagentes exploradores: qode.cli puede enviar varios ayudantes que solo leen, cada uno con una pregunta, y recibir sus informes. Ves lo que hace y gasta cada uno.
+- En `/help`, «Flujo de trabajo con qode» abre su propia lista: una lección sobre cada parte (ODD, subagentes, modelos y perfiles, revisión del código, pull requests), las guías que sigue la IA para leerlas en tu idioma, y tus reglas.
+- Tus propias reglas: lo que escribas en `~/.pi/agent/qode-rules.md`, en el idioma que quieras, se envía en cada petición y manda sobre el flujo. Las guías que sigue el modelo tienen además una copia en español.
+- Antes de hacer push o abrir un pull request, el modelo mide el cambio: por encima de unas 400 líneas escritas pregunta si partirlo en pull requests encadenados.
+- `/qode:review`: cuatro subagentes que solo leen buscan en tus cambios riesgos y problemas de fiabilidad, resiliencia y legibilidad.
+- Una tarea grande de riesgo alto no se cierra hasta que un verificador la haya revisado, salvo que tú lo decidas.
+- Subagentes escritores, que solo editan los archivos y carpetas que se les dan, y un subagente verificador, que comprueba un cambio y no edita nada.
+- `/qode:profiles`: elige el modelo, cuánto razona y un modelo de respaldo para el agente principal y cada tipo de subagente, con perfiles Calidad, Equilibrado y Ahorro hechos con los modelos de tu cuenta, para la conversación, como predeterminado o para un proyecto.
+- Cada tipo de subagente tiene un null de su color (una imagen pequeña en kitty) que sale del chat hacia el nuevo panel SUBAGENTES, y una pantalla (`Alt+W`, `/qode:agents`) para seguir lo que hacen tu agente y sus subagentes, en esta sesión o en todas las del proyecto.
+- El agente puede lanzar un comando lento o un servidor, seguir con otra cosa y enterarse solo cuando termine, con los mismos permisos que cualquier comando.
+
+### Cambiado
+
+- El panel de estado muestra los tres primeros servidores MCP y plugins, con `Alt+E` (o un clic) para verlos todos, separados de la sesión.
+- Un plugin que trae varias extensiones es uno solo también en la pantalla de plugins, con el mismo nombre que en el panel.
+- Cuando el agente te pregunta algo, la primera opción sale como recomendada y escribes tu propia respuesta directamente en la última fila, sin elegir antes «Otra respuesta…».
+- qode.cli ahora abre en modo auto, y el modo auto ya no pregunta: además de editar el proyecto, ejecuta los comandos y todo lo demás después de que un segundo modelo los revise, y bloquea lo que puede hacer daño. El modo manual pregunta como antes (Shift+Tab). Sin interfaz no cambia nada.
+- Tras un plan eliges ejecutarlo en modo auto o manual, o escribes qué mejorar y lo recibes rehecho.
+- Dicta el mensaje con la voz (`Alt+M` o `/qode:voice`), transcrito en tu equipo.
+- Las imágenes pegadas muestran una miniatura sobre el chat antes de enviarlas.
+- qode.cli suena cuando el agente te pide algo y cuando termina; `/qode:sound` lo desactiva.
+- La flecha arriba recupera también lo que escribiste en sesiones anteriores del proyecto.
+- El panel ESTADO dice qué perfil se está usando.
+- La pantalla de subagentes dice qué modelo usa cada agente y cuánto razona.
+- El agente puede hacerte preguntas de opción múltiple: marcas las que quieras, añades la tuya y las envías.
+- El recorrido de bienvenida explica ahora el panel SUBAGENTES, y la ayuda y la documentación hablan de `AGENTS.md`, las notas del proyecto para cualquier modelo.
+- Los nombres que estaban en español para todos ahora están en inglés: los temas de `/help` (`/help context`) y los archivos de permisos guardados y de uso del plan (`qode-permissions.json`, `qode-usage.json`). Un `qode-permisos.json` que ya tengas sigue funcionando.
+
 ## [0.5.0] - 2026-12-25
 
 Entiende y controla lo que hace la IA: una vista de cambios a pantalla completa en la que null explica el código, tu propio editor, lazygit y los procesos en segundo plano.
@@ -92,6 +138,7 @@ La primera versión: un chat con un modelo de IA en la terminal.
 - Chat interactivo conectado a un modelo de IA, con `/help` y `/tools`.
 - Herramientas para leer los archivos del proyecto.
 
+[0.6.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.3.0...v0.4.0

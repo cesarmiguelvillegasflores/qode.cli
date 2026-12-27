@@ -4,7 +4,7 @@
 
 `Ctrl+R` or `/qode:changes` opens, full screen, the files not yet committed in git, whoever changed them, next to the whole chosen file.
 
-![The changes view: the list of files on the left and the chosen file, with what was added and removed, on the right](../../../imagenes/capturas/cambios.webp)
+![The changes view: the list of files on the left and the chosen file, with what was added and removed, on the right](../../../assets/screenshots/changes.webp)
 
 The files are grouped by worktree (branch and folder). If the folder has no git repository, qode.cli offers to create one. A file leaves the list when it is committed.
 
@@ -47,4 +47,4 @@ Syntax colors, selection with the keyboard or the mouse, copy and paste, and und
 
 ---
 
-← [Modes and permissions](modes-and-permissions.md) · [null, your guide](null.md) →
+← [Workflow](workflow.md) · [null, your guide](null.md) →

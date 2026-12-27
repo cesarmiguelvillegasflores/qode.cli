@@ -1,0 +1,61 @@
+import { createTexts } from "../language.ts";
+import type { Reason } from "./disk.ts";
+
+export const texts = createTexts({
+    en: {
+        doesNotOpen: (path: string, reason: string) => `${path} can't be edited here: ${reason}`,
+        reasons: {
+            doesNotExist: "it no longer exists",
+            notAFile: "it isn't a regular file",
+            large: "it's larger than 1 MB",
+            binary: "it's binary",
+            encodingName: "it isn't UTF-8 text",
+            longLine: "it has lines that are too long",
+            unreadable: "it can't be read",
+        } satisfies Record<Reason, string>,
+        failure: (error: string) => `The editor failed: ${error}`,
+        position: (line: number, col: number) => `Ln ${line}, Col ${col}`,
+        help: "ctrl+s save · esc close · ctrl+z/y undo/redo · shift+arrows select · ctrl+c/x/v copy/cut/paste",
+        saved: "Saved",
+        copied: "Copied",
+        reloaded: "It changed outside: reloaded",
+        externalChange: "It changed outside while you were editing it",
+        notSaved: (error: string) => `It couldn't be saved: ${error}`,
+        unsaved: "You have unsaved changes",
+        options: {
+            save: "Save",
+            discard: "Discard",
+            follow: "Keep editing",
+            overwrite: "Overwrite",
+            reload: "Reload and lose mine",
+        },
+    },
+    es: {
+        doesNotOpen: (path, reason) => `${path} no se puede editar aquí: ${reason}`,
+        reasons: {
+            doesNotExist: "ya no existe",
+            notAFile: "no es un archivo normal",
+            large: "ocupa más de 1 MB",
+            binary: "es binario",
+            encodingName: "no es texto UTF-8",
+            longLine: "tiene líneas demasiado largas",
+            unreadable: "no se puede leer",
+        },
+        failure: (error) => `Error en el editor: ${error}`,
+        position: (line, col) => `Lín ${line}, Col ${col}`,
+        help: "ctrl+s guardar · esc cerrar · ctrl+z/y deshacer/rehacer · shift+flechas elegir · ctrl+c/x/v copiar/cortar/pegar",
+        saved: "Guardado",
+        copied: "Copiado",
+        reloaded: "Cambió por fuera: recargado",
+        externalChange: "Cambió por fuera mientras lo editabas",
+        notSaved: (error) => `No se pudo guardar: ${error}`,
+        unsaved: "Tienes cambios sin guardar",
+        options: {
+            save: "Guardar",
+            discard: "Descartar",
+            follow: "Seguir editando",
+            overwrite: "Sobrescribir",
+            reload: "Recargar y perder los míos",
+        },
+    },
+});

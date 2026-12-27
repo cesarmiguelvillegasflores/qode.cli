@@ -14,13 +14,13 @@ Cada conversación es una sesión, que se guarda sola para la carpeta en la que 
 
 En el panel, Enter abre la sesión elegida y `Tab` le cambia el nombre. Si el agente está trabajando, qode.cli pregunta antes de detenerlo para cambiar de sesión.
 
-Los permisos dados «durante esta sesión» y el modo no pasan a otra: cada sesión empieza en manual.
+Los permisos dados «durante esta sesión» y el modo no pasan a otra: cada sesión empieza en auto.
 
 ## La despedida
 
 Al cerrar qode.cli con `Ctrl+D`, null se despide con lo que hiciste (tiempo, mensajes, herramientas, modelo, costo y tokens) y el comando para retomar la sesión.
 
-![La despedida de null, con el resumen de la sesión y el comando para retomarla](../../../imagenes/capturas/despedida.webp)
+![La despedida de null, con el resumen de la sesión y el comando para retomarla](../../../assets/screenshots/farewell.webp)
 
 Si prefieres que la conversación quede en tu terminal, pon en `transcript` la salida al cerrar la pantalla completa, en `/settings`.
 
