@@ -8,7 +8,8 @@ import type { TestContext } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { REPOSITORY_EVENT } from "../../src/shared/git.ts";
 import { changes } from "../../src/extensions/changes/index.ts";
-import { canBeCreated } from "../../src/extensions/changes/repository.ts";
+import { repositoryTexts } from "../../src/shared/offerRepository.ts";
+import { canBeCreated } from "../../src/shared/repository.ts";
 import { texts } from "../../src/extensions/changes/texts.ts";
 
 function folder(t: TestContext) {
@@ -45,6 +46,7 @@ async function ask(cwd: string, reply: string | undefined, { mode = "tui", fails
         ui: {
             notify: (text: string) => notices.push(text),
             select: async (title: string) => (questions.push(title), reply),
+            input: async () => "ana@example.com",
         },
     });
     return { notices, questions, emitted };
@@ -52,24 +54,24 @@ async function ask(cwd: string, reply: string | undefined, { mode = "tui", fails
 
 test("creates the repository only if chosen", async (t) => {
     const dir = folder(t);
-    for (const reply of [undefined, texts().doNotCreateRepo]) {
+    for (const reply of [undefined, repositoryTexts().notNow]) {
         const { questions } = await ask(dir, reply);
         assert.equal(questions.length, 1);
         assert.equal(existsSync(join(dir, ".git")), false);
     }
-    const { notices, emitted } = await ask(dir, texts().createRepo);
+    const { notices, emitted } = await ask(dir, repositoryTexts().create);
     assert.deepEqual(emitted, [[REPOSITORY_EVENT, dir]]);
     assert.equal(existsSync(join(dir, ".git")), true);
-    assert.deepEqual(notices, [texts().repoCreated, texts().noChanges]);
+    assert.deepEqual(notices, [repositoryTexts().created, texts().noChanges]);
     // No longer offered.
     assert.deepEqual((await ask(dir, undefined)).questions, []);
 });
 
 test("if git fails it says so, and outside the interface it does not ask", async (t) => {
     const dir = folder(t);
-    const { notices } = await ask(dir, texts().createRepo, { fails: true });
-    assert.deepEqual(notices, [texts().failure(texts().repoFailed)]);
-    const printed = await ask(dir, texts().createRepo, { mode: "print" });
+    const { notices } = await ask(dir, repositoryTexts().create, { fails: true });
+    assert.deepEqual(notices, [texts().failure(repositoryTexts().failed)]);
+    const printed = await ask(dir, repositoryTexts().create, { mode: "print" });
     assert.deepEqual([printed.questions, printed.notices], [[], [texts().noGit]]);
 });
 

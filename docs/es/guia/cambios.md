@@ -6,7 +6,7 @@
 
 ![La vista de cambios: la lista de archivos a la izquierda y el elegido, con lo agregado y lo eliminado, a la derecha](../../../assets/screenshots/changes.webp)
 
-Los archivos van agrupados por worktree (rama y carpeta). Si la carpeta no tiene un repositorio de git, qode.cli te ofrece crearlo. Un archivo sale de la lista cuando se confirma en un commit.
+Los archivos van agrupados por worktree (rama y carpeta). Si la carpeta no tiene un repositorio de git, qode.cli te ofrece [crearlo](flujo-de-trabajo.md#el-git-de-tu-proyecto). Un archivo sale de la lista cuando se confirma en un commit.
 
 ## En la lista
 

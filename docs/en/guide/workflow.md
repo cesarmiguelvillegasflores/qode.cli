@@ -33,6 +33,16 @@ This is not left to the model's memory: until the request is sized, qode.cli ref
 
 What the model is told is in the [`odd/`](../../../odd/README.md) folder of qode.cli.
 
+## Your project's git
+
+The first time you open qode.cli in a folder without git, it asks whether to create it, with two branches: `main`, the main one, and `dev`, where the work is done. It makes a first commit with your files and leaves you on `dev`.
+
+- Secrets (`.env`, keys) and dependencies (`node_modules/` and the like) stay out. Without a `.gitignore`, qode.cli writes one.
+- If git has no name or email, it asks for them and keeps them in that project only, so each one can have its own.
+- After «Not now» it does not ask again in that folder; the [changes view](changes.md) still offers it. It is never offered in your home folder or above, nor in a folder that holds other repositories.
+
+When a large task starts on `main` or `master`, it recommends moving to `dev`, creating it if needed. You can stay where you are: it is asked once per project.
+
 ## Large tasks
 
 qode.cli goes to plan mode by itself, also if you were in manual mode. The plan says what gets done and what stays out, the requirements and the steps. If something is not right, write it under the plan; when you approve it, you choose whether to carry it out in auto or manual mode. It does not go to plan mode while the conversation has another large task unfinished.

@@ -13,6 +13,8 @@ import { START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
 import type { WorkDetails } from "../../shared/work.ts";
 import { editedByAi } from "../../shared/edits.ts";
 import { sameFolderIn } from "../../shared/worktrees.ts";
+import { suggestDev } from "./dev.ts";
+import type { DevChoices } from "./dev.ts";
 import { changeDocument, newDocument, readDocument } from "./document.ts";
 import type { WorkDocument } from "./document.ts";
 import { isVerified, riskyPaths } from "./risk.ts";
@@ -51,6 +53,8 @@ export interface WorkToolOptions {
     move: (move: Move) => void;
     // Whether there are subagents to verify with.
     canVerify: () => boolean;
+    // To suggest a development branch.
+    dev?: DevChoices;
 }
 
 // A work of high risk is not closed until a verifier has checked it, unless the user says so.
@@ -119,11 +123,24 @@ export function startWorkTool(options: WorkToolOptions) {
                 throw new Error("Starting a work needs the user: there is no interface.");
             }
             const { name, title, objective, requirements, tasks } = params;
-            const repository = await readRepository(options.run, ctx.cwd);
-            const root = repository?.root ?? (await rootOf(options.run, ctx.cwd));
+            const found = await readRepository(options.run, ctx.cwd);
+            const root = found?.root ?? (await rootOf(options.run, ctx.cwd));
             if (readText(root, name) !== undefined) {
                 throw new Error(`${FOLDER}/${name}.md already exists: the user can resume it with /qode:work, or choose another name.`);
             }
+            const ask = (text: string, choices: string[]) =>
+                ctx.ui.select(text, choices, { blockedKind: "question", ...(signal && { signal }) });
+            const stop = () => ({ ...reply("The user did not start the work. Stop and wait for them."), terminate: true });
+            const asksDev = (question: string, choices: string[]) => {
+                options.asks?.();
+                return ask(question, choices);
+            };
+            const dev = found && options.dev ? await suggestDev(options.run, found, asksDev, options.dev) : "kept";
+            if (dev === "cancelled") {
+                return stop();
+            }
+            // Another branch now, to start from.
+            const repository = dev === "moved" ? await readRepository(options.run, ctx.cwd) : found;
             const t = texts().start;
             // Why a branch cannot be offered. Without a saved session the conversation cannot move there.
             const noBranch = !repository
@@ -147,19 +164,18 @@ export function startWorkTool(options: WorkToolOptions) {
             const elsewhere = canBranch ? t.branch(branchOf(name)) : undefined;
             const question = [
                 t.question(escapeLine(title)),
+                ...(dev === "failed" ? [texts().dev.failed] : []),
                 ...(noBranch ? [noBranch] : hereFirst ? [t.suggestHere] : []),
                 ...(canBranch ? [t.folder(escapeLine(worktreePath(repository, name)))] : []),
                 ...(canBranch && repository.uncommitted > 0 ? [t.uncommitted(repository.uncommitted)] : []),
             ].join("\n\n");
-            const ask = (text: string, choices: string[]) =>
-                ctx.ui.select(text, choices, { blockedKind: "question", ...(signal && { signal }) });
             options.asks?.();
             const places = !elsewhere ? [here] : hereFirst ? [here, elsewhere] : [elsewhere, here];
             const answer = await ask(question, [...places, t.cancel]);
             const commits = answer && answer !== t.cancel && repository ? await ask(t.commits, [t.eachTask, t.whenAsked]) : t.whenAsked;
             if (!answer || answer === t.cancel || !commits) {
                 // Includes Esc. The agent stops and the user says what they want.
-                return { ...reply("The user did not start the work. Stop and wait for them."), terminate: true };
+                return stop();
             }
 
             const branched = answer === elsewhere;
@@ -177,6 +193,7 @@ export function startWorkTool(options: WorkToolOptions) {
 
             const note =
                 `Task document: ${path}. ${eachTask ? COMMITS.each : COMMITS.asked}` +
+                (dev === "moved" ? " The user moved to the branch dev: read again what differs from what you saw." : "") +
                 (plan ? " It holds the approved plan, and its tasks are the plan's steps." : "");
             if (branched) {
                 options.move({ folder: sameFolderIn(root, ctx.cwd, folder), branch: branchOf(name), title, details });

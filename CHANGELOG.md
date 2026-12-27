@@ -6,6 +6,11 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- In a folder without git, qode.cli offers to create it when you first open it, with a first commit and the branches `main` and `dev`; secrets and dependencies stay out, and your name and email are kept in that project only.
+- A large task that starts on `main` or `master` recommends working on `dev`.
+
 ### Fixed
 
 - The sessions panel also lists those of the project's other worktrees, with their branch: a conversation that moved to a worktree was not found from the main folder.

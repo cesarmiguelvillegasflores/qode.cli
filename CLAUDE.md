@@ -38,7 +38,7 @@ Each feature is a folder in `src/extensions/` (see `docs/adr/0001-organize-by-ex
 | `chat/` (editor, footer, cover, null in miniature), `activity/`, `images/` (pasted images), `history/` (↑ across sessions), `sounds/`, `voice/` | `docs/architecture/chat.md` |
 | `tasks/` (`update_todos`), `processes/` | `docs/architecture/tasks.md` |
 | `web/` (`qode_web_search`, `qode_web_fetch`) | `docs/architecture/web.md` |
-| `changes/` (Ctrl+R, null explaining), `editor/`, `lazygit/`, `src/shared/editor/`, `src/shared/changes.ts` | `docs/architecture/changes.md` |
+| `changes/` (Ctrl+R, null explaining), `repository/` (creating git), `editor/`, `lazygit/`, `src/shared/editor/`, `src/shared/changes.ts` | `docs/architecture/changes.md` |
 | `sidebar/` (STATS, CHANGES, PROCESSES, TASKS), `sessions/`, `clear/`, `farewell/` | `docs/architecture/sidebar.md` |
 | `startup/` (start card), `topbar/` (top bar, consumption, plan usage) | `docs/architecture/startup.md` |
 | `themes/`, `src/shared/roles.ts` | `docs/architecture/themes.md` |

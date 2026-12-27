@@ -43,6 +43,14 @@ export const texts = createTexts({
             eachTask: "After each task",
             whenAsked: "Only when I ask",
         },
+        dev: {
+            question: (branch: string) =>
+                `Recommended: work on dev, a development branch, and keep ${branch} for what already works.`,
+            create: "Create dev and work from it",
+            switch: "Switch to dev and work from it",
+            stay: (branch: string) => `Keep working on ${branch}`,
+            failed: "Could not move to dev: uncommitted changes are in the way, or dev is open in another folder.",
+        },
         verify: {
             question: (title: string) => `"${title}" is high risk and no verifier has checked it since its last change`,
             declared: "Its document says it is high risk",
@@ -116,6 +124,13 @@ export const texts = createTexts({
             commits: "¿Cuándo debe hacer commit qode?",
             eachTask: "Al terminar cada tarea",
             whenAsked: "Solo cuando yo lo pida",
+        },
+        dev: {
+            question: (branch) => `Recomendado: trabajar en dev, la rama de desarrollo, y dejar ${branch} para lo que ya funciona.`,
+            create: "Crear dev y trabajar desde ella",
+            switch: "Pasar a dev y trabajar desde ella",
+            stay: (branch) => `Seguir en ${branch}`,
+            failed: "No se pudo pasar a dev: hay cambios sin confirmar que lo impiden o dev está abierta en otra carpeta.",
         },
         verify: {
             question: (title) => `«${title}» es de riesgo alto y ningún verificador lo ha revisado desde su último cambio`,

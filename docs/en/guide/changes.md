@@ -6,7 +6,7 @@
 
 ![The changes view: the list of files on the left and the chosen file, with what was added and removed, on the right](../../../assets/screenshots/changes.webp)
 
-The files are grouped by worktree (branch and folder). If the folder has no git repository, qode.cli offers to create one. A file leaves the list when it is committed.
+The files are grouped by worktree (branch and folder). If the folder has no git repository, qode.cli offers to [create one](workflow.md#your-projects-git). A file leaves the list when it is committed.
 
 ## In the list
 

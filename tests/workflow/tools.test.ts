@@ -17,7 +17,7 @@ const params = {
 };
 
 // Answers each question with the option that `answers` picks.
-function prepare(t: TestContext, answers: ((options: string[]) => string | undefined)[] = [], saved = true) {
+function prepare(t: TestContext, answers: ((options: string[]) => string | undefined)[] = [], saved = true, suggestsDev = false) {
     const repository = createRepository(t);
     const { folder, git } = repository;
     t.after(() => rmSync(`${folder}-worktrees`, { recursive: true, force: true }));
@@ -28,6 +28,7 @@ function prepare(t: TestContext, answers: ((options: string[]) => string | undef
     let current: WorkDetails | undefined;
     const moves: Move[] = [];
     const asked: { title: string; options: string[] }[] = [];
+    const declined = new Set<string>();
     const options: WorkToolOptions = {
         run: execute,
         documentLanguage: () => "en",
@@ -36,6 +37,13 @@ function prepare(t: TestContext, answers: ((options: string[]) => string | undef
         adopt: (details) => (current = details),
         move: (move) => moves.push(move),
         canVerify: () => true,
+        ...(suggestsDev && {
+            dev: {
+                declined: (project: string) => declined.has(project),
+                decline: (project: string) => declined.add(project),
+                changed: () => {},
+            },
+        }),
     };
     const entries: unknown[] = [];
     const ctx = {
@@ -156,4 +164,24 @@ test("once verified, or with no risk, it closes without asking", async (t) => {
     });
     await update({ highRisk: true, updates: [1, 2].map((step) => ({ step, status: "completed", evidence: "x" })) });
     assert.equal(asked.length, 2);
+});
+
+test("on main it suggests dev first, and works from it", async (t) => {
+    const project = prepare(t, [first, second, second], true, true);
+    const start = readHead(project.folder);
+    await project.start();
+
+    assert.deepEqual(project.asked[0]!.options, ["Create dev and work from it", `Keep working on ${start}`]);
+    assert.equal(readHead(project.folder), "dev");
+    assert.deepEqual(project.asked[1]!.options, ["Create the branch feat/csv and work there", "Work here, on dev", "Cancel"]);
+});
+
+test("staying on main is asked once", async (t) => {
+    const project = prepare(t, [second, second, second, second, second], true, true);
+    const start = readHead(project.folder);
+    await project.start();
+    await project.start({ name: "other" });
+
+    assert.equal(readHead(project.folder), start);
+    assert.equal(project.asked.filter(({ title }) => title.startsWith("Recommended")).length, 1);
 });

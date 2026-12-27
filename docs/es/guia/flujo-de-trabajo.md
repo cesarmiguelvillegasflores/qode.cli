@@ -33,6 +33,16 @@ Esto no depende de que el modelo se acuerde: hasta que mide la petición, qode.c
 
 Lo que se le explica al modelo está en la carpeta [`odd/`](../../../odd/README.md) de qode.cli.
 
+## El git de tu proyecto
+
+La primera vez que abres qode.cli en una carpeta sin git, te pregunta si quieres crearlo, con dos ramas: `main`, la principal, y `dev`, la de desarrollo, donde se trabaja. Hace un primer commit con tus archivos y te deja en `dev`.
+
+- Los secretos (`.env`, claves) y las dependencias (`node_modules/` y similares) se quedan fuera. Si no hay `.gitignore`, qode.cli lo escribe.
+- Si git no tiene nombre o correo, te los pide y los guarda solo en ese proyecto, para que cada uno pueda tener el suyo.
+- Con «Ahora no» no vuelve a preguntar en esa carpeta; la [vista de cambios](cambios.md) sigue ofreciéndolo. Nunca lo ofrece en tu carpeta personal ni por encima, ni en una carpeta que contenga otros repositorios.
+
+Cuando una tarea grande empieza en `main` o `master`, recomienda pasar a `dev`, y la crea si hace falta. Puedes quedarte donde estás: se pregunta una vez por proyecto.
+
 ## Tareas grandes
 
 qode.cli pasa solo a modo plan, también si estabas en manual. El plan dice qué se hace y qué queda fuera, los requisitos y los pasos. Si algo no está bien, escríbelo debajo del plan; al aprobarlo eliges si se ejecuta en modo auto o manual. No pasa a modo plan mientras la conversación tenga otra tarea grande sin terminar.

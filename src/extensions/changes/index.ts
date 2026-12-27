@@ -13,6 +13,8 @@ import { read } from "../../shared/editor/disk.ts";
 import { readOwnEditor } from "../../shared/ownEditor.ts";
 import { texts as editorTexts } from "../../shared/editor/texts.ts";
 import { LAZYGIT_EVENT, REPOSITORY_EVENT } from "../../shared/git.ts";
+import { offerRepository } from "../../shared/offerRepository.ts";
+import { canBeCreated } from "../../shared/repository.ts";
 import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import { reservedColumns } from "../../shared/side.ts";
 import { escapeLine } from "../../shared/text.ts";
@@ -22,7 +24,6 @@ import { Guide } from "./guide.ts";
 import type { Host } from "./guide.ts";
 import type { Selectable } from "./list.ts";
 import { MemoryEntry } from "./recall.ts";
-import { createRepository, canBeCreated } from "./repository.ts";
 import { texts } from "./texts.ts";
 import { View } from "./view.ts";
 
@@ -58,29 +59,19 @@ export function changes(pi: ExtensionAPI) {
     }
 
     // Without git there is nothing to compare with. It is created only if the user chooses it.
-    async function offerRepository(ctx: ExtensionContext) {
+    async function offerFirst(ctx: ExtensionContext) {
         if (ctx.mode !== "tui" || !canBeCreated(ctx.cwd)) {
             return false;
         }
-        const t = texts();
-        const options = [t.createRepo, t.doNotCreateRepo];
-        const chosen = await ctx.ui.select(t.offerRepo(escapeLine(abbreviateFolder(ctx.cwd))), options);
-        if (chosen !== t.createRepo) {
-            return false;
-        }
-        if (!(await createRepository(pi.exec.bind(pi), ctx.cwd))) {
-            throw new Error(t.repoFailed);
-        }
-        pi.events.emit(REPOSITORY_EVENT, ctx.cwd);
-        ctx.ui.notify(t.repoCreated, "info");
-        return true;
+        const lead = texts().offerRepo(escapeLine(abbreviateFolder(ctx.cwd)));
+        return (await offerRepository(pi, ctx, lead)) === "created";
     }
 
     // With `path` (absolute), straight to that file's changes.
     async function show(ctx: ExtensionContext, path?: string) {
         const execute = pi.exec.bind(pi);
         let trees = await readTrees(execute, ctx.cwd);
-        if (!trees && path === undefined && (await offerRepository(ctx))) {
+        if (!trees && path === undefined && (await offerFirst(ctx))) {
             trees = await readTrees(execute, ctx.cwd);
         }
         const files = trees?.flatMap(({ changes }) => changes.files) ?? [];

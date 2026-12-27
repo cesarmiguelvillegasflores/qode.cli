@@ -6,12 +6,6 @@ export const texts = createTexts({
         noGit: "This folder isn't in a git repository",
         offerRepo: (folder: string) =>
             `To see the changes, this folder needs a git repository, which keeps the versions of your files. Create one in ${folder}?`,
-        createRepo: "Yes, create the repository",
-        doNotCreateRepo: "No, leave it as it is",
-        repoCreated:
-            "Repository created. Every file shows as new until the first commit: you can ask the AI to make it, " +
-            "and from then on you'll only see what changes.",
-        repoFailed: "git couldn't create the repository. Check that git is installed and that you can write in the folder.",
         noChanges: "There are no uncommitted changes",
         failure: (error: string) => `The changes couldn't be shown: ${error}`,
         // Outside the interface.
@@ -65,12 +59,6 @@ export const texts = createTexts({
         noGit: "Esta carpeta no está en un repositorio de git",
         offerRepo: (folder) =>
             `Para ver los cambios, esta carpeta necesita un repositorio de git, que guarda las versiones de tus archivos. ¿Crearlo en ${folder}?`,
-        createRepo: "Sí, crear el repositorio",
-        doNotCreateRepo: "No, dejarla como está",
-        repoCreated:
-            "Repositorio creado. Todos los archivos salen como nuevos hasta el primer commit: puedes pedirle a la IA " +
-            "que lo haga, y desde entonces solo verás lo que cambie.",
-        repoFailed: "git no pudo crear el repositorio. Comprueba que git está instalado y que puedes escribir en la carpeta.",
         noChanges: "No hay cambios sin confirmar",
         failure: (error) => `No se pudieron mostrar los cambios: ${error}`,
         summary: (files, more, less) =>

@@ -1,6 +1,7 @@
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext, MessageRenderer } from "@earendil-works/pi-coding-agent";
 import { Box, Text } from "@earendil-works/pi-tui";
 import { ASK_EVENT } from "../../shared/ask.ts";
+import { REPOSITORY_EVENT } from "../../shared/git.ts";
 import { userRulesSection } from "../../shared/guides.ts";
 import { readSetting, settingsPath } from "../../shared/settings.ts";
 import { LANGUAGE_EVENT, currentLanguage } from "../../shared/language.ts";
@@ -21,7 +22,7 @@ import { isChange, newRequest, refusal } from "./gate.ts";
 import type { Size } from "./gate.ts";
 import { SKILLS_FOLDER, readRules } from "./methodology.ts";
 import { Reminder } from "./reminder.ts";
-import { documentLanguage, documentsInEnglish, saveDocumentsInEnglish, saveWorkflow, workflowEnabled } from "./setting.ts";
+import { declineDev, devDeclined, documentLanguage, documentsInEnglish, saveDocumentsInEnglish, saveWorkflow, workflowEnabled } from "./setting.ts";
 import { sizeTaskTool } from "./size.ts";
 import { startWorkTool, updateWorkTool } from "./tools.ts";
 import type { ApprovedPlan, Move } from "./tools.ts";
@@ -144,6 +145,11 @@ export function workflow(pi: ExtensionAPI) {
         canVerify: () => pi.getActiveTools().includes(SUBAGENT_TOOL),
         asks: () => pi.events.emit(ASK_EVENT, undefined),
         approved: () => approved,
+        dev: {
+            declined: (project: string) => devDeclined(path, project),
+            decline: (project: string) => declineDev(path, project),
+            changed: (folder: string) => pi.events.emit(REPOSITORY_EVENT, folder),
+        },
     };
 
     // A large task starts in plan mode, so that what the user approves is what gets written
