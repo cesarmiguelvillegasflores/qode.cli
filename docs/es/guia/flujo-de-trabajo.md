@@ -54,7 +54,16 @@ Después, antes de cambiar nada, te pregunta dos cosas:
 
 Los cambios sin confirmar se quedan donde están: no pasan a la carpeta nueva. Si las instrucciones de tu proyecto dicen trabajar en una sola rama, trabajar aquí sale primero, pero la rama nueva se ofrece igualmente. Sin git, sin commits o con una conversación sin guardar, solo puede trabajar aquí, y dice por qué. En una carpeta nueva vuelve a pedir los [permisos que guardaste](modos-y-permisos.md) para el proyecto, porque es otra carpeta.
 
-No integra la rama ni borra la carpeta salvo que lo pidas.
+## Al terminar la tarea
+
+Con el último paso de una tarea en su propia rama, qode.cli pregunta qué hacer:
+
+- **Mejorar algo:** escribes qué y sigue en la misma rama.
+- **Integrar en `dev`** (o, si no existe, en la rama de la que salió).
+- **Integrar en otra rama**, elegida de una lista.
+- **Dejarla así:** puedes integrarla después desde `/qode:work`.
+
+Al integrar se hace un solo commit de integración, para poder revertir la tarea entera de una vez. Pregunta antes de confirmar lo que quede, no hace nada sobre cambios sin confirmar en el destino, y deshace una integración con conflictos, ofreciendo que el agente los resuelva en la rama de la tarea. Nunca hace push. Después puedes borrar el worktree y la rama: la conversación vuelve y el documento de la tarea se conserva.
 
 ## El documento de tarea
 

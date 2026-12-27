@@ -14,10 +14,11 @@ import { CHAT_EVENT, ZONES_EVENT } from "../../shared/zones.ts";
 import type { ChatNotice, Zone, ZonesNotice } from "../../shared/zones.ts";
 import { SIZE_TOOL, START_WORK_TOOL, UPDATE_WORK_TOOL, WORK_EVENT, WORK_MESSAGE } from "../../shared/work.ts";
 import type { WorkDetails, WorkNotice } from "../../shared/work.ts";
-import { COMMAND as WORK_COMMAND, MOVE, workCommand } from "./command.ts";
+import { COMMAND as WORK_COMMAND, FINISH, MOVE, workCommand } from "./command.ts";
 import type { MessageDetails } from "./command.ts";
 import { isDone, isName } from "./documents.ts";
 import type { Work } from "./documents.ts";
+import { FINISHED_MESSAGE, drawFinished } from "./finish.ts";
 import { isChange, newRequest, refusal } from "./gate.ts";
 import type { Size } from "./gate.ts";
 import { SKILLS_FOLDER, readRules } from "./methodology.ts";
@@ -45,6 +46,8 @@ export function workflow(pi: ExtensionAPI) {
     let current: string | undefined;
     let pending: Move | undefined;
     let unfinished = false;
+    // A work done in this turn, or being improved after: its branch is offered when it ends.
+    let finished: string | undefined;
     let request = newRequest();
     // Approved in this turn and without its document yet.
     let approved: ApprovedPlan | undefined;
@@ -88,6 +91,9 @@ export function workflow(pi: ExtensionAPI) {
     const hasUnfinished = (tasks: WorkDetails["tasks"]) => tasks.some((task) => task.status !== "completed");
 
     function adopt({ name, tasks }: WorkDetails) {
+        if (current === name && unfinished && !hasUnfinished(tasks)) {
+            finished = name;
+        }
         current = name;
         approved = undefined;
         unfinished = hasUnfinished(tasks);
@@ -208,6 +214,10 @@ export function workflow(pi: ExtensionAPI) {
         approved = undefined;
         if (pending) {
             pi.sendUserMessage(`/${WORK_COMMAND} ${MOVE}`, { expandPromptTemplates: true });
+        } else if (finished && !unfinished && hasUI) {
+            const done = finished;
+            finished = undefined;
+            pi.sendUserMessage(`/${WORK_COMMAND} ${FINISH}${done}`, { expandPromptTemplates: true });
         }
     });
 
@@ -225,6 +235,7 @@ export function workflow(pi: ExtensionAPI) {
         return box;
     };
     pi.registerMessageRenderer(WORK_MESSAGE, drawMessage);
+    pi.registerMessageRenderer(FINISHED_MESSAGE, drawFinished);
 
     // null says that there is a work half done, once, when qode.cli is opened.
     pi.events.on(ZONES_EVENT, (data) => {
@@ -282,6 +293,7 @@ export function workflow(pi: ExtensionAPI) {
         hasUI = ctx.hasUI;
         pending = undefined;
         approved = undefined;
+        finished = undefined;
         request = newRequest();
         recover(ctx);
         activate();
@@ -304,11 +316,18 @@ export function workflow(pi: ExtensionAPI) {
         }
     }
 
-    const work = workCommand(pi, tools.run, () => {
-        const move = pending;
-        pending = undefined;
-        return move;
-    });
+    const work = workCommand(
+        pi,
+        tools.run,
+        () => {
+            const move = pending;
+            pending = undefined;
+            return move;
+        },
+        (name) => {
+            finished = name;
+        },
+    );
 
     function register() {
         work();

@@ -16,6 +16,7 @@ const WORDS = {
         risk: "Risk",
         log: "Log",
         objective: "Objective",
+        base: "Base",
         branch: "Branch",
         commits: "Commits",
         eachTask: "after each task",
@@ -35,6 +36,7 @@ const WORDS = {
         risk: "Riesgo",
         log: "Registro",
         objective: "Objetivo",
+        base: "Base",
         branch: "Rama",
         commits: "Commits",
         eachTask: "al terminar cada tarea",
@@ -59,6 +61,8 @@ export interface NewWork {
     title: string;
     objective: string;
     branch?: string | undefined;
+    // The one the new branch started from.
+    base?: string | undefined;
     eachTask: boolean;
     requirements: readonly string[];
     tasks: readonly string[];
@@ -119,6 +123,7 @@ export function newDocument(work: NewWork, language: Language, date: string) {
         `# ${oneLine(work.title)}`,
         "",
         `- ${w.objective}: ${oneLine(work.objective)}`,
+        ...(work.base ? [`- ${w.base}: ${work.base}`] : []),
         ...(work.branch ? [`- ${w.branch}: ${work.branch}`] : []),
         `- ${w.commits}: ${work.eachTask ? w.eachTask : w.whenAsked}`,
         "",
@@ -221,6 +226,20 @@ function findLevel(lines: readonly string[]) {
     const end = lines.findIndex((line) => line.startsWith("## "));
     const at = lines.slice(0, end < 0 ? lines.length : end).findIndex((line) => marks.includes(line.trim().toLowerCase()));
     return at < 0 ? undefined : at;
+}
+
+// The branch the task's one started from, if it has its own.
+export function readBase(text: string) {
+    const lines = text.split(/\r?\n/);
+    const end = lines.findIndex((line) => line.startsWith("## "));
+    const labels: string[] = Object.values(WORDS).map((w) => w.base);
+    for (const line of lines.slice(0, end < 0 ? lines.length : end)) {
+        const match = /^- ([^:]+):\s*(\S+)\s*$/.exec(line);
+        if (match && labels.includes(match[1]!)) {
+            return match[2];
+        }
+    }
+    return undefined;
 }
 
 // Puts `added` at the end of a section, before its blank lines; creates the section if missing,

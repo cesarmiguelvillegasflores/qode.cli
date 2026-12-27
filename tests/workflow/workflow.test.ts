@@ -10,6 +10,7 @@ import { SKILLS_FOLDER, readRules } from "../../src/extensions/workflow/methodol
 import { PLAN_MODE_EVENT, PLAN_TOOL, currentMode, setMode } from "../../src/shared/mode.ts";
 import type { Mode } from "../../src/shared/mode.ts";
 import { createRepository, execute } from "../shared/repository.ts";
+import { WORK_MESSAGE } from "../../src/shared/work.ts";
 
 afterEach(() => setMode("auto"));
 
@@ -29,12 +30,14 @@ function open(t: TestContext) {
     const tools = new Map<string, any>();
     let active = ["read", "write", "bash"];
     const notes: string[] = [];
+    const sent: string[] = [];
     workflow({
         on: (event: string, fn: Function) => handlers.set(event, fn),
         registerCommand: (name: string, { handler }: { handler: Function }) => commands.set(name, handler),
         registerTool: (tool: { name: string }) => tools.set(tool.name, tool),
         exec: execute,
         registerMessageRenderer: () => {},
+        sendUserMessage: (text: string) => sent.push(text),
         getActiveTools: () => active,
         setActiveTools: (names: string[]) => (active = names),
         // As the modes extension answers it.
@@ -59,7 +62,7 @@ function open(t: TestContext) {
         return { order: Object.keys(sections), rules: sections["user-rules"] };
     };
     const skills = () => handlers.get("resources_discover")!({}) as { skillPaths: string[] } | undefined;
-    return { folder, handlers, tools, active: () => active, execute: run, rules, own, skills, notes };
+    return { folder, handlers, tools, active: () => active, execute: run, rules, own, skills, notes, sent };
 }
 
 test("the rules go in the prompt and the skills are offered, unless turned off", async (t) => {
@@ -265,4 +268,20 @@ test("the rules name the skills that exist", () => {
     for (const [, name] of readRules().matchAll(/\b(qode-[a-z-]+) skill/g)) {
         assert.ok(skills.includes(name!), name);
     }
+});
+
+test("when the last task of a work is done, what to do with its branch is offered once", (t) => {
+    const { handlers, sent } = converse(t);
+    const resume = (status: string) =>
+        handlers.get("message_start")!({
+            message: { role: "custom", customType: WORK_MESSAGE, details: { name: "cart", tasks: [{ title: "a", status }] } },
+        });
+    resume("pending");
+    handlers.get("agent_settled")!({});
+    assert.deepEqual(sent, []);
+
+    resume("completed");
+    handlers.get("agent_settled")!({});
+    handlers.get("agent_settled")!({});
+    assert.deepEqual(sent, ["/qode:work finish cart"]);
 });

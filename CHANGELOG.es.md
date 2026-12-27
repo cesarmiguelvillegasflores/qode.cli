@@ -10,6 +10,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 - En una carpeta sin git, qode.cli ofrece crearlo la primera vez que la abres, con un primer commit y las ramas `main` y `dev`; los secretos y las dependencias quedan fuera, y tu nombre y correo se guardan solo en ese proyecto.
 - Una tarea grande que empieza en `main` o `master` recomienda trabajar en `dev`.
+- Al terminar una tarea grande en su propia rama, qode.cli ofrece mejorar algo o integrarla en `dev` o en otra rama, y después borrar su worktree y su rama. También más tarde, desde `/qode:work`. Nunca hace push.
 
 ### Corregido
 

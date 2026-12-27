@@ -10,6 +10,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 - In a folder without git, qode.cli offers to create it when you first open it, with a first commit and the branches `main` and `dev`; secrets and dependencies stay out, and your name and email are kept in that project only.
 - A large task that starts on `main` or `master` recommends working on `dev`.
+- When a large task in its own branch is done, qode.cli offers to improve something or to integrate it into `dev` or another branch, and then to delete its worktree and branch. Also later, from `/qode:work`. It never pushes.
 
 ### Fixed
 

@@ -183,6 +183,9 @@ export const TOPICS: readonly Topic[] = [
             "wrong, the user can say so. In a folder without git, qode offers once to create it, with a first " +
             "commit on main and a dev branch to work on, leaving out secrets and dependencies, with the name " +
             "and email kept in that repository only; and a large task starting on main suggests dev. " +
+            "When a task in its own branch is done, qode asks whether to improve something, integrate it into " +
+            "dev or another branch (one merge commit, never a push, aborted on conflicts) and then delete " +
+            "its worktree and branch; /qode:work offers it later. " +
             "For a large one qode switches to plan mode by itself (unless " +
             "another large task of the conversation is unfinished), presents scope, requirements and " +
             "steps, and once the user approves them opens its task " +

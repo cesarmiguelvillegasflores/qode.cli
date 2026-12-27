@@ -54,7 +54,16 @@ Then, before changing anything, it asks you two things:
 
 Changes you have not committed stay where they are: they do not go to the new folder. If your project's instructions say to work on one branch, working here comes first, but the new branch is still offered. Without git, without commits or with a conversation that is not saved, it can only work here, and says why. In a new folder the [permissions you saved](modes-and-permissions.md) for the project are asked again, because it is another folder.
 
-It never merges the branch or removes the folder unless you ask.
+## When the task is done
+
+With the last step of a task in its own branch, qode.cli asks what to do:
+
+- **Improve something:** you write what, and it goes on in the same branch.
+- **Integrate into `dev`** (or, without it, into the branch it started from).
+- **Integrate into another branch**, chosen from a list.
+- **Leave it as it is:** you can integrate it later from `/qode:work`.
+
+Integrating makes one merge commit, so the whole task can be reverted at once. It asks before committing what is left, does nothing over uncommitted changes in the destination, and takes back a merge with conflicts, offering that the agent solve them in the task's branch. It never pushes. Afterwards you can delete the worktree and the branch: the conversation moves back and the task document is kept.
 
 ## The task document
 

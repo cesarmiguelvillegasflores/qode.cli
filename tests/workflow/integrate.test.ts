@@ -1,0 +1,172 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import type { TestContext } from "node:test";
+import { newDocument, readBase } from "../../src/extensions/workflow/document.ts";
+import { writeText } from "../../src/extensions/workflow/documents.ts";
+import { finishWork } from "../../src/extensions/workflow/finish.ts";
+import { defaultTarget, merge } from "../../src/extensions/workflow/integrate.ts";
+import { readRepository } from "../../src/extensions/workflow/worktree.ts";
+import { createRepository, execute } from "../shared/repository.ts";
+
+// A project with `main` and `dev`, open on `dev`, and a task done in its worktree on feat/cart.
+function prepare(t: TestContext) {
+    const { folder, git } = createRepository(t);
+    const worktree = `${folder}-worktrees/cart`;
+    t.after(() => rmSync(`${folder}-worktrees`, { recursive: true, force: true }));
+    const read = (...args: string[]) => String(git(...args)).trim();
+    const inWorktree = (...args: string[]) => String(execFileSync("git", args, { cwd: worktree })).trim();
+
+    git("symbolic-ref", "HEAD", "refs/heads/main");
+    git("config", "user.name", "Ana");
+    git("config", "user.email", "ana@example.com");
+    git("config", "commit.gpgsign", "false");
+    writeFileSync(join(folder, ".gitignore"), "odd/\n.env\n");
+    writeFileSync(join(folder, "a.txt"), "one\n");
+    git("add", ".");
+    git("commit", "-qm", "x");
+    git("switch", "-q", "-c", "dev");
+    git("worktree", "add", "-q", "-b", "feat/cart", worktree, "HEAD");
+
+    const work = { title: "Add a cart", objective: "Buy", base: "dev", branch: "feat/cart", eachTask: false, requirements: ["x"], tasks: [] };
+    writeText(worktree, "cart", newDocument(work, "en", "2026-01-02"), { isNew: true });
+    writeFileSync(join(worktree, "cart.txt"), "cart\n");
+    const merged = async (target = "dev") => merge(execute, (await readRepository(execute, folder))!, "feat/cart", target);
+    const commit = () => {
+        inWorktree("add", "--all");
+        inWorktree("commit", "-qm", "cart");
+    };
+    return { folder, worktree, git, read, commit, merged };
+}
+
+// Runs what is offered at the end of the task, from the main folder, picking by number.
+async function finish(folder: string, ...picks: number[]) {
+    const asked: { title: string; choices: string[] }[] = [];
+    const notices: string[] = [];
+    const ctx = {
+        cwd: folder,
+        ui: {
+            notify: (text: string) => notices.push(text),
+            select: async (title: string, choices: string[]) => {
+                asked.push({ title, choices });
+                return choices[picks[asked.length - 1] ?? -1];
+            },
+            input: async () => undefined,
+        },
+    };
+    const pi = { events: { emit() {} }, sendUserMessage() {} };
+    await finishWork({ pi: pi as never, run: execute, ctx: ctx as never, again: () => {} }, "cart");
+    return { asked, notices };
+}
+
+test("dev comes first as the target, then the branch it started from", () => {
+    assert.equal(defaultTarget(["main", "dev", "x"], "x", "feat/a"), "dev");
+    assert.equal(defaultTarget(["main", "x"], "x", "feat/a"), "x");
+    assert.equal(defaultTarget(["main"], undefined, "feat/a"), "main");
+    assert.equal(defaultTarget(["feat/a"], undefined, "feat/a"), undefined);
+});
+
+test("the document says the branch it started from", () => {
+    const work = { title: "T", objective: "o", base: "dev", branch: "feat/t", eachTask: false, requirements: ["x"], tasks: ["y"] };
+    assert.equal(readBase(newDocument(work, "es", "2026-01-02")), "dev");
+    assert.equal(readBase(newDocument({ ...work, base: undefined }, "en", "2026-01-02")), undefined);
+});
+
+test("it is merged where the target is open, with a merge commit", async (t) => {
+    const { folder, read, commit, merged } = prepare(t);
+    commit();
+    assert.deepEqual(await merged(), { kind: "merged" });
+    assert.equal(readFileSync(join(folder, "cart.txt"), "utf8"), "cart\n");
+    assert.equal(read("log", "-1", "--format=%s"), "Merge branch 'feat/cart' into dev");
+});
+
+test("a target that nothing has open is merged without moving any folder", async (t) => {
+    const { folder, read, commit, merged } = prepare(t);
+    commit();
+    assert.deepEqual(await merged("main"), { kind: "merged" });
+    assert.equal(read("branch", "--show-current"), "dev");
+    assert.equal(read("show", "main:cart.txt"), "cart");
+    assert.equal((await readRepository(execute, folder))!.copies.length, 2);
+});
+
+test("not over uncommitted changes of the target", async (t) => {
+    const { folder, commit, merged } = prepare(t);
+    commit();
+    writeFileSync(join(folder, "a.txt"), "mine\n");
+    assert.deepEqual(await merged(), { kind: "dirty", folder });
+    assert.equal(existsSync(join(folder, "cart.txt")), false);
+});
+
+test("a conflict is taken back", async (t) => {
+    const { folder, worktree, git, read, commit, merged } = prepare(t);
+    writeFileSync(join(worktree, "a.txt"), "theirs\n");
+    commit();
+    writeFileSync(join(folder, "a.txt"), "ours\n");
+    git("commit", "-qam", "ours");
+
+    assert.deepEqual(await merged(), { kind: "conflict" });
+    assert.equal(read("status", "--porcelain", "--untracked-files=no"), "");
+    assert.equal(readFileSync(join(folder, "a.txt"), "utf8"), "ours\n");
+});
+
+test("leaving it changes nothing", async (t) => {
+    const { folder, read } = prepare(t);
+    const before = read("rev-parse", "dev");
+    const { asked } = await finish(folder, 3);
+    assert.deepEqual(asked[0]!.choices, ["Improve something", "Integrate into dev", "Integrate into another branch…", "Leave it as it is"]);
+    assert.equal(read("rev-parse", "dev"), before);
+});
+
+test("it commits what is left only if told to, integrates, and removes keeping the document", async (t) => {
+    const { folder, worktree, read } = prepare(t);
+    writeFileSync(join(worktree, ".env"), "KEY=1\n");
+    const before = read("rev-parse", "dev");
+    // Integrate, and cancel at the uncommitted changes.
+    const cancelled = await finish(folder, 1, 1);
+    assert.match(cancelled.asked[1]!.title, /uncommitted changes:\n  cart\.txt/);
+    assert.equal(read("rev-parse", "dev"), before);
+
+    const { asked, notices } = await finish(folder, 1, 0, 0);
+    assert.match(asked[2]!.title, /Delete the worktree and the branch feat\/cart\?[\s\S]*\.env/);
+    assert.deepEqual(notices, ["Integrated into dev. Nothing was pushed.", "Worktree and branch deleted."]);
+    assert.equal(existsSync(worktree), false);
+    assert.equal(read("branch", "--list", "feat/cart"), "");
+    assert.match(readFileSync(join(folder, "odd", "tasks", "cart.md"), "utf8"), /# Add a cart/);
+});
+
+test("keeping them leaves the worktree and the branch", async (t) => {
+    const { folder, worktree, read, commit } = prepare(t);
+    commit();
+    await finish(folder, 1, 1);
+    assert.equal(existsSync(worktree), true);
+    assert.equal(read("show", "dev:cart.txt"), "cart");
+});
+
+test("from the worktree, the conversation moves out before it is deleted, and says so", async (t) => {
+    const { folder, worktree, commit } = prepare(t);
+    commit();
+    const sessions = realpathSync(mkdtempSync(join(tmpdir(), "qode-sessions-")));
+    t.after(() => rmSync(sessions, { recursive: true, force: true }));
+    const sent: { content: string; details: object }[] = [];
+    let switched: string | undefined;
+    const ctx = {
+        cwd: worktree,
+        // A conversation without messages: pi has given it a name but not written it.
+        sessionManager: { getSessionFile: () => join(sessions, "none.jsonl"), getSessionDir: () => sessions },
+        ui: { notify: () => {}, select: async (_title: string, choices: string[]) => choices[choices.length === 4 ? 1 : 0] },
+        switchSession: async (path: string, { withSession }: { withSession: (next: unknown) => Promise<void> }) => {
+            switched = path;
+            await withSession({ sendMessage: async (message: (typeof sent)[number]) => void sent.push(message) });
+        },
+    };
+    const pi = { events: { emit() {} }, sendUserMessage() {} };
+    await finishWork({ pi: pi as never, run: execute, ctx: ctx as never, again: () => {} }, "cart");
+
+    assert.equal(JSON.parse(readFileSync(switched!, "utf8")).cwd, folder);
+    assert.equal(existsSync(worktree), false);
+    assert.deepEqual(sent[0]!.details, { target: "dev", removed: true, folder, branch: "dev" });
+    assert.match(sent[0]!.content, /integrated into dev and its worktree deleted/);
+});

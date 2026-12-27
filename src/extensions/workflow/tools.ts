@@ -185,7 +185,8 @@ export function startWorkTool(options: WorkToolOptions) {
             const language = options.documentLanguage();
             // What the user approved is what gets done: its steps are the tasks.
             const plan = options.approved?.();
-            const work = { title, objective, branch, eachTask, requirements, tasks: plan?.steps ?? tasks, plan: plan?.text };
+            const base = branched ? repository!.branch : undefined;
+            const work = { title, objective, branch, base, eachTask, requirements, tasks: plan?.steps ?? tasks, plan: plan?.text };
             const text = newDocument(work, language, options.today());
             const path = writeText(folder, name, text, { isNew: true });
             const details: WorkDetails = { name, tasks: readDocument(text).tasks };

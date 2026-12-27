@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process";
+
 // Git reads shared by several extensions.
 
 export type Run = (
@@ -12,6 +14,12 @@ export const REPOSITORY_EVENT = "qode:repository";
 
 // Open lazygit (the `lazygit` extension).
 export const LAZYGIT_EVENT = "qode:lazygit";
+
+// Like `pi.exec`, for what runs when no `pi` of the session works any more.
+export const processRun: Run = (command, args, { cwd, timeout }) =>
+    new Promise((resolveIt) => {
+        execFile(command, args, { cwd, timeout }, (error, stdout) => resolveIt({ code: error ? 1 : 0, stdout }));
+    });
 
 const WAITING = 3000;
 

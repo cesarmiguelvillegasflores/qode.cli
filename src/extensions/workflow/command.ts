@@ -8,6 +8,7 @@ import { WORK_MESSAGE } from "../../shared/work.ts";
 import type { WorkDetails } from "../../shared/work.ts";
 import { sameFolderIn } from "../../shared/worktrees.ts";
 import { FOLDER, isDone } from "./documents.ts";
+import { finishWork, isFinishingHere } from "./finish.ts";
 import type { Work } from "./documents.ts";
 import { copySession, sessionIn, switchTo } from "./sessions.ts";
 import type { Then } from "./sessions.ts";
@@ -18,6 +19,8 @@ import { texts } from "./texts.ts";
 export const COMMAND = "qode:work";
 // What the command receives to move the conversation to the worktree just created.
 export const MOVE = "move";
+// And, followed by the name of a work just done, to offer what is left to do with its branch.
+export const FINISH = "finish ";
 
 // What is kept with the message to draw it.
 export interface MessageDetails extends WorkDetails {
@@ -45,7 +48,7 @@ function message(details: MessageDetails, path: string) {
 const reasonOf = (error: unknown) => escapeLine(error instanceof Error ? error.message : String(error));
 
 // /qode:work: the task documents of every working copy, to open them or continue them.
-export function workCommand(pi: ExtensionAPI, run: Run, pending: () => Move | undefined) {
+export function workCommand(pi: ExtensionAPI, run: Run, pending: () => Move | undefined, again: (name: string) => void) {
     async function list(ctx: ExtensionCommandContext) {
         return listAllWorks(await readRepository(run, ctx.cwd), await rootOf(run, ctx.cwd));
     }
@@ -78,7 +81,8 @@ export function workCommand(pi: ExtensionAPI, run: Run, pending: () => Move | un
     async function choose(ctx: ExtensionCommandContext, works: Work[]) {
         const t = texts().work;
         const current = await rootOf(run, ctx.cwd);
-        const branches = new Map((await readRepository(run, ctx.cwd))?.copies.map((c) => [c.path, c.branch]));
+        const copies = (await readRepository(run, ctx.cwd))?.copies ?? [];
+        const branches = new Map(copies.map((c) => [c.path, c.branch]));
         const labels = works.map((work) => {
             const counter = isDone(work) ? t.finished : texts().counter(completedCount(work.tasks), work.tasks.length);
             const where = work.root === current ? t.here : (branches.get(work.root) ?? work.root);
@@ -89,8 +93,15 @@ export function workCommand(pi: ExtensionAPI, run: Run, pending: () => Move | un
         if (!work) {
             return;
         }
-        const action = await ctx.ui.select(escapeLine(work.title || work.name), [t.resume, t.open]);
-        if (action === t.resume) {
+        const canIntegrate = isDone(work) && copies.some((c) => c.branch === branchOf(work.name));
+        const action = await ctx.ui.select(escapeLine(work.title || work.name), [
+            ...(canIntegrate ? [t.integrate] : []),
+            t.resume,
+            t.open,
+        ]);
+        if (action === t.integrate) {
+            await finishWork({ pi, run, ctx, again }, work.name);
+        } else if (action === t.resume) {
             await resume(ctx, work);
         } else if (action === t.open) {
             pi.events.emit(EDIT_EVENT, { path: work.path } satisfies EditNotice);
@@ -111,6 +122,14 @@ export function workCommand(pi: ExtensionAPI, run: Run, pending: () => Move | un
         try {
             if (name === MOVE) {
                 await move(ctx);
+                return;
+            }
+            if (name.startsWith(FINISH)) {
+                const done = name.slice(FINISH.length);
+                // Asked by qode itself: only where the branch is.
+                if (await isFinishingHere(run, ctx.cwd, done)) {
+                    await finishWork({ pi, run, ctx, again }, done);
+                }
                 return;
             }
             const works = await list(ctx);
