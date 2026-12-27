@@ -113,14 +113,12 @@ export function drawStatus(status: Status, detail: Detail, theme: Theme) {
         // Apart from what is of the session.
         lines.push("");
         pointTo("integrations", () => {
-            // Each with the key of the screen that has them all, and the skills.
+            // Once, at the top, for both: the screen with all of them, and the skills.
             const key = keyName(ADDONS_KEY);
-            const room = isFree - visibleWidth(key) - 2;
-            for (const [label, list] of [["MCP", status.mcp], ["Plugins", status.plugins]] as const) {
-                const row = lines.length;
-                put(label, ...drawList(list, room, theme));
-                lines[row] = onBothSides(lines[row]!, theme.fg("muted", key));
-            }
+            const row = lines.length;
+            put("MCP", ...drawList(status.mcp, isFree - visibleWidth(key) - 2, theme));
+            lines[row] = onBothSides(lines[row]!, theme.fg("muted", key));
+            put("Plugins", ...drawList(status.plugins, isFree, theme));
         });
     }
     return { lines, zones };

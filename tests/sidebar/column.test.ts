@@ -73,7 +73,7 @@ test("STATS shows the project, the session and the integrations", () => {
         "│ Session  Fix the login                     alt+r │",
         "│                                                  │",
         "│ MCP      ● docs  ○ sentry                  alt+e │",
-        "│ Plugins  ● omarchy                         alt+e │",
+        "│ Plugins  ● omarchy                               │",
         "╰──────────────────────────────────────────────────╯",
     ]);
 });
@@ -133,8 +133,9 @@ test("only the first three of each list are shown, with the key that shows the r
     assert.deepEqual(text.match(/server-\d/g), ["server-0", "server-1", "server-2"]);
     assert.deepEqual(text.match(/plugin-\d/g), ["plugin-0", "plugin-1", "plugin-2"]);
     assert.equal(text.match(/\+2 more/g)!.length, 2);
-    // The key of the screen with all of them, beside each list.
-    assert.match(text, /MCP[^\n]*alt\+e[^]*Plugins[^\n]*alt\+e/);
+    // The key of the screen with all of them, once, at the top of both.
+    assert.equal(text.match(/alt\+e/g)!.length, 1);
+    assert.match(text, /MCP[^\n]*alt\+e/);
 });
 
 test("nothing goes off even if the names are very long or wide, in both languages", () => {
