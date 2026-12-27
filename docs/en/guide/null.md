@@ -13,7 +13,7 @@ In [the changes](changes.md), null offers to help you review what the AI did.
 - **A whole file**: choose it and press `Ctrl+N`. null goes through its changes, one balloon at a time.
 - **Just a part**: select some lines, with `Shift` or the mouse, and press `Ctrl+N`.
 
-![null explains the lines the user selected](../../../assets/screenshots/null-explains.webp)
+![null points at a line the AI added and explains it](../../../assets/screenshots/null-explains.webp)
 
 | Key | What it does |
 |---|---|

@@ -77,7 +77,7 @@ null is the agent that helps you review the code the AI generates. Press `Ctrl+N
 
 Or select the lines you don't understand, and it explains just those. Then you can ask it questions. [null, your guide](docs/en/guide/null.md)
 
-<img src="assets/screenshots/null-explains.webp" alt="null explains the lines the user selected">
+<img src="assets/screenshots/null-explains.webp" alt="null points at a line the AI added and explains it">
 
 ### Learn while you use it
 
@@ -107,11 +107,11 @@ A small change is just done. A large one is announced and its steps are agreed w
 
 Each one has a null of its own color. The panel says what each is doing, and `Alt+W` opens what they say and use; with `/qode:profiles` you choose the model of each.
 
-<img src="assets/screenshots/subagents.webp" alt="Three explorers working at once, each in the SUBAGENTS panel">
+<img src="assets/screenshots/agents.webp" alt="The subagents screen: an explorer, a writer, a verifier and a reviewer at work, each with its own color">
 
-| Each agent | A model for each role |
+| Beside the chat | A model for each role |
 |---|---|
-| <img src="assets/screenshots/agents.webp" alt="The subagents screen, with what one of them is doing"> | <img src="assets/screenshots/profiles.webp" alt="The profiles of models per role"> |
+| <img src="assets/screenshots/subagents.webp" alt="The SUBAGENTS panel beside the chat, with four subagents running"> | <img src="assets/screenshots/profiles.webp" alt="The profiles of models per role"> |
 
 ### Skills, MCP servers and plugins, from inside
 

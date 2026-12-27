@@ -77,7 +77,7 @@ null es el agente que te ayuda a revisar el código que genera la IA. Pulsa `Ctr
 
 O señala las líneas que no entiendes, y te explica solo esas. Después puedes hacerle preguntas. [null, tu guía](docs/es/guia/null.md)
 
-<img src="assets/screenshots/null-explains.webp" alt="null explica las líneas que señaló el usuario">
+<img src="assets/screenshots/null-explains.webp" alt="null señala una línea que añadió la IA y la explica">
 
 ### Aprende mientras lo usas
 
@@ -107,11 +107,11 @@ Un cambio pequeño se hace sin más. Uno grande se avisa y sus pasos se acuerdan
 
 Cada uno tiene un null de su color. El panel dice qué está haciendo cada cual, y `Alt+W` abre lo que dicen y gastan; con `/qode:profiles` eliges el modelo de cada uno.
 
-<img src="assets/screenshots/subagents.webp" alt="Tres exploradores trabajando a la vez, cada uno en el panel SUBAGENTES">
+<img src="assets/screenshots/agents.webp" alt="La pantalla de subagentes: un explorador, un escritor, un verificador y un revisor trabajando, cada uno de su color">
 
-| Cada agente | Un modelo para cada rol |
+| Al lado del chat | Un modelo para cada rol |
 |---|---|
-| <img src="assets/screenshots/agents.webp" alt="La pantalla de subagentes, con lo que hace uno de ellos"> | <img src="assets/screenshots/profiles.webp" alt="Los perfiles de modelos por rol"> |
+| <img src="assets/screenshots/subagents.webp" alt="El panel SUBAGENTES al lado del chat, con cuatro subagentes en marcha"> | <img src="assets/screenshots/profiles.webp" alt="Los perfiles de modelos por rol"> |
 
 ### Skills, servidores MCP y plugins, desde dentro
 
