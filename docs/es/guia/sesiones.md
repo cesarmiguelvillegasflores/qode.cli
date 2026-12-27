@@ -12,7 +12,7 @@ Cada conversación es una sesión, que se guarda sola para la carpeta en la que 
 | Continuar la última al abrir | `qode -c` |
 | Abrir una concreta | `qode --session <id>` |
 
-El panel muestra las sesiones de todo el proyecto, también las de sus [worktrees](flujo-de-trabajo.md), con la rama junto a la fecha. Enter abre la sesión elegida, pasando a su carpeta si es otra, y `Tab` le cambia el nombre. `/resume` empieza solo con las de la carpeta actual: ahí `Tab` las muestra todas. Si el agente está trabajando, qode.cli pregunta antes de detenerlo para cambiar de sesión.
+El panel muestra las sesiones de todo el proyecto, también las de sus [worktrees](flujo-de-trabajo.md), con la rama junto a la fecha. Enter abre la sesión elegida, pasando a su carpeta si es otra, y `Tab` le cambia el nombre. Borrar un worktree no borra sus sesiones: siguen en la lista, marcadas como borradas, y al abrir una sigue en la carpeta principal. `/resume` empieza solo con las de la carpeta actual: ahí `Tab` las muestra todas. Si el agente está trabajando, qode.cli pregunta antes de detenerlo para cambiar de sesión.
 
 Los permisos dados «durante esta sesión» y el modo no pasan a otra: cada sesión empieza en auto.
 

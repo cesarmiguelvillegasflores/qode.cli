@@ -160,6 +160,7 @@ test("before switching sessions it asks only if the agent is working, and on ref
         on: (event: string, f: unknown) => event === "session_before_switch" && (before = f),
         events: { on() {} },
         registerCommand() {},
+        registerMessageRenderer() {},
     } as any);
     const change = async (isFree: boolean, reply: boolean, mode = "tui") => {
         let questions = 0;
@@ -181,4 +182,9 @@ test("a session of another working copy says its branch", () => {
     const other = { ...info("o", "cart"), branch: "feat/cart" };
     const shown = prepare(summarize([other], CURRENT, 0)).see(78);
     assert.match(shown, /cart +feat\/cart · now/);
+});
+
+test("one of a deleted worktree says so", () => {
+    const old = { ...info("o", "cart"), branch: "cart", gone: { home: "/p" } };
+    assert.match(prepare(summarize([old], CURRENT, 0)).see(78), /cart +cart \(deleted\) · now/);
 });

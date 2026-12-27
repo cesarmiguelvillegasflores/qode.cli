@@ -14,6 +14,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Fixed
 
+- Sessions of a deleted worktree stay in the sessions panel, and opening one goes on with it in the main folder.
 - The sessions panel also lists those of the project's other worktrees, with their branch: a conversation that moved to a worktree was not found from the main folder.
 - A large task offers a new branch also when the project works on a single one (working here comes first), and says why when it cannot offer it.
 

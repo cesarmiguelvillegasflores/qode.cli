@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
+import { SessionManager } from "@earendil-works/pi-coding-agent";
 import { listProject } from "../../src/extensions/sessions/project.ts";
 import { createRepository, execute } from "../shared/repository.ts";
 
@@ -23,10 +24,10 @@ function prepare(t: TestContext) {
     git("worktree", "add", "-q", "-b", "feat/cart", worktree, "HEAD");
 
     // A session as pi writes it, last used at that minute.
-    const session = (id: string, cwd: string, minute: number) => {
+    const session = (id: string, cwd: string, minute: number, { into = saved, from = "" } = {}) => {
         const at = new Date(Date.UTC(2026, 0, 1, 0, minute));
         const lines = [
-            { type: "session", version: 3, id, timestamp: at.toISOString(), cwd },
+            { type: "session", version: 3, id, timestamp: at.toISOString(), cwd, ...(from && { parentSession: join(into, `${from}.jsonl`) }) },
             {
                 type: "message",
                 id: `${id}-1`,
@@ -35,7 +36,8 @@ function prepare(t: TestContext) {
                 message: { role: "user", content: id, timestamp: at.getTime() },
             },
         ];
-        writeFileSync(join(saved, `${id}.jsonl`), lines.map((line) => `${JSON.stringify(line)}\n`).join(""));
+        mkdirSync(into, { recursive: true });
+        writeFileSync(join(into, `${id}.jsonl`), lines.map((line) => `${JSON.stringify(line)}\n`).join(""));
     };
     const list = async (cwd: string) => (await listProject(execute, cwd, saved)).map(({ id, branch }) => [id, branch]);
     return { folder, worktree, git, session, list };
@@ -68,4 +70,32 @@ test("without git there are only those of the folder", async (t) => {
     session("here", plain, 1);
 
     assert.deepEqual(await list(plain), [["here", undefined]]);
+});
+
+test("those of a deleted worktree stay, unless a copy was already brought out", async (t) => {
+    const { folder, session, list } = prepare(t);
+    session("here", folder, 1);
+    session("old", `${folder}-worktrees/old`, 3);
+    session("moved", `${folder}-worktrees/done`, 2);
+    session("back", folder, 4, { from: "moved" });
+    session("another-project", `${folder}x-worktrees/old`, 5);
+
+    assert.deepEqual(await list(folder), [["back", undefined], ["old", "old"], ["here", undefined]]);
+});
+
+test("they are found where pi keeps them by default", async (t) => {
+    const { folder, session } = prepare(t);
+    const agent = realpathSync(mkdtempSync(join(tmpdir(), "qode-agent-")));
+    const previous = process.env["PI_CODING_AGENT_DIR"];
+    process.env["PI_CODING_AGENT_DIR"] = agent;
+    t.after(() => {
+        if (previous === undefined) delete process.env["PI_CODING_AGENT_DIR"];
+        else process.env["PI_CODING_AGENT_DIR"] = previous;
+        rmSync(agent, { recursive: true, force: true });
+    });
+    const gone = `${folder}-worktrees/old`;
+    session("old", gone, 1, { into: SessionManager.create(gone).getSessionDir() });
+
+    const found = await listProject(execute, folder, undefined);
+    assert.deepEqual(found.map(({ id, branch, gone }) => [id, branch, gone?.home]), [["old", "old", folder]]);
 });

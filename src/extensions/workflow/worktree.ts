@@ -1,8 +1,8 @@
 import { existsSync, realpathSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { join } from "node:path";
 import { git } from "../../shared/git.ts";
 import type { Run } from "../../shared/git.ts";
-import { CAUTIOUS, listCopies } from "../../shared/worktrees.ts";
+import { CAUTIOUS, listCopies, worktreesFolder } from "../../shared/worktrees.ts";
 import type { Copy } from "../../shared/worktrees.ts";
 import { listWorks } from "./documents.ts";
 import type { Work } from "./documents.ts";
@@ -57,7 +57,7 @@ export async function rootOf(run: Run, folder: string) {
 export const branchOf = (name: string) => `feat/${name}`;
 
 export function worktreePath(repository: Repository, name: string) {
-    return join(dirname(repository.main), `${basename(repository.main)}-worktrees`, name);
+    return join(worktreesFolder(repository.main), name);
 }
 
 // Why a worktree for that name cannot be created, or nothing if it can.

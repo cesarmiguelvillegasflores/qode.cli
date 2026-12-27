@@ -35,9 +35,13 @@ export interface Options {
     close: () => void;
 }
 
-function whereAndWhen({ branch, modified }: Session, now: number) {
+function whereAndWhen({ branch, deleted, modified }: Session, now: number) {
     const when = age(modified, now);
-    return branch === undefined ? when : `${trim(escapeLine(branch), BRANCH, "end")} · ${when}`;
+    if (branch === undefined) {
+        return when;
+    }
+    const where = trim(escapeLine(branch), BRANCH, "end");
+    return `${deleted ? texts().deleted(where) : where} · ${when}`;
 }
 
 // The project's sessions and, when renaming one, its name in the same panel.

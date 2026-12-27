@@ -12,6 +12,8 @@ export interface Session {
     current: boolean;
     // That of its working copy, if it is not the current one.
     branch?: string;
+    // That worktree was deleted, and `branch` is its name.
+    deleted?: boolean;
 }
 
 const MINUTE = 60_000;
@@ -38,7 +40,7 @@ export function summarize(savedOnes: readonly Saved[], current: Omit<Session, "c
         { ...current, modified: theirOne?.modified.getTime() ?? now, current: true },
         ...savedOnes
             .filter(({ messageCount, id }) => messageCount > 0 && id !== current.id)
-            .map(({ id, path, name, firstMessage, modified, branch }) => ({
+            .map(({ id, path, name, firstMessage, modified, branch, gone }) => ({
                 id,
                 path: path,
                 ...(name !== undefined && { name: name }),
@@ -46,6 +48,7 @@ export function summarize(savedOnes: readonly Saved[], current: Omit<Session, "c
                 modified: modified.getTime(),
                 current: false,
                 ...(branch !== undefined && { branch }),
+                ...(gone && { deleted: true }),
             })),
     ];
 }

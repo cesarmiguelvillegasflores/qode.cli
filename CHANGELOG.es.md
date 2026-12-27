@@ -14,6 +14,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ### Corregido
 
+- Las sesiones de un worktree borrado siguen en el panel de sesiones, y al abrir una sigue en la carpeta principal.
 - El panel de sesiones muestra también las de los otros worktrees del proyecto, con su rama: una conversación que había pasado a un worktree no aparecía desde la carpeta principal.
 - Una tarea grande ofrece una rama nueva también cuando el proyecto trabaja en una sola (trabajar aquí sale primero), y dice por qué cuando no puede ofrecerla.
 

@@ -1,5 +1,5 @@
 import { existsSync, realpathSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { git } from "./git.ts";
 import type { Run } from "./git.ts";
 
@@ -38,6 +38,11 @@ export async function listCopies(run: Run, folder: string): Promise<Copy[]> {
 export async function topOf(run: Run, folder: string) {
     const root = (await git(run, folder, [...CAUTIOUS, "rev-parse", "--show-toplevel"]))?.replace(/\r?\n$/, "");
     return root ? realpathSync(root) : undefined;
+}
+
+// Where qode puts the worktrees it creates: next to the project.
+export function worktreesFolder(main: string) {
+    return join(dirname(main), `${basename(main)}-worktrees`);
 }
 
 // The same subfolder in another working copy, or its root if it is not there.
