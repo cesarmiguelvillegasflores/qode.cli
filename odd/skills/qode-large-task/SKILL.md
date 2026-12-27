@@ -59,7 +59,7 @@ Never rewrite the document by hand, and don't use `update_todos` for it. Through
 With `qode_subagent`, when it is worth it:
 
 - **Writers**, when two or more steps are big and share no file. Give each the step, the requirements it must meet, the conventions to follow and the only `paths` it may edit. Send them in one call. They cannot run anything: you run the tests, read what they wrote and fix it, and only you mark the step.
-- A **verifier**, when the change is high risk. Give it the requirements and what changed, not your own opinion of it. Fix what it finds and verify again.
+- A **verifier**, when the change is high risk. Give it the requirements and what changed, not your own opinion of it. Fix what it finds and verify again, until it says `VERDICT: verified`.
 
 Small steps, and steps that depend on each other, you do yourself.
 
@@ -67,7 +67,7 @@ Small steps, and steps that depend on each other, you do yourself.
 
 - Run the whole suite once.
 - Set `risk` in the document, and `highRisk` if it is high. Set it as soon as you know it, not only at the end.
-- A high risk task needs a verifier before its last task can be marked done: send it, fix what it finds, verify again if you changed anything.
+- A high risk task needs the approval of a verifier before its last task can be marked done: send it, fix what it finds, verify again if you changed anything.
 - Report what was done, what was checked and what was not, what is pending, and the risk.
 - Do not merge the branch, push or remove the worktree unless the user asks: with the last task done, qode itself offers the user to integrate the branch, so do not ask about it. When they ask to push or open a pull request, read the `qode-pull-request` skill first.
 

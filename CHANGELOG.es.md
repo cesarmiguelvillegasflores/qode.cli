@@ -8,12 +8,16 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ### Añadido
 
+- El tamaño de una tarea se despliega con Ctrl+O: una explicación más larga y la respuesta a cada pregunta.
 - En una carpeta sin git, qode.cli ofrece crearlo la primera vez que la abres, con un primer commit y las ramas `main` y `dev`; los secretos y las dependencias quedan fuera, y tu nombre y correo se guardan solo en ese proyecto.
 - Una tarea grande que empieza en `main` o `master` recomienda trabajar en `dev`.
 - Al terminar una tarea grande en su propia rama, qode.cli ofrece mejorar algo o integrarla en `dev` o en otra rama, y después borrar su worktree y su rama. También más tarde, desde `/qode:work`. Nunca hace push.
 
 ### Corregido
 
+- Una tarea medida como grande ya no se puede rebajar a pequeña volviendo a medirla.
+- Una tarea de riesgo alto ya no la cierra un verificador que encontró problemas o no pudo comprobarla: tiene que aprobarla.
+- Los archivos de autorización, tokens y sesiones cuentan como seguridad.
 - Las sesiones de un worktree borrado siguen en el panel de sesiones, y al abrir una sigue en la carpeta principal.
 - El panel de sesiones muestra también las de los otros worktrees del proyecto, con su rama: una conversación que había pasado a un worktree no aparecía desde la carpeta principal.
 - Una tarea grande ofrece una rama nueva también cuando el proyecto trabaja en una sola (trabajar aquí sale primero), y dice por qué cuando no puede ofrecerla.

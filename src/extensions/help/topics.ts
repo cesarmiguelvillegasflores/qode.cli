@@ -178,8 +178,8 @@ export const TOPICS: readonly Topic[] = [
             "management, a cart, a search), is a migration or redesign, has several parts that could be " +
             "checked on their own or requirements that could be lost; there is no medium size, and in " +
             "doubt it is large. This is enforced: the model sizes each request with a tool, shown in the " +
-            "chat as Small task or Large task with why next to it, and its edits and the commands that change something are " +
-            "refused until it does, and for a large task until the document is open. If it sized it " +
+            "chat as Small task or Large task with why next to it (Ctrl+O shows a longer explanation and each answer), and its edits and the commands that change something are " +
+            "refused until it does, and for a large task until the document is open. It cannot lower a large one by sizing it again. If it sized it " +
             "wrong, the user can say so. In a folder without git, qode offers once to create it, with a first " +
             "commit on main and a dev branch to work on, leaving out secrets and dependencies, with the name " +
             "and email kept in that repository only; and a large task starting on main suggests dev. " +
@@ -247,8 +247,8 @@ export const TOPICS: readonly Topic[] = [
             "the user asks, sends four reviewers that only read (risk, reliability, resilience, " +
             "readability) over the uncommitted changes or what is named, and the agent puts what they " +
             "find together and offers to fix it. A high risk large task (said by the model, or because it " +
-            "edited permissions, data or delivery files) cannot be closed until a verifier has checked it " +
-            "since its last change, unless the user chooses to close it without. The details of checking " +
+            "edited permissions, tokens, sessions, data or delivery files) cannot be closed until a verifier has approved it " +
+            "since its last change (one that finds problems does not), unless the user chooses to close it without. The details of checking " +
             "are in the qode-verify skill (/skill:qode-verify).",
     },
     {

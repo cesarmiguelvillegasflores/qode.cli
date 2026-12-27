@@ -20,7 +20,7 @@ El riesgo no depende del tamaño: una línea en un inicio de sesión puede ser d
 
 ## Tareas pequeñas y grandes
 
-Antes de cambiar nada, el modelo tiene que medir tu petición, y ves el resultado en el chat, con el porqué al lado, como «Tarea pequeña · solo cambia cómo se ve una sección» o «Tarea grande · función nueva · añade un carrito que la tienda no tiene». Hay dos tamaños, sin término medio.
+Antes de cambiar nada, el modelo tiene que medir tu petición, y ves el resultado en el chat, con el porqué al lado, como «Tarea pequeña · solo cambia cómo se ve una sección» o «Tarea grande · función nueva · añade un carrito que la tienda no tiene». Con `Ctrl+O` se despliega una explicación más larga y la respuesta a cada pregunta. Hay dos tamaños, sin término medio.
 
 | | Cuándo | Qué pasa |
 |---|---|---|
@@ -29,7 +29,7 @@ Antes de cambiar nada, el modelo tiene que medir tu petición, y ves el resultad
 
 Ante la duda la trata como grande: puedes seguir trabajando sin rama, o cancelar. El número de archivos o de líneas no lo decide.
 
-Esto no depende de que el modelo se acuerde: hasta que mide la petición, qode.cli le rechaza las ediciones y los comandos que cambian algo, y en una tarea grande se los sigue rechazando hasta que el documento está abierto. Leer siempre puede. Las preguntas que miden la tarea las responde el modelo: si crees que se equivocó, díselo. No es una protección contra daños: para eso están los [modos y permisos](modos-y-permisos.md).
+Esto no depende de que el modelo se acuerde: hasta que mide la petición, qode.cli le rechaza las ediciones y los comandos que cambian algo, y en una tarea grande se los sigue rechazando hasta que el documento está abierto. Leer siempre puede. Las preguntas que miden la tarea las responde el modelo, pero no puede rebajar una grande volviendo a medirla: si crees que se equivocó, díselo. No es una protección contra daños: para eso están los [modos y permisos](modos-y-permisos.md).
 
 Lo que se le explica al modelo está en la carpeta [`odd/`](../../../odd/README.md) de qode.cli.
 
@@ -98,7 +98,7 @@ Cada uno tiene su propio null, del color de su tipo: sale del que está junto al
 
 `/qode:review` revisa los cambios sin confirmar, o lo que nombres después (`/qode:review el último commit`): los cuatro revisores los leen a la vez y qode.cli te da una sola lista con lo que encontraron. No cambia nada hasta que lo pidas.
 
-Una tarea grande de **riesgo alto** no se cierra hasta que un verificador la haya revisado desde su último cambio. Es de riesgo alto si qode.cli lo anota en el documento o si editó permisos o contraseñas, datos guardados o lo que se instala y publica. qode.cli te pregunta, y puedes cerrarla sin verificar.
+Una tarea grande de **riesgo alto** no se cierra hasta que un verificador la apruebe desde su último cambio: encontrar problemas, o no poder comprobarla, no es aprobarla. Es de riesgo alto si qode.cli lo anota en el documento o si editó permisos, contraseñas, tokens o sesiones, datos guardados o lo que se instala y publica. qode.cli te pregunta, y puedes cerrarla sin esa aprobación.
 
 Tienen los permisos de tu sesión y su [modo](modos-y-permisos.md), y si uno necesita permiso la pregunta dice cuál pregunta. Ningún permiso deja que un explorador cambie algo, que un verificador edite un archivo ni que un escritor salga de sus rutas. El escritor y el verificador cargan tus extensiones, así que lo que ellas prohíben también les aplica. Lo que edita un escritor aparece en los cambios, como cualquier otra edición.
 

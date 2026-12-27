@@ -146,6 +146,7 @@ function converse(t: TestContext) {
             several_parts: false,
             can_be_lost: false,
             reason: "why",
+            detail: "more",
             ...answers,
         });
     return { ...opened, ask, call, size };
@@ -159,12 +160,12 @@ test("each request is sized before it changes anything", async (t) => {
     assert.match(call("bash", { command: "npm run build" })!, /size this request/);
     assert.equal(call("bash", { command: "git status" }), undefined);
 
-    assert.deepEqual((await size({})).details, { size: "small", reasons: [], reason: "why" });
+    assert.deepEqual((await size({})).details, { size: "small", reasons: [], reason: "why", detail: "more" });
     assert.equal(call("write"), undefined);
     ask();
     assert.match(call("edit")!, /size this request/);
 
-    assert.deepEqual((await size({ new_feature: true })).details, { size: "large", reasons: ["new_feature"], reason: "why" });
+    assert.deepEqual((await size({ new_feature: true })).details, { size: "large", reasons: ["new_feature"], reason: "why", detail: "more" });
     // Leaving plan mode by hand opens nothing: the document is still needed.
     setMode("auto");
     assert.match(call("write")!, /qode_start_work/);
@@ -193,6 +194,19 @@ test("a large task goes to plan mode, from auto and from manual, and a small one
         assert.equal(currentMode(), "plan");
         assert.match(content[0].text, /plan mode[^]*present_plan/);
     }
+});
+
+test("sizing again cannot lower a large request, only the user's next message can", async (t) => {
+    const { ask, call, size } = converse(t);
+    ask();
+    await size({ new_feature: true });
+    setMode("auto");
+    const again = await size({});
+    assert.match(again.content[0].text, /already sized as large/);
+    assert.match(call("write")!, /qode_start_work/);
+    ask();
+    await size({});
+    assert.equal(call("write"), undefined);
 });
 
 test("with a plan already approved it does not go back to plan mode until the turn ends", async (t) => {

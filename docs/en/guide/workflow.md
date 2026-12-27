@@ -20,7 +20,7 @@ Risk does not depend on size: one line in a sign-in can be high risk. Problems i
 
 ## Small and large tasks
 
-Before changing anything, the model has to size your request, and you see the result in the chat, with why it decided so next to it, such as «Small task · only changes how one section looks» or «Large task · new feature · adds a cart the shop does not have». There are two sizes, and no medium one.
+Before changing anything, the model has to size your request, and you see the result in the chat, with why it decided so next to it, such as «Small task · only changes how one section looks» or «Large task · new feature · adds a cart the shop does not have». `Ctrl+O` expands it with a longer explanation and how each question was answered. There are two sizes, and no medium one.
 
 | | When | What happens |
 |---|---|---|
@@ -29,7 +29,7 @@ Before changing anything, the model has to size your request, and you see the re
 
 In doubt it treats the task as large: you can still work without a branch, or cancel. The number of files or lines does not decide it.
 
-This is not left to the model's memory: until the request is sized, qode.cli refuses its edits and the commands that change something, and for a large task it goes on refusing them until the task document is open. Reading is always possible. The model still answers the questions that size the task: if you think it got it wrong, tell it. It is not a protection against damage: for that there are the [modes and permissions](modes-and-permissions.md).
+This is not left to the model's memory: until the request is sized, qode.cli refuses its edits and the commands that change something, and for a large task it goes on refusing them until the task document is open. Reading is always possible. The model still answers the questions that size the task, but it cannot lower a large one by asking again: if you think it got it wrong, tell it. It is not a protection against damage: for that there are the [modes and permissions](modes-and-permissions.md).
 
 What the model is told is in the [`odd/`](../../../odd/README.md) folder of qode.cli.
 
@@ -98,7 +98,7 @@ Each one has its own null, in the color of its kind: it comes out of the one bes
 
 `/qode:review` reviews the uncommitted changes, or what you name after it (`/qode:review the last commit`): the four reviewers read them at once and qode.cli gives you one list with what they found. It changes nothing until you ask.
 
-A large task of **high risk** is not closed until a verifier has checked it since its last change. It counts as high risk when qode.cli says so in the document or when it edited permissions or passwords, stored data or what gets installed and published. qode.cli asks you, and you can close it without verifying.
+A large task of **high risk** is not closed until a verifier has approved it since its last change: finding problems, or not being able to check, is not approval. It counts as high risk when qode.cli says so in the document or when it edited permissions, passwords, tokens or sessions, stored data or what gets installed and published. qode.cli asks you, and you can close it without that approval.
 
 They have the permissions of your session and its [mode](modes-and-permissions.md), and if one needs permission the question says which one asks. No permission lets an explorer change anything, a verifier edit a file, or a writer leave its paths. The writer and the verifier load your extensions, so what these forbid applies to them too. What a writer edits shows in the changes, like any other edit.
 

@@ -1,4 +1,4 @@
-<!-- translation of odd/skills/qode-large-task/SKILL.md 63c4588cbf31 -->
+<!-- translation of odd/skills/qode-large-task/SKILL.md bfeaadfa9fd7 -->
 ---
 name: qode-large-task
 description: El flujo completo de una tarea grande (una función nueva, una migración, varias partes), con su documento en odd/tasks/, su rama, commits, pruebas y cómo retomarla. Se lee antes de empezar o continuar una.
@@ -60,7 +60,7 @@ Nunca reescribas el documento a mano, y no uses `update_todos` para él. Con `qo
 Con `qode_subagent`, cuando merezca la pena:
 
 - **Escritores**, cuando dos o más pasos son grandes y no comparten ningún archivo. Da a cada uno el paso, los requisitos que debe cumplir, las convenciones que seguir y las únicas rutas (`paths`) que puede editar. Envíalos en una sola llamada. No pueden ejecutar nada: tú ejecutas las pruebas, lees lo que escribieron y lo corriges, y solo tú marcas el paso.
-- Un **verificador**, cuando el cambio es de riesgo alto. Dale los requisitos y lo que cambió, no tu opinión sobre ello. Arregla lo que encuentre y vuelve a verificar.
+- Un **verificador**, cuando el cambio es de riesgo alto. Dale los requisitos y lo que cambió, no tu opinión sobre ello. Arregla lo que encuentre y vuelve a verificar, hasta que diga `VERDICT: verified`.
 
 Los pasos pequeños, y los que dependen unos de otros, los haces tú.
 
@@ -68,7 +68,7 @@ Los pasos pequeños, y los que dependen unos de otros, los haces tú.
 
 - Ejecuta una vez todas las pruebas.
 - Anota el riesgo (`risk`) en el documento, y `highRisk` si es alto. Anótalo en cuanto lo sepas, no solo al final.
-- Una tarea de riesgo alto necesita un verificador antes de que su último paso se pueda marcar como hecho: envíalo, arregla lo que encuentre y verifica otra vez si cambiaste algo.
+- Una tarea de riesgo alto necesita la aprobación de un verificador antes de que su último paso se pueda marcar como hecho: envíalo, arregla lo que encuentre y verifica otra vez si cambiaste algo.
 - Cuenta qué se hizo, qué se comprobó y qué no, qué queda pendiente y el riesgo.
 - No fusiones la rama, ni hagas push, ni borres el worktree salvo que el usuario lo pida: con la última tarea hecha, qode ofrece al usuario integrar la rama, así que no lo preguntes tú. Cuando pida hacer push o abrir un pull request, lee antes la skill `qode-pull-request`.
 

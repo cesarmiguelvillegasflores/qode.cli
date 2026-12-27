@@ -161,6 +161,10 @@ export function workflow(pi: ExtensionAPI) {
     // A large task starts in plan mode, so that what the user approves is what gets written
     // down. Not to go on with a work half done, whose plan is already in its document.
     function sized(size: Size) {
+        // Not lowered within a request: asking again would open what the large one keeps closed.
+        if (request.size === "large" && size === "small") {
+            return "kept";
+        }
         request.size = size;
         if (size !== "large" || unfinished || request.documented) {
             return undefined;

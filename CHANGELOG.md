@@ -8,12 +8,16 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Added
 
+- The size of a task can be expanded with Ctrl+O: a longer explanation and how each question was answered.
 - In a folder without git, qode.cli offers to create it when you first open it, with a first commit and the branches `main` and `dev`; secrets and dependencies stay out, and your name and email are kept in that project only.
 - A large task that starts on `main` or `master` recommends working on `dev`.
 - When a large task in its own branch is done, qode.cli offers to improve something or to integrate it into `dev` or another branch, and then to delete its worktree and branch. Also later, from `/qode:work`. It never pushes.
 
 ### Fixed
 
+- A task sized as large can no longer be lowered to small by sizing it again.
+- A high risk task is no longer closed by a verifier that found problems or could not check it: it has to approve it.
+- Files about authorization, tokens and sessions count as security.
 - Sessions of a deleted worktree stay in the sessions panel, and opening one goes on with it in the main folder.
 - The sessions panel also lists those of the project's other worktrees, with their branch: a conversation that moved to a worktree was not found from the main folder.
 - A large task offers a new branch also when the project works on a single one (working here comes first), and says why when it cannot offer it.

@@ -10,6 +10,17 @@ export const WRITER_AGENT = "writer";
 // The one that checks what another changed.
 export const VERIFIER_AGENT = "verifier";
 
+// What a verifier concluded. Only `verified` approves a change.
+export type Verdict = "verified" | "problems" | "unchecked";
+
+const VERDICTS: Record<string, Verdict> = { verified: "verified", "problems found": "problems" };
+
+/** That of its report: the first line that states one, and nothing else on it. */
+export function readVerdict(report: string): Verdict {
+    const said = /^[\s#>*_-]*verdict[\s*_]*:[\s*_]*(verified|problems found|could not be checked)[\s*_.]*$/im.exec(report);
+    return VERDICTS[said?.[1]?.toLowerCase() ?? ""] ?? "unchecked";
+}
+
 export type RunStatus = "waiting" | "running" | "done" | "failed" | "stopped";
 
 // One task given to a subagent, as the chat, the panel and the screen show it.
@@ -25,6 +36,8 @@ export interface Run {
     tool?: string | undefined;
     // The files it edited, as it wrote their paths.
     edited?: string[] | undefined;
+    // Of a verifier that finished.
+    verdict?: Verdict | undefined;
     model?: string | undefined;
     thinking?: string | undefined;
     toolCalls: number;

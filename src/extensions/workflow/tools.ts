@@ -17,7 +17,7 @@ import { suggestDev } from "./dev.ts";
 import type { DevChoices } from "./dev.ts";
 import { changeDocument, newDocument, readDocument } from "./document.ts";
 import type { WorkDocument } from "./document.ts";
-import { isVerified, riskyPaths } from "./risk.ts";
+import { riskyPaths, verdictSinceEdits } from "./risk.ts";
 import { FOLDER, documentPath, readText, writeText } from "./documents.ts";
 import { branchOf, createWorktree, readRepository, rootOf, taken, worktreePath } from "./worktree.ts";
 import { texts } from "./texts.ts";
@@ -57,8 +57,8 @@ export interface WorkToolOptions {
     dev?: DevChoices;
 }
 
-// A work of high risk is not closed until a verifier has checked it, unless the user says so.
-// Returns whether it is closed without one.
+// A work of high risk is not closed until a verifier has approved it, unless the user says so.
+// Returns whether it is closed without that.
 async function guardClosing(
     before: WorkDocument,
     after: WorkDocument,
@@ -72,21 +72,22 @@ async function guardClosing(
     }
     const entries = ctx.sessionManager.getBranch();
     const risky = riskyPaths(editedByAi(entries, ctx.cwd), ctx.cwd);
-    if ((!after.highRisk && risky.length === 0) || isVerified(entries)) {
+    const verdict = verdictSinceEdits(entries);
+    if ((!after.highRisk && risky.length === 0) || verdict === "verified") {
         return false;
     }
     const t = texts().verify;
     const why = risky.length > 0 ? risky.slice(0, 3).map((r) => `${t[r.kind]}: ${escapeLine(r.path)}`) : [t.declared];
     options.asks?.();
-    const answer = await ctx.ui.select(`${t.question(escapeLine(after.title))}\n\n${why.join("\n")}`, [t.first, t.without], {
+    const answer = await ctx.ui.select(`${t[verdict ?? "question"](escapeLine(after.title))}\n\n${why.join("\n")}`, [t.first, t.without], {
         blockedKind: "question",
         ...(signal && { signal }),
     });
     if (answer !== t.without) {
         throw new Error(
-            "This work is high risk and no verifier has checked it since its last change, so its last task stays " +
+            "This work is high risk and no verifier has approved it since its last change, so its last task stays " +
                 `open. Send one with ${SUBAGENT_TOOL} (agent verifier) with the requirements and what changed, fix ` +
-                "what it finds, verify again if you changed anything, and then mark the task.",
+                "what it finds and verify again until it says `VERDICT: verified`, and then mark the task.",
         );
     }
     return true;

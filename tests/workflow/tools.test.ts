@@ -146,8 +146,8 @@ test("a work of high risk is not closed without a verifier, unless the user says
     assert.match(readFileSync(path, "utf8"), /- Commits: [^\n]*\n- Risk level: high\n\n## Specs/);
     assert.equal(asked.length, 2);
 
-    await assert.rejects(update({ updates: [done(2)] }), /no verifier has checked it/);
-    assert.deepEqual(asked[2]!.options, ["Verify it first", "Close it without verifying"]);
+    await assert.rejects(update({ updates: [done(2)] }), /no verifier has approved it/);
+    assert.deepEqual(asked[2]!.options, ["Verify it first", "Close it without approval"]);
     assert.match(readFileSync(path, "utf8"), /- \[ \] T2/);
 
     await update({ updates: [done(2)] });
@@ -155,12 +155,24 @@ test("a work of high risk is not closed without a verifier, unless the user says
     assert.equal(entries.length, 0);
 });
 
+test("a verifier that found problems does not close it, and the question says so", async (t) => {
+    const { start, update, asked, entries } = prepare(t, [second, second, first]);
+    await start();
+    entries.push({
+        type: "message",
+        message: { role: "toolResult", toolName: "qode_subagent", details: { runs: [{ agent: "verifier", status: "done", verdict: "problems" }] } },
+    });
+    const both = [1, 2].map((step) => ({ step, status: "completed", evidence: "x" }));
+    await assert.rejects(update({ highRisk: true, updates: both }), /no verifier has approved it/);
+    assert.match(asked[2]!.title, /the verifier found problems/);
+});
+
 test("once verified, or with no risk, it closes without asking", async (t) => {
     const { start, update, asked, entries } = prepare(t, [second, second]);
     await start();
     entries.push({
         type: "message",
-        message: { role: "toolResult", toolName: "qode_subagent", details: { runs: [{ agent: "verifier", status: "done" }] } },
+        message: { role: "toolResult", toolName: "qode_subagent", details: { runs: [{ agent: "verifier", status: "done", verdict: "verified" }] } },
     });
     await update({ highRisk: true, updates: [1, 2].map((step) => ({ step, status: "completed", evidence: "x" })) });
     assert.equal(asked.length, 2);

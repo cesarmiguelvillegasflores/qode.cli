@@ -4,7 +4,7 @@ import type { ExtensionContext, ExtensionUIContext, Theme } from "@earendil-work
 import { Container, Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { currentMode } from "../../shared/mode.ts";
-import { SUBAGENT_TOOL, doingOf, factsOf, iconOf, nameOf } from "../../shared/subagents.ts";
+import { SUBAGENT_TOOL, VERIFIER_AGENT, doingOf, factsOf, iconOf, nameOf, readVerdict } from "../../shared/subagents.ts";
 import type { Run } from "../../shared/subagents.ts";
 import { escapeLine, escapeText } from "../../shared/text.ts";
 import type { Definition } from "./definitions.ts";
@@ -179,6 +179,9 @@ export function subagentTool(options: SubagentToolOptions) {
                             },
                             backup === undefined ? undefined : () => create(backup),
                         );
+                        if (run.agent === VERIFIER_AGENT && run.status === "done") {
+                            run.verdict = readVerdict(report);
+                        }
                         options.runs.finish(run, report);
                         return report;
                     }),

@@ -24,6 +24,9 @@ export const texts = createTexts({
             acrossProject: "across the project",
             severalParts: "several parts",
             canBeLost: "things that could be lost",
+            kept: "already sized as large for this request",
+            yes: "yes",
+            no: "no",
         },
         counter: (done: number, total: number) => `${done} of ${total}`,
         start: {
@@ -53,12 +56,14 @@ export const texts = createTexts({
         },
         verify: {
             question: (title: string) => `"${title}" is high risk and no verifier has checked it since its last change`,
+            problems: (title: string) => `"${title}" is high risk and the verifier found problems in it`,
+            unchecked: (title: string) => `"${title}" is high risk and the verifier could not confirm it`,
             declared: "Its document says it is high risk",
             security: "Security",
             data: "Data",
             delivery: "Delivery",
             first: "Verify it first",
-            without: "Close it without verifying",
+            without: "Close it without approval",
         },
         finish: {
             question: (title: string, branch: string) => `Task done: ${title}\nBranch ${branch}. What now?`,
@@ -132,6 +137,9 @@ export const texts = createTexts({
             acrossProject: "cambia todo el proyecto",
             severalParts: "varias partes",
             canBeLost: "cosas que se podrían perder",
+            kept: "ya se había medido como grande en esta petición",
+            yes: "sí",
+            no: "no",
         },
         counter: (done, total) => `${done} de ${total}`,
         start: {
@@ -162,12 +170,14 @@ export const texts = createTexts({
         },
         verify: {
             question: (title) => `«${title}» es de riesgo alto y ningún verificador lo ha revisado desde su último cambio`,
+            problems: (title) => `«${title}» es de riesgo alto y el verificador encontró problemas`,
+            unchecked: (title) => `«${title}» es de riesgo alto y el verificador no pudo confirmarlo`,
             declared: "Su documento dice que es de riesgo alto",
             security: "Seguridad",
             data: "Datos",
             delivery: "Entrega",
             first: "Verificarlo antes",
-            without: "Cerrarlo sin verificar",
+            without: "Cerrarlo sin aprobación",
         },
         finish: {
             question: (title, branch) => `Tarea terminada: ${title}\nRama ${branch}. ¿Qué hacemos?`,

@@ -27,7 +27,7 @@ const WORDS = {
         note: "Note",
         level: "Risk level",
         high: "high",
-        unverified: "Closed without a verifier, by the user's choice, although its risk is high.",
+        unverified: "Closed without a verifier's approval, by the user's choice, although its risk is high.",
     },
     es: {
         plan: "Plan",
@@ -47,7 +47,7 @@ const WORDS = {
         note: "Nota",
         level: "Nivel de riesgo",
         high: "alto",
-        unverified: "Cerrado sin verificador, por decisión del usuario, aunque su riesgo es alto.",
+        unverified: "Cerrado sin la aprobación de un verificador, por decisión del usuario, aunque su riesgo es alto.",
     },
 } satisfies Record<Language, Record<string, string>>;
 
