@@ -58,7 +58,7 @@ test("it lists the user's skills and turns one off and on as pi config does", as
     assert.ok(isOwn(skill));
 
     await setEnabled(where, "skills", skill, false);
-    assert.match(readFileSync(join(where.agentDir, "settings.json"), "utf8"), /"-skills\/notes\/SKILL\.md"/);
+    assert.match(readFileSync(join(where.agentDir, "settings.json"), "utf8"), /"-skills(\/|\\\\)notes(\/|\\\\)SKILL\.md"/);
     skill = await find();
     assert.equal(skill.enabled, false);
 

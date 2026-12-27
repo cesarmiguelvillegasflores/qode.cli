@@ -16,7 +16,8 @@ export const execute: Run = (command, args, { cwd }) =>
 
 // An empty repository in a temporary folder, without the user's configuration.
 export function createRepository(t: TestContext) {
-    const folder = realpathSync(mkdtempSync(join(tmpdir(), "qode-git-")));
+    // The native one also gives the long name Windows has for "RUNNER~1", which is what git says.
+    const folder = realpathSync.native(mkdtempSync(join(tmpdir(), "qode-git-")));
     t.after(() => rmSync(folder, { recursive: true, force: true }));
     const git = (...args: string[]) =>
         execFileSync("git", ["-c", "user.name=p", "-c", "user.email=p@p", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], {
