@@ -6,6 +6,10 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- A large task offers a new branch also when the project works on a single one (working here comes first), and says why when it cannot offer it.
+
 ### Changed
 
 - A large task starts in plan mode by itself, also from manual mode, and the plan you approve is written into its task document, whose tasks are the plan's steps.

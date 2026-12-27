@@ -32,7 +32,7 @@ Call `qode_start_work` once, before the first change:
 
 - `name`: a few words with dashes, such as `user-management`.
 - `requirements` and `tasks`: the ones of step 2. With an approved plan, its steps are the tasks.
-- `worktree`: false if the project's instructions say to work on the current branch.
+- `worktree`: false if the project's instructions say to work on the current branch. It only puts working here first: the user is still offered the branch and decides.
 
 The user chooses between a new branch in its own worktree and working here, and when to commit. If they cancel, stop and wait. If the tool says the conversation is moving, stop: you will go on in the new folder.
 

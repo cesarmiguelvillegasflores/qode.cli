@@ -99,14 +99,28 @@ test("cancelling creates nothing and stops the agent", async (t) => {
     assert.throws(() => readFileSync(join(folder, "odd", "tasks", "csv.md")), /ENOENT/);
 });
 
-test("without a saved conversation, or if the project says so, it only offers to work here", async (t) => {
-    const unsaved = prepare(t, [() => undefined], false);
-    await unsaved.start();
-    assert.equal(unsaved.asked[0]!.options.length, 2);
+test("without a saved conversation it only offers to work here, and says why", async (t) => {
+    const { folder, start, asked } = prepare(t, [() => undefined], false);
+    await start();
+    assert.deepEqual(asked[0]!.options, [`Work here, on ${readHead(folder)}`, "Cancel"]);
+    assert.match(asked[0]!.title, /No new branch: this conversation is not saved/);
+});
 
-    const oneBranch = prepare(t, [() => undefined]);
-    await oneBranch.start({ worktree: false });
-    assert.equal(oneBranch.asked[0]!.options.length, 2);
+test("without git it only offers to work here, and says why", async (t) => {
+    const { start, asked, folder } = prepare(t, [() => undefined]);
+    rmSync(join(folder, ".git"), { recursive: true, force: true });
+    await start();
+    assert.deepEqual(asked[0]!.options, ["Work here", "Cancel"]);
+    assert.match(asked[0]!.title, /No new branch: this folder is not a git repository/);
+});
+
+test("if the model suggests working here, that comes first and a branch is still offered", async (t) => {
+    const { folder, start, asked, moves } = prepare(t, [second, first]);
+    const result = await start({ worktree: false });
+    assert.deepEqual(asked[0]!.options, [`Work here, on ${readHead(folder)}`, "Create the branch feat/csv and work there", "Cancel"]);
+    assert.match(asked[0]!.title, /suggests working here, without a new branch/);
+    assert.equal(moves[0]!.branch, "feat/csv");
+    assert.match(result.content[0].text, /The user chose a new branch/);
 });
 
 test("updating without a work says how to open one", async (t) => {

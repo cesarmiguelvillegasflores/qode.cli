@@ -1,4 +1,4 @@
-<!-- translation of odd/skills/qode-large-task/SKILL.md 522a1a5b60d1 -->
+<!-- translation of odd/skills/qode-large-task/SKILL.md e5228abc0fb6 -->
 ---
 name: qode-large-task
 description: El flujo completo de una tarea grande (una función nueva, una migración, varias partes), con su documento en odd/tasks/, su rama, commits, pruebas y cómo retomarla. Se lee antes de empezar o continuar una.
@@ -33,7 +33,7 @@ Llama a `qode_start_work` una vez, antes del primer cambio:
 
 - `name`: unas pocas palabras con guiones, como `user-management`.
 - `requirements` y `tasks`: los del paso 2. Con un plan aprobado, sus pasos son las tareas.
-- `worktree`: false si las instrucciones del proyecto dicen que se trabaje en la rama actual.
+- `worktree`: false si las instrucciones del proyecto dicen que se trabaje en la rama actual. Solo pone primero la opción de trabajar aquí: al usuario se le ofrece igualmente la rama y decide.
 
 El usuario elige entre una rama nueva en su propio worktree y trabajar aquí, y cuándo hacer commit. Si cancela, para y espera. Si la herramienta dice que la conversación se está mudando, para: seguirás en la carpeta nueva.
 

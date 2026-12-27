@@ -42,7 +42,7 @@ Después, antes de cambiar nada, te pregunta dos cosas:
 1. **Dónde trabajar.** En una rama nueva, `feat/<nombre>`, con su propia carpeta junto al proyecto (`<proyecto>-worktrees/<nombre>`), o aquí mismo. Con la rama, la conversación se muda sola a esa carpeta, y lo demás que tengas queda como estaba.
 2. **Cuándo hacer commit.** Al terminar cada tarea, o solo cuando lo pidas.
 
-Los cambios sin confirmar se quedan donde están: no pasan a la carpeta nueva. Sin git, o si las instrucciones de tu proyecto dicen trabajar en una sola rama, solo ofrece trabajar aquí. En una carpeta nueva vuelve a pedir los [permisos que guardaste](modos-y-permisos.md) para el proyecto, porque es otra carpeta.
+Los cambios sin confirmar se quedan donde están: no pasan a la carpeta nueva. Si las instrucciones de tu proyecto dicen trabajar en una sola rama, trabajar aquí sale primero, pero la rama nueva se ofrece igualmente. Sin git, sin commits o con una conversación sin guardar, solo puede trabajar aquí, y dice por qué. En una carpeta nueva vuelve a pedir los [permisos que guardaste](modos-y-permisos.md) para el proyecto, porque es otra carpeta.
 
 No integra la rama ni borra la carpeta salvo que lo pidas.
 

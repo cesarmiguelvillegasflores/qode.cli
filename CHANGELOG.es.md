@@ -6,6 +6,10 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ## [Sin publicar]
 
+### Corregido
+
+- Una tarea grande ofrece una rama nueva también cuando el proyecto trabaja en una sola (trabajar aquí sale primero), y dice por qué cuando no puede ofrecerla.
+
 ### Cambiado
 
 - Una tarea grande empieza sola en modo plan, también desde manual, y el plan que apruebas queda escrito en su documento de tarea, con los pasos del plan como tareas.

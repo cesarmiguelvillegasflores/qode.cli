@@ -123,11 +123,18 @@ export function startWorkTool(options: WorkToolOptions) {
             if (readText(root, name) !== undefined) {
                 throw new Error(`${FOLDER}/${name}.md already exists: the user can resume it with /qode:work, or choose another name.`);
             }
-            const canBranch =
-                params.worktree !== false &&
-                repository?.hasCommits === true &&
-                // Without a saved session the conversation cannot move there.
-                Boolean(ctx.sessionManager.getSessionFile());
+            const t = texts().start;
+            // Why a branch cannot be offered. Without a saved session the conversation cannot move there.
+            const noBranch = !repository
+                ? t.noGit
+                : !repository.hasCommits
+                  ? t.noCommits
+                  : ctx.sessionManager.getSessionFile()
+                    ? undefined
+                    : t.unsaved;
+            const canBranch = repository !== undefined && noBranch === undefined;
+            // The model only says which comes first: the choice is always the user's.
+            const hereFirst = params.worktree === false;
             if (canBranch) {
                 const reason = await taken(options.run, repository, name);
                 if (reason) {
@@ -135,18 +142,19 @@ export function startWorkTool(options: WorkToolOptions) {
                 }
             }
 
-            const t = texts().start;
             const here = repository?.branch ? t.hereOn(escapeLine(repository.branch)) : t.here;
             const elsewhere = canBranch ? t.branch(branchOf(name)) : undefined;
             const question = [
                 t.question(escapeLine(title)),
+                ...(noBranch ? [noBranch] : hereFirst ? [t.suggestHere] : []),
                 ...(canBranch ? [t.folder(escapeLine(worktreePath(repository, name)))] : []),
                 ...(canBranch && repository.uncommitted > 0 ? [t.uncommitted(repository.uncommitted)] : []),
             ].join("\n\n");
             const ask = (text: string, choices: string[]) =>
                 ctx.ui.select(text, choices, { blockedKind: "question", ...(signal && { signal }) });
             options.asks?.();
-            const answer = await ask(question, [...(elsewhere ? [elsewhere] : []), here, t.cancel]);
+            const places = !elsewhere ? [here] : hereFirst ? [here, elsewhere] : [elsewhere, here];
+            const answer = await ask(question, [...places, t.cancel]);
             const commits = answer && answer !== t.cancel && repository ? await ask(t.commits, [t.eachTask, t.whenAsked]) : t.whenAsked;
             if (!answer || answer === t.cancel || !commits) {
                 // Includes Esc. The agent stops and the user says what they want.
@@ -173,7 +181,8 @@ export function startWorkTool(options: WorkToolOptions) {
                 options.move({ folder: sameFolderIn(root, ctx.cwd, folder), branch: branchOf(name), title, details });
                 return {
                     ...reply(
-                        `${note}\nCreated the worktree ${folder} on the branch ${branchOf(name)}. The conversation ` +
+                        `${note}\n${hereFirst ? "The user chose a new branch: work on it. " : ""}` +
+                            `Created the worktree ${folder} on the branch ${branchOf(name)}. The conversation ` +
                             "moves there when this turn ends: stop now.",
                         details,
                     ),
@@ -261,7 +270,9 @@ function startParameters() {
         tasks: Type.Array(Type.String(), { minItems: 1, description: "The steps in order, short titles" }),
         worktree: Type.Optional(
             Type.Boolean({
-                description: "false if the project's instructions say to work on the current branch",
+                description:
+                    "false to suggest working here first, when the project's instructions say to work on the " +
+                    "current branch. The user is still offered a new branch",
             }),
         ),
     });
