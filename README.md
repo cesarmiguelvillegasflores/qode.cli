@@ -24,7 +24,7 @@ Ask for what you need and qode.cli builds it in your project, from the terminal.
 </div>
 
 > [!WARNING]
-> **qode.cli is in active development.** It works and is used daily, but commands, shortcuts, texts and configuration may change between versions. There is no npm package yet: for now you install it from this repository.
+> **qode.cli is in active development.** It works and is used daily, but commands, shortcuts, texts and configuration may change between versions.
 
 ## Why qode.cli?
 
@@ -41,13 +41,10 @@ For whoever uses it, it is a coding agent. Inside, it is a *harness*: the progra
 You need [Node.js](https://nodejs.org/) 22.19 or newer, [git](https://git-scm.com/), and an account with a model provider or a local model. On Windows, also [Git for Windows](https://git-scm.com/download/win).
 
 ```bash
-git clone https://github.com/cesarmiguelvillegasflores/qode.cli.git
-cd qode.cli
-npm install --omit=dev
-npm link
+npm install -g qode.cli
 ```
 
-To update it, run `git pull` and `npm install --omit=dev` in that folder. [More about the installation](docs/en/getting-started/installation.md).
+To update it, run the same command with `qode.cli@latest`. You can also install it [from this repository](docs/en/getting-started/installation.md#from-the-repository). [More about the installation](docs/en/getting-started/installation.md).
 
 ## Getting started
 
@@ -166,7 +163,6 @@ Time, tools, cost and tokens, and the command to resume where you were. [Session
 
 ## Roadmap
 
-- Publish qode.cli as an npm package (`npm install -g`).
 - More features as pi extensions.
 
 ## Contributing
