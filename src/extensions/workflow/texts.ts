@@ -89,7 +89,8 @@ export const texts = createTexts({
             ignored: "Files git ignores would be deleted too:",
             delete: "Delete them",
             keep: "Keep them",
-            unreviewed: (count: number) => `${count} ${count === 1 ? "file" : "files"} you haven't reviewed yet.`,
+            unreviewed: (count: number, target: string) =>
+                `${count} ${count === 1 ? "file" : "files"} you haven't reviewed yet. They stay in the list of ${target}.`,
             reviewFirst: "Review them first",
             reviewThen: "When you are done, delete it from /qode:work → Integrate its branch.",
             removed: "Worktree and branch deleted.",
@@ -205,7 +206,9 @@ export const texts = createTexts({
             ignored: "También se borrarían archivos que git ignora:",
             delete: "Borrarlos",
             keep: "Conservarlos",
-            unreviewed: (count) => (count === 1 ? "Te queda 1 archivo por revisar." : `Te quedan ${count} archivos por revisar.`),
+            unreviewed: (count, target) =>
+                (count === 1 ? "Te queda 1 archivo por revisar." : `Te quedan ${count} archivos por revisar.`) +
+                ` Seguirán en la lista de ${target}.`,
             reviewFirst: "Revisarlos antes",
             reviewThen: "Cuando termines, bórralo desde /qode:work → Integrar su rama.",
             removed: "Worktree y rama borrados.",

@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -7,6 +6,7 @@ import type { TestContext } from "node:test";
 import { startWorkTool, updateWorkTool } from "../../src/extensions/workflow/tools.ts";
 import type { Move, WorkToolOptions } from "../../src/extensions/workflow/tools.ts";
 import type { WorkDetails } from "../../src/shared/work.ts";
+import { nameOf, readMarks, storeOf } from "../../src/shared/snapshot.ts";
 import { createRepository, execute } from "../shared/repository.ts";
 
 const params = {
@@ -202,5 +202,6 @@ test("staying on main is asked once", async (t) => {
 test("starting a work saves what the files were, for the changes view", async (t) => {
     const { folder, start } = prepare(t, [second, second]);
     await start();
-    assert.match(execFileSync("git", ["rev-parse", "--verify", "refs/worktree/qode/task^{tree}"], { cwd: folder }).toString(), /^[0-9a-f]{40}/);
+    const store = (await storeOf(execute, folder))!;
+    assert.match((await readMarks(store, await nameOf(execute, folder))).task!, /^[0-9a-f]{40}$/);
 });

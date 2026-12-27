@@ -8,7 +8,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ### Añadido
 
-- La vista de cambios separa lo que te falta por revisar de lo ya revisado (Alt+V marca un archivo, Alt+T todos), así los commits del agente no se llevan los cambios de una tarea grande antes de que los veas.
+- La vista de cambios separa lo que te falta por revisar de lo ya revisado (Alt+V marca un archivo, Alt+T todos), así los commits del agente no se llevan los cambios de una tarea grande antes de que los veas. Cada rama tiene su propia lista, guardada aparte dentro de `.git`, desde donde nada la sube.
 - El tamaño de una tarea se despliega con Ctrl+O: una explicación más larga y la respuesta a cada pregunta.
 - En una carpeta sin git, qode.cli ofrece crearlo la primera vez que la abres, con un primer commit y las ramas `main` y `dev`; los secretos y las dependencias quedan fuera, y tu nombre y correo se guardan solo en ese proyecto.
 - Una tarea grande que empieza en `main` o `master` recomienda trabajar en `dev`.

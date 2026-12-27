@@ -179,7 +179,7 @@ test("with files not reviewed yet, it says so before deleting and offers to revi
     commit();
     // Integrate into dev, then "Review them first".
     const { asked, notices } = await finish(folder, 1, 0);
-    assert.match(asked.at(-1)!.title, /1 file you haven't reviewed yet/);
+    assert.match(asked.at(-1)!.title, /1 file you haven't reviewed yet\. They stay in the list of dev/);
     assert.deepEqual(asked.at(-1)!.choices, ["Review them first", "Delete them", "Keep them"]);
     assert.ok(notices.some((notice) => notice.includes("/qode:work")));
     assert.ok(existsSync(worktree));

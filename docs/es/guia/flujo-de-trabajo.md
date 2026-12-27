@@ -65,7 +65,7 @@ Con el último paso de una tarea en su propia rama, qode.cli pregunta qué hacer
 
 Al integrar se hace un solo commit de integración, para poder revertir la tarea entera de una vez. Pregunta antes de confirmar lo que quede, no hace nada sobre cambios sin confirmar en el destino, y deshace una integración con conflictos, ofreciendo que el agente los resuelva en la rama de la tarea. Nunca hace push. Después puedes borrar el worktree y la rama: la conversación vuelve y el documento de la tarea se conserva.
 
-Si el worktree aún tiene [archivos por revisar](cambios.md#por-revisar-y-ya-revisado), dice cuántos antes de borrarlo y ofrece revisarlos primero.
+Si el worktree aún tiene [archivos por revisar](cambios.md#por-revisar-y-ya-revisado), dice cuántos antes de borrarlo y ofrece revisarlos primero. Siguen en la lista de la rama donde integraste.
 
 ## El documento de tarea
 

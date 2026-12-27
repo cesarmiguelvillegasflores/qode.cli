@@ -184,7 +184,7 @@ export function startWorkTool(options: WorkToolOptions) {
             const folder = branched ? await createWorktree(options.run, repository!, name) : root;
             // From here on, what changes is to be reviewed, committed or not.
             if (repository) {
-                await startReview(options.run, folder);
+                await startReview(options.run, folder, branched);
             }
             const eachTask = commits === t.eachTask;
             const branch = branched ? branchOf(name) : repository?.branch;

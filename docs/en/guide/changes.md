@@ -20,7 +20,7 @@ The list has two parts, so that the agent's commits do not take away what you ha
 | `Alt+V` | Mark the chosen file as reviewed, or take it back |
 | `Alt+T` | Mark all as reviewed |
 
-A reviewed file that changes again goes back up with only the new lines. From the moment a [large task](workflow.md#large-tasks) starts, its changes stay until you review them, committed or not, also when the task is done, qode.cli is closed or another task starts. Marking is only a bookmark: it changes nothing in your files or your history. The list belongs to its worktree, so before deleting one with files to review, qode.cli asks.
+A reviewed file that changes again goes back up with only the new lines. From the moment a [large task](workflow.md#large-tasks) starts, its changes stay until you review them, committed or not, also when the task is done, qode.cli is closed or another task starts. Marking is only a bookmark: it changes nothing in your files or your history. Each branch has its own list: switching branches shows that one's. When a branch is integrated, what you had not seen goes to the list of the destination. The list is kept inside `.git`, apart from your commits, and is never pushed.
 
 ## In the list
 

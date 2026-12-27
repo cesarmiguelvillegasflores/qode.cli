@@ -118,7 +118,7 @@ test("what was reviewed on a branch is not to be reviewed again where it is merg
     assert.deepEqual((await pendingFiles(processRun, other)).map((f) => f.path), ["unseen.js"]);
 
     run(folder, "merge", "-q", "--no-ff", "--no-edit", "feat/x");
-    await carryReview(processRun, other, folder);
+    await carryReview(processRun, other, "main");
     assert.deepEqual((await pendingFiles(processRun, folder)).map((f) => f.path), ["unseen.js"]);
 });
 
@@ -143,7 +143,7 @@ test("merging never marks what one of the sides had not seen", async (t) => {
     const pending = async () => (await pendingFiles(processRun, folder)).map((f) => f.path);
 
     run(folder, "merge", "-q", "--no-ff", "--no-edit", "feat/x");
-    await carryReview(processRun, other, folder);
+    await carryReview(processRun, other, "main");
     assert.deepEqual(await pending(), ["app.js"]);
 
     // With nothing left to merge, a later commit is not taken as merged.
@@ -151,6 +151,46 @@ test("merging never marks what one of the sides had not seen", async (t) => {
     write("later.js", "later\n");
     commit();
     run(folder, "merge", "-q", "--no-ff", "--no-edit", "feat/x");
-    await carryReview(processRun, other, folder);
+    await carryReview(processRun, other, "main");
     assert.deepEqual(await pending(), ["later.js"]);
+});
+
+test("nothing of the review can be pushed: no refs and no objects of the repository", async (t) => {
+    const { folder, git, write, list, mark } = prepare(t);
+    await startReview(processRun, folder);
+    write(".env", "TOKEN=abc\n");
+    assert.deepEqual(await list(), ["pending .env"]);
+    await mark(".env");
+    assert.deepEqual(await list(), ["reviewed .env"]);
+    assert.equal(git("for-each-ref", "--format=%(refname)"), "refs/heads/main\n");
+    const blob = git("hash-object", ".env").trim();
+    assert.throws(() => git("cat-file", "-e", blob));
+});
+
+test("each branch has its own list", async (t) => {
+    const { folder, git, write, commit, list } = prepare(t);
+    git("branch", "other");
+    await startReview(processRun, folder);
+    write("app.js", "on main\n");
+    commit();
+    git("switch", "-q", "other");
+    assert.deepEqual(await list(), []);
+    write("draft.js", "draft\n");
+    assert.deepEqual(await list(), ["pending draft.js"]);
+    rmSync(join(folder, "draft.js"));
+    git("switch", "-q", "main");
+    assert.deepEqual(await list(), ["pending app.js"]);
+});
+
+test("what was not seen on a branch is listed where it is merged, even without a list there", async (t) => {
+    const { folder, git, run, write, commit } = prepare(t);
+    const other = `${folder}-other`;
+    t.after(() => rmSync(other, { recursive: true, force: true }));
+    git("worktree", "add", "-q", "-b", "feat/x", other);
+    await startReview(processRun, other, true);
+    write("unseen.js", "unseen\n", other);
+    commit(other);
+    run(folder, "merge", "-q", "--no-ff", "--no-edit", "feat/x");
+    await carryReview(processRun, other, "main");
+    assert.deepEqual((await pendingFiles(processRun, folder)).map((f) => f.path), ["unseen.js"]);
 });

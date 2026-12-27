@@ -9,7 +9,7 @@ import { repositoryTexts } from "../../shared/offerRepository.ts";
 import { ensureIdentity } from "../../shared/repository.ts";
 import { SHOW_CHANGES_EVENT } from "../../shared/files.ts";
 import type { ShowChangesNotice } from "../../shared/files.ts";
-import { carryReview, pendingFiles } from "../../shared/review.ts";
+import { carryReview, forgetReview, pendingFiles } from "../../shared/review.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { readBase, readDocument } from "./document.ts";
 import { FOLDER, readText } from "./documents.ts";
@@ -146,16 +146,13 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
     }
     pi.events.emit(REPOSITORY_EVENT, ctx.cwd);
     ctx.ui.notify(t.merged(safe), "info");
-    const arrived = repository.copies.find(({ branch }) => branch === chosen)?.path;
-    if (arrived) {
-        await carryReview(run, copy.path, arrived);
-    }
+    await carryReview(run, copy.path, chosen);
 
     const ignored = await ignoredFiles(run, copy.path);
     const warning = ignored.length > 0 ? `\n\n${t.ignored}\n${list(ignored)}` : "";
-    // What there is to review is listed per worktree: deleting it would lose the list.
+    // What was not seen stays listed in the target, but this is the moment to see it here.
     const unseen = (await pendingFiles(run, copy.path)).filter(({ path }) => !path.startsWith(`${FOLDER}/`)).length;
-    const pending = unseen > 0 ? `\n\n${t.unreviewed(unseen)}` : "";
+    const pending = unseen > 0 ? `\n\n${t.unreviewed(unseen, safe)}` : "";
     const removing = await ask(`${t.remove(source)}${pending}${warning}`, [...(unseen > 0 ? [t.reviewFirst] : []), t.delete, t.keep]);
     if (removing === t.reviewFirst) {
         ctx.ui.notify(t.reviewThen, "info");
@@ -169,7 +166,11 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
     keepDocument(copy.path, destination, name);
     const removal = { main: repository.main, worktree: copy.path, branch: source, into: chosen };
     if (!here) {
-        ctx.ui.notify((await removeWorktree(run, removal)) ? t.removed : t.notRemoved, "info");
+        const removed = await removeWorktree(run, removal);
+        if (removed) {
+            await forgetReview(run, repository.main, source);
+        }
+        ctx.ui.notify(removed ? t.removed : t.notRemoved, "info");
         return;
     }
     // The conversation leaves the folder before it is deleted. What runs then is of the session
@@ -180,6 +181,9 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
     const branch = open.find(({ path }) => path === destination)?.branch ?? chosen;
     await switchTo(ctx, session, async (next) => {
         const removed = await removeWorktree(processRun, removal);
+        if (removed) {
+            await forgetReview(processRun, removal.main, source);
+        }
         // Said in the conversation: a notice would be lost as the other session is drawn.
         await next.sendMessage({
             customType: FINISHED_MESSAGE,

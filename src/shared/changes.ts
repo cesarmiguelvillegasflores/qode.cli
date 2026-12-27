@@ -1,7 +1,7 @@
 import { lstat, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { git, readBranch } from "./git.ts";
-import type { Run } from "./git.ts";
+import { git, readBranch, storeRun } from "./git.ts";
+import type { ObjectStore, Run } from "./git.ts";
 
 // What git has uncommitted: read by the status panel and the changes view (/qode:changes).
 
@@ -25,8 +25,9 @@ export interface Changes {
     root: string;
     // The commit compared with, or the empty tree if there is none yet.
     base: string;
-    // Compared between two saved trees instead: that of the files then.
+    // Compared between two saved trees instead: that of the files then, and where they are.
     to?: string;
+    store?: ObjectStore;
     files: File[];
 }
 
@@ -235,7 +236,7 @@ export async function readWhole(execute: Run, changes: Changes, file: File) {
 // the changed ones. undefined if it cannot be shown.
 export async function readDiffOf(
     execute: Run,
-    { root, base, to }: Changes,
+    { root, base, to, store }: Changes,
     { path, before, opaque, untracked }: File,
     around = 3,
 ): Promise<string[] | undefined> {
@@ -251,7 +252,7 @@ export async function readDiffOf(
         return lines.length === 0 ? [] : [`@@ -0,0 +1,${lines.length} @@`, ...lines.map((l) => `+${l}`)];
     }
     const paths = before === undefined ? [path] : [before, path];
-    const output = await git(execute, root, [...DIFF, `-U${around}`, base, ...(to === undefined ? [] : [to]), "--", ...paths], WAITING);
+    const output = await git(store ? storeRun(store) : execute, root, [...DIFF, `-U${around}`, base, ...(to === undefined ? [] : [to]), "--", ...paths], WAITING);
     if (output === undefined) {
         return undefined;
     }

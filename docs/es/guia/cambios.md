@@ -20,7 +20,7 @@ La lista tiene dos partes, para que los commits del agente no se lleven lo que n
 | `Alt+V` | Marcar el archivo elegido como revisado, o devolverlo |
 | `Alt+T` | Marcar todo como revisado |
 
-Un archivo revisado que vuelve a cambiar sube otra vez con solo las líneas nuevas. Desde que empieza una [tarea grande](flujo-de-trabajo.md#tareas-grandes), sus cambios se quedan hasta que los revisas, con commit o sin él, también cuando la tarea termina, cierras qode.cli o empieza otra. Marcar es solo un marcapáginas: no cambia tus archivos ni tu historial. La lista es de cada worktree, así que antes de borrar uno con archivos por revisar, qode.cli te pregunta.
+Un archivo revisado que vuelve a cambiar sube otra vez con solo las líneas nuevas. Desde que empieza una [tarea grande](flujo-de-trabajo.md#tareas-grandes), sus cambios se quedan hasta que los revisas, con commit o sin él, también cuando la tarea termina, cierras qode.cli o empieza otra. Marcar es solo un marcapáginas: no cambia tus archivos ni tu historial. Cada rama tiene su propia lista: al cambiar de rama ves la de esa. Al integrar una rama, lo que no habías visto pasa a la lista de la rama de destino. La lista se guarda dentro de `.git`, aparte de tus commits, y nunca se sube.
 
 ## En la lista
 
