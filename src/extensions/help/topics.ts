@@ -191,7 +191,8 @@ export const TOPICS: readonly Topic[] = [
             "steps, and once the user approves them opens its task " +
             "document, odd/tasks/<name>.md in the project, before changing files, with the " +
             "approved plan, the user's requirements in their words, the tasks with the evidence of each one done, the risk " +
-            "and a log; the TASKS panel follows it. When opening it, qode asks whether to create the " +
+            "and a log; the TASKS panel follows it, one step at a time: qode refuses completing several " +
+            "steps at once or one that was not in progress. When opening it, qode asks whether to create the " +
             "branch feat/<name> in its own worktree (the folder <project>-worktrees/<name>, next to the " +
             "project, where the conversation moves) or to work here, and whether to commit after each " +
             "task. Uncommitted changes do not go to a new worktree. /qode:work lists the documents of " +

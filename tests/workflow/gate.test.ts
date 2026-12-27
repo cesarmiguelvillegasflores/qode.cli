@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isChange, newRequest, refusal } from "../../src/extensions/workflow/gate.ts";
+import { isChange, isCommit, newRequest, refusal } from "../../src/extensions/workflow/gate.ts";
 
 test("writing, editing and commands that do more than read are changes", () => {
     for (const tool of ["write", "edit", "powershell"]) {
@@ -21,11 +21,27 @@ test("writing, editing and commands that do more than read are changes", () => {
 });
 
 test("nothing changes until it is sized, and a large task until it has its document", () => {
-    assert.match(refusal(newRequest(), false)!, /qode_size_task/);
+    const none = { unfinished: false, inProgress: false };
+    const started = { unfinished: true, inProgress: true };
+    assert.match(refusal(newRequest(), none)!, /qode_size_task/);
     // An unfinished work of before does not spare sizing what is asked now.
-    assert.match(refusal(newRequest(), true)!, /qode_size_task/);
-    assert.equal(refusal({ size: "small", documented: false }, false), undefined);
-    assert.match(refusal({ size: "large", documented: false }, false)!, /qode_start_work/);
-    assert.equal(refusal({ size: "large", documented: false }, true), undefined);
-    assert.equal(refusal({ documented: true }, false), undefined);
+    assert.match(refusal(newRequest(), started)!, /qode_size_task/);
+    assert.equal(refusal({ size: "small", documented: false }, none), undefined);
+    assert.match(refusal({ size: "large", documented: false }, none)!, /qode_start_work/);
+    assert.equal(refusal({ size: "large", documented: false }, started), undefined);
+    assert.equal(refusal({ documented: true }, none), undefined);
+});
+
+test("with steps left, only a commit changes anything without one in progress", () => {
+    const idle = { unfinished: true, inProgress: false };
+    assert.match(refusal({ documented: true }, idle)!, /in_progress/);
+    assert.match(refusal({ size: "large", documented: false }, idle)!, /in_progress/);
+    assert.equal(refusal({ documented: true }, idle, true), undefined);
+    // Something small asked in the middle of a work is not part of it.
+    assert.equal(refusal({ size: "small", documented: false }, idle), undefined);
+    for (const command of ["git commit -m x", "git add a b && git commit -m x", "cd web && git add ."]) {
+        assert.ok(isCommit("bash", { command }), command);
+    }
+    assert.ok(!isCommit("bash", { command: "npm run build" }));
+    assert.ok(!isCommit("write", { path: "a" }));
 });

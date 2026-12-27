@@ -16,6 +16,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Fixed
 
+- The tasks panel of a large task advances step by step: the agent can no longer do all the work and mark every step done at the end.
 - A task sized as large can no longer be lowered to small by sizing it again.
 - A high risk task is no longer closed by a verifier that found problems or could not check it: it has to approve it.
 - Files about authorization, tokens and sessions count as security.

@@ -54,6 +54,8 @@ Then, before changing anything, it asks you two things:
 
 Changes you have not committed stay where they are: they do not go to the new folder. If your project's instructions say to work on one branch, working here comes first, but the new branch is still offered. Without git, without commits or with a conversation that is not saved, it can only work here, and says why. In a new folder the [permissions you saved](modes-and-permissions.md) for the project are asked again, because it is another folder.
 
+The agent does one step at a time: it cannot complete several at once or one it had not started, so the tasks panel advances as the work does.
+
 ## When the task is done
 
 With the last step of a task in its own branch, qode.cli asks what to do:

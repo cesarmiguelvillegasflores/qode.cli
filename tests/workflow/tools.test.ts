@@ -90,12 +90,14 @@ test("working here only writes the document, which update_work keeps", async (t)
     const path = join(folder, "odd", "tasks", "csv.md");
     assert.match(readFileSync(path, "utf8"), /- Commits: only when asked/);
 
+    await update({ updates: [{ step: 1, status: "in_progress" }] });
     const result = await update({ updates: [{ step: 1, status: "completed", evidence: "npm test" }] });
     assert.match(result.content[0].text, /1\. \[completed\] Add the button/);
     assert.match(readFileSync(path, "utf8"), /- \[x\] T1 — Add the button\n  - Evidence: npm test/);
+    await update({ updates: [{ step: 2, status: "in_progress" }] });
     await assert.rejects(update({ updates: [{ step: 2, status: "completed" }] }), /without evidence/);
     // Without changes it only reads.
-    assert.match((await update({})).content[0].text, /2\. \[pending\] Write the file/);
+    assert.match((await update({})).content[0].text, /2\. \[in_progress\] Write the file/);
 
     await assert.rejects(start(), /already exists/);
 });
@@ -138,18 +140,40 @@ test("updating without a work says how to open one", async (t) => {
     await assert.rejects(update({ name: "nothing", log: "x" }), /There is no odd\/tasks\/nothing\.md/);
 });
 
+// The first step of a work of high risk done and the second one started: the next closes it.
+async function closeFirst(update: (changes: Record<string, unknown>) => Promise<unknown>) {
+    await update({ highRisk: true, updates: [{ step: 1, status: "in_progress" }] });
+    await update({ updates: [{ step: 1, status: "completed", evidence: "x" }, { step: 2, status: "in_progress" }] });
+}
+
+test("the steps are completed one at a time, each after being in progress", async (t) => {
+    const { start, update } = prepare(t, [second, second]);
+    await start();
+    const completed = (step: number) => ({ step, status: "completed", evidence: "x" });
+    const begun = (step: number) => ({ step, status: "in_progress" });
+    await assert.rejects(update({ updates: [completed(1)] }), /was not in progress/);
+    await assert.rejects(update({ updates: [begun(1), begun(2)] }), /Only one step/);
+    await update({ updates: [begun(1)] });
+    await assert.rejects(update({ updates: [completed(1), completed(2)] }), /one step per call/);
+    await update({ updates: [completed(1), begun(2)] });
+    await update({ updates: [completed(2)] });
+});
+
 test("a work of high risk is not closed without a verifier, unless the user says so", async (t) => {
     const { folder, start, update, asked, entries } = prepare(t, [second, second, first, second]);
     await start();
     const path = join(folder, "odd", "tasks", "csv.md");
     const done = (step: number) => ({ step, status: "completed", evidence: "npm test" });
+    const begin = (step: number) => update({ updates: [{ step, status: "in_progress" }] });
+    await begin(1);
     await update({ highRisk: true, updates: [done(1)] });
+    await begin(2);
     assert.match(readFileSync(path, "utf8"), /- Commits: [^\n]*\n- Risk level: high\n\n## Specs/);
     assert.equal(asked.length, 2);
 
     await assert.rejects(update({ updates: [done(2)] }), /no verifier has approved it/);
     assert.deepEqual(asked[2]!.options, ["Verify it first", "Close it without approval"]);
-    assert.match(readFileSync(path, "utf8"), /- \[ \] T2/);
+    assert.match(readFileSync(path, "utf8"), /- \[[^x]\] T2/);
 
     await update({ updates: [done(2)] });
     assert.match(readFileSync(path, "utf8"), /- \[x\] T2[^]*Closed without a verifier/);
@@ -163,8 +187,8 @@ test("a verifier that found problems does not close it, and the question says so
         type: "message",
         message: { role: "toolResult", toolName: "qode_subagent", details: { runs: [{ agent: "verifier", status: "done", verdict: "problems" }] } },
     });
-    const both = [1, 2].map((step) => ({ step, status: "completed", evidence: "x" }));
-    await assert.rejects(update({ highRisk: true, updates: both }), /no verifier has approved it/);
+    await closeFirst(update);
+    await assert.rejects(update({ updates: [{ step: 2, status: "completed", evidence: "x" }] }), /no verifier has approved it/);
     assert.match(asked[2]!.title, /the verifier found problems/);
 });
 
@@ -175,7 +199,8 @@ test("once verified, or with no risk, it closes without asking", async (t) => {
         type: "message",
         message: { role: "toolResult", toolName: "qode_subagent", details: { runs: [{ agent: "verifier", status: "done", verdict: "verified" }] } },
     });
-    await update({ highRisk: true, updates: [1, 2].map((step) => ({ step, status: "completed", evidence: "x" })) });
+    await closeFirst(update);
+    await update({ updates: [{ step: 2, status: "completed", evidence: "x" }] });
     assert.equal(asked.length, 2);
 });
 

@@ -1,4 +1,4 @@
-<!-- translation of odd/skills/qode-large-task/SKILL.md bfeaadfa9fd7 -->
+<!-- translation of odd/skills/qode-large-task/SKILL.md 3358e24c0346 -->
 ---
 name: qode-large-task
 description: El flujo completo de una tarea grande (una función nueva, una migración, varias partes), con su documento en odd/tasks/, su rama, commits, pruebas y cómo retomarla. Se lee antes de empezar o continuar una.
@@ -49,6 +49,8 @@ En cada paso:
 4. Compruébalo: ejecuta las pruebas, la compilación o el propio programa.
 5. Márcalo completado con su evidencia: el comando y lo que mostró, o qué comprobaste y cómo. Un paso que no pudiste comprobar queda abierto, con una nota que diga por qué.
 6. Si el documento dice commit tras cada tarea, haz commit de ese paso solo, con sus archivos, con el estilo de commits del proyecto. Si dice solo cuando se pida, no lo hagas.
+
+Un paso cada vez, para que el usuario vea avanzar el trabajo: la herramienta completa un paso por llamada, y solo uno que estaba en curso, y sin un paso en curso no se cambia nada salvo un commit. Nunca dejes las marcas para el final.
 
 Nunca reescribas el documento a mano, y no uses `update_todos` para él. Con `qode_update_work`:
 

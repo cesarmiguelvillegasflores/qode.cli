@@ -54,6 +54,8 @@ Después, antes de cambiar nada, te pregunta dos cosas:
 
 Los cambios sin confirmar se quedan donde están: no pasan a la carpeta nueva. Si las instrucciones de tu proyecto dicen trabajar en una sola rama, trabajar aquí sale primero, pero la rama nueva se ofrece igualmente. Sin git, sin commits o con una conversación sin guardar, solo puede trabajar aquí, y dice por qué. En una carpeta nueva vuelve a pedir los [permisos que guardaste](modos-y-permisos.md) para el proyecto, porque es otra carpeta.
 
+El agente hace un paso cada vez: no puede completar varios de golpe ni uno que no había empezado, así que el panel de tareas avanza a la vez que el trabajo.
+
 ## Al terminar la tarea
 
 Con el último paso de una tarea en su propia rama, qode.cli pregunta qué hacer:

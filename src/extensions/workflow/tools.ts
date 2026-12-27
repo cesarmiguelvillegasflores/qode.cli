@@ -17,6 +17,7 @@ import { suggestDev } from "./dev.ts";
 import type { DevChoices } from "./dev.ts";
 import { changeDocument, newDocument, readDocument } from "./document.ts";
 import type { WorkDocument } from "./document.ts";
+import { outOfTurn } from "./gate.ts";
 import { riskyPaths, verdictSinceEdits } from "./risk.ts";
 import { startReview } from "../../shared/review.ts";
 import { FOLDER, documentPath, readText, writeText } from "./documents.ts";
@@ -214,7 +215,7 @@ export function startWorkTool(options: WorkToolOptions) {
                     terminate: true,
                 };
             }
-            return reply(`${note}\nStart with the first task and keep the document with ${UPDATE_WORK_TOOL}.`, details);
+            return reply(`${note}\nMark the first task in_progress with ${UPDATE_WORK_TOOL} before changing anything.`, details);
         },
         renderCall: () => new Container(),
         renderResult: (result, _options, theme) => drawResult(result, theme),
@@ -231,8 +232,8 @@ export function updateWorkTool(options: WorkToolOptions) {
         promptSnippet: "Keep the task document of a large task",
         promptGuidelines: [
             `While a task document is current, use ${UPDATE_WORK_TOOL} and not update_todos: mark a task ` +
-                "in_progress when you start it and completed, with its evidence, when it is really done. Add the " +
-                "user's new requirements word for word",
+                "in_progress when you start it and completed, with its evidence, when it is really done, one at " +
+                "a time and never all at the end. Add the user's new requirements word for word",
         ],
         parameters: updateParameters(),
         defaultActive: false,
@@ -249,6 +250,10 @@ export function updateWorkTool(options: WorkToolOptions) {
             }
             const isChange = Object.values(changes).some((value) => value !== undefined);
             let after = isChange ? changeDocument(before, changes, options.today()) : before;
+            const early = outOfTurn(readDocument(before).tasks, readDocument(after).tasks);
+            if (early) {
+                throw new Error(early);
+            }
             if (await guardClosing(readDocument(before), readDocument(after), options, ctx, signal)) {
                 after = changeDocument(after, { unverified: true }, options.today());
             }

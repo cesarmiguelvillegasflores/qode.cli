@@ -19,7 +19,7 @@ import type { MessageDetails } from "./command.ts";
 import { isDone, isName } from "./documents.ts";
 import type { Work } from "./documents.ts";
 import { FINISHED_MESSAGE, drawFinished } from "./finish.ts";
-import { isChange, newRequest, refusal } from "./gate.ts";
+import { isChange, isCommit, newRequest, refusal } from "./gate.ts";
 import type { Size } from "./gate.ts";
 import { SKILLS_FOLDER, readRules } from "./methodology.ts";
 import { Reminder } from "./reminder.ts";
@@ -46,6 +46,7 @@ export function workflow(pi: ExtensionAPI) {
     let current: string | undefined;
     let pending: Move | undefined;
     let unfinished = false;
+    let inProgress = false;
     // A work done in this turn, or being improved after: its branch is offered when it ends.
     let finished: string | undefined;
     let request = newRequest();
@@ -89,6 +90,7 @@ export function workflow(pi: ExtensionAPI) {
     pi.events.on(MODE_EVENT, activate);
 
     const hasUnfinished = (tasks: WorkDetails["tasks"]) => tasks.some((task) => task.status !== "completed");
+    const isInProgress = (tasks: WorkDetails["tasks"]) => tasks.some((task) => task.status === "in_progress");
 
     function adopt({ name, tasks }: WorkDetails) {
         if (current === name && unfinished && !hasUnfinished(tasks)) {
@@ -97,6 +99,7 @@ export function workflow(pi: ExtensionAPI) {
         current = name;
         approved = undefined;
         unfinished = hasUnfinished(tasks);
+        inProgress = isInProgress(tasks);
         // It stays so for this request after its last task is done: the commit comes later.
         if (unfinished) {
             request.documented = true;
@@ -108,6 +111,7 @@ export function workflow(pi: ExtensionAPI) {
     function recover(ctx: ExtensionContext) {
         current = undefined;
         unfinished = false;
+        inProgress = false;
         for (const entry of ctx.sessionManager.getBranch().toReversed()) {
             const details =
                 entry.type === "custom_message" && entry.customType === WORK_MESSAGE
@@ -120,6 +124,7 @@ export function workflow(pi: ExtensionAPI) {
                 current = name;
                 const { tasks } = details as WorkDetails;
                 unfinished = Array.isArray(tasks) && hasUnfinished(tasks);
+                inProgress = Array.isArray(tasks) && isInProgress(tasks);
                 return;
             }
         }
@@ -191,7 +196,7 @@ export function workflow(pi: ExtensionAPI) {
         if (currentMode() === "plan" || !pi.getActiveTools().includes(SIZE_TOOL) || !isChange(event.toolName, event.input)) {
             return undefined;
         }
-        const reason = refusal(request, unfinished);
+        const reason = refusal(request, { unfinished, inProgress }, isCommit(event.toolName, event.input));
         return reason ? { block: true, reason } : undefined;
     });
 

@@ -49,6 +49,8 @@ For each step:
 5. Mark it completed with its evidence: the command and what it showed, or what you checked and how. A step you could not check stays open, with a note saying why.
 6. If the document says to commit after each task, commit that step alone, with only its files, in the project's commit style. If it says only when asked, don't.
 
+One step at a time, so the user sees the work advance: the tool completes one step per call, and only one that was in progress, and nothing but a commit changes without a step in progress. Never leave the marking for the end.
+
 Never rewrite the document by hand, and don't use `update_todos` for it. Through `qode_update_work`:
 
 - A requirement the user adds or changes goes in `requirements`, in their words, and its step in `add`.

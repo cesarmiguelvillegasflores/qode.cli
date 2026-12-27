@@ -16,6 +16,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ### Corregido
 
+- El panel de tareas de una tarea grande avanza paso a paso: el agente ya no puede hacer todo el trabajo y marcar todos los pasos al final.
 - Una tarea medida como grande ya no se puede rebajar a pequeña volviendo a medirla.
 - Una tarea de riesgo alto ya no la cierra un verificador que encontró problemas o no pudo comprobarla: tiene que aprobarla.
 - Los archivos de autorización, tokens y sesiones cuentan como seguridad.
