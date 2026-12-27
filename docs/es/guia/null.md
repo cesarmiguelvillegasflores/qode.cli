@@ -13,7 +13,7 @@ En [los cambios](cambios.md), null se ofrece a ayudarte a revisar lo que hizo la
 - **Un archivo entero**: elígelo y pulsa `Ctrl+N`. null recorre sus cambios, nube a nube.
 - **Solo una parte**: señala unas líneas, con `Shift` o el ratón, y pulsa `Ctrl+N`.
 
-![null explica las líneas que señaló el usuario](../../../assets/screenshots/null-explains.webp)
+![null señala una línea que añadió la IA y la explica](../../../assets/screenshots/null-explains.webp)
 
 | Tecla | Qué hace |
 |---|---|
