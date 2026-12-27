@@ -9,10 +9,10 @@ import {
     listAllWorks,
     readRepository,
     rootOf,
-    sameFolderIn,
     taken,
     worktreePath,
 } from "../../src/extensions/workflow/worktree.ts";
+import { sameFolderIn } from "../../src/shared/worktrees.ts";
 import { createRepository, execute } from "../shared/repository.ts";
 
 function prepare(t: TestContext) {

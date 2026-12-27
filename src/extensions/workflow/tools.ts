@@ -12,11 +12,12 @@ import { SUBAGENT_TOOL } from "../../shared/subagents.ts";
 import { START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
 import type { WorkDetails } from "../../shared/work.ts";
 import { editedByAi } from "../../shared/edits.ts";
+import { sameFolderIn } from "../../shared/worktrees.ts";
 import { changeDocument, newDocument, readDocument } from "./document.ts";
 import type { WorkDocument } from "./document.ts";
 import { isVerified, riskyPaths } from "./risk.ts";
 import { FOLDER, documentPath, readText, writeText } from "./documents.ts";
-import { branchOf, createWorktree, readRepository, rootOf, sameFolderIn, taken, worktreePath } from "./worktree.ts";
+import { branchOf, createWorktree, readRepository, rootOf, taken, worktreePath } from "./worktree.ts";
 import { texts } from "./texts.ts";
 
 // What the model reads is in English and is not translated.

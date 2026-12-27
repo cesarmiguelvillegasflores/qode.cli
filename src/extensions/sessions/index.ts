@@ -1,14 +1,16 @@
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
+import type { Run } from "../../shared/git.ts";
 import { SESSIONS_KEY } from "../../shared/shortcuts.ts";
 import { execute } from "../../shared/run.ts";
 import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import { scrollX } from "../../shared/side.ts";
-import { SHOW_SESSIONS_EVENT, firstMessageOf, sessionTitle } from "../../shared/session.ts";
+import { SHOW_SESSIONS_EVENT, customFolder, firstMessageOf, sessionTitle } from "../../shared/session.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { findContainer, focusedComponent, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
 import { makeTransparent } from "../../shared/transparency.ts";
+import { listProject } from "./project.ts";
 import { summarize } from "./sessions.ts";
 import type { Session } from "./sessions.ts";
 import { texts } from "./texts.ts";
@@ -26,6 +28,12 @@ const reasonOf = (error: unknown) => escapeLine(error instanceof Error ? error.m
 export function sessions(pi: ExtensionAPI) {
     let isOpen = false;
     let context: ExtensionContext | undefined;
+
+    // This project's, in every working copy, from newest to oldest.
+    function listItems(ctx: ExtensionContext) {
+        const run: Run = (command, args, options) => pi.exec(command, args, options);
+        return listProject(run, ctx.cwd, customFolder(ctx));
+    }
 
     async function open(ctx: ExtensionContext) {
         if (isOpen) {
@@ -191,10 +199,4 @@ export function sessions(pi: ExtensionAPI) {
     }
     register();
     pi.events.on(LANGUAGE_EVENT, register);
-}
-
-// This project's, from newest to oldest.
-function listItems({ cwd, sessionManager }: ExtensionContext) {
-    // With --no-session there is no folder: those saved from other times are used.
-    return SessionManager.list(cwd, sessionManager.getSessionDir() || undefined);
 }

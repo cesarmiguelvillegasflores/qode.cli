@@ -176,3 +176,9 @@ test("before switching sessions it asks only if the agent is working, and on ref
     assert.deepEqual(await change(false, false), [true, 1, 1]);
     assert.deepEqual(await change(false, false, "print"), [false, 0, 0]);
 });
+
+test("a session of another working copy says its branch", () => {
+    const other = { ...info("o", "cart"), branch: "feat/cart" };
+    const shown = prepare(summarize([other], CURRENT, 0)).see(78);
+    assert.match(shown, /cart +feat\/cart · now/);
+});

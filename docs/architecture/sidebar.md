@@ -16,9 +16,10 @@
 
 ## Sessions
 
-**Sessions** (`src/extensions/sessions/`) is `/qode:sessions`, Alt+R (`SESSIONS_KEY`) or a click on the session in STATS: a centered panel with this project's sessions, the current one first (`Menu`). Enter opens one and Tab renames it in the same overlay (`view.ts`); an empty name goes back to its first message.
+**Sessions** (`src/extensions/sessions/`) is `/qode:sessions`, Alt+R (`SESSIONS_KEY`) or a click on the session in STATS: a centered panel with this project's sessions, the current one first (`Menu`), those of every working copy. Enter opens one and Tab renames it in the same overlay (`view.ts`); an empty name goes back to its first message.
 
 - They come from pi's `SessionManager.list()`, which reads whole files: only when the panel opens. The current one is added by hand, because pi does not save it until the first answer.
+- pi saves them by folder, so a conversation moved to a worktree was not listed from the main folder. `project.ts` asks for the same subfolder of each working copy (`src/shared/worktrees.ts`) and marks those of the others with their branch; opening one moves to its folder. Sessions of a deleted worktree are only in `/resume`, which is pi's and not changed.
 - Pi only switches session from a command, so choosing one runs `/qode:sessions <id>` with `pi.sendUserMessage(…, { expandPromptTemplates: true })`, which leaves the draft alone. Switching stops the agent, so `session_before_switch` asks first if it is working, also for `/new`, `/clear` and `/resume`.
 - The current session is renamed with `pi.setSessionName()`; another one, like pi's `/resume` does, by appending to its file with `SessionManager.open()`.
 

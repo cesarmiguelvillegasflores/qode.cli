@@ -4,15 +4,10 @@ import { join } from "node:path";
 import { CURRENT_SESSION_VERSION, SessionManager } from "@earendil-works/pi-coding-agent";
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { carryMode, currentMode, takeCarriedMode } from "../../shared/mode.ts";
+import { customFolder } from "../../shared/session.ts";
 
 // Pi's session is tied to its folder: to work in a worktree the conversation moves to a session
 // of that folder, which runs the extensions again there.
-
-// The sessions folder, only if it is not the default one of the current project (--session-dir).
-export function customFolder(ctx: ExtensionCommandContext) {
-    const folder = ctx.sessionManager.getSessionDir();
-    return folder && folder !== SessionManager.create(ctx.cwd).getSessionDir() ? folder : undefined;
-}
 
 // A copy of this conversation in `folder`.
 export function copySession(ctx: ExtensionCommandContext, folder: string, name: string) {

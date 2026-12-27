@@ -130,7 +130,7 @@ export const TOPICS: readonly Topic[] = [
         group: "use",
         data:
             "A session is a saved conversation (a JSONL file under ~/.pi/agent/sessions/, grouped by " +
-            "folder). /new starts an empty session; /resume opens a picker of earlier ones; Alt+R, /qode:sessions or a click on the session in the STATS panel (ESTADO in Spanish) opens this project's sessions, where Enter opens one and Tab renames it; " +
+            "folder). /new starts an empty session; /resume opens a picker of earlier ones; Alt+R, /qode:sessions or a click on the session in the STATS panel (ESTADO in Spanish) opens this project's sessions, also those of its git worktrees with their branch, where Enter opens one (moving to its folder) and Tab renames it; " +
             "`qode --continue` reopens the latest one in the current folder. A session is a tree: " +
             "/tree lets the user go back to an earlier message and continue from there, creating a " +
             "branch, without losing the other path. /fork copies the history up to an earlier user " +

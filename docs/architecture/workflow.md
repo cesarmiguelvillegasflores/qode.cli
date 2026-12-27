@@ -29,4 +29,4 @@ A large task has a task document, `odd/tasks/<name>.md`, and, if the user wants,
 - `command.ts` (`/qode:work`) lists the documents of every working copy (the copy on its own branch wins), opens them with `EDIT_EVENT` and resumes them, switching to the folder's latest session.
 - The message that resumes a work (`WORK_MESSAGE`) and the results of both tools carry `details.name` and `details.tasks`: from them the session knows its current work, and `tasks` draws the panel (`WORK_EVENT`, types in `src/shared/work.ts`).
 - `reminder.ts` is what null says when qode.cli opens and a document is unfinished. Not before the welcome tour, over typed text or during a turn.
-- `worktree.ts` runs git to read with `fsmonitor` and hooks off. Creating a worktree does run the repository's hooks. Nothing merges or removes a branch or worktree.
+- Git is read with `fsmonitor` and hooks off (`src/shared/worktrees.ts`). Creating a worktree does run the repository's hooks. Nothing merges or removes a branch or worktree.

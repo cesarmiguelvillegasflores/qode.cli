@@ -1,10 +1,17 @@
-import type { SessionEntry } from "@earendil-works/pi-coding-agent";
+import { SessionManager } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, SessionEntry } from "@earendil-works/pi-coding-agent";
 
 // Open the sessions panel (`sessions` extension), through pi's event bus.
 export const SHOW_SESSIONS_EVENT = "qode:show-sessions";
 
 // More does not fit anywhere, and a first message can be huge.
 const LENGTH = 200;
+
+// The sessions folder, only if it is not the default one of the current project (--session-dir).
+export function customFolder(ctx: Pick<ExtensionContext, "cwd" | "sessionManager">) {
+    const folder = ctx.sessionManager.getSessionDir();
+    return folder && folder !== SessionManager.create(ctx.cwd).getSessionDir() ? folder : undefined;
+}
 
 /** What a session is called: the name the user gave it or, failing that, its first message. */
 export function sessionTitle(name: string | undefined, firstMessageText: string) {

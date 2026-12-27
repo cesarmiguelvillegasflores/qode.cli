@@ -1,21 +1,16 @@
 import { existsSync, realpathSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { git } from "../../shared/git.ts";
 import type { Run } from "../../shared/git.ts";
+import { CAUTIOUS, listCopies } from "../../shared/worktrees.ts";
+import type { Copy } from "../../shared/worktrees.ts";
 import { listWorks } from "./documents.ts";
 import type { Work } from "./documents.ts";
 
 // Git's working copies: one per large task, next to the project.
 
-// Reading must not run anything the repository configures.
-const CAUTIOUS = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"];
 // Creating a worktree copies the whole project.
 const CREATING = 120_000;
-
-export interface Copy {
-    path: string;
-    branch?: string;
-}
 
 export interface Repository {
     // The root of the working copy the folder is in, and of the main one.
@@ -30,37 +25,17 @@ export interface Repository {
     copies: Copy[];
 }
 
-function readCopies(output: string): Copy[] {
-    const copies: Copy[] = [];
-    for (const block of output.split("\0\0")) {
-        const data = new Map(
-            block.split("\0").map((line) => {
-                const space = line.indexOf(" ");
-                return space < 0 ? [line, ""] : [line.slice(0, space), line.slice(space + 1)];
-            }),
-        );
-        const path = data.get("worktree");
-        // A deleted folder that git still lists is left out.
-        if (path && existsSync(path)) {
-            const branch = data.get("branch")?.replace(/^refs\/heads\//, "");
-            copies.push({ path: realpathSync(path), ...(branch && { branch }) });
-        }
-    }
-    return copies;
-}
-
 export async function readRepository(run: Run, folder: string): Promise<Repository | undefined> {
     const read = (...args: string[]) => git(run, folder, [...CAUTIOUS, ...args]);
     const root = (await read("rev-parse", "--show-toplevel"))?.replace(/\r?\n$/, "");
     if (!root) {
         return undefined;
     }
-    const [list, status, head] = await Promise.all([
-        read("worktree", "list", "--porcelain", "-z"),
+    const [copies, status, head] = await Promise.all([
+        listCopies(run, folder),
         read("status", "--porcelain", "-z", "--untracked-files=normal"),
         read("rev-parse", "--verify", "--quiet", "HEAD"),
     ]);
-    const copies = readCopies(list ?? "");
     const real = realpathSync(root);
     const branch = copies.find(({ path }) => path === real)?.branch;
     return {
@@ -104,12 +79,6 @@ export async function createWorktree(run: Run, repository: Repository, name: str
         throw new Error(`git ${args.join(" ")} failed.`);
     }
     return realpathSync(path);
-}
-
-// The same subfolder in another working copy, or its root if it is not there.
-export function sameFolderIn(root: string, folder: string, other: string) {
-    const inside = join(other, relative(root, realpathSync(folder)));
-    return existsSync(inside) && !relative(other, inside).startsWith("..") ? inside : other;
 }
 
 // The documents of every working copy, one per name: a committed one is in several, and the one

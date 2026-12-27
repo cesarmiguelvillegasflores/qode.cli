@@ -6,12 +6,13 @@ import { completedCount } from "../../shared/tasks.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { WORK_MESSAGE } from "../../shared/work.ts";
 import type { WorkDetails } from "../../shared/work.ts";
+import { sameFolderIn } from "../../shared/worktrees.ts";
 import { FOLDER, isDone } from "./documents.ts";
 import type { Work } from "./documents.ts";
 import { copySession, sessionIn, switchTo } from "./sessions.ts";
 import type { Then } from "./sessions.ts";
 import type { Move } from "./tools.ts";
-import { branchOf, listAllWorks, readRepository, rootOf, sameFolderIn } from "./worktree.ts";
+import { branchOf, listAllWorks, readRepository, rootOf } from "./worktree.ts";
 import { texts } from "./texts.ts";
 
 export const COMMAND = "qode:work";

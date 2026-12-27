@@ -12,7 +12,7 @@ Each conversation is a session, saved automatically for the folder you opened qo
 | Continue the last one when starting | `qode -c` |
 | Open a specific one | `qode --session <id>` |
 
-In the panel, Enter opens the chosen session and `Tab` renames it. If the agent is working, qode.cli asks before stopping it to change sessions.
+The panel lists the sessions of the whole project, also those of its [worktrees](workflow.md), with their branch next to the date. Enter opens the chosen session, moving to its folder if it is another one, and `Tab` renames it. `/resume` only starts with those of the current folder: `Tab` there shows all of them. If the agent is working, qode.cli asks before stopping it to change sessions.
 
 Permissions given "for this session" and the mode do not pass to another one: every session starts in auto.
 
