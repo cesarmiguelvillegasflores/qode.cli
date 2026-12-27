@@ -191,8 +191,10 @@ export const TOPICS: readonly Topic[] = [
             "is unfinished. The branch is only merged and the worktree removed when the user asks. " +
             "Documents are written in the user's language, or in English (fewer tokens) with " +
             "/qode:workflow docs en. It writes the test first when there are tests and the behavior is " +
-            "clear, verifies before saying it is done, and ends each change with what is pending and its " +
-            "risk. /qode:workflow turns it off or on. The guides the model follows can be read, in the " +
+            "clear, reproduces a bug before fixing it, verifies before saying it is done, and ends each " +
+            "change saying apart what it did, what it checked and what is pending, with its risk, " +
+            "which does not depend on size. Other problems it notices are mentioned, not fixed. " +
+            "/qode:workflow turns it off or on. The guides the model follows can be read, in the " +
             "user's language, in /help, The qode workflow, The guides the AI follows (the model gets the " +
             "English ones). The user's own rules, for all projects, go in ~/.pi/agent/qode-rules.md " +
             "(/help, The qode workflow, My rules), in any language: they are sent with every request and " +

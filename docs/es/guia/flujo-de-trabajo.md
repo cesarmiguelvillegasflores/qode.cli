@@ -9,12 +9,14 @@ El método es **ODD (Organic Driven Development)**. *Orgánico* quiere decir que
 ## Qué hace
 
 1. Solo cambia archivos cuando pediste un cambio.
-2. Lee el código antes de decidir.
+2. Lee el código antes de decidir, reutiliza lo que existe y sigue las convenciones del proyecto.
 3. Te pregunta cada decisión que cambia lo que vas a recibir, en vez de suponerla. Solo construye lo que pediste o elegiste.
 4. Mide el tamaño de la tarea.
-5. Escribe primero la prueba, cuando el proyecto tiene pruebas y está claro lo que se espera.
+5. Escribe primero la prueba, cuando el proyecto tiene pruebas y está claro lo que se espera, y reproduce un fallo antes de arreglarlo.
 6. Comprueba el resultado antes de decir que está listo.
-7. Termina con lo que queda pendiente y el riesgo del cambio.
+7. Termina diciendo por separado qué hizo, qué comprobó y qué queda pendiente, con el riesgo del cambio.
+
+El riesgo no depende del tamaño: una línea en un inicio de sesión puede ser de riesgo alto. Los problemas que vea fuera de lo que pediste los menciona, no los arregla.
 
 ## Tareas pequeñas y grandes
 

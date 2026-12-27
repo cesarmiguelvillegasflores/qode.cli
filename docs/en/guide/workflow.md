@@ -9,12 +9,14 @@ The method is **ODD (Organic Driven Development)**. *Organic* means the process 
 ## What it does
 
 1. Changes files only when you asked for a change.
-2. Reads the code before deciding.
+2. Reads the code before deciding, reusing what exists and following the project's conventions.
 3. Asks you about each decision that changes what you get, instead of assuming it. It builds only what you asked or chose.
 4. Sizes the task.
-5. Writes the test first, when the project has tests and the expected behavior is clear.
+5. Writes the test first, when the project has tests and the expected behavior is clear, and reproduces a bug before fixing it.
 6. Checks the result before saying it is done.
-7. Ends with what is left pending and the risk of the change.
+7. Ends by saying apart what it did, what it checked and what is pending, with the risk of the change.
+
+Risk does not depend on size: one line in a sign-in can be high risk. Problems it notices beyond what you asked are mentioned, not fixed.
 
 ## Small and large tasks
 
