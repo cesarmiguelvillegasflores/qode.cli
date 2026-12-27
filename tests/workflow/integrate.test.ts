@@ -25,6 +25,8 @@ function prepare(t: TestContext) {
     git("config", "user.name", "Ana");
     git("config", "user.email", "ana@example.com");
     git("config", "commit.gpgsign", "false");
+    // Git for Windows would check files out with its line endings.
+    git("config", "core.autocrlf", "false");
     writeFileSync(join(folder, ".gitignore"), "odd/\n.env\n");
     writeFileSync(join(folder, "a.txt"), "one\n");
     git("add", ".");

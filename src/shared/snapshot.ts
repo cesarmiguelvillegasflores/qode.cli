@@ -33,9 +33,10 @@ export async function storeOf(run: Run, root: string): Promise<Store | undefined
     return { folder, objects: join(folder, "objects"), shared: join(resolve(root, common), "objects") };
 }
 
-// The branch of a worktree or, on none, the worktree itself.
+// The branch of a worktree or, on none, the worktree itself, written one way: git and Node do
+// not use the same separators on Windows.
 export async function nameOf(run: Run, root: string) {
-    return (await readBranch(run, root)) ?? `@${root}`;
+    return (await readBranch(run, root)) ?? `@${resolve(root)}`;
 }
 
 // One file per branch, so that worktrees do not write over each other.

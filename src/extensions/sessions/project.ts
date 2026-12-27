@@ -29,9 +29,13 @@ async function listDeleted(main: string, home: string, custom: string | undefine
         }
     }
     const found = (await Promise.all(folders.map((folder) => SessionManager.listAll(folder)))).flat();
-    return found
-        .filter(({ cwd }) => cwd.startsWith(under) && !existsSync(cwd))
-        .map((session) => ({ ...session, branch: session.cwd.slice(under.length).split(sep)[0]!, gone: { home } }));
+    return found.flatMap((session) => {
+        // As written, it can mix both separators on Windows.
+        const cwd = resolve(session.cwd);
+        return cwd.startsWith(under) && !existsSync(cwd)
+            ? [{ ...session, branch: cwd.slice(under.length).split(sep)[0]!, gone: { home } }]
+            : [];
+    });
 }
 
 // pi saves sessions by folder, so those of the project are also the ones of its other working
