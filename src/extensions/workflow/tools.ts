@@ -12,14 +12,25 @@ import { SUBAGENT_TOOL } from "../../shared/subagents.ts";
 import { START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
 import type { WorkDetails } from "../../shared/work.ts";
 import { editedByAi } from "../../shared/edits.ts";
+import { sameFolderIn } from "../../shared/worktrees.ts";
+import { suggestDev } from "./dev.ts";
+import type { DevChoices } from "./dev.ts";
 import { changeDocument, newDocument, readDocument } from "./document.ts";
 import type { WorkDocument } from "./document.ts";
-import { isVerified, riskyPaths } from "./risk.ts";
+import { outOfTurn } from "./gate.ts";
+import { riskyPaths, verdictSinceEdits } from "./risk.ts";
+import { startReview } from "../../shared/review.ts";
 import { FOLDER, documentPath, readText, writeText } from "./documents.ts";
-import { branchOf, createWorktree, readRepository, rootOf, sameFolderIn, taken, worktreePath } from "./worktree.ts";
+import { branchOf, createWorktree, readRepository, rootOf, taken, worktreePath } from "./worktree.ts";
 import { texts } from "./texts.ts";
 
 // What the model reads is in English and is not translated.
+
+// The plan the user approved and has no document yet.
+export interface ApprovedPlan {
+    text: string;
+    steps: string[];
+}
 
 export interface Move {
     // The folder the conversation goes to.
@@ -35,6 +46,7 @@ export interface WorkToolOptions {
     run: Run;
     documentLanguage: () => Language;
     today: () => string;
+    approved?: () => ApprovedPlan | undefined;
     // The name of the work of this session.
     current: () => string | undefined;
     // The session works on this one now, with these tasks.
@@ -43,10 +55,12 @@ export interface WorkToolOptions {
     move: (move: Move) => void;
     // Whether there are subagents to verify with.
     canVerify: () => boolean;
+    // To suggest a development branch.
+    dev?: DevChoices;
 }
 
-// A work of high risk is not closed until a verifier has checked it, unless the user says so.
-// Returns whether it is closed without one.
+// A work of high risk is not closed until a verifier has approved it, unless the user says so.
+// Returns whether it is closed without that.
 async function guardClosing(
     before: WorkDocument,
     after: WorkDocument,
@@ -60,21 +74,22 @@ async function guardClosing(
     }
     const entries = ctx.sessionManager.getBranch();
     const risky = riskyPaths(editedByAi(entries, ctx.cwd), ctx.cwd);
-    if ((!after.highRisk && risky.length === 0) || isVerified(entries)) {
+    const verdict = verdictSinceEdits(entries);
+    if ((!after.highRisk && risky.length === 0) || verdict === "verified") {
         return false;
     }
     const t = texts().verify;
     const why = risky.length > 0 ? risky.slice(0, 3).map((r) => `${t[r.kind]}: ${escapeLine(r.path)}`) : [t.declared];
     options.asks?.();
-    const answer = await ctx.ui.select(`${t.question(escapeLine(after.title))}\n\n${why.join("\n")}`, [t.first, t.without], {
+    const answer = await ctx.ui.select(`${t[verdict ?? "question"](escapeLine(after.title))}\n\n${why.join("\n")}`, [t.first, t.without], {
         blockedKind: "question",
         ...(signal && { signal }),
     });
     if (answer !== t.without) {
         throw new Error(
-            "This work is high risk and no verifier has checked it since its last change, so its last task stays " +
+            "This work is high risk and no verifier has approved it since its last change, so its last task stays " +
                 `open. Send one with ${SUBAGENT_TOOL} (agent verifier) with the requirements and what changed, fix ` +
-                "what it finds, verify again if you changed anything, and then mark the task.",
+                "what it finds and verify again until it says `VERDICT: verified`, and then mark the task.",
         );
     }
     return true;
@@ -111,16 +126,36 @@ export function startWorkTool(options: WorkToolOptions) {
                 throw new Error("Starting a work needs the user: there is no interface.");
             }
             const { name, title, objective, requirements, tasks } = params;
-            const repository = await readRepository(options.run, ctx.cwd);
-            const root = repository?.root ?? (await rootOf(options.run, ctx.cwd));
+            const found = await readRepository(options.run, ctx.cwd);
+            const root = found?.root ?? (await rootOf(options.run, ctx.cwd));
             if (readText(root, name) !== undefined) {
                 throw new Error(`${FOLDER}/${name}.md already exists: the user can resume it with /qode:work, or choose another name.`);
             }
-            const canBranch =
-                params.worktree !== false &&
-                repository?.hasCommits === true &&
-                // Without a saved session the conversation cannot move there.
-                Boolean(ctx.sessionManager.getSessionFile());
+            const ask = (text: string, choices: string[]) =>
+                ctx.ui.select(text, choices, { blockedKind: "question", ...(signal && { signal }) });
+            const stop = () => ({ ...reply("The user did not start the work. Stop and wait for them."), terminate: true });
+            const asksDev = (question: string, choices: string[]) => {
+                options.asks?.();
+                return ask(question, choices);
+            };
+            const dev = found && options.dev ? await suggestDev(options.run, found, asksDev, options.dev) : "kept";
+            if (dev === "cancelled") {
+                return stop();
+            }
+            // Another branch now, to start from.
+            const repository = dev === "moved" ? await readRepository(options.run, ctx.cwd) : found;
+            const t = texts().start;
+            // Why a branch cannot be offered. Without a saved session the conversation cannot move there.
+            const noBranch = !repository
+                ? t.noGit
+                : !repository.hasCommits
+                  ? t.noCommits
+                  : ctx.sessionManager.getSessionFile()
+                    ? undefined
+                    : t.unsaved;
+            const canBranch = repository !== undefined && noBranch === undefined;
+            // The model only says which comes first: the choice is always the user's.
+            const hereFirst = params.worktree === false;
             if (canBranch) {
                 const reason = await taken(options.run, repository, name);
                 if (reason) {
@@ -128,47 +163,59 @@ export function startWorkTool(options: WorkToolOptions) {
                 }
             }
 
-            const t = texts().start;
             const here = repository?.branch ? t.hereOn(escapeLine(repository.branch)) : t.here;
             const elsewhere = canBranch ? t.branch(branchOf(name)) : undefined;
             const question = [
                 t.question(escapeLine(title)),
+                ...(dev === "failed" ? [texts().dev.failed] : []),
+                ...(noBranch ? [noBranch] : hereFirst ? [t.suggestHere] : []),
                 ...(canBranch ? [t.folder(escapeLine(worktreePath(repository, name)))] : []),
                 ...(canBranch && repository.uncommitted > 0 ? [t.uncommitted(repository.uncommitted)] : []),
             ].join("\n\n");
-            const ask = (text: string, choices: string[]) =>
-                ctx.ui.select(text, choices, { blockedKind: "question", ...(signal && { signal }) });
             options.asks?.();
-            const answer = await ask(question, [...(elsewhere ? [elsewhere] : []), here, t.cancel]);
+            const places = !elsewhere ? [here] : hereFirst ? [here, elsewhere] : [elsewhere, here];
+            const answer = await ask(question, [...places, t.cancel]);
             const commits = answer && answer !== t.cancel && repository ? await ask(t.commits, [t.eachTask, t.whenAsked]) : t.whenAsked;
             if (!answer || answer === t.cancel || !commits) {
                 // Includes Esc. The agent stops and the user says what they want.
-                return { ...reply("The user did not start the work. Stop and wait for them."), terminate: true };
+                return stop();
             }
 
             const branched = answer === elsewhere;
             const folder = branched ? await createWorktree(options.run, repository!, name) : root;
+            // From here on, what changes is to be reviewed, committed or not.
+            if (repository) {
+                await startReview(options.run, folder, branched);
+            }
             const eachTask = commits === t.eachTask;
             const branch = branched ? branchOf(name) : repository?.branch;
             const language = options.documentLanguage();
-            const text = newDocument({ title, objective, branch, eachTask, requirements, tasks }, language, options.today());
+            // What the user approved is what gets done: its steps are the tasks.
+            const plan = options.approved?.();
+            const base = branched ? repository!.branch : undefined;
+            const work = { title, objective, branch, base, eachTask, requirements, tasks: plan?.steps ?? tasks, plan: plan?.text };
+            const text = newDocument(work, language, options.today());
             const path = writeText(folder, name, text, { isNew: true });
             const details: WorkDetails = { name, tasks: readDocument(text).tasks };
             options.adopt(details);
 
-            const note = `Task document: ${path}. ${eachTask ? COMMITS.each : COMMITS.asked}`;
+            const note =
+                `Task document: ${path}. ${eachTask ? COMMITS.each : COMMITS.asked}` +
+                (dev === "moved" ? " The user moved to the branch dev: read again what differs from what you saw." : "") +
+                (plan ? " It holds the approved plan, and its tasks are the plan's steps." : "");
             if (branched) {
                 options.move({ folder: sameFolderIn(root, ctx.cwd, folder), branch: branchOf(name), title, details });
                 return {
                     ...reply(
-                        `${note}\nCreated the worktree ${folder} on the branch ${branchOf(name)}. The conversation ` +
+                        `${note}\n${hereFirst ? "The user chose a new branch: work on it. " : ""}` +
+                            `Created the worktree ${folder} on the branch ${branchOf(name)}. The conversation ` +
                             "moves there when this turn ends: stop now.",
                         details,
                     ),
                     terminate: true,
                 };
             }
-            return reply(`${note}\nStart with the first task and keep the document with ${UPDATE_WORK_TOOL}.`, details);
+            return reply(`${note}\nMark the first task in_progress with ${UPDATE_WORK_TOOL} before changing anything.`, details);
         },
         renderCall: () => new Container(),
         renderResult: (result, _options, theme) => drawResult(result, theme),
@@ -185,8 +232,8 @@ export function updateWorkTool(options: WorkToolOptions) {
         promptSnippet: "Keep the task document of a large task",
         promptGuidelines: [
             `While a task document is current, use ${UPDATE_WORK_TOOL} and not update_todos: mark a task ` +
-                "in_progress when you start it and completed, with its evidence, when it is really done. Add the " +
-                "user's new requirements word for word",
+                "in_progress when you start it and completed, with its evidence, when it is really done, one at " +
+                "a time and never all at the end. Add the user's new requirements word for word",
         ],
         parameters: updateParameters(),
         defaultActive: false,
@@ -203,6 +250,10 @@ export function updateWorkTool(options: WorkToolOptions) {
             }
             const isChange = Object.values(changes).some((value) => value !== undefined);
             let after = isChange ? changeDocument(before, changes, options.today()) : before;
+            const early = outOfTurn(readDocument(before).tasks, readDocument(after).tasks);
+            if (early) {
+                throw new Error(early);
+            }
             if (await guardClosing(readDocument(before), readDocument(after), options, ctx, signal)) {
                 after = changeDocument(after, { unverified: true }, options.today());
             }
@@ -249,7 +300,9 @@ function startParameters() {
         tasks: Type.Array(Type.String(), { minItems: 1, description: "The steps in order, short titles" }),
         worktree: Type.Optional(
             Type.Boolean({
-                description: "false if the project's instructions say to work on the current branch",
+                description:
+                    "false to suggest working here first, when the project's instructions say to work on the " +
+                    "current branch. The user is still offered a new branch",
             }),
         ),
     });

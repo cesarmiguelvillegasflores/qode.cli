@@ -1,7 +1,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
 import type { Component, Focusable, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { CHANGES_KEY, EDITOR_KEY, LAZYGIT_KEY, NULL_KEY } from "../../shared/shortcuts.ts";
+import { ALL_REVIEWED_KEY, CHANGES_KEY, EDITOR_KEY, LAZYGIT_KEY, NULL_KEY, REVIEWED_KEY } from "../../shared/shortcuts.ts";
 import { titledBorder } from "../../shared/box.ts";
 import { addUp } from "../../shared/changes.ts";
 import type { Tree } from "../../shared/changes.ts";
@@ -46,6 +46,11 @@ export interface Options extends ViewerOptions {
     alwaysInItsOwn: () => boolean;
     // The changes there are now.
     reread: () => Promise<readonly Tree[] | undefined>;
+    // To mark what the user has reviewed, or to take it back; false if it could not.
+    review?: {
+        mark: (picked: Selectable, seen: boolean) => Promise<boolean>;
+        markAll: (trees: readonly Tree[]) => Promise<boolean>;
+    };
     // After closing it, the view's `reread()` must be called.
     openLazygit: () => void;
     // null, if it is not busy elsewhere.
@@ -80,6 +85,7 @@ export class View implements Component, Focusable {
     private closed = false;
     private notice = "";
     private focusedOne = false;
+    private marking = false;
     private readonly guide: Guide | undefined;
     private spot: Spot;
 
@@ -142,6 +148,14 @@ export class View implements Component, Focusable {
             }
         } else if (matchesKey(data, EDITOR_KEY)) {
             this.askToEdit(data, true);
+        } else if (matchesKey(data, REVIEWED_KEY)) {
+            if (!isKeyRepeat(data)) {
+                void this.markPicked();
+            }
+        } else if (matchesKey(data, ALL_REVIEWED_KEY)) {
+            if (!isKeyRepeat(data)) {
+                void this.markAll();
+            }
         } else if (matchesKey(data, LAZYGIT_KEY)) {
             if (!isKeyRepeat(data)) {
                 this.options.openLazygit();
@@ -265,6 +279,43 @@ export class View implements Component, Focusable {
             case "lazygit":
                 this.options.openLazygit();
                 break;
+            case "reviewed":
+                void this.markPicked();
+                break;
+            case "allReviewed":
+                void this.markAll();
+                break;
+        }
+    }
+
+    // Reviewed, it goes down and the next one takes its place; a reviewed one comes back up.
+    private markPicked() {
+        const { picked } = this.list;
+        const { review } = this.options;
+        if (!review || !picked) {
+            return;
+        }
+        const next = this.list.neighbour(picked.path);
+        return this.marked(() => review.mark(picked, !picked.reviewed), next);
+    }
+
+    private markAll() {
+        const { review } = this.options;
+        return review && this.marked(() => review.markAll(this.trees));
+    }
+
+    // One at a time: each one starts from what the one before left.
+    private async marked(mark: () => Promise<boolean>, next?: string) {
+        if (this.marking) {
+            return;
+        }
+        this.marking = true;
+        try {
+            const done = await mark().catch(() => false);
+            this.notice = done ? "" : texts().notMarked;
+            await this.reread(next);
+        } finally {
+            this.marking = false;
         }
     }
 
@@ -370,11 +421,14 @@ export class View implements Component, Focusable {
     }
 
     /** Reads the changes again, as they could have changed outside the view. */
-    async reread() {
+    async reread(choose?: string) {
         const trees = await this.options.reread().catch(() => undefined);
         if (trees) {
             this.trees = trees;
             this.list.replaceIt(trees);
+            if (choose !== undefined) {
+                this.list.choose(choose);
+            }
             this.viewer.show(this.list.picked);
             if (!this.list.picked) {
                 this.moveToDiff(false);
@@ -392,8 +446,8 @@ export class View implements Component, Focusable {
         this.spot.height = height;
         const t = texts();
         const total = `${theme.fg("muted", `${t.files(files.length)} ·`)} ${paintCounter(theme, addUp(files))}`;
-        const title =
-            theme.fg("accent", theme.bold(t.title)) + theme.fg("muted", ` · ${t.worktrees(this.trees.length)}`);
+        const worktrees = new Set(this.trees.map(({ changes }) => changes.root)).size;
+        const title = theme.fg("accent", theme.bold(t.title)) + theme.fg("muted", ` · ${t.worktrees(worktrees)}`);
         const row = (text: string) => `${border("│")} ${text} ${border("│")}`;
         return [
             titledBorder(theme, border, width, title, total),
@@ -440,6 +494,12 @@ export class View implements Component, Focusable {
             return onBothSides(theme.fg("dim", trim(t.nullHelp, width, "end")), theme.fg("dim", position), width);
         }
         const buttons: Button[] = [];
+        if (this.options.review && picked) {
+            buttons.push({ action: "reviewed", text: picked.reviewed ? t.reviewAgain : t.review });
+            if (this.trees.some(({ section, changes }) => section === "pending" && changes.files.length > 0)) {
+                buttons.push({ action: "allReviewed", text: t.reviewAll });
+            }
+        }
         if (picked && picked.file.kind !== "deleted") {
             // In the list, letters belong to the search.
             buttons.push({ action: "edit", text: this.inDiff ? t.editDiff : t.editList });

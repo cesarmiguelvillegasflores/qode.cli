@@ -1,7 +1,7 @@
 import { lstat, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { git, readBranch } from "./git.ts";
-import type { Run } from "./git.ts";
+import { git, readBranch, storeRun } from "./git.ts";
+import type { ObjectStore, Run } from "./git.ts";
 
 // What git has uncommitted: read by the status panel and the changes view (/qode:changes).
 
@@ -25,6 +25,9 @@ export interface Changes {
     root: string;
     // The commit compared with, or the empty tree if there is none yet.
     base: string;
+    // Compared between two saved trees instead: that of the files then, and where they are.
+    to?: string;
+    store?: ObjectStore;
     files: File[];
 }
 
@@ -35,6 +38,8 @@ export interface Tree {
     // Or the commit, if it is on none.
     branch: string | undefined;
     changes: Changes;
+    // In the review, what its files are.
+    section?: "pending" | "reviewed";
 }
 
 // More than the other reads: in a large repository, git looks at every file.
@@ -71,6 +76,12 @@ export async function readChanges(execute: Run, folder: string): Promise<Changes
     const untracked = await countNew(root, freshItems.split("\0").filter(Boolean));
     const files = [...readDiff(followed), ...untracked].sort((a, b) => (a.path < b.path ? -1 : 1));
     return { root, base: base.trim(), files };
+}
+
+/** What differs between two saved trees: new files are in them whether git follows them or not. */
+export async function diffTrees(execute: Run, root: string, from: string, to: string): Promise<File[] | undefined> {
+    const output = await git(execute, root, [...DIFF, "--raw", "--numstat", "-z", from, to, "--"], WAITING);
+    return output === undefined ? undefined : readDiff(output).sort((a, b) => (a.path < b.path ? -1 : 1));
 }
 
 /** Those of all the repository's working copies, that folder's first. */
@@ -225,7 +236,7 @@ export async function readWhole(execute: Run, changes: Changes, file: File) {
 // the changed ones. undefined if it cannot be shown.
 export async function readDiffOf(
     execute: Run,
-    { root, base }: Changes,
+    { root, base, to, store }: Changes,
     { path, before, opaque, untracked }: File,
     around = 3,
 ): Promise<string[] | undefined> {
@@ -241,7 +252,7 @@ export async function readDiffOf(
         return lines.length === 0 ? [] : [`@@ -0,0 +1,${lines.length} @@`, ...lines.map((l) => `+${l}`)];
     }
     const paths = before === undefined ? [path] : [before, path];
-    const output = await git(execute, root, [...DIFF, `-U${around}`, base, "--", ...paths], WAITING);
+    const output = await git(store ? storeRun(store) : execute, root, [...DIFF, `-U${around}`, base, ...(to === undefined ? [] : [to]), "--", ...paths], WAITING);
     if (output === undefined) {
         return undefined;
     }

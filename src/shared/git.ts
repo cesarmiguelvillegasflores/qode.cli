@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process";
+
 // Git reads shared by several extensions.
 
 export type Run = (
@@ -12,6 +14,36 @@ export const REPOSITORY_EVENT = "qode:repository";
 
 // Open lazygit (the `lazygit` extension).
 export const LAZYGIT_EVENT = "qode:lazygit";
+
+// A folder of git objects apart from the repository's, which it also reads from.
+export interface ObjectStore {
+    objects: string;
+    shared: string;
+}
+
+export const storeEnvironment = ({ objects, shared }: ObjectStore) => ({
+    GIT_OBJECT_DIRECTORY: objects,
+    GIT_ALTERNATE_OBJECT_DIRECTORIES: shared,
+});
+
+// The whole diff of a long file.
+const OUTPUT = 64 * 1024 * 1024;
+
+function runWith(environment?: Record<string, string>): Run {
+    return (command, args, { cwd, timeout }) =>
+        new Promise((resolveIt) => {
+            const env = environment && { ...process.env, ...environment };
+            execFile(command, args, { cwd, timeout, maxBuffer: OUTPUT, ...(env && { env }) }, (error, stdout) =>
+                resolveIt({ code: error ? 1 : 0, stdout }),
+            );
+        });
+}
+
+// Like `pi.exec`, for what runs when no `pi` of the session works any more.
+export const processRun: Run = runWith();
+
+/** For what is kept in an object store apart. */
+export const storeRun = (store: ObjectStore) => runWith(storeEnvironment(store));
 
 const WAITING = 3000;
 

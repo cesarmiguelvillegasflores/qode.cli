@@ -1,6 +1,6 @@
 {
     "name": "qode.cli",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "description": "A pi-native workspace for AI-assisted development: parallel coding agents, live tasks, Git diffs explained, permission modes, and skills, MCP servers and plugins, in one terminal interface. Powered by Organic Driven Development (ODD).",
     "keywords": [
         "coding-agent",
@@ -48,8 +48,8 @@
         "node": ">=22.19.0"
     },
     "dependencies": {
-        "@earendil-works/pi-coding-agent": "1.11.0",
-        "@earendil-works/pi-tui": "1.11.0",
+        "@earendil-works/pi-coding-agent": "1.12.0",
+        "@earendil-works/pi-tui": "1.12.0",
         "typebox": "~1.3.27"
     },
     "devDependencies": {

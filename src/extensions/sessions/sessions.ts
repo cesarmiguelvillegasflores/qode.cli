@@ -1,5 +1,5 @@
-import type { SessionInfo } from "@earendil-works/pi-coding-agent";
 import { sessionTitle } from "../../shared/session.ts";
+import type { Saved } from "./project.ts";
 import { texts } from "./texts.ts";
 
 export interface Session {
@@ -10,6 +10,10 @@ export interface Session {
     firstMessageText: string;
     modified: number;
     current: boolean;
+    // That of its working copy, if it is not the current one.
+    branch?: string;
+    // That worktree was deleted, and `branch` is its name.
+    deleted?: boolean;
 }
 
 const MINUTE = 60_000;
@@ -30,19 +34,21 @@ export function age(date: number, now: number) {
  * Only what is shown: pi also gives all the text of each conversation. The current one goes
  * first, and is there even if pi has not saved it yet (it does with the first reply).
  */
-export function summarize(savedOnes: readonly SessionInfo[], current: Omit<Session, "current" | "modified">, now: number): Session[] {
+export function summarize(savedOnes: readonly Saved[], current: Omit<Session, "current" | "modified">, now: number): Session[] {
     const theirOne = savedOnes.find(({ id }) => id === current.id);
     return [
         { ...current, modified: theirOne?.modified.getTime() ?? now, current: true },
         ...savedOnes
             .filter(({ messageCount, id }) => messageCount > 0 && id !== current.id)
-            .map(({ id, path, name, firstMessage, modified }) => ({
+            .map(({ id, path, name, firstMessage, modified, branch, gone }) => ({
                 id,
                 path: path,
                 ...(name !== undefined && { name: name }),
                 firstMessageText: sessionTitle(undefined, firstMessage),
                 modified: modified.getTime(),
                 current: false,
+                ...(branch !== undefined && { branch }),
+                ...(gone && { deleted: true }),
             })),
     ];
 }

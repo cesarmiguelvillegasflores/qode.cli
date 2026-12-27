@@ -20,6 +20,7 @@ import { images } from "./extensions/images/index.ts";
 import { start } from "./extensions/startup/index.ts";
 import { sidebar } from "./extensions/sidebar/index.ts";
 import { lazygit } from "./extensions/lazygit/index.ts";
+import { repository } from "./extensions/repository/index.ts";
 import { clear } from "./extensions/clear/index.ts";
 import { modes } from "./extensions/modes/index.ts";
 import { panels } from "./extensions/panels/index.ts";
@@ -82,6 +83,7 @@ if (args[0] === "-v" || args[0] === "--version") {
             web,
             changes,
             lazygit,
+            repository,
             sessions,
             history,
             sounds,

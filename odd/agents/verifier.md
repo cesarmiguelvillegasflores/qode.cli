@@ -16,6 +16,6 @@ You edit no file. You may run the project's checks (tests, build, type check, li
 
 Your final message is all the main agent gets. Keep it under 500 words:
 
-- The verdict first: verified, problems found, or could not be checked.
+- The first line is the verdict and nothing else: `VERDICT: verified`, `VERDICT: problems found` or `VERDICT: could not be checked`. Only `verified` approves the change, so do not give it with a problem left to fix or a requirement you could not check.
 - Each problem as `path:line`, what happens and how to see it, most serious first.
 - What you ran and what it showed, and what you did not check.

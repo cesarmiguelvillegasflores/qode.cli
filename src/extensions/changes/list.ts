@@ -18,12 +18,17 @@ export interface Selectable {
     changes: Changes;
     // Absolute.
     path: string;
+    // Already reviewed by the user.
+    reviewed?: boolean;
 }
 
 type Row =
     | { kind: "empty" }
     // A worktree's title.
     | { kind: "group"; tree: Tree }
+    // What is to be reviewed, or what was, with how many; and that there is nothing.
+    | { kind: "section"; reviewed: boolean; count: number }
+    | { kind: "nothing" }
     // `index` is the position in the list.
     | { kind: "item"; selectable: Selectable; index: number };
 
@@ -68,6 +73,13 @@ export class List {
         }
     }
 
+    /** The file to go on with after that one leaves what is to be reviewed: the next or, at the end, the one before. */
+    neighbour(path: string) {
+        const index = this.items.findIndex((selectable) => selectable.path === path);
+        const near = [this.items[index + 1], this.items[index - 1]];
+        return near.find((other) => other && other.reviewed === this.items[index]?.reviewed)?.path;
+    }
+
     /** Chooses that file; false if it is not there. */
     choose(path: string) {
         const index = this.items.findIndex((selectable) => selectable.path === path);
@@ -96,19 +108,42 @@ export class List {
         const searching = text.trim() !== "";
         this.items = [];
         this.rows = [];
-        for (const tree of this.trees) {
+        const shown = this.trees.map((tree) => {
+            const { files } = tree.changes;
+            return { tree, files: searching ? fuzzyFilter(files, text, ({ path }) => path) : files };
+        });
+        // In the review the files go by section, and with one worktree its name is said once.
+        const inSections = this.trees.some(({ section }) => section !== undefined);
+        const one = new Set(this.trees.map(({ changes }) => changes.root)).size === 1;
+        if (inSections && one && this.trees[0]) {
+            this.rows.push({ kind: "group", tree: this.trees[0] });
+        }
+        let section: Tree["section"];
+        for (const { tree, files } of shown) {
             const { changes } = tree;
-            const files = searching ? fuzzyFilter(changes.files, text, ({ path }) => path) : changes.files;
+            const reviewed = tree.section === "reviewed";
             // Without searching all are seen, also those with no changes.
             if (searching && files.length === 0) {
                 continue;
             }
-            if (this.rows.length > 0) {
+            if (tree.section !== section) {
+                section = tree.section;
+                const count = shown.filter((each) => each.tree.section === section).reduce((sum, each) => sum + each.files.length, 0);
+                if (this.rows.length > 0) {
+                    this.rows.push({ kind: "empty" });
+                }
+                this.rows.push({ kind: "section", reviewed, count });
+                if (count === 0) {
+                    this.rows.push({ kind: "nothing" });
+                }
+            } else if (!inSections && this.rows.length > 0) {
                 this.rows.push({ kind: "empty" });
             }
-            this.rows.push({ kind: "group", tree });
+            if (!inSections || (!one && files.length > 0)) {
+                this.rows.push({ kind: "group", tree });
+            }
             for (const file of files) {
-                const selectable = { file, changes, path: join(changes.root, file.path) };
+                const selectable = { file, changes, path: join(changes.root, file.path), ...(reviewed && { reviewed }) };
                 this.rows.push({ kind: "item", selectable, index: this.items.length });
                 this.items.push(selectable);
             }
@@ -155,6 +190,14 @@ export class List {
         if (row.kind === "group") {
             return this.drawTree(row.tree, width);
         }
+        if (row.kind === "section") {
+            const t = texts();
+            const name = `${row.reviewed ? t.wasReviewed : t.toReview} ${row.count}`;
+            return theme.fg(row.reviewed ? "dim" : "accent", theme.bold(trim(name, width, "end")));
+        }
+        if (row.kind === "nothing") {
+            return theme.fg("dim", trim(`  ${texts().nothingToReview}`, width, "end"));
+        }
         const { file } = row.selectable;
         const chosen = row.index === this.index;
         const counter = paintCounter(theme, file);
@@ -162,16 +205,18 @@ export class List {
         const isFree = width - INDENT - visibleWidth(counter) - 1;
         const name = trim(escapeLine(file.path), isFree > 4 ? isFree : width - INDENT, "start");
         const left =
-            `${chosen ? theme.fg("accent", "▌") : " "} ${paintType(theme, file)} ` +
+            `${chosen ? theme.fg("accent", "▌") : row.selectable.reviewed ? theme.fg("success", "✓") : " "} ${paintType(theme, file)} ` +
             theme.fg("text", chosen ? theme.bold(name) : name);
         const line = adjust(onBothSides(left, counter, width), width);
         return chosen && active ? theme.bg("selectedBg", line) : line;
     }
 
     // "master · recipes": the branch and the folder.
-    private drawTree({ branch, name, changes }: Tree, width: number) {
+    private drawTree(tree: Tree, width: number) {
+        const { branch, name, changes } = tree;
         const { theme } = this;
-        const clean = changes.files.length === 0 ? theme.fg("dim", texts().clean) : "";
+        // In the review, the sections say it.
+        const clean = changes.files.length === 0 && tree.section === undefined ? theme.fg("dim", texts().clean) : "";
         const folder = escapeLine(name);
         // If both do not fit, the branch is trimmed.
         const isFree = width - (clean === "" ? 0 : visibleWidth(clean) + 1);

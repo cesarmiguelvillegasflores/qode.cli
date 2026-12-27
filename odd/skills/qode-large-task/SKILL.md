@@ -9,7 +9,7 @@ A large task gets a document, `odd/tasks/<name>.md`, so that it can be continued
 
 ## 1. Understand, before changing anything
 
-`qode_size_task` said it is large. Until its document is open, nothing can be changed: reading and read-only commands are all you need.
+`qode_size_task` said it is large, and qode switched to plan mode. Until the plan is approved and the document open, nothing can be changed: reading and read-only commands are all you need.
 
 - Read the project's context files and the code the task touches. Find how it is checked (package scripts, Makefile, CI). For a wide task, send explorers (`qode_subagent`), one concrete question each.
 - Run `git status` if it is a repository. A new worktree starts from the last commit: if the task builds on changes that are not committed, say so before opening it and recommend committing them or working here. Never commit them on your own.
@@ -18,24 +18,25 @@ A large task gets a document, `odd/tasks/<name>.md`, so that it can be continued
 
 ## 2. Agree on what and how
 
-Write in your reply, briefly:
+The plan says, briefly and in the user's language:
 
-- The requirements: only what the user asked or chose in an answer, and how it will be accepted. Quote their exact words, texts, commands and examples. Nothing is assumed: if a requirement is neither, ask before writing it. Say in one line what stays out.
+- The scope: what gets done and what stays out.
+- The requirements: only what the user asked or chose in an answer, and how it will be accepted. Quote their exact words, texts, commands and examples. Nothing is assumed: if a requirement is neither, ask before writing it.
 - The steps: each leaves something that works and can be checked, small enough for one commit. A step is a piece of behavior with its tests, such as "sign in", not a layer such as "write the styles" or "test everything".
 
-In plan mode, present them with `present_plan`, and go on once it is approved.
+Present it with `present_plan` and go on once it is approved. qode writes the approved plan into the task document and takes its steps as the tasks, so make the plan readable on its own. If you are not in plan mode and have no `present_plan`, write it in your reply and wait for approval.
 
 ## 3. Open it
 
 Call `qode_start_work` once, before the first change:
 
 - `name`: a few words with dashes, such as `user-management`.
-- `requirements` and `tasks`: the ones of step 2.
-- `worktree`: false if the project's instructions say to work on the current branch.
+- `requirements` and `tasks`: the ones of step 2. With an approved plan, its steps are the tasks.
+- `worktree`: false if the project's instructions say to work on the current branch. It only puts working here first: the user is still offered the branch and decides.
 
 The user chooses between a new branch in its own worktree and working here, and when to commit. If they cancel, stop and wait. If the tool says the conversation is moving, stop: you will go on in the new folder.
 
-If you don't have the tool (no interface, or plan mode), don't write the document by hand: say what you would do.
+In plan mode the tool is not there until the plan is approved. Without an interface there is no tool: write `odd/tasks/<name>.md` yourself, with the shape shown below.
 
 ## 4. Work one step at a time
 
@@ -48,6 +49,8 @@ For each step:
 5. Mark it completed with its evidence: the command and what it showed, or what you checked and how. A step you could not check stays open, with a note saying why.
 6. If the document says to commit after each task, commit that step alone, with only its files, in the project's commit style. If it says only when asked, don't.
 
+One step at a time, so the user sees the work advance: the tool completes one step per call, and only one that was in progress, and nothing but a commit changes without a step in progress. Never leave the marking for the end.
+
 Never rewrite the document by hand, and don't use `update_todos` for it. Through `qode_update_work`:
 
 - A requirement the user adds or changes goes in `requirements`, in their words, and its step in `add`.
@@ -58,7 +61,7 @@ Never rewrite the document by hand, and don't use `update_todos` for it. Through
 With `qode_subagent`, when it is worth it:
 
 - **Writers**, when two or more steps are big and share no file. Give each the step, the requirements it must meet, the conventions to follow and the only `paths` it may edit. Send them in one call. They cannot run anything: you run the tests, read what they wrote and fix it, and only you mark the step.
-- A **verifier**, when the change is high risk. Give it the requirements and what changed, not your own opinion of it. Fix what it finds and verify again.
+- A **verifier**, when the change is high risk. Give it the requirements and what changed, not your own opinion of it. Fix what it finds and verify again, until it says `VERDICT: verified`.
 
 Small steps, and steps that depend on each other, you do yourself.
 
@@ -66,13 +69,13 @@ Small steps, and steps that depend on each other, you do yourself.
 
 - Run the whole suite once.
 - Set `risk` in the document, and `highRisk` if it is high. Set it as soon as you know it, not only at the end.
-- A high risk task needs a verifier before its last task can be marked done: send it, fix what it finds, verify again if you changed anything.
+- A high risk task needs the approval of a verifier before its last task can be marked done: send it, fix what it finds, verify again if you changed anything.
 - Report what was done, what was checked and what was not, what is pending, and the risk.
-- Do not merge the branch, push or remove the worktree unless the user asks. When they ask to push or open a pull request, read the `qode-pull-request` skill first.
+- Do not merge the branch, push or remove the worktree unless the user asks: with the last task done, qode itself offers the user to integrate the branch, so do not ask about it. When they ask to push or open a pull request, read the `qode-pull-request` skill first.
 
 ## Resuming
 
-Read the whole document first, then check what is really there (`git status`, `git log`, the files) before trusting a mark. Continue with the next unfinished step.
+Read the whole document first, then check what is really there (`git status`, `git log`, the files) before trusting a mark. Continue with the next unfinished step: its plan was already approved, so don't ask for it again.
 
 ## The document
 
@@ -84,6 +87,10 @@ Read the whole document first, then check what is really there (`git status`, `g
 - Objective: Administer the users from the page
 - Branch: feat/user-management
 - Commits: after each task
+
+## Plan
+
+(the approved plan, as the user saw it)
 
 ## Specs
 

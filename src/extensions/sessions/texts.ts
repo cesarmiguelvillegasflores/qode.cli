@@ -15,6 +15,8 @@ export const texts = createTexts({
         viewAll: "See all",
         noMessages: "No messages",
         now: "now",
+        deleted: (name: string) => `${name} (deleted)`,
+        moved: (name: string, folder: string) => `The worktree ${name} was deleted. Now working in ${folder}`,
         rename: {
             title: "Rename session",
             unnamed: "Name of the session",
@@ -45,6 +47,8 @@ export const texts = createTexts({
         viewAll: "Ver todas",
         noMessages: "Sin mensajes",
         now: "ahora",
+        deleted: (name) => `${name} (borrado)`,
+        moved: (name, folder) => `El worktree ${name} se borró. Trabajando ahora en ${folder}`,
         rename: {
             title: "Renombrar sesión",
             unnamed: "Nombre de la sesión",

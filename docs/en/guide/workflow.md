@@ -9,38 +9,65 @@ The method is **ODD (Organic Driven Development)**. *Organic* means the process 
 ## What it does
 
 1. Changes files only when you asked for a change.
-2. Reads the code before deciding.
+2. Reads the code before deciding, reusing what exists and following the project's conventions.
 3. Asks you about each decision that changes what you get, instead of assuming it. It builds only what you asked or chose.
 4. Sizes the task.
-5. Writes the test first, when the project has tests and the expected behavior is clear.
+5. Writes the test first, when the project has tests and the expected behavior is clear, and reproduces a bug before fixing it.
 6. Checks the result before saying it is done.
-7. Ends with what is left pending and the risk of the change.
+7. Ends by saying apart what it did, what it checked and what is pending, with the risk of the change.
+
+Risk does not depend on size: one line in a sign-in can be high risk. Problems it notices beyond what you asked are mentioned, not fixed.
 
 ## Small and large tasks
 
-Before changing anything, the model has to size your request, and you see the result in the chat, such as «Large task · new feature». There are two sizes, and no medium one.
+Before changing anything, the model has to size your request, and you see the result in the chat, with why it decided so next to it, such as «Small task · only changes how one section looks» or «Large task · new feature · adds a cart the shop does not have». `Ctrl+O` expands it with a longer explanation and how each question was answered. There are two sizes, and no medium one.
 
 | | When | What happens |
 |---|---|---|
 | Small | One bounded change with a clear outcome: a fix, a text, a style, one element or one function | It is just done, with no plan or commit unless you ask |
-| Large | A new feature (user management, a cart, a search…), a migration or redesign, several parts that could be checked on their own, or requirements that could be lost | It says so, lists the requirements and steps, and opens a task document before changing files |
+| Large | A new feature (user management, a cart, a search…), a migration or redesign, several parts that could be checked on their own, or requirements that could be lost | It switches to [plan mode](modes-and-permissions.md#plan-mode), shows you the plan and, once you approve it, opens a task document before changing files |
 
 In doubt it treats the task as large: you can still work without a branch, or cancel. The number of files or lines does not decide it.
 
-This is not left to the model's memory: until the request is sized, qode.cli refuses its edits and the commands that change something, and for a large task it goes on refusing them until the task document is open. Reading is always possible. The model still answers the questions that size the task: if you think it got it wrong, tell it. It is not a protection against damage: for that there are the [modes and permissions](modes-and-permissions.md).
+This is not left to the model's memory: until the request is sized, qode.cli refuses its edits and the commands that change something, and for a large task it goes on refusing them until the task document is open. Reading is always possible. The model still answers the questions that size the task, but it cannot lower a large one by asking again: if you think it got it wrong, tell it. It is not a protection against damage: for that there are the [modes and permissions](modes-and-permissions.md).
 
 What the model is told is in the [`odd/`](../../../odd/README.md) folder of qode.cli.
 
+## Your project's git
+
+The first time you open qode.cli in a folder without git, it asks whether to create it, with two branches: `main`, the main one, and `dev`, where the work is done. It makes a first commit with your files and leaves you on `dev`.
+
+- Secrets (`.env`, keys) and dependencies (`node_modules/` and the like) stay out. Without a `.gitignore`, qode.cli writes one.
+- If git has no name or email, it asks for them and keeps them in that project only, so each one can have its own.
+- After «Not now» it does not ask again in that folder; the [changes view](changes.md) still offers it. It is never offered in your home folder or above, nor in a folder that holds other repositories.
+
+When a large task starts on `main` or `master`, it recommends moving to `dev`, creating it if needed. You can stay where you are: it is asked once per project.
+
 ## Large tasks
 
-Before changing anything, qode.cli asks you two things:
+qode.cli goes to plan mode by itself, also if you were in manual mode. The plan says what gets done and what stays out, the requirements and the steps. If something is not right, write it under the plan; when you approve it, you choose whether to carry it out in auto or manual mode. It does not go to plan mode while the conversation has another large task unfinished.
+
+Then, before changing anything, it asks you two things:
 
 1. **Where to work.** A new branch, `feat/<name>`, in its own folder next to the project (`<project>-worktrees/<name>`), or right here. With the branch, the conversation moves to that folder by itself, and your other work is left as it was.
 2. **When to commit.** After each task, or only when you ask.
 
-Changes you have not committed stay where they are: they do not go to the new folder. Without git, or if your project's instructions say to work on one branch, it only offers to work here. In a new folder the [permissions you saved](modes-and-permissions.md) for the project are asked again, because it is another folder.
+Changes you have not committed stay where they are: they do not go to the new folder. If your project's instructions say to work on one branch, working here comes first, but the new branch is still offered. Without git, without commits or with a conversation that is not saved, it can only work here, and says why. In a new folder the [permissions you saved](modes-and-permissions.md) for the project are asked again, because it is another folder.
 
-It never merges the branch or removes the folder unless you ask.
+The agent does one step at a time: it cannot complete several at once or one it had not started, so the tasks panel advances as the work does.
+
+## When the task is done
+
+With the last step of a task in its own branch, qode.cli asks what to do:
+
+- **Improve something:** you write what, and it goes on in the same branch.
+- **Integrate into `dev`** (or, without it, into the branch it started from).
+- **Integrate into another branch**, chosen from a list.
+- **Leave it as it is:** you can integrate it later from `/qode:work`.
+
+Integrating makes one merge commit, so the whole task can be reverted at once. It asks before committing what is left, does nothing over uncommitted changes in the destination, and takes back a merge with conflicts, offering that the agent solve them in the task's branch. It never pushes. Afterwards you can delete the worktree and the branch: the conversation moves back and the task document is kept.
+
+If the worktree still has [files to review](changes.md#to-review-and-reviewed), it says how many before deleting it, and offers to review them first. They stay in the list of the branch you integrated into.
 
 ## The task document
 
@@ -48,8 +75,9 @@ Each large task has a file in your project, `odd/tasks/<name>.md`, that you can 
 
 | Section | What it holds |
 |---|---|
+| Plan | The plan you approved, with what is in and out |
 | Specs | What you asked for, in your words |
-| Tasks | The steps; each one done has the proof that it works |
+| Tasks | The steps of the plan, with their status; each one done has the proof that it works |
 | Risk | What the change could break |
 | Log | Decisions and blockers, for whoever continues |
 
@@ -74,7 +102,7 @@ Each one has its own null, in the color of its kind: it comes out of the one bes
 
 `/qode:review` reviews the uncommitted changes, or what you name after it (`/qode:review the last commit`): the four reviewers read them at once and qode.cli gives you one list with what they found. It changes nothing until you ask.
 
-A large task of **high risk** is not closed until a verifier has checked it since its last change. It counts as high risk when qode.cli says so in the document or when it edited permissions or passwords, stored data or what gets installed and published. qode.cli asks you, and you can close it without verifying.
+A large task of **high risk** is not closed until a verifier has approved it since its last change: finding problems, or not being able to check, is not approval. It counts as high risk when qode.cli says so in the document or when it edited permissions, passwords, tokens or sessions, stored data or what gets installed and published. qode.cli asks you, and you can close it without that approval.
 
 They have the permissions of your session and its [mode](modes-and-permissions.md), and if one needs permission the question says which one asks. No permission lets an explorer change anything, a verifier edit a file, or a writer leave its paths. The writer and the verifier load your extensions, so what these forbid applies to them too. What a writer edits shows in the changes, like any other edit.
 

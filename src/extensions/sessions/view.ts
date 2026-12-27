@@ -14,6 +14,8 @@ import { texts } from "./texts.ts";
 export const VIEW_WIDTH = 78;
 
 const MARGIN = 3;
+// A longer branch is cut, so the title is still read.
+const BRANCH = 28;
 
 export type Selection = { kind: "session"; session: Session } | { kind: "new" } | { kind: "all" };
 
@@ -31,6 +33,15 @@ export interface Options {
     terminalRows: () => number;
     border: (text: string) => string;
     close: () => void;
+}
+
+function whereAndWhen({ branch, deleted, modified }: Session, now: number) {
+    const when = age(modified, now);
+    if (branch === undefined) {
+        return when;
+    }
+    const where = trim(escapeLine(branch), BRANCH, "end");
+    return `${deleted ? texts().deleted(where) : where} · ${when}`;
 }
 
 // The project's sessions and, when renaming one, its name in the same panel.
@@ -53,7 +64,7 @@ export class View implements Component, Focusable {
             keysOf: () => [],
             beside: ({ selectionMade }) =>
                 selectionMade.kind === "session"
-                    ? theme.fg("dim", age(selectionMade.session.modified, now))
+                    ? theme.fg("dim", whereAndWhen(selectionMade.session, now))
                     : selectionMade.kind === "all"
                       ? theme.fg("dim", "/resume")
                       : "",

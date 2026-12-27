@@ -1,15 +1,19 @@
 import { SessionManager } from "@earendil-works/pi-coding-agent";
-import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext, MessageRenderer } from "@earendil-works/pi-coding-agent";
+import { Box, Text, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
+import { abbreviateFolder } from "../../shared/folder.ts";
+import type { Run } from "../../shared/git.ts";
 import { SESSIONS_KEY } from "../../shared/shortcuts.ts";
 import { execute } from "../../shared/run.ts";
 import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import { scrollX } from "../../shared/side.ts";
-import { SHOW_SESSIONS_EVENT, firstMessageOf, sessionTitle } from "../../shared/session.ts";
+import { SHOW_SESSIONS_EVENT, customFolder, firstMessageOf, sessionTitle } from "../../shared/session.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { findContainer, focusedComponent, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
 import { makeTransparent } from "../../shared/transparency.ts";
+import { listProject } from "./project.ts";
 import { summarize } from "./sessions.ts";
+import type { Saved } from "./project.ts";
 import type { Session } from "./sessions.ts";
 import { texts } from "./texts.ts";
 import { VIEW_WIDTH, View } from "./view.ts";
@@ -18,6 +22,8 @@ import type { Selection } from "./view.ts";
 const COMMAND = "qode:sessions";
 // What the command receives to start one, instead of another's id.
 const NEW = "new";
+// The message left in a conversation brought out of a deleted worktree.
+const MOVED = "qode:moved";
 
 const reasonOf = (error: unknown) => escapeLine(error instanceof Error ? error.message : String(error));
 
@@ -26,6 +32,12 @@ const reasonOf = (error: unknown) => escapeLine(error instanceof Error ? error.m
 export function sessions(pi: ExtensionAPI) {
     let isOpen = false;
     let context: ExtensionContext | undefined;
+
+    // This project's, in every working copy, from newest to oldest.
+    function listItems(ctx: ExtensionContext) {
+        const run: Run = (command, args, options) => pi.exec(command, args, options);
+        return listProject(run, ctx.cwd, customFolder(ctx));
+    }
 
     async function open(ctx: ExtensionContext) {
         if (isOpen) {
@@ -129,8 +141,41 @@ export function sessions(pi: ExtensionAPI) {
             ctx.ui.notify(t.noSession(escapeLine(id)), "warning");
             return;
         }
+        if (target?.gone) {
+            await bringBack(ctx, target, target.gone.home);
+            return;
+        }
         await (target ? ctx.switchSession(target.path) : ctx.newSession());
     }
+
+    // The folder of that conversation no longer exists: a copy of it goes on in `home`.
+    async function bringBack(ctx: ExtensionCommandContext, target: Saved, home: string) {
+        const copy = SessionManager.forkFrom(target.path, home, customFolder(ctx));
+        const name = target.branch ?? "";
+        await ctx.switchSession(copy.getSessionFile()!, {
+            // Said in the conversation: its paths are those of the deleted folder.
+            withSession: async (next) => {
+                await next.sendMessage({
+                    customType: MOVED,
+                    content:
+                        `The worktree ${name} of this conversation was deleted. It is now in ${home}: use the ` +
+                        "paths of this folder, not of the previous one.",
+                    display: true,
+                    details: { name, folder: home },
+                });
+            },
+        });
+    }
+
+    const drawMoved: MessageRenderer<{ name: string; folder: string }> = ({ details }, _options, theme) => {
+        const box = new Box(1, 1, (text) => theme.bg("customMessageBg", text));
+        if (details) {
+            const said = texts().moved(escapeLine(details.name), escapeLine(abbreviateFolder(details.folder)));
+            box.addChild(new Text(theme.fg("muted", said), 0, 0));
+        }
+        return box;
+    };
+    pi.registerMessageRenderer(MOVED, drawMoved);
 
     // Pi stops the agent on switching sessions, without warning. The panel, /new, /clear and
     // /resume all go through here.
@@ -191,10 +236,4 @@ export function sessions(pi: ExtensionAPI) {
     }
     register();
     pi.events.on(LANGUAGE_EVENT, register);
-}
-
-// This project's, from newest to oldest.
-function listItems({ cwd, sessionManager }: ExtensionContext) {
-    // With --no-session there is no folder: those saved from other times are used.
-    return SessionManager.list(cwd, sessionManager.getSessionDir() || undefined);
 }

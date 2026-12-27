@@ -6,6 +6,7 @@ import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import {
     MODE_COLOR,
     MODE_EVENT,
+    PLAN_MODE_EVENT,
     MODE_STATUS,
     PLAN_TOOL,
     MODES,
@@ -64,6 +65,8 @@ export function modes(pi: ExtensionAPI) {
             () => pi.events.emit(ASK_EVENT, undefined),
         ),
     );
+
+    pi.events.on(PLAN_MODE_EVENT, () => change("plan"));
 
     pi.on("session_start", (_e, ctx) => {
         context = ctx;

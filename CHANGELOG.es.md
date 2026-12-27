@@ -6,6 +6,34 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-12-27
+
+### Añadido
+
+- La vista de cambios separa lo que te falta por revisar de lo ya revisado (Alt+V marca un archivo, Alt+T todos), así los commits del agente no se llevan los cambios de una tarea grande antes de que los veas. Cada rama tiene su propia lista, guardada aparte dentro de `.git`, desde donde nada la sube.
+- El tamaño de una tarea se despliega con Ctrl+O: una explicación más larga y la respuesta a cada pregunta.
+- En una carpeta sin git, qode.cli ofrece crearlo la primera vez que la abres, con un primer commit y las ramas `main` y `dev`; los secretos y las dependencias quedan fuera, y tu nombre y correo se guardan solo en ese proyecto.
+- Una tarea grande que empieza en `main` o `master` recomienda trabajar en `dev`.
+- Al terminar una tarea grande en su propia rama, qode.cli ofrece mejorar algo o integrarla en `dev` o en otra rama, y después borrar su worktree y su rama. También más tarde, desde `/qode:work`. Nunca hace push.
+
+### Corregido
+
+- El panel de tareas de una tarea grande avanza paso a paso: el agente ya no puede hacer todo el trabajo y marcar todos los pasos al final.
+- Una tarea medida como grande ya no se puede rebajar a pequeña volviendo a medirla.
+- Una tarea de riesgo alto ya no la cierra un verificador que encontró problemas o no pudo comprobarla: tiene que aprobarla.
+- Los archivos de autorización, tokens y sesiones cuentan como seguridad.
+- Las sesiones de un worktree borrado siguen en el panel de sesiones, y al abrir una sigue en la carpeta principal.
+- El panel de sesiones muestra también las de los otros worktrees del proyecto, con su rama: una conversación que había pasado a un worktree no aparecía desde la carpeta principal.
+- Una tarea grande ofrece una rama nueva también cuando el proyecto trabaja en una sola (trabajar aquí sale primero), y dice por qué cuando no puede ofrecerla.
+
+### Cambiado
+
+- pi pasa a 1.12.0, que corrige una denegación de servicio al leer rangos de versiones (`semver`).
+- Junto a «Tarea pequeña» o «Tarea grande», el modelo dice ahora por qué lo decidió.
+- Una tarea grande empieza sola en modo plan, también desde manual, y el plan que apruebas queda escrito en su documento de tarea, con los pasos del plan como tareas.
+- Las reglas del flujo de trabajo dicen qué hacer cuando falta una herramienta y dan ejemplos de tareas pequeñas y grandes.
+- Las reglas del flujo de trabajo son más claras en algunas cosas: el modelo reutiliza lo que el proyecto ya tiene, menciona otros problemas en vez de arreglarlos, valora el riesgo aparte del tamaño, reproduce un fallo antes de arreglarlo y termina cada cambio diciendo por separado qué hizo, qué comprobó y qué queda pendiente.
+
 ## [0.6.0] - 2026-12-26
 
 ### Añadido
@@ -138,6 +166,7 @@ La primera versión: un chat con un modelo de IA en la terminal.
 - Chat interactivo conectado a un modelo de IA, con `/help` y `/tools`.
 - Herramientas para leer los archivos del proyecto.
 
+[0.7.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.0...v0.4.1

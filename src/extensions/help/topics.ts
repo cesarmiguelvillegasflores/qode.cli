@@ -118,7 +118,7 @@ export const TOPICS: readonly Topic[] = [
             "read-only commands (git status, git diff…), and presents a plan, which the user approves " +
             "to carry out in auto or manual mode, or writes in the last option what to improve, and the agent revises the plan and presents it again (Esc just stops it). The tasks, in a panel on the " +
             "right, are the steps of the approved plan or of any longer work, which the agent ticks off as it goes. Alt+A gives the keyboard to the Changes panel there, with the last 5 files changed and not yet committed (✦ marks the ones the agent edited in this session): choosing one shows its changes, and E opens it in qode.cli's editor (Ctrl+S saves, Esc closes). The STATS panel, above it, shows the project, model, mode, session and, apart, the first three MCP servers and plugins: Alt+E, or a click on them, opens the screen with all of them and the skills. An MCP server's tools are listed there under its description. Both always stay open. Below them, the PROCESSES panel (PROCESOS in Spanish) appears only while commands of the project keep running in the background, such as a local server; Alt+S, /qode:processes or a click on it opens a panel to pause and resume them (Enter) or end them for good (X twice), and the TASKS panel (TAREAS), only when there are steps. They need a terminal of at least 114x21. Ctrl+R or " +
-            "/qode:changes reviews, full screen, every change not yet committed in git: the files of every git worktree on the left, under their branch and folder, with search, and the whole chosen file, with added and removed lines, on the right. Enter goes to the file, where Shift+arrows or the mouse select lines, [ and ] jump between changes and E edits it in the same place (Tab from the list; Ctrl+S saves, Esc closes the editor), Ctrl+E opens it in the user's own editor (/editor chooses which of the installed ones, by default the system's $VISUAL or $EDITOR, and can make it the one E uses too; Ctrl+G in the chat writes the message in it), and Esc goes back. Without a git repository it offers to create one (git init, no commit). Alt+G, /lazygit or a click on the branch in the STATS panel opens lazygit, a separate program for commits, branches, push and history, over the whole terminal; closing it (q) returns to qode.cli. It is not included: if it is missing, qode.cli shows the command to install it. In the review, Ctrl+N asks null to explain the file's changes, or the selected lines, in balloons (Enter next, P to ask it something, Esc ends); it uses the current model, apart from the conversation. In manual and plan, reading " +
+            "/qode:changes reviews, full screen, every change not yet committed in git: the files of every git worktree on the left, under their branch and folder, with search, and the whole chosen file, with added and removed lines, on the right. Enter goes to the file, where Shift+arrows or the mouse select lines, [ and ] jump between changes and E edits it in the same place (Tab from the list; Ctrl+S saves, Esc closes the editor), Ctrl+E opens it in the user's own editor (/editor chooses which of the installed ones, by default the system's $VISUAL or $EDITOR, and can make it the one E uses too; Ctrl+G in the chat writes the message in it), and Esc goes back. Since a large task starts, its changes stay listed to review, committed or not, until the user marks them: Alt+V marks the chosen file (it goes to the reviewed part, and comes back with only the new lines if it changes) or takes it back, Alt+T marks all. Each branch has its own list, kept inside .git and never pushed; integrating a branch carries what was not seen to the destination. Deleting a worktree with files to review says so first. Without a git repository it offers to create one, with a first commit and the branches main and dev. Alt+G, /lazygit or a click on the branch in the STATS panel opens lazygit, a separate program for commits, branches, push and history, over the whole terminal; closing it (q) returns to qode.cli. It is not included: if it is missing, qode.cli shows the command to install it. In the review, Ctrl+N asks null to explain the file's changes, or the selected lines, in balloons (Enter next, P to ask it something, Esc ends); it uses the current model, apart from the conversation. In manual and plan, reading " +
             "files that may hold keys or passwords (.env, private keys…) always asks. Session " +
             "permissions reset with /new, /resume, /fork and /reload. With -p " +
             "(print mode, no interface) only reading is allowed, plus the saved permissions and what " +
@@ -130,7 +130,7 @@ export const TOPICS: readonly Topic[] = [
         group: "use",
         data:
             "A session is a saved conversation (a JSONL file under ~/.pi/agent/sessions/, grouped by " +
-            "folder). /new starts an empty session; /resume opens a picker of earlier ones; Alt+R, /qode:sessions or a click on the session in the STATS panel (ESTADO in Spanish) opens this project's sessions, where Enter opens one and Tab renames it; " +
+            "folder). /new starts an empty session; /resume opens a picker of earlier ones; Alt+R, /qode:sessions or a click on the session in the STATS panel (ESTADO in Spanish) opens this project's sessions, also those of its git worktrees with their branch, deleted ones included, where Enter opens one (moving to its folder, or to the main one if the worktree is gone) and Tab renames it; " +
             "`qode --continue` reopens the latest one in the current folder. A session is a tree: " +
             "/tree lets the user go back to an earlier message and continue from there, creating a " +
             "branch, without losing the other path. /fork copies the history up to an earlier user " +
@@ -178,12 +178,21 @@ export const TOPICS: readonly Topic[] = [
             "management, a cart, a search), is a migration or redesign, has several parts that could be " +
             "checked on their own or requirements that could be lost; there is no medium size, and in " +
             "doubt it is large. This is enforced: the model sizes each request with a tool, shown in the " +
-            "chat as Small task or Large task, and its edits and the commands that change something are " +
-            "refused until it does, and for a large task until the document is open. If it sized it " +
-            "wrong, the user can say so. For a large one qode lists the requirements and steps before " +
-            "changing files and opens its task document, odd/tasks/<name>.md in the project, with the " +
-            "user's requirements in their words, the tasks with the evidence of each one done, the risk " +
-            "and a log; the TASKS panel follows it. When opening it, qode asks whether to create the " +
+            "chat as Small task or Large task with why next to it (Ctrl+O shows a longer explanation and each answer), and its edits and the commands that change something are " +
+            "refused until it does, and for a large task until the document is open. It cannot lower a large one by sizing it again. If it sized it " +
+            "wrong, the user can say so. In a folder without git, qode offers once to create it, with a first " +
+            "commit on main and a dev branch to work on, leaving out secrets and dependencies, with the name " +
+            "and email kept in that repository only; and a large task starting on main suggests dev. " +
+            "When a task in its own branch is done, qode asks whether to improve something, integrate it into " +
+            "dev or another branch (one merge commit, never a push, aborted on conflicts) and then delete " +
+            "its worktree and branch; /qode:work offers it later. " +
+            "For a large one qode switches to plan mode by itself (unless " +
+            "another large task of the conversation is unfinished), presents scope, requirements and " +
+            "steps, and once the user approves them opens its task " +
+            "document, odd/tasks/<name>.md in the project, before changing files, with the " +
+            "approved plan, the user's requirements in their words, the tasks with the evidence of each one done, the risk " +
+            "and a log; the TASKS panel follows it, one step at a time: qode refuses completing several " +
+            "steps at once or one that was not in progress. When opening it, qode asks whether to create the " +
             "branch feat/<name> in its own worktree (the folder <project>-worktrees/<name>, next to the " +
             "project, where the conversation moves) or to work here, and whether to commit after each " +
             "task. Uncommitted changes do not go to a new worktree. /qode:work lists the documents of " +
@@ -191,8 +200,10 @@ export const TOPICS: readonly Topic[] = [
             "is unfinished. The branch is only merged and the worktree removed when the user asks. " +
             "Documents are written in the user's language, or in English (fewer tokens) with " +
             "/qode:workflow docs en. It writes the test first when there are tests and the behavior is " +
-            "clear, verifies before saying it is done, and ends each change with what is pending and its " +
-            "risk. /qode:workflow turns it off or on. The guides the model follows can be read, in the " +
+            "clear, reproduces a bug before fixing it, verifies before saying it is done, and ends each " +
+            "change saying apart what it did, what it checked and what is pending, with its risk, " +
+            "which does not depend on size. Other problems it notices are mentioned, not fixed. " +
+            "/qode:workflow turns it off or on. The guides the model follows can be read, in the " +
             "user's language, in /help, The qode workflow, The guides the AI follows (the model gets the " +
             "English ones). The user's own rules, for all projects, go in ~/.pi/agent/qode-rules.md " +
             "(/help, The qode workflow, My rules), in any language: they are sent with every request and " +
@@ -237,8 +248,8 @@ export const TOPICS: readonly Topic[] = [
             "the user asks, sends four reviewers that only read (risk, reliability, resilience, " +
             "readability) over the uncommitted changes or what is named, and the agent puts what they " +
             "find together and offers to fix it. A high risk large task (said by the model, or because it " +
-            "edited permissions, data or delivery files) cannot be closed until a verifier has checked it " +
-            "since its last change, unless the user chooses to close it without. The details of checking " +
+            "edited permissions, tokens, sessions, data or delivery files) cannot be closed until a verifier has approved it " +
+            "since its last change (one that finds problems does not), unless the user chooses to close it without. The details of checking " +
             "are in the qode-verify skill (/skill:qode-verify).",
     },
     {

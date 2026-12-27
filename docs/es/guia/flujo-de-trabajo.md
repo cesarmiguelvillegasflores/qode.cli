@@ -9,38 +9,65 @@ El método es **ODD (Organic Driven Development)**. *Orgánico* quiere decir que
 ## Qué hace
 
 1. Solo cambia archivos cuando pediste un cambio.
-2. Lee el código antes de decidir.
+2. Lee el código antes de decidir, reutiliza lo que existe y sigue las convenciones del proyecto.
 3. Te pregunta cada decisión que cambia lo que vas a recibir, en vez de suponerla. Solo construye lo que pediste o elegiste.
 4. Mide el tamaño de la tarea.
-5. Escribe primero la prueba, cuando el proyecto tiene pruebas y está claro lo que se espera.
+5. Escribe primero la prueba, cuando el proyecto tiene pruebas y está claro lo que se espera, y reproduce un fallo antes de arreglarlo.
 6. Comprueba el resultado antes de decir que está listo.
-7. Termina con lo que queda pendiente y el riesgo del cambio.
+7. Termina diciendo por separado qué hizo, qué comprobó y qué queda pendiente, con el riesgo del cambio.
+
+El riesgo no depende del tamaño: una línea en un inicio de sesión puede ser de riesgo alto. Los problemas que vea fuera de lo que pediste los menciona, no los arregla.
 
 ## Tareas pequeñas y grandes
 
-Antes de cambiar nada, el modelo tiene que medir tu petición, y ves el resultado en el chat, como «Tarea grande · función nueva». Hay dos tamaños, sin término medio.
+Antes de cambiar nada, el modelo tiene que medir tu petición, y ves el resultado en el chat, con el porqué al lado, como «Tarea pequeña · solo cambia cómo se ve una sección» o «Tarea grande · función nueva · añade un carrito que la tienda no tiene». Con `Ctrl+O` se despliega una explicación más larga y la respuesta a cada pregunta. Hay dos tamaños, sin término medio.
 
 | | Cuándo | Qué pasa |
 |---|---|---|
 | Pequeña | Un cambio acotado con un resultado claro: un arreglo, un texto, un estilo, un elemento o una función | Se hace sin más, sin plan ni commit salvo que lo pidas |
-| Grande | Una funcionalidad nueva (gestionar usuarios, un carrito, un buscador…), una migración o rediseño, varias partes que se pueden comprobar por separado o requisitos que se podrían perder | Lo avisa, enumera los requisitos y los pasos, y abre un documento de tarea antes de cambiar archivos |
+| Grande | Una funcionalidad nueva (gestionar usuarios, un carrito, un buscador…), una migración o rediseño, varias partes que se pueden comprobar por separado o requisitos que se podrían perder | Pasa a [modo plan](modos-y-permisos.md#modo-plan), te enseña el plan y, cuando lo apruebas, abre un documento de tarea antes de cambiar archivos |
 
 Ante la duda la trata como grande: puedes seguir trabajando sin rama, o cancelar. El número de archivos o de líneas no lo decide.
 
-Esto no depende de que el modelo se acuerde: hasta que mide la petición, qode.cli le rechaza las ediciones y los comandos que cambian algo, y en una tarea grande se los sigue rechazando hasta que el documento está abierto. Leer siempre puede. Las preguntas que miden la tarea las responde el modelo: si crees que se equivocó, díselo. No es una protección contra daños: para eso están los [modos y permisos](modos-y-permisos.md).
+Esto no depende de que el modelo se acuerde: hasta que mide la petición, qode.cli le rechaza las ediciones y los comandos que cambian algo, y en una tarea grande se los sigue rechazando hasta que el documento está abierto. Leer siempre puede. Las preguntas que miden la tarea las responde el modelo, pero no puede rebajar una grande volviendo a medirla: si crees que se equivocó, díselo. No es una protección contra daños: para eso están los [modos y permisos](modos-y-permisos.md).
 
 Lo que se le explica al modelo está en la carpeta [`odd/`](../../../odd/README.md) de qode.cli.
 
+## El git de tu proyecto
+
+La primera vez que abres qode.cli en una carpeta sin git, te pregunta si quieres crearlo, con dos ramas: `main`, la principal, y `dev`, la de desarrollo, donde se trabaja. Hace un primer commit con tus archivos y te deja en `dev`.
+
+- Los secretos (`.env`, claves) y las dependencias (`node_modules/` y similares) se quedan fuera. Si no hay `.gitignore`, qode.cli lo escribe.
+- Si git no tiene nombre o correo, te los pide y los guarda solo en ese proyecto, para que cada uno pueda tener el suyo.
+- Con «Ahora no» no vuelve a preguntar en esa carpeta; la [vista de cambios](cambios.md) sigue ofreciéndolo. Nunca lo ofrece en tu carpeta personal ni por encima, ni en una carpeta que contenga otros repositorios.
+
+Cuando una tarea grande empieza en `main` o `master`, recomienda pasar a `dev`, y la crea si hace falta. Puedes quedarte donde estás: se pregunta una vez por proyecto.
+
 ## Tareas grandes
 
-Antes de cambiar nada, qode.cli te pregunta dos cosas:
+qode.cli pasa solo a modo plan, también si estabas en manual. El plan dice qué se hace y qué queda fuera, los requisitos y los pasos. Si algo no está bien, escríbelo debajo del plan; al aprobarlo eliges si se ejecuta en modo auto o manual. No pasa a modo plan mientras la conversación tenga otra tarea grande sin terminar.
+
+Después, antes de cambiar nada, te pregunta dos cosas:
 
 1. **Dónde trabajar.** En una rama nueva, `feat/<nombre>`, con su propia carpeta junto al proyecto (`<proyecto>-worktrees/<nombre>`), o aquí mismo. Con la rama, la conversación se muda sola a esa carpeta, y lo demás que tengas queda como estaba.
 2. **Cuándo hacer commit.** Al terminar cada tarea, o solo cuando lo pidas.
 
-Los cambios sin confirmar se quedan donde están: no pasan a la carpeta nueva. Sin git, o si las instrucciones de tu proyecto dicen trabajar en una sola rama, solo ofrece trabajar aquí. En una carpeta nueva vuelve a pedir los [permisos que guardaste](modos-y-permisos.md) para el proyecto, porque es otra carpeta.
+Los cambios sin confirmar se quedan donde están: no pasan a la carpeta nueva. Si las instrucciones de tu proyecto dicen trabajar en una sola rama, trabajar aquí sale primero, pero la rama nueva se ofrece igualmente. Sin git, sin commits o con una conversación sin guardar, solo puede trabajar aquí, y dice por qué. En una carpeta nueva vuelve a pedir los [permisos que guardaste](modos-y-permisos.md) para el proyecto, porque es otra carpeta.
 
-No integra la rama ni borra la carpeta salvo que lo pidas.
+El agente hace un paso cada vez: no puede completar varios de golpe ni uno que no había empezado, así que el panel de tareas avanza a la vez que el trabajo.
+
+## Al terminar la tarea
+
+Con el último paso de una tarea en su propia rama, qode.cli pregunta qué hacer:
+
+- **Mejorar algo:** escribes qué y sigue en la misma rama.
+- **Integrar en `dev`** (o, si no existe, en la rama de la que salió).
+- **Integrar en otra rama**, elegida de una lista.
+- **Dejarla así:** puedes integrarla después desde `/qode:work`.
+
+Al integrar se hace un solo commit de integración, para poder revertir la tarea entera de una vez. Pregunta antes de confirmar lo que quede, no hace nada sobre cambios sin confirmar en el destino, y deshace una integración con conflictos, ofreciendo que el agente los resuelva en la rama de la tarea. Nunca hace push. Después puedes borrar el worktree y la rama: la conversación vuelve y el documento de la tarea se conserva.
+
+Si el worktree aún tiene [archivos por revisar](cambios.md#por-revisar-y-ya-revisado), dice cuántos antes de borrarlo y ofrece revisarlos primero. Siguen en la lista de la rama donde integraste.
 
 ## El documento de tarea
 
@@ -48,8 +75,9 @@ Cada tarea grande tiene un archivo en tu proyecto, `odd/tasks/<nombre>.md`, que 
 
 | Sección | Qué guarda |
 |---|---|
+| Plan | El plan que aprobaste, con lo que entra y lo que no |
 | Requisitos | Lo que pediste, con tus palabras |
-| Tareas | Los pasos; cada uno hecho lleva la prueba de que funciona |
+| Tareas | Los pasos del plan, con su estado; cada uno hecho lleva la prueba de que funciona |
 | Riesgo | Lo que el cambio podría romper |
 | Registro | Decisiones y bloqueos, para quien lo continúe |
 
@@ -74,7 +102,7 @@ Cada uno tiene su propio null, del color de su tipo: sale del que está junto al
 
 `/qode:review` revisa los cambios sin confirmar, o lo que nombres después (`/qode:review el último commit`): los cuatro revisores los leen a la vez y qode.cli te da una sola lista con lo que encontraron. No cambia nada hasta que lo pidas.
 
-Una tarea grande de **riesgo alto** no se cierra hasta que un verificador la haya revisado desde su último cambio. Es de riesgo alto si qode.cli lo anota en el documento o si editó permisos o contraseñas, datos guardados o lo que se instala y publica. qode.cli te pregunta, y puedes cerrarla sin verificar.
+Una tarea grande de **riesgo alto** no se cierra hasta que un verificador la apruebe desde su último cambio: encontrar problemas, o no poder comprobarla, no es aprobarla. Es de riesgo alto si qode.cli lo anota en el documento o si editó permisos, contraseñas, tokens o sesiones, datos guardados o lo que se instala y publica. qode.cli te pregunta, y puedes cerrarla sin esa aprobación.
 
 Tienen los permisos de tu sesión y su [modo](modos-y-permisos.md), y si uno necesita permiso la pregunta dice cuál pregunta. Ningún permiso deja que un explorador cambie algo, que un verificador edite un archivo ni que un escritor salga de sus rutas. El escritor y el verificador cargan tus extensiones, así que lo que ellas prohíben también les aplica. Lo que edita un escritor aparece en los cambios, como cualquier otra edición.
 

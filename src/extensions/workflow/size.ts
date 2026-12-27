@@ -33,6 +33,12 @@ const NAMES = Object.keys(REASONS) as Reason[];
 export interface SizeDetails {
     size: Size;
     reasons: Reason[];
+    // The model's conclusion, for the user, and the longer one shown only expanded.
+    // Conversations saved before they were asked have none.
+    reason?: string;
+    detail?: string;
+    // A request already sized as large that the model tried to lower.
+    kept?: boolean;
 }
 
 const NEXT = {
@@ -41,9 +47,23 @@ const NEXT = {
         "Large task: change nothing yet. Read the qode-large-task skill, list the requirements and steps to the " +
         "user, and open it with qode_start_work. If it is part of a task document you are already working on, " +
         "add it there with qode_update_work instead.",
+    plan:
+        "Large task: change nothing yet. qode is in plan mode. Read the qode-large-task skill, settle the " +
+        "scope with the user, and present what stays in and out, the requirements and the steps with " +
+        "present_plan. Once it is approved, open the work with qode_start_work.",
+    approved:
+        "Large task, and its plan is already approved: do not ask for it again, open the work with " +
+        "qode_start_work.",
+    kept:
+        "This request was already sized as large, and that stays until the user's next message: follow the steps " +
+        "of a large task. If you think it was wrong, tell the user and let them say so.",
 };
 
-export function sizeTaskTool(sized: (size: Size) => void) {
+// What is left to do before a large task can start, present its plan or only open it, or that
+// the size stays what it was.
+export type Planning = "plan" | "approved" | "kept" | undefined;
+
+export function sizeTaskTool(sized: (size: Size) => Planning | void) {
     return defineTool<ReturnType<typeof parameters>, SizeDetails>({
         name: SIZE_TOOL,
         label: "Size the task",
@@ -61,23 +81,44 @@ export function sizeTaskTool(sized: (size: Size) => void) {
         async execute(_id, params) {
             const reasons = NAMES.filter((name) => params[name] === true);
             const size: Size = reasons.length > 0 ? "large" : "small";
-            sized(size);
-            return { content: [{ type: "text", text: NEXT[size] }], details: { size, reasons } };
+            const planning = sized(size);
+            const content = [{ type: "text" as const, text: NEXT[planning ?? size] }];
+            if (planning === "kept") {
+                // Its reasons would say why it is small, next to "large".
+                return { content, details: { size: "large", reasons: [], kept: true } };
+            }
+            return { content, details: { size, reasons, reason: params.reason, detail: params.detail } };
         },
         renderCall: () => new Container(),
-        renderResult(result, _options, theme) {
+        renderResult(result, { expanded }, theme) {
             const { details } = result;
             if (!details?.size) {
                 return new Container();
             }
             const t = texts().size;
-            const why = details.reasons.filter((name) => Object.hasOwn(REASONS, name)).map((name) => t[REASONS[name].text]);
-            return new Text(
+            const oneLine = (text: unknown) => (typeof text === "string" ? text.replace(/\s+/g, " ").trim() : "");
+            const has = (name: Reason) => details.reasons.includes(name);
+            const kinds = NAMES.filter(has).map((name) => t[REASONS[name].text]);
+            const why = [details.kept ? t.kept : kinds.join(", "), oneLine(details.reason)].filter(Boolean).join(" · ");
+            const line = new Text(
                 theme.fg("toolTitle", theme.bold(t[details.size])) +
-                    (why.length > 0 ? theme.fg("muted", ` · ${escapeLine(why.join(", "))}`) : ""),
+                    (why ? theme.fg("muted", ` · ${escapeLine(why)}`) : ""),
                 0,
                 0,
             );
+            if (!expanded || details.kept) {
+                return line;
+            }
+            // Asked for with Ctrl+O: the longer why and how each question was answered.
+            const full = new Container();
+            full.addChild(line);
+            const detail = oneLine(details.detail);
+            if (detail) {
+                full.addChild(new Text(theme.fg("text", escapeLine(detail)), 2, 0));
+            }
+            const answers = NAMES.map((name) => `${t[REASONS[name].text]}: ${has(name) ? t.yes : t.no}`);
+            full.addChild(new Text(theme.fg("muted", answers.join("\n")), 2, 0));
+            return full;
         },
     });
 }
@@ -89,5 +130,17 @@ function parameters() {
         across_project: answer("across_project"),
         several_parts: answer("several_parts"),
         can_be_lost: answer("can_be_lost"),
+        // Last, so it concludes from the answers.
+        reason: Type.String({
+            description:
+                "Why this request is small or large, for the user to read next to the size: one short sentence in " +
+                "the language they write in, about what this request changes, without repeating the questions.",
+        }),
+        detail: Type.String({
+            description:
+                "The longer explanation behind that reason, which the user sees only if they expand it: two to four " +
+                "sentences in their language about what the request touches (files or areas, parts, requirements) " +
+                "and why that makes it small or large.",
+        }),
     });
 }

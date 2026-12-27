@@ -13,7 +13,7 @@ This folder is the methodology qode.cli gives the model: Organic Driven Developm
 | [`agents/verifier.md`](agents/verifier.md) | The one that checks a change and edits nothing | By that subagent |
 | [`agents/review-*.md`](agents/) | The four reviewers: risk, reliability, resilience and readability | By each of them |
 
-Two things do not depend on the model remembering them: nothing is changed until the request is sized (`qode_size_task` decides small or large from the model's answers), and a large task changes nothing until its document is open (`src/extensions/workflow/gate.ts`).
+Two things do not depend on the model remembering them: nothing is changed until the request is sized (`qode_size_task` decides small or large from the model's answers), and a large task changes nothing until its document is open (`src/extensions/workflow/gate.ts`). A large task also starts in plan mode, and the plan the user approves is written into its document.
 
 `es/` holds the same files in Spanish for people to read; the model never reads them. A translation names the version of the file it was made from in its first line, and a test fails until it follows a change.
 

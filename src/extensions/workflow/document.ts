@@ -10,11 +10,13 @@ type Section = "specs" | "tasks" | "risk" | "log";
 // The headings and labels, in the language the document is written in. Reading accepts both.
 const WORDS = {
     en: {
+        plan: "Plan",
         specs: "Specs",
         tasks: "Tasks",
         risk: "Risk",
         log: "Log",
         objective: "Objective",
+        base: "Base",
         branch: "Branch",
         commits: "Commits",
         eachTask: "after each task",
@@ -25,14 +27,16 @@ const WORDS = {
         note: "Note",
         level: "Risk level",
         high: "high",
-        unverified: "Closed without a verifier, by the user's choice, although its risk is high.",
+        unverified: "Closed without a verifier's approval, by the user's choice, although its risk is high.",
     },
     es: {
+        plan: "Plan",
         specs: "Requisitos",
         tasks: "Tareas",
         risk: "Riesgo",
         log: "Registro",
         objective: "Objetivo",
+        base: "Base",
         branch: "Rama",
         commits: "Commits",
         eachTask: "al terminar cada tarea",
@@ -43,7 +47,7 @@ const WORDS = {
         note: "Nota",
         level: "Nivel de riesgo",
         high: "alto",
-        unverified: "Cerrado sin verificador, por decisión del usuario, aunque su riesgo es alto.",
+        unverified: "Cerrado sin la aprobación de un verificador, por decisión del usuario, aunque su riesgo es alto.",
     },
 } satisfies Record<Language, Record<string, string>>;
 
@@ -57,9 +61,13 @@ export interface NewWork {
     title: string;
     objective: string;
     branch?: string | undefined;
+    // The one the new branch started from.
+    base?: string | undefined;
     eachTask: boolean;
     requirements: readonly string[];
     tasks: readonly string[];
+    // The one the user approved, as it was shown to them.
+    plan?: string | undefined;
 }
 
 export interface Change {
@@ -96,15 +104,30 @@ function item(prefix: string, text: string) {
     return [`${prefix}${first}`, ...rest.map((line) => (line === "" ? "" : `  ${line}`))];
 }
 
+// The plan inside a section: its titles go below the document's, and a code block left open is
+// closed, so that nothing of it reads as a section or hides the ones after it.
+function quoted(plan: string) {
+    let fenced = false;
+    const lines = plan.trim().split(/\r?\n/).map((line) => {
+        if (/^(```|~~~)/.test(line)) {
+            fenced = !fenced;
+        }
+        return fenced ? line : line.replace(/^#{1,2}(?=\s|$)/, "###");
+    });
+    return fenced ? [...lines, "```"] : lines;
+}
+
 export function newDocument(work: NewWork, language: Language, date: string) {
     const w = WORDS[language];
     return [
         `# ${oneLine(work.title)}`,
         "",
         `- ${w.objective}: ${oneLine(work.objective)}`,
+        ...(work.base ? [`- ${w.base}: ${work.base}`] : []),
         ...(work.branch ? [`- ${w.branch}: ${work.branch}`] : []),
         `- ${w.commits}: ${work.eachTask ? w.eachTask : w.whenAsked}`,
         "",
+        ...(work.plan?.trim() ? [`## ${w.plan}`, "", ...quoted(work.plan), ""] : []),
         `## ${w.specs}`,
         "",
         ...work.requirements.flatMap((text, i) => item(`- S${i + 1}. `, text)),
@@ -150,7 +173,8 @@ function findSection(lines: readonly string[], section: Section) {
 
 // The language a document is written in, by its tasks heading.
 function languageOf(lines: readonly string[]): Language {
-    return lines.some((line) => line.trim() === `## ${WORDS.es.tasks}`) ? "es" : "en";
+    const tasks = findSection(lines, "tasks");
+    return tasks && lines[tasks.start - 1]!.includes(WORDS.es.tasks) ? "es" : "en";
 }
 
 // Where each task is, with its further (indented) lines.
@@ -202,6 +226,20 @@ function findLevel(lines: readonly string[]) {
     const end = lines.findIndex((line) => line.startsWith("## "));
     const at = lines.slice(0, end < 0 ? lines.length : end).findIndex((line) => marks.includes(line.trim().toLowerCase()));
     return at < 0 ? undefined : at;
+}
+
+// The branch the task's one started from, if it has its own.
+export function readBase(text: string) {
+    const lines = text.split(/\r?\n/);
+    const end = lines.findIndex((line) => line.startsWith("## "));
+    const labels: string[] = Object.values(WORDS).map((w) => w.base);
+    for (const line of lines.slice(0, end < 0 ? lines.length : end)) {
+        const match = /^- ([^:]+):\s*(\S+)\s*$/.exec(line);
+        if (match && labels.includes(match[1]!)) {
+            return match[2];
+        }
+    }
+    return undefined;
 }
 
 // Puts `added` at the end of a section, before its blank lines; creates the section if missing,

@@ -1,10 +1,11 @@
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext, MessageRenderer } from "@earendil-works/pi-coding-agent";
 import { Box, Text } from "@earendil-works/pi-tui";
 import { ASK_EVENT } from "../../shared/ask.ts";
+import { REPOSITORY_EVENT } from "../../shared/git.ts";
 import { userRulesSection } from "../../shared/guides.ts";
 import { readSetting, settingsPath } from "../../shared/settings.ts";
 import { LANGUAGE_EVENT, currentLanguage } from "../../shared/language.ts";
-import { MODE_EVENT, currentMode } from "../../shared/mode.ts";
+import { MODE_EVENT, PLAN_MODE_EVENT, PLAN_TOOL, currentMode } from "../../shared/mode.ts";
 import { SpeechBubble } from "../../shared/null/bubble.ts";
 import { completedCount } from "../../shared/tasks.ts";
 import { SUBAGENT_TOOL } from "../../shared/subagents.ts";
@@ -13,17 +14,19 @@ import { CHAT_EVENT, ZONES_EVENT } from "../../shared/zones.ts";
 import type { ChatNotice, Zone, ZonesNotice } from "../../shared/zones.ts";
 import { SIZE_TOOL, START_WORK_TOOL, UPDATE_WORK_TOOL, WORK_EVENT, WORK_MESSAGE } from "../../shared/work.ts";
 import type { WorkDetails, WorkNotice } from "../../shared/work.ts";
-import { COMMAND as WORK_COMMAND, MOVE, workCommand } from "./command.ts";
+import { COMMAND as WORK_COMMAND, FINISH, MOVE, workCommand } from "./command.ts";
 import type { MessageDetails } from "./command.ts";
 import { isDone, isName } from "./documents.ts";
 import type { Work } from "./documents.ts";
-import { isChange, newRequest, refusal } from "./gate.ts";
+import { FINISHED_MESSAGE, drawFinished } from "./finish.ts";
+import { isChange, isCommit, newRequest, refusal } from "./gate.ts";
+import type { Size } from "./gate.ts";
 import { SKILLS_FOLDER, readRules } from "./methodology.ts";
 import { Reminder } from "./reminder.ts";
-import { documentLanguage, documentsInEnglish, saveDocumentsInEnglish, saveWorkflow, workflowEnabled } from "./setting.ts";
+import { declineDev, devDeclined, documentLanguage, documentsInEnglish, saveDocumentsInEnglish, saveWorkflow, workflowEnabled } from "./setting.ts";
 import { sizeTaskTool } from "./size.ts";
 import { startWorkTool, updateWorkTool } from "./tools.ts";
-import type { Move } from "./tools.ts";
+import type { ApprovedPlan, Move } from "./tools.ts";
 import { listAllWorks, readRepository, rootOf } from "./worktree.ts";
 import { texts } from "./texts.ts";
 
@@ -43,7 +46,12 @@ export function workflow(pi: ExtensionAPI) {
     let current: string | undefined;
     let pending: Move | undefined;
     let unfinished = false;
+    let inProgress = false;
+    // A work done in this turn, or being improved after: its branch is offered when it ends.
+    let finished: string | undefined;
     let request = newRequest();
+    // Approved in this turn and without its document yet.
+    let approved: ApprovedPlan | undefined;
     let hasUI = false;
     const zones = new Map<string, Zone>();
     // What waits for the chat to open, on the cover.
@@ -82,10 +90,16 @@ export function workflow(pi: ExtensionAPI) {
     pi.events.on(MODE_EVENT, activate);
 
     const hasUnfinished = (tasks: WorkDetails["tasks"]) => tasks.some((task) => task.status !== "completed");
+    const isInProgress = (tasks: WorkDetails["tasks"]) => tasks.some((task) => task.status === "in_progress");
 
     function adopt({ name, tasks }: WorkDetails) {
+        if (current === name && unfinished && !hasUnfinished(tasks)) {
+            finished = name;
+        }
         current = name;
+        approved = undefined;
         unfinished = hasUnfinished(tasks);
+        inProgress = isInProgress(tasks);
         // It stays so for this request after its last task is done: the commit comes later.
         if (unfinished) {
             request.documented = true;
@@ -97,6 +111,7 @@ export function workflow(pi: ExtensionAPI) {
     function recover(ctx: ExtensionContext) {
         current = undefined;
         unfinished = false;
+        inProgress = false;
         for (const entry of ctx.sessionManager.getBranch().toReversed()) {
             const details =
                 entry.type === "custom_message" && entry.customType === WORK_MESSAGE
@@ -109,6 +124,7 @@ export function workflow(pi: ExtensionAPI) {
                 current = name;
                 const { tasks } = details as WorkDetails;
                 unfinished = Array.isArray(tasks) && hasUnfinished(tasks);
+                inProgress = Array.isArray(tasks) && isInProgress(tasks);
                 return;
             }
         }
@@ -139,8 +155,34 @@ export function workflow(pi: ExtensionAPI) {
         },
         canVerify: () => pi.getActiveTools().includes(SUBAGENT_TOOL),
         asks: () => pi.events.emit(ASK_EVENT, undefined),
+        approved: () => approved,
+        dev: {
+            declined: (project: string) => devDeclined(path, project),
+            decline: (project: string) => declineDev(path, project),
+            changed: (folder: string) => pi.events.emit(REPOSITORY_EVENT, folder),
+        },
     };
-    pi.registerTool(sizeTaskTool((size) => (request.size = size)));
+
+    // A large task starts in plan mode, so that what the user approves is what gets written
+    // down. Not to go on with a work half done, whose plan is already in its document.
+    function sized(size: Size) {
+        // Not lowered within a request: asking again would open what the large one keeps closed.
+        if (request.size === "large" && size === "small") {
+            return "kept";
+        }
+        request.size = size;
+        if (size !== "large" || unfinished || request.documented) {
+            return undefined;
+        }
+        if (approved) {
+            return "approved";
+        }
+        if (currentMode() !== "plan") {
+            pi.events.emit(PLAN_MODE_EVENT, undefined);
+        }
+        return currentMode() === "plan" ? "plan" : undefined;
+    }
+    pi.registerTool(sizeTaskTool(sized));
     pi.registerTool(startWorkTool(tools));
     pi.registerTool(updateWorkTool(tools));
 
@@ -154,14 +196,37 @@ export function workflow(pi: ExtensionAPI) {
         if (currentMode() === "plan" || !pi.getActiveTools().includes(SIZE_TOOL) || !isChange(event.toolName, event.input)) {
             return undefined;
         }
-        const reason = refusal(request, unfinished);
+        const reason = refusal(request, { unfinished, inProgress }, isCommit(event.toolName, event.input));
         return reason ? { block: true, reason } : undefined;
+    });
+
+    pi.on("tool_result", (event) => {
+        if (event.toolName !== PLAN_TOOL) {
+            return undefined;
+        }
+        const details = event.details as { approved?: unknown; steps?: string[] } | undefined;
+        const text = (event.input as { plan?: unknown }).plan;
+        if (!details?.approved || !details.steps || typeof text !== "string") {
+            return undefined;
+        }
+        approved = { text, steps: details.steps };
+        if (request.size !== "large") {
+            return undefined;
+        }
+        const next = `This is a large task: open it now with ${START_WORK_TOOL}, and the plan goes into its document.`;
+        return { content: [...event.content, { type: "text" as const, text: next }] };
     });
 
     // Pi only allows switching sessions from a command.
     pi.on("agent_settled", () => {
+        // A plan left without a document is not the one of the next request.
+        approved = undefined;
         if (pending) {
             pi.sendUserMessage(`/${WORK_COMMAND} ${MOVE}`, { expandPromptTemplates: true });
+        } else if (finished && !unfinished && hasUI) {
+            const done = finished;
+            finished = undefined;
+            pi.sendUserMessage(`/${WORK_COMMAND} ${FINISH}${done}`, { expandPromptTemplates: true });
         }
     });
 
@@ -179,6 +244,7 @@ export function workflow(pi: ExtensionAPI) {
         return box;
     };
     pi.registerMessageRenderer(WORK_MESSAGE, drawMessage);
+    pi.registerMessageRenderer(FINISHED_MESSAGE, drawFinished);
 
     // null says that there is a work half done, once, when qode.cli is opened.
     pi.events.on(ZONES_EVENT, (data) => {
@@ -235,6 +301,8 @@ export function workflow(pi: ExtensionAPI) {
     pi.on("session_start", (event, ctx) => {
         hasUI = ctx.hasUI;
         pending = undefined;
+        approved = undefined;
+        finished = undefined;
         request = newRequest();
         recover(ctx);
         activate();
@@ -257,11 +325,18 @@ export function workflow(pi: ExtensionAPI) {
         }
     }
 
-    const work = workCommand(pi, tools.run, () => {
-        const move = pending;
-        pending = undefined;
-        return move;
-    });
+    const work = workCommand(
+        pi,
+        tools.run,
+        () => {
+            const move = pending;
+            pending = undefined;
+            return move;
+        },
+        (name) => {
+            finished = name;
+        },
+    );
 
     function register() {
         work();
