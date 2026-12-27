@@ -6,7 +6,19 @@
 
 ![La vista de cambios: la lista de archivos a la izquierda y el elegido, con lo agregado y lo eliminado, a la derecha](../../../assets/screenshots/changes.webp)
 
-Los archivos van agrupados por worktree (rama y carpeta). Si la carpeta no tiene un repositorio de git, qode.cli te ofrece [crearlo](flujo-de-trabajo.md#el-git-de-tu-proyecto). Un archivo sale de la lista cuando se confirma en un commit.
+Los archivos van agrupados por worktree (rama y carpeta). Si la carpeta no tiene un repositorio de git, qode.cli te ofrece [crearlo](flujo-de-trabajo.md#el-git-de-tu-proyecto). Un archivo sale de la lista cuando se confirma en un commit, salvo que compares con otra cosa.
+
+## Con qué se comparan los archivos
+
+`Ctrl+T`, o un clic en el título, alterna entre:
+
+| Vista | Qué muestra |
+|---|---|
+| Sin commit | Lo que aún no está en un commit, como siempre |
+| Desde mi revisión | Lo que cambió desde que pulsaste `Alt+V` (marcar revisado), con commit o sin él |
+| Toda la tarea | Todo desde que empezó la [tarea grande](flujo-de-trabajo.md#tareas-grandes) de esa carpeta, con commit o sin él |
+
+Usa «Desde mi revisión» para revisar por tandas lo que hace el agente, también cuando hace commit en cada tarea. Hasta que marques algo, muestra lo mismo que «Toda la tarea». La marca es solo un marcapáginas: no cambia tus archivos ni tu historial. «Toda la tarea» aparece cuando en la carpeta empezó una tarea grande, con esta versión de qode.cli o una posterior, y cuenta desde la última. Si no hay nada sin commit, la pantalla se abre en una vista que sí tenga algo.
 
 ## En la lista
 

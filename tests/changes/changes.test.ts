@@ -442,3 +442,47 @@ test("what was deleted is not opened in any editor", async () => {
     await p.press("\x05");
     assert.deepEqual(p.inItsOwn, []);
 });
+
+test("ctrl+t changes what the files are compared with, and alt+v marks them as reviewed", async () => {
+    const asked: string[] = [];
+    const chosen: string[] = [];
+    let marked = 0;
+    const view = new View({
+        trees: [tree([{ path: "a.js", kind: "modified", more: 1, less: 0 }])],
+        comparison: {
+            current: "uncommitted",
+            available: ["uncommitted", "reviewed", "task"],
+            chosen: (comparison) => chosen.push(comparison),
+            markReviewed: async () => (marked++, true),
+        },
+        reread: async (comparison) => (asked.push(comparison), [tree([])]),
+        openEditor: async () => "no",
+        openInItsOwn: () => {},
+        alwaysInItsOwn: () => false,
+        openLazygit: () => {},
+        readDiff: async () => [],
+        colorize: () => [],
+        copy: () => {},
+        theme,
+        terminalRows: () => 20,
+        border: (text) => text,
+        redraw: () => {},
+        close: () => {},
+    });
+    const see = (width = 130) => view.render(width).map(stripTerminalSequences);
+    assert.match(see()[0]!, /CHANGES +Uncommitted +Since my review +Whole task +· 1 worktree/);
+    assert.match(see().at(-2)!, /ctrl\+t compare .*alt\+v mark reviewed/);
+
+    view.handleInput("\x14");
+    assert.match(see(70)[0]!, /CHANGES · Since my review/);
+    view.handleInput("\x14");
+    view.handleInput("\x14");
+    assert.deepEqual(chosen, ["reviewed", "task", "uncommitted"]);
+    await new Promise((done) => setImmediate(done));
+
+    view.handleInput("\x1bv");
+    await new Promise((done) => setImmediate(done));
+    assert.equal(marked, 1);
+    assert.equal(asked.at(-1), "uncommitted");
+    assert.match(see().at(-2)!, /Marked as reviewed/);
+});

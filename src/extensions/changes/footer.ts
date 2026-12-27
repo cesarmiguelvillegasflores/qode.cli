@@ -3,7 +3,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { trim } from "../../shared/text.ts";
 import { onBothSides } from "./line.ts";
 
-export type Action = "edit" | "inItsOwn" | "explain" | "lazygit";
+export type Action = "edit" | "inItsOwn" | "explain" | "lazygit" | "compare" | "reviewed";
 
 export interface Button {
     action: Action;

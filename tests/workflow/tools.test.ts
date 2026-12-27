@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -196,4 +197,10 @@ test("staying on main is asked once", async (t) => {
 
     assert.equal(readHead(project.folder), start);
     assert.equal(project.asked.filter(({ title }) => title.startsWith("Recommended")).length, 1);
+});
+
+test("starting a work saves what the files were, for the changes view", async (t) => {
+    const { folder, start } = prepare(t, [second, second]);
+    await start();
+    assert.match(execFileSync("git", ["rev-parse", "--verify", "refs/worktree/qode/task^{tree}"], { cwd: folder }).toString(), /^[0-9a-f]{40}/);
 });

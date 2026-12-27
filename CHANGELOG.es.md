@@ -8,6 +8,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ### Añadido
 
+- La vista de cambios también compara, con Ctrl+T, con tu última revisión (la marcas con Alt+V) o con el inicio de la tarea grande, para que los commits del agente no la vacíen.
 - El tamaño de una tarea se despliega con Ctrl+O: una explicación más larga y la respuesta a cada pregunta.
 - En una carpeta sin git, qode.cli ofrece crearlo la primera vez que la abres, con un primer commit y las ramas `main` y `dev`; los secretos y las dependencias quedan fuera, y tu nombre y correo se guardan solo en ese proyecto.
 - Una tarea grande que empieza en `main` o `master` recomienda trabajar en `dev`.

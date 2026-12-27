@@ -6,6 +6,7 @@ import { EDIT_EVENT, SAVED_EVENT, SHOW_CHANGES_EVENT } from "../../shared/files.
 import type { EditNotice, SavedNotice, ShowChangesNotice } from "../../shared/files.ts";
 import { CHANGES_KEY } from "../../shared/shortcuts.ts";
 import { readTrees, readWhole, addUp } from "../../shared/changes.ts";
+import type { Tree } from "../../shared/changes.ts";
 import { abbreviateFolder } from "../../shared/folder.ts";
 import { requestsOf } from "../../shared/edits.ts";
 import { editFile } from "../../shared/editor/file.ts";
@@ -19,6 +20,8 @@ import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import { reservedColumns } from "../../shared/side.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { findContainer, focusedComponent, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
+import { comparisonsOf, markReviewed, readCompared } from "./comparison.ts";
+import type { Comparison } from "./comparison.ts";
 import { query } from "./query.ts";
 import { Guide } from "./guide.ts";
 import type { Host } from "./guide.ts";
@@ -27,9 +30,12 @@ import { MemoryEntry } from "./recall.ts";
 import { texts } from "./texts.ts";
 import { View } from "./view.ts";
 
-// Outside the extension, which pi creates again with each session: it lasts as long as qode is
+// Outside the extension, which pi creates again with each session: they last as long as qode is
 // open.
 const memoryEntry = new MemoryEntry();
+let lastComparison: Comparison = "uncommitted";
+
+const hasFiles = (trees: readonly Tree[] | undefined) => trees?.some(({ changes }) => changes.files.length > 0);
 
 // What git has uncommitted, with each file's diff: /qode:changes or Ctrl+R.
 export function changes(pi: ExtensionAPI) {
@@ -74,8 +80,24 @@ export function changes(pi: ExtensionAPI) {
         if (!trees && path === undefined && (await offerFirst(ctx))) {
             trees = await readTrees(execute, ctx.cwd);
         }
-        const files = trees?.flatMap(({ changes }) => changes.files) ?? [];
         const t = texts();
+        // A file asked for is one of the uncommitted ones. Otherwise it opens with the last
+        // comparison chosen or, if that shows nothing, with one that does: after the agent's
+        // commits nothing is uncommitted, and there is still something to review.
+        const available = trees ? await comparisonsOf(execute, trees) : [];
+        let compared: Comparison = "uncommitted";
+        if (path === undefined && ctx.mode === "tui") {
+            const wanted = [lastComparison, ...available].filter((each) => available.includes(each));
+            for (const each of wanted) {
+                const theirs = each === "uncommitted" ? trees : await readCompared(execute, ctx.cwd, each);
+                if (hasFiles(theirs)) {
+                    compared = each;
+                    trees = theirs;
+                    break;
+                }
+            }
+        }
+        const files = trees?.flatMap(({ changes }) => changes.files) ?? [];
         const hasChanges = trees?.some(({ changes }) =>
             changes.files.some((file) => join(changes.root, file.path) === path),
         );
@@ -149,7 +171,13 @@ export function changes(pi: ExtensionAPI) {
                             announce: (text) => view?.announce(text),
                         } satisfies EditNotice),
                     alwaysInItsOwn: () => readOwnEditor().always,
-                    reread: () => readTrees(execute, ctx.cwd),
+                    reread: (comparison) => readCompared(execute, ctx.cwd, comparison),
+                    comparison: {
+                        current: compared,
+                        available,
+                        chosen: (comparison) => (lastComparison = comparison),
+                        markReviewed: () => markReviewed(execute, ctx.cwd),
+                    },
                     readDiff: ({ changes, file }) => readWhole(execute, changes, file),
                     colorize: (file, text) => {
                         const syntax = getLanguageFromPath(file);

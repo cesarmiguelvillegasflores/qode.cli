@@ -18,6 +18,7 @@ import type { DevChoices } from "./dev.ts";
 import { changeDocument, newDocument, readDocument } from "./document.ts";
 import type { WorkDocument } from "./document.ts";
 import { riskyPaths, verdictSinceEdits } from "./risk.ts";
+import { TASK_MARK, saveMark } from "../../shared/snapshot.ts";
 import { FOLDER, documentPath, readText, writeText } from "./documents.ts";
 import { branchOf, createWorktree, readRepository, rootOf, taken, worktreePath } from "./worktree.ts";
 import { texts } from "./texts.ts";
@@ -181,6 +182,10 @@ export function startWorkTool(options: WorkToolOptions) {
 
             const branched = answer === elsewhere;
             const folder = branched ? await createWorktree(options.run, repository!, name) : root;
+            // What the files were before the task, for the changes view.
+            if (repository) {
+                await saveMark(options.run, folder, TASK_MARK);
+            }
             const eachTask = commits === t.eachTask;
             const branch = branched ? branchOf(name) : repository?.branch;
             const language = options.documentLanguage();

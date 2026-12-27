@@ -30,6 +30,10 @@ export const CHANGES_KEY = "ctrl+r" satisfies KeyId;
 // Inside the changes, asks null to explain the chosen file.
 export const NULL_KEY = "ctrl+n" satisfies KeyId;
 
+// There too, changes what the files are compared with, and marks them as reviewed.
+export const COMPARE_KEY = "ctrl+t" satisfies KeyId;
+export const REVIEWED_KEY = "alt+v" satisfies KeyId;
+
 // There too, opens it in the user's editor (`editor` extension).
 export const EDITOR_KEY = "ctrl+e" satisfies KeyId;
 

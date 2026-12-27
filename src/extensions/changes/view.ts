@@ -1,13 +1,14 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { getKeybindings, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
+import { getKeybindings, isKeyRepeat, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { Component, Focusable, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { CHANGES_KEY, EDITOR_KEY, LAZYGIT_KEY, NULL_KEY } from "../../shared/shortcuts.ts";
+import { CHANGES_KEY, COMPARE_KEY, EDITOR_KEY, LAZYGIT_KEY, NULL_KEY, REVIEWED_KEY } from "../../shared/shortcuts.ts";
 import { titledBorder } from "../../shared/box.ts";
 import { addUp } from "../../shared/changes.ts";
 import type { Tree } from "../../shared/changes.ts";
 import type { OpenEditor } from "../../shared/editor/file.ts";
 import { MINI_WIDTH } from "../../shared/pet.ts";
 import { trim } from "../../shared/text.ts";
+import type { Comparison } from "./comparison.ts";
 import type { Zone } from "../../shared/zones.ts";
 import type { Host, Guide } from "./guide.ts";
 import { adjust, onBothSides, paintCounter } from "./line.ts";
@@ -44,8 +45,16 @@ export interface Options extends ViewerOptions {
     openInItsOwn: (picked: Selectable, line: number | undefined) => void;
     // Whether it is also used to edit here.
     alwaysInItsOwn: () => boolean;
-    // The changes there are now.
-    reread: () => Promise<readonly Tree[] | undefined>;
+    // The changes there are now, compared with that.
+    reread: (comparison: Comparison) => Promise<readonly Tree[] | undefined>;
+    // What the files are compared with, and what else they can be.
+    comparison?: {
+        current: Comparison;
+        available: readonly Comparison[];
+        chosen: (comparison: Comparison) => void;
+        // Marks as reviewed what there is now; false if it could not.
+        markReviewed: () => Promise<boolean>;
+    };
     // After closing it, the view's `reread()` must be called.
     openLazygit: () => void;
     // null, if it is not busy elsewhere.
@@ -80,11 +89,13 @@ export class View implements Component, Focusable {
     private closed = false;
     private notice = "";
     private focusedOne = false;
+    private compared: Comparison;
     private readonly guide: Guide | undefined;
     private spot: Spot;
 
     constructor(options: Options) {
         this.options = options;
+        this.compared = options.comparison?.current ?? "uncommitted";
         this.trees = options.trees;
         this.list = new List(options.trees, options.theme);
         this.viewer = new Viewer(options);
@@ -142,6 +153,12 @@ export class View implements Component, Focusable {
             }
         } else if (matchesKey(data, EDITOR_KEY)) {
             this.askToEdit(data, true);
+        } else if (matchesKey(data, COMPARE_KEY)) {
+            this.compareWithNext();
+        } else if (matchesKey(data, REVIEWED_KEY)) {
+            if (!isKeyRepeat(data)) {
+                void this.markReviewed();
+            }
         } else if (matchesKey(data, LAZYGIT_KEY)) {
             if (!isKeyRepeat(data)) {
                 this.options.openLazygit();
@@ -218,6 +235,10 @@ export class View implements Component, Focusable {
                 return { handled: true };
             }
         }
+        if (event.y === 0 && event.type === "click" && event.button === "left") {
+            this.compareWithNext();
+            return { handled: true };
+        }
         if (this.guide?.talking && event.button === "left" && event.type === "press") {
             // Pointing at or choosing something else: null is done with this.
             this.guide.terminate();
@@ -265,7 +286,34 @@ export class View implements Component, Focusable {
             case "lazygit":
                 this.options.openLazygit();
                 break;
+            case "compare":
+                this.compareWithNext();
+                break;
+            case "reviewed":
+                void this.markReviewed();
+                break;
         }
+    }
+
+    private compareWithNext() {
+        const { comparison } = this.options;
+        if (!comparison) {
+            return;
+        }
+        const { available } = comparison;
+        this.compared = available[(available.indexOf(this.compared) + 1) % available.length]!;
+        this.notice = "";
+        comparison.chosen(this.compared);
+        void this.reread();
+    }
+
+    private async markReviewed() {
+        const done = await this.options.comparison?.markReviewed().catch(() => false);
+        if (done === undefined) {
+            return;
+        }
+        this.notice = done ? texts().marked : texts().notMarked;
+        await this.reread();
     }
 
     // What is selected in the chosen file or, with nothing, its changes.
@@ -371,8 +419,10 @@ export class View implements Component, Focusable {
 
     /** Reads the changes again, as they could have changed outside the view. */
     async reread() {
-        const trees = await this.options.reread().catch(() => undefined);
-        if (trees) {
+        const compared = this.compared;
+        const trees = await this.options.reread(compared).catch(() => undefined);
+        // Another comparison could have been chosen meanwhile.
+        if (trees && compared === this.compared) {
             this.trees = trees;
             this.list.replaceIt(trees);
             this.viewer.show(this.list.picked);
@@ -392,8 +442,7 @@ export class View implements Component, Focusable {
         this.spot.height = height;
         const t = texts();
         const total = `${theme.fg("muted", `${t.files(files.length)} ·`)} ${paintCounter(theme, addUp(files))}`;
-        const title =
-            theme.fg("accent", theme.bold(t.title)) + theme.fg("muted", ` · ${t.worktrees(this.trees.length)}`);
+        const title = this.drawTitle(width - visibleWidth(total));
         const row = (text: string) => `${border("│")} ${text} ${border("│")}`;
         return [
             titledBorder(theme, border, width, title, total),
@@ -401,6 +450,25 @@ export class View implements Component, Focusable {
             row(adjust(this.drawFooter(inner), inner)),
             border(`╰${"─".repeat(Math.max(0, width - 2))}╯`),
         ];
+    }
+
+    // The comparisons, with the chosen one marked, or only that one if they do not all fit.
+    private drawTitle(width: number) {
+        const { theme, comparison } = this.options;
+        const t = texts();
+        const name = theme.fg("accent", theme.bold(t.title));
+        const worktrees = theme.fg("muted", ` · ${t.worktrees(this.trees.length)}`);
+        if (!comparison) {
+            return name + worktrees;
+        }
+        const tabs = comparison.available.map((each) =>
+            each === this.compared
+                ? theme.bg("selectedBg", theme.fg("accent", theme.bold(` ${t.comparisons[each]} `)))
+                : theme.fg("dim", ` ${t.comparisons[each]} `),
+        );
+        const whole = `${name} ${tabs.join("")}${worktrees}`;
+        // The border, its marker and the gaps around them.
+        return visibleWidth(whole) + 10 <= width ? whole : `${name} · ${theme.fg("accent", t.comparisons[this.compared])}`;
     }
 
     private drawBody(width: number, height: number, two: boolean): string[] {
@@ -440,6 +508,12 @@ export class View implements Component, Focusable {
             return onBothSides(theme.fg("dim", trim(t.nullHelp, width, "end")), theme.fg("dim", position), width);
         }
         const buttons: Button[] = [];
+        if (this.options.comparison) {
+            buttons.push({ action: "compare", text: t.compare });
+            if (picked) {
+                buttons.push({ action: "reviewed", text: t.reviewed });
+            }
+        }
         if (picked && picked.file.kind !== "deleted") {
             // In the list, letters belong to the search.
             buttons.push({ action: "edit", text: this.inDiff ? t.editDiff : t.editList });
