@@ -19,6 +19,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ### Corregido
 
+- El modo auto ya no bloquea lo que aprobaste en una pregunta: su revisor lee ahora la pregunta y la opción elegida, no solo su título.
 - Una integración que no se completa dice por qué y qué archivos estorban, también al agente. Los archivos que no están en git pero son idénticos a los de la rama se pueden reemplazar.
 
 ### Cambiado

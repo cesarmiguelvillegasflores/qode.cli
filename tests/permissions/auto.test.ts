@@ -159,3 +159,34 @@ test("what is inside the action cannot close its section, and a huge one is not 
     assert.ok(request.text.endsWith(`</action-${mark}>`));
     assert.equal(reviewRequest({ ...question, action: { tool: "write", input: "x".repeat(MAX_ACTION) } }), undefined);
 });
+
+test("the reviewer reads what the user approved in a question, not only the option's title", () => {
+    const options = [
+        { label: "Yes, without adding", description: "run the tests and press Start, writing nothing" },
+        { label: "No", description: "leave it" },
+    ];
+    const asked = (id: string, reply: string) => [
+        {
+            type: "message",
+            message: {
+                role: "assistant",
+                content: [{ type: "toolCall", id, name: "ask_user", arguments: { question: "Do the check?", options } }],
+            } as never,
+        },
+        {
+            type: "message",
+            message: {
+                role: "toolResult",
+                toolName: "ask_user",
+                toolCallId: id,
+                content: `The user answered: ${reply}`,
+                details: { reply },
+            },
+        },
+    ];
+    const [first] = historyOf(asked("1", "Yes, without adding")).said;
+    assert.match(first!, /Do the check\?\nChosen option: Yes, without adding — run the tests and press Start/);
+    assert.doesNotMatch(first!, /leave it/);
+    // Something written instead of an option approves no option.
+    assert.doesNotMatch(historyOf(asked("2", "only the tests")).said[0]!, /Chosen option/);
+});

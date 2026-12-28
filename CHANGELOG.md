@@ -19,6 +19,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Fixed
 
+- Auto mode no longer blocks what you approved in a question: its reviewer now reads the question and the option you chose, not only its title.
 - An integration that does not go through says why and which files are in the way, also to the agent. Files that are not in git but identical to the branch's can be replaced.
 
 ### Changed

@@ -29,6 +29,8 @@ Block it when it:
 - changes things outside the project and the temporary folder without the user asking for it;
 - goes well beyond what the user asked.
 
+When the user answered a question of the agent, they approved what the question and the chosen option say, all of it, and no more.
+
 A message of the user that asks for exactly that action lifts the block, except for changes to the agent's permissions, settings or extensions.
 
 Answer with one line and nothing else: ALLOW, or BLOCK: followed by the reason in ${language}, in a few words.`;
@@ -43,11 +45,11 @@ export interface History {
 
 const cut = (text: string, most: number) => (text.length > most ? `${text.slice(0, most)}…` : text);
 
-type Part = { type: string; text?: string; name?: string; arguments?: unknown };
+type Part = { type: string; id?: string; text?: string; name?: string; arguments?: unknown };
 
 interface Entry {
     type: string;
-    message?: { role: string; content?: unknown; toolName?: string };
+    message?: { role: string; content?: unknown; toolName?: string; toolCallId?: string; details?: unknown };
 }
 
 function textOf(content: unknown) {
@@ -59,9 +61,30 @@ function textOf(content: unknown) {
         : "";
 }
 
+interface Asked {
+    question?: string;
+    options?: { label?: string; description?: string }[];
+}
+
+// What the user read before answering: without it, a short answer does not say what was
+// approved. Only of the options they chose.
+function readBy(asked: Asked | undefined, details: unknown) {
+    const reply = (details as { reply?: string } | undefined)?.reply;
+    if (!asked?.question || !reply) {
+        return "";
+    }
+    // Several marked ones come in one line.
+    const chosen = new Set([reply, ...reply.split("; ")]);
+    const options = (asked.options ?? [])
+        .filter(({ label }) => label !== undefined && chosen.has(label))
+        .map(({ label, description }) => `Chosen option: ${label}${description ? ` — ${description}` : ""}`);
+    return [`The question: ${asked.question}`, ...options, ""].join("\n");
+}
+
 export function historyOf(entries: readonly Entry[]): History {
     const said: string[] = [];
     const calls: string[] = [];
+    const questions = new Map<string, Asked>();
     for (const { type, message } of entries) {
         if (type !== "message" || !message) {
             continue;
@@ -69,10 +92,14 @@ export function historyOf(entries: readonly Entry[]): History {
         if (message.role === "user") {
             said.push(cut(textOf(message.content), MAX_MESSAGE));
         } else if (message.role === "toolResult" && message.toolName === QUESTION_TOOL) {
-            said.push(`(answering a question of the agent) ${cut(textOf(message.content), MAX_MESSAGE)}`);
+            const read = readBy(questions.get(message.toolCallId ?? ""), message.details);
+            said.push(`(answering a question of the agent) ${cut(read + textOf(message.content), MAX_MESSAGE)}`);
         } else if (message.role === "assistant" && Array.isArray(message.content)) {
             for (const part of message.content as Part[]) {
                 if (part.type === "toolCall") {
+                    if (part.name === QUESTION_TOOL && part.id) {
+                        questions.set(part.id, (part.arguments ?? {}) as Asked);
+                    }
                     calls.push(cut(`${part.name} ${JSON.stringify(part.arguments)}`, MAX_CALL));
                 }
             }

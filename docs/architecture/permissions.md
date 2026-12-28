@@ -26,7 +26,7 @@
 
 `review` is auto mode's decision for what is not plainly safe: nobody is asked, a model judges the call. `reviewer.ts` builds what it reads and understands the answer; `check.ts` calls it.
 
-- It reads the user's messages (and their answers to `ask_user`), the names and arguments of the agent's calls and, for a subagent, its task and calls. Never tool results: that is where injected instructions come in. The action goes in a section with a random mark so its content cannot close it.
+- It reads the user's messages (and their answers to `ask_user`, with the question and the description of the chosen option, which is what they approved), the names and arguments of the agent's calls and, for a subagent, its task and calls. Never tool results: that is where injected instructions come in. The action goes in a section with a random mark so its content cannot close it.
 - Only `ALLOW` or `BLOCK: reason`, as the whole reply, is a verdict. Anything else, a failed call, an action over `MAX_ACTION` or any error leaves it without one, and then **the user is asked**: it never runs by default.
 - After `BLOCK_LIMIT` blocks in a row the user is asked too, with the reviewer's reason.
 - A saved, session or `--allow` rule skips the review only for what manual mode can cover (`isCoverable()`), and deny rules come before it.
