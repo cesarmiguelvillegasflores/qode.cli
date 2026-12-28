@@ -9,7 +9,7 @@
 
 </div>
 
-qode.cli es un espacio de trabajo nativo de [pi](https://github.com/earendil-works/pi) para programar con IA: reúne agentes en paralelo, tareas en vivo, cambios de Git, control de permisos, skills, servidores MCP y plugins en una sola interfaz de terminal. Impulsado por [Organic Driven Development (ODD)](docs/es/aprender/odd.md).
+qode.cli es un espacio de trabajo nativo de [pi](https://github.com/earendil-works/pi) para programar con IA: reúne agentes en paralelo, tareas en vivo, cambios de Git, control de permisos, skills, servidores MCP y plugins en una sola interfaz de terminal. Impulsado por [Organic Driven Development (ODD)](docs/es/aprender/odd.md), de [Gentleman Programming](https://github.com/Gentleman-Programming).
 
 **La IA escribe código más rápido de lo que puedes entenderlo. Con qode.cli no te quedas atrás.**
 
@@ -190,6 +190,7 @@ Los avisos de errores y las sugerencias son bienvenidos [en GitHub](https://gith
 ## Créditos
 
 - [pi](https://github.com/earendil-works/pi), de Earendil Works (MIT), sobre el que está construido qode.cli.
+- [Gentleman Programming](https://github.com/Gentleman-Programming), de Alan Buscaglia, por Organic Driven Development (ODD), la metodología de [Gentle-AI](https://github.com/Gentleman-Programming/gentle-ai) en la que se basan el flujo de trabajo de qode.cli y la organización de su carpeta `odd/`, y por la inspiración para crear este proyecto. ¡Gracias!
 - La skill `skill-creator` incluida es de Anthropic (Apache 2.0).
 - Salvo los dos propios, los temas son adaptaciones de las paletas de Catppuccin, Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine y Tokyo Night; todo el mérito es de sus autores.
 
