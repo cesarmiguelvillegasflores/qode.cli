@@ -1,6 +1,12 @@
+import {
+    ExtensionEditorComponent,
+    ExtensionInputComponent,
+    ExtensionSelectorComponent,
+} from "@earendil-works/pi-coding-agent";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Container } from "@earendil-works/pi-tui";
 import type { Component, EditorComponent, TUI } from "@earendil-works/pi-tui";
+import { QUESTION_VIEW } from "./question.ts";
 
 // Pi only gives access to its TUI when creating a component: this overlay ends before being
 // shown.
@@ -52,15 +58,47 @@ export function findContainer(tui: TUI) {
     return container;
 }
 
+// What qode or another extension asks, as opposed to pi's menus.
+export const isQuestion = (component: Component): component is Container =>
+    component instanceof ExtensionSelectorComponent ||
+    component instanceof ExtensionInputComponent ||
+    component instanceof ExtensionEditorComponent ||
+    QUESTION_VIEW in component;
+
+// The question over which the user opened a screen, while it is open.
+let covered: Component | undefined;
+
+// Whether the key of a screen opens it: from the editor, or from a question.
+export function canOpenScreen(tui: TUI) {
+    const focus = focusedComponent(tui);
+    return isEditor(focus) || (focus !== null && isQuestion(focus) && findContainer(tui)?.children.includes(focus) === true);
+}
+
+// Opens a screen, over the question waiting if there is one: it stays as it was underneath, and
+// gets the keyboard back when the screen closes. `open` ends when the screen does.
+export async function overQuestion<T>(tui: TUI, open: () => Promise<T>) {
+    const previous = covered;
+    covered = findContainer(tui)?.children.find((child) => !isEditor(child) && isQuestion(child)) ?? previous;
+    try {
+        return await open();
+    } finally {
+        covered = previous;
+    }
+}
+
 // For the `visible` option of an overlay that takes the keyboard. If a question from the agent
 // arrives, like a permission, pi puts it in the editor's place and focuses it: with the overlay
 // in front, a key would answer it without it being seen. While it lasts, the overlay hides, and
-// when it ends it comes back with its focus.
+// when it ends it comes back with its focus. Not over a question the user left to look at it.
 export function noQuestions(tui: TUI) {
     return () => {
         const inPlace = findContainer(tui)?.children ?? [];
         const focusTarget = focusedComponent(tui);
-        return inPlace.some(isEditor) || !inPlace.some((component) => component === focusTarget);
+        return (
+            inPlace.some(isEditor) ||
+            !inPlace.some((component) => component === focusTarget) ||
+            (covered !== undefined && inPlace.includes(covered))
+        );
     };
 }
 

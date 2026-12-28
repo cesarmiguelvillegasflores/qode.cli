@@ -36,3 +36,7 @@
 
 - Pi does not tell extensions which levels the model supports. `moveLevel()` (`levels.ts`) relies on `setThinkingLevel()` replacing an unsupported level with the nearest supported one, upwards first, and tries them in order until the level changes.
 - `releaseKeys()` puts the two keys in pi's `app.thinking.cycle` so that pi's own hints (`/thinking`, `/settings`) name them, but the extension reads them first with `onTerminalInput()`. If the user gave that action another key, it keeps working as in pi.
+
+## Screens over a question
+
+With a question waiting, the keys of the changes, addons, agents, processes and documentation screens still open them: the question stays mounted underneath and gets the focus back when the screen closes (pi restores it). `canOpenScreen()` accepts a question as well as the editor, and `overQuestion()` notes which one, so `noQuestions()` does not hide the screen or its overlays for it. A dialog of the screen's own stacks on the question in pi and hides the screen as any question does. Sessions are left out: switching would lose the question. Do not hide the question's panel with `visible` meanwhile: it did not come back.

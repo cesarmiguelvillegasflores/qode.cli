@@ -9,7 +9,7 @@ import { AGENTS_KEY } from "../../shared/shortcuts.ts";
 import { SHOW_SUBAGENTS_EVENT, SUBAGENTS_EVENT, SUBAGENT_TOOL } from "../../shared/subagents.ts";
 import type { Guard, ShowSubagentsNotice, SubagentsNotice } from "../../shared/subagents.ts";
 import { escapeLine } from "../../shared/text.ts";
-import { focusedComponent, getTui, isEditor, noQuestions } from "../../shared/tui.ts";
+import { getTui, noQuestions, canOpenScreen, overQuestion } from "../../shared/tui.ts";
 import { createChild, sessionsFolder } from "./child.ts";
 import { loadDefinitions } from "./definitions.ts";
 import { reviewCommand } from "./review.ts";
@@ -138,11 +138,11 @@ export function subagents(guard: Guard) {
             // Pi removes this listener with the session.
             ctx.ui.onTerminalInput((data) => {
                 // In the menus the keys are theirs.
-                if (!matchesKey(data, AGENTS_KEY) || isKeyRelease(data) || !isEditor(focusedComponent(tui))) {
+                if (!matchesKey(data, AGENTS_KEY) || isKeyRelease(data) || !canOpenScreen(tui)) {
                     return undefined;
                 }
                 if (!isKeyRepeat(data)) {
-                    void open(ctx);
+                    void overQuestion(tui, () => open(ctx));
                 }
                 return { consume: true };
             });

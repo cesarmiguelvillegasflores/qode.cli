@@ -1,7 +1,4 @@
 import {
-    ExtensionEditorComponent,
-    ExtensionInputComponent,
-    ExtensionSelectorComponent,
     ModelSelectorComponent,
     SessionSelectorComponent,
     SettingsSelectorComponent,
@@ -11,9 +8,8 @@ import {
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Container } from "@earendil-works/pi-tui";
 import type { Component, EditorComponent, TUI } from "@earendil-works/pi-tui";
-import { QUESTION_VIEW } from "../../shared/question.ts";
 import { scrollX } from "../../shared/side.ts";
-import { findContainer, findDocument, getTui } from "../../shared/tui.ts";
+import { findContainer, findDocument, getTui, isQuestion } from "../../shared/tui.ts";
 import { ZONES_EVENT, zonesKey } from "../../shared/zones.ts";
 import type { ZonesNotice, Zone } from "../../shared/zones.ts";
 import { makeTransparent } from "../../shared/transparency.ts";
@@ -30,12 +26,6 @@ const isWide = (menu: Component) =>
     menu instanceof SessionSelectorComponent ||
     menu instanceof TreeSelectorComponent ||
     menu instanceof UserMessageSelectorComponent;
-
-const isQuestion = (menu: Component): menu is Container =>
-    menu instanceof ExtensionSelectorComponent ||
-    menu instanceof ExtensionInputComponent ||
-    menu instanceof ExtensionEditorComponent ||
-    QUESTION_VIEW in menu;
 
 // What is left visible of the conversation above a question, with the top bar.
 const ROWS_ON_TOP = 4;
