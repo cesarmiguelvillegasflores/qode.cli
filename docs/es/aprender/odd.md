@@ -4,6 +4,8 @@
 
 ODD (Organic Driven Development, desarrollo orgánico guiado) es la forma de trabajar que qode.cli le da al modelo. No es un comando que ejecutes: se aplica a todo lo que pides.
 
+ODD nace en [Gentle-AI](https://github.com/Gentleman-Programming/gentle-ai), de [Gentleman Programming](https://github.com/Gentleman-Programming). Esta página explica cómo lo aplica qode.cli.
+
 ## La idea
 
 *Orgánico* quiere decir que el proceso crece con la tarea. Corregir un texto no debería pedir un plan y un documento; añadir cuentas de usuario no debería hacerse de golpe a partir de una suposición.

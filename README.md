@@ -9,7 +9,7 @@
 
 </div>
 
-qode.cli is a [pi](https://github.com/earendil-works/pi)-native workspace for AI-assisted development, bringing parallel coding agents, live tasks, Git diffs, permission controls, skills, MCP servers and plugins into one terminal interface. Powered by [Organic Driven Development (ODD)](docs/en/learn/odd.md).
+qode.cli is a [pi](https://github.com/earendil-works/pi)-native workspace for AI-assisted development, bringing parallel coding agents, live tasks, Git diffs, permission controls, skills, MCP servers and plugins into one terminal interface. Powered by [Organic Driven Development (ODD)](docs/en/learn/odd.md), from [Gentleman Programming](https://github.com/Gentleman-Programming).
 
 **AI writes code faster than you can understand it. With qode.cli, you don't fall behind.**
 
@@ -190,6 +190,7 @@ Issues and suggestions are welcome [on GitHub](https://github.com/cesarmiguelvil
 ## Credits
 
 - [pi](https://github.com/earendil-works/pi) by Earendil Works (MIT), on which qode.cli is built.
+- [Gentleman Programming](https://github.com/Gentleman-Programming), by Alan Buscaglia, for Organic Driven Development (ODD), the [Gentle-AI](https://github.com/Gentleman-Programming/gentle-ai) methodology that the workflow of qode.cli and the organization of its `odd/` folder are based on, and for inspiring this project. Thank you!
 - The bundled `skill-creator` skill is by Anthropic (Apache 2.0).
 - Except for its own two, the themes are adaptations of the palettes of Catppuccin, Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine and Tokyo Night, all credit to their authors.
 

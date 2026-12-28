@@ -4,6 +4,8 @@
 
 ODD (Organic Driven Development) is the way of working qode.cli gives the model. It is not a command you run: it applies to every request you make.
 
+ODD comes from [Gentle-AI](https://github.com/Gentleman-Programming/gentle-ai), by [Gentleman Programming](https://github.com/Gentleman-Programming). This page explains how qode.cli applies it.
+
 ## The idea
 
 *Organic* means that the process grows with the task. Fixing a text should not need a plan and a document; adding user accounts should not be done in one go from a guess.
