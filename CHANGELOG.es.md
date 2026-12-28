@@ -8,6 +8,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ### Añadido
 
+- Los menús de las pantallas de skills, MCP y plugins se abren centrados sobre ellas, no en el chat donde trabaja el agente.
 - La pregunta de borrar el worktree de una tarea vuelve después de revisar sus cambios.
 - Lo que qode.cli pregunta por su cuenta, como qué hacer con una tarea terminada, se pregunta abajo en el chat.
 - Con una pregunta o un permiso pendiente, puedes abrir lazygit y las pantallas de cambios, skills y MCP, agentes, procesos y documentación; la pregunta sigue ahí al volver.

@@ -1,3 +1,4 @@
+import type { Component } from "@earendil-works/pi-tui";
 import { getMarkdownTheme } from "@earendil-works/pi-coding-agent";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Markdown } from "@earendil-works/pi-tui";
@@ -18,6 +19,8 @@ export interface Listing<T extends BrowserItem> {
     tabs?: Omit<Tabs, "choose"> | undefined;
     // Only to be looked at: Enter goes to what the chosen one says.
     lookOnly?: boolean | undefined;
+    // Told what is drawn, to keep it in view once it closes.
+    shown?: (screen: Component) => void;
     // The list once more has arrived; the screen shows `items` meanwhile.
     later?: Promise<T[] | undefined> | undefined;
 }
@@ -26,7 +29,7 @@ export type Chosen<T> = { item: T } | { tab: number } | undefined;
 
 // The full screen of the add-ons and of what is looked at before installing. Returns the item
 // chosen with Enter, another tab, or undefined if it was closed.
-export function browse<T extends BrowserItem>(ctx: ExtensionContext, { markdown, tabs, later, lookOnly, ...listing }: Listing<T>) {
+export function browse<T extends BrowserItem>(ctx: ExtensionContext, { markdown, tabs, later, lookOnly, shown, ...listing }: Listing<T>) {
     const current = getTui(ctx);
     makeTransparent(current);
     return ctx.ui.custom<Chosen<T>>(
@@ -55,6 +58,7 @@ export function browse<T extends BrowserItem>(ctx: ExtensionContext, { markdown,
                     tui.requestRender();
                 }
             });
+            shown?.(browser);
             return browser;
         },
         {

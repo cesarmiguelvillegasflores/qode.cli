@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import type { Component } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { statusOf } from "../../shared/mcp.ts";
 import type { AddonsSection } from "../../shared/screens.ts";
@@ -12,6 +13,7 @@ import type { Entry, Store } from "./entries.ts";
 import { readInventory, serverConfigs } from "./inventory.ts";
 import type { Inventory } from "./inventory.ts";
 import type { Live } from "./live.ts";
+import { keepScreen, overScreen } from "./over.ts";
 import { browse } from "./screen.ts";
 import { pluginShelf } from "./store/plugins.ts";
 import { serverShelf } from "./store/servers.ts";
@@ -70,7 +72,10 @@ async function apply(pi: ExtensionAPI, ctx: ExtensionContext, live: Live, said: 
 }
 
 // Until the user closes it or leaves it for something else.
-export async function openHub(pi: ExtensionAPI, ctx: ExtensionContext, live: Live, first: AddonsSection) {
+export async function openHub(pi: ExtensionAPI, context: ExtensionContext, live: Live, first: AddonsSection) {
+    const ctx = overScreen(context);
+    // The screen closed to do something, still drawn behind it.
+    let screen: Component | undefined;
     let section = first;
     let picked: string | undefined;
     let said: string | undefined;
@@ -115,6 +120,7 @@ export async function openHub(pi: ExtensionAPI, ctx: ExtensionContext, live: Liv
             texts: t,
             picked,
             note: said,
+            shown: (drawn) => (screen = drawn),
             later:
                 busy.length > 0
                     ? connected()
@@ -141,37 +147,43 @@ export async function openHub(pi: ExtensionAPI, ctx: ExtensionContext, live: Liv
         const entry = chosen.item;
         picked = entry.id;
         let outcome: Outcome;
+        const away = keepScreen(ctx, screen);
         try {
-            if (entry.kind === "search") {
-                const rows = await shelf.search.run(ctx);
-                if (rows) {
-                    found = rows;
-                    picked = undefined;
+            try {
+                if (entry.kind === "search") {
+                    const rows = await shelf.search.run(ctx);
+                    if (rows) {
+                        found = rows;
+                        picked = undefined;
+                    }
+                    continue;
                 }
-                continue;
+                outcome =
+                    entry.kind === "store"
+                        ? await entry.row.get(ctx)
+                        : entry.kind === "add"
+                          ? await add(ctx, entry.add, current)
+                          : await choose(pi, ctx, section, entry);
+            } catch (error) {
+                outcome = texts().failed(escapeLine(error instanceof Error ? error.message : String(error)));
+                ctx.ui.notify(outcome, "error");
             }
-            outcome =
-                entry.kind === "store"
-                    ? await entry.row.get(ctx)
-                    : entry.kind === "add"
-                      ? await add(ctx, entry.add, current)
-                      : await choose(pi, ctx, section, entry);
-        } catch (error) {
-            outcome = texts().failed(escapeLine(error instanceof Error ? error.message : String(error)));
-            ctx.ui.notify(outcome, "error");
-        }
-        if (typeof outcome === "object") {
-            outcome.leave();
-            return;
-        }
-        said = outcome;
-        if (outcome !== undefined) {
-            if (section === "mcp") {
-                said = await apply(pi, ctx, live, outcome, entry.kind === "server" ? entry.server.name : undefined);
+            if (typeof outcome === "object") {
+                away();
+                outcome.leave();
+                return;
             }
-            // Something changed: back to the whole screen.
-            found = undefined;
-            inventory = undefined;
+            said = outcome;
+            if (outcome !== undefined) {
+                if (section === "mcp") {
+                    said = await apply(pi, ctx, live, outcome, entry.kind === "server" ? entry.server.name : undefined);
+                }
+                // Something changed: back to the whole screen.
+                found = undefined;
+                inventory = undefined;
+            }
+        } finally {
+            away();
         }
     }
 }

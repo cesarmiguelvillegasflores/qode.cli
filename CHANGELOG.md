@@ -8,6 +8,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ### Added
 
+- The menus of the skills, MCP and plugins screens open centered over them, not in the chat where the agent is working.
 - The question about deleting a task's worktree comes back after reviewing its changes.
 - What qode.cli asks on its own, such as what to do with a finished task, is asked at the bottom of the chat.
 - With a question or permission waiting, you can open lazygit and the changes, skills and MCP, agents, processes and documentation screens; the question is there when you come back.

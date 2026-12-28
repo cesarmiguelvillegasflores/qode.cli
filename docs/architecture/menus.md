@@ -2,7 +2,7 @@
 
 ## Panels
 
-**Panels** (`src/extensions/panels/`) show pi's menus and those of other extensions (`/settings`, `/model`, `/theme`, `/resume`, `/mcp`…) in a centered panel like the command menu, instead of in place of the editor. Nothing is needed for a new one: any component shown with `ctx.ui.custom()` without `overlay` gets it. It relies on pi internals, so check it when updating pi:
+**Panels** (`src/extensions/panels/`, drawn by `src/shared/panel/`) show pi's menus and those of other extensions (`/settings`, `/model`, `/theme`, `/resume`, `/mcp`…) in a centered panel like the command menu, instead of in place of the editor. Nothing is needed for a new one: any component shown with `ctx.ui.custom()` without `overlay` gets it. It relies on pi internals, so check it when updating pi:
 
 - Pi puts the editor, and each menu in its place, in one container. `findContainer()` (`src/shared/tui.ts`) finds it by its editor and `container.ts` wraps methods of that instance: the container keeps drawing the editor while the menu is drawn in a non-capturing overlay. The menu stays mounted and keeps the focus pi gave it, so its keys work as always. `session_shutdown` undoes it.
 - Questions asked while the agent is working (`ctx.ui.select`, `input`, `editor`), such as permissions, and those qode asks on its own with the agent stopped (the workflow's, told with `ASK_EVENT` just before), stay at the bottom: the panel would cover what the user looks at to answer. Pi draws them whole and cuts them from below, options included, so `clamp()` (`question.ts`) fits them in the screen: the options stay and the text scrolls (page keys, Shift+↑↓, wheel), with a notice that there is more, since a command must be readable in full before approving it.

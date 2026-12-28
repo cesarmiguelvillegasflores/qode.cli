@@ -37,3 +37,5 @@ Three screens in one place, switched with Tab (`Tabs` of `shared/browser.ts`). E
 The skills in `addons/skills/` come with qode.cli and are not part of the workflow (`addons/skills/README.md` says where each one is from). They are given to pi on `resources_discover`, unless the user has one with the same name, which pi would report as a clash.
 
 pi internals to check when updating: the patterns of `setEnabled` follow `config-selector.js`, and MCP files follow `extensions/mcp/config.js`.
+
+The addons screen's menus and boxes (`addons/over.ts`) are pi's components in the shared panel (`src/shared/panel/`), as overlays: `ctx.ui.select()` would take the editor's place, in the chat where the agent may be working, and close the screen. `openHub()` hands that context to everything it calls. While one is open, the closed screen stays drawn behind and holds the keyboard, so a stray `Esc` does not reach the chat and stop the agent.

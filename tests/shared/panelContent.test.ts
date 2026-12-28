@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CURSOR_MARKER } from "@earendil-works/pi-tui";
-import { adapt, windowInfo } from "../../src/extensions/panels/content.ts";
-import type { Row } from "../../src/extensions/panels/content.ts";
+import { adapt, windowInfo } from "../../src/shared/panel/content.ts";
+import type { Row } from "../../src/shared/panel/content.ts";
 
 test("removes the rules and the extra empty lines, and remembers the origin", () => {
     const rows = adapt(["\x1b[34m────\x1b[39m", "", "Title", "────", " ", "  one", "", "────"]);

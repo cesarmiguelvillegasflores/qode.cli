@@ -1,7 +1,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Container, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { frameLines, frameSide } from "../../shared/frame.ts";
+import { frameLines, frameSide } from "../frame.ts";
 import { adapt, windowInfo } from "./content.ts";
 import type { Row } from "./content.ts";
 import { texts } from "./texts.ts";

@@ -9,13 +9,13 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Container } from "@earendil-works/pi-tui";
 import type { Component, EditorComponent, TUI } from "@earendil-works/pi-tui";
 import { ASK_EVENT } from "../../shared/ask.ts";
+import { Panel } from "../../shared/panel/panel.ts";
 import { scrollX } from "../../shared/side.ts";
 import { findContainer, findDocument, getTui, isQuestion } from "../../shared/tui.ts";
 import { ZONES_EVENT, zonesKey } from "../../shared/zones.ts";
 import type { ZonesNotice, Zone } from "../../shared/zones.ts";
 import { makeTransparent } from "../../shared/transparency.ts";
 import { redirect } from "./container.ts";
-import { Panel } from "./panel.ts";
 import { clamp } from "./question.ts";
 import { texts } from "./texts.ts";
 
