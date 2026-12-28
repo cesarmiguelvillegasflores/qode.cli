@@ -10,6 +10,7 @@ import { ensureIdentity } from "../../shared/repository.ts";
 import { completedCount } from "../../shared/tasks.ts";
 import { INTEGRATE_WORK_TOOL } from "../../shared/work.ts";
 import { SHOW_CHANGES_EVENT } from "../../shared/files.ts";
+import { othersIn } from "../../shared/live.ts";
 import type { ShowChangesNotice } from "../../shared/files.ts";
 import { carryReview, forgetReview, pendingFiles } from "../../shared/review.ts";
 import { escapeLine } from "../../shared/text.ts";
@@ -132,7 +133,8 @@ export async function finishWork({ pi, run, ctx, again, into: wanted, rest = [] 
     }
 
     const changed = await uncommitted(run, copy.path);
-    if (changed.length > 0 && (await ask(`${t.uncommitted}\n${listFiles(changed)}`, [t.commit, t.cancel])) !== t.commit) {
+    const busy = othersIn(copy.path).length > 0 ? `\n\n${t.busy}` : "";
+    if (changed.length > 0 && (await ask(`${t.uncommitted}\n${listFiles(changed)}${busy}`, [t.commit, t.cancel])) !== t.commit) {
         return true;
     }
     // A commit and a merge commit need it.
@@ -165,6 +167,20 @@ export async function finishWork({ pi, run, ctx, again, into: wanted, rest = [] 
     ctx.ui.notify(t.merged(safe), "info");
     await carryReview(run, copy.path, chosen);
 
+    const integrated = (more: string) =>
+        pi.sendMessage({
+            customType: FINISHED_MESSAGE,
+            content: `The branch ${source} was integrated into ${chosen}${more}`,
+            display: true,
+            details: { target: chosen, removed: false, branch: source } satisfies FinishedDetails,
+        });
+    // Deleted under its feet, it could not go on.
+    if (othersIn(copy.path).length > 0) {
+        ctx.ui.notify(t.occupied(source), "warning");
+        integrated(`. Its worktree, ${copy.path}, stays: another session is open in it.`);
+        return true;
+    }
+
     const ignored = await ignoredFiles(run, copy.path);
     const warning = ignored.length > 0 ? `\n\n${t.ignored}\n${listFiles(ignored)}` : "";
     // What was not seen stays listed in the target, but this is the moment to see it here.
@@ -175,13 +191,6 @@ export async function finishWork({ pi, run, ctx, again, into: wanted, rest = [] 
         ctx.ui.notify(t.reviewThen, "info");
         pi.events.emit(SHOW_CHANGES_EVENT, {} satisfies ShowChangesNotice);
     }
-    const integrated = (more: string) =>
-        pi.sendMessage({
-            customType: FINISHED_MESSAGE,
-            content: `The branch ${source} was integrated into ${chosen}${more}`,
-            display: true,
-            details: { target: chosen, removed: false, branch: source } satisfies FinishedDetails,
-        });
     if (removing !== t.delete) {
         integrated(`. Its worktree, ${copy.path}, stays.`);
         return true;

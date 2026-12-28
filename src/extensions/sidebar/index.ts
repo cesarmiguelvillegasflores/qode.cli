@@ -20,6 +20,8 @@ import { ADDONS_EVENT } from "../../shared/screens.ts";
 import type { AddonsNotice } from "../../shared/screens.ts";
 import { SHOW_SESSIONS_EVENT, firstMessageOf, sessionTitle } from "../../shared/session.ts";
 import { agentArt } from "../../shared/null/icon.ts";
+import { JUMP_EVENT, LIVE_EVENT } from "../../shared/live.ts";
+import type { JumpNotice, LiveNotice } from "../../shared/live.ts";
 import { SHOW_SUBAGENTS_EVENT, SUBAGENTS_EVENT, isUnderway } from "../../shared/subagents.ts";
 import type { Run, ShowSubagentsNotice, SubagentsNotice } from "../../shared/subagents.ts";
 import { PROFILE_EVENT } from "../../shared/profiles.ts";
@@ -71,6 +73,7 @@ export function sidebar(pi: ExtensionAPI) {
     let redraw = () => {};
     let undo = () => {};
     let subagentRuns: readonly Run[] = [];
+    let openSessions: LiveNotice["sessions"] = [];
     let births = new Births();
     let isShown = () => false;
 
@@ -94,6 +97,11 @@ export function sidebar(pi: ExtensionAPI) {
     });
     pi.events.on(PROCESSES_EVENT, (data) => {
         processes = (data as ProcessesNotice).processes;
+        redraw();
+    });
+
+    pi.events.on(LIVE_EVENT, (data) => {
+        openSessions = (data as LiveNotice).sessions;
         redraw();
     });
 
@@ -124,6 +132,7 @@ export function sidebar(pi: ExtensionAPI) {
             status: reader.read(),
             tasks,
             processes,
+            sessions: openSessions,
             files: reader.files(),
             focus: focusTarget,
             subagents: { runs: subagentRuns, arriving: births.arriving, art, now: Date.now() },
@@ -166,6 +175,8 @@ export function sidebar(pi: ExtensionAPI) {
             release();
             if (action.kind === "sessions") {
                 pi.events.emit(SHOW_SESSIONS_EVENT, undefined);
+            } else if (action.kind === "jump") {
+                pi.events.emit(JUMP_EVENT, { pid: action.pid } satisfies JumpNotice);
             } else if (action.kind === "addons") {
                 pi.events.emit(ADDONS_EVENT, { section: "mcp" } satisfies AddonsNotice);
             } else if (action.kind === "lazygit") {
@@ -253,6 +264,7 @@ export function sidebar(pi: ExtensionAPI) {
             births.stop();
             births = new Births();
             subagentRuns = [];
+            openSessions = [];
             isShown = () => false;
             layers.forEach((remove) => remove());
             focusTarget = undefined;

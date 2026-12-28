@@ -1,5 +1,5 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { AGENTS_KEY, CHANGES_PANEL_KEY, PROCESSES_KEY, keyName } from "../../shared/shortcuts.ts";
+import { AGENTS_KEY, CHANGES_PANEL_KEY, PROCESSES_KEY, SESSIONS_KEY, keyName } from "../../shared/shortcuts.ts";
 import { isUnderway } from "../../shared/subagents.ts";
 import type { ProcessInfo } from "../../shared/processes.ts";
 import type { Task } from "../../shared/tasks.ts";
@@ -14,6 +14,8 @@ import { drawList, rowsOf, isCurrent } from "./list.ts";
 import { PANELS } from "./panels.ts";
 import type { Panel } from "./panels.ts";
 import { drawProcesses } from "./processes.ts";
+import { drawSessions } from "./sessions.ts";
+import type { Sessions } from "./sessions.ts";
 import { drawSubagents, fullRows } from "./subagents.ts";
 import type { Subagents } from "./subagents.ts";
 import { share } from "./layout.ts";
@@ -28,7 +30,7 @@ export const MIN_ROWS = 21;
 const BORDERS = 2;
 // The lines of a list with which it can already be used (with them all panels fit in MIN_ROWS),
 // and those wanted in view before another panel takes more.
-const MIN_LINES: Record<Exclude<Panel, "status">, number> = { changes: 2, processes: 1, subagents: 1, todos: 2 };
+const MIN_LINES: Record<Exclude<Panel, "status">, number> = { sessions: 2, changes: 2, processes: 1, subagents: 1, todos: 2 };
 const COMFORTABLE_LINES = 6;
 // Those worth showing with their null before another panel takes more rows.
 const COMFORTABLE_SUBAGENTS = 2;
@@ -54,6 +56,8 @@ export interface Content {
     // undefined while they are read.
     files: readonly SeenFile[] | undefined;
     subagents?: Subagents | undefined;
+    // The project's open sessions, this one included.
+    sessions?: Sessions | undefined;
     // With the keyboard in the changes list, the file it is on.
     focus?: { option: string | undefined } | undefined;
 }
@@ -61,7 +65,10 @@ export interface Content {
 // The rows of each panel, with its borders.
 function arrange(content: Content, height: number, theme: Theme): ReadonlyMap<Panel, number> {
     const { files, processes, tasks } = content;
+    const open = content.sessions?.length ?? 0;
     const listRows = {
+        // With only this one there is nothing to tell. One row more, for the agents' screen.
+        sessions: open > 1 ? open + 1 : 0,
         changes: rowsOf(changeList(files, theme)),
         processes: processes.length,
         todos: drawTodos(tasks, Infinity, theme).length,
@@ -90,12 +97,13 @@ function arrange(content: Content, height: number, theme: Theme): ReadonlyMap<Pa
                 ) + BORDERS,
         };
     });
-    return share(requests, height);
+    // Sessions are the first to be left out: they are also a key away.
+    return share([...requests.filter(({ panel }) => panel !== "sessions"), ...requests.filter(({ panel }) => panel === "sessions")], height);
 }
 
 // What can be clicked: the branch or the session in the STATS panel, a process or a file of the
 // changes.
-export type Action = { kind: "lazygit" } | { kind: "sessions" } | { kind: "addons" } | { kind: "processes"; pid?: number } | { kind: "change"; option: string } | { kind: "subagents"; id?: string };
+export type Action = { kind: "lazygit" } | { kind: "sessions" } | { kind: "jump"; pid: number } | { kind: "addons" } | { kind: "processes"; pid?: number } | { kind: "change"; option: string } | { kind: "subagents"; id?: string };
 
 export interface Button {
     action: Action;
@@ -124,6 +132,7 @@ const OPENS: Record<string, Action> = {
 
 // The one that leads to each panel.
 const KEYS: Partial<Record<Panel, string>> = {
+    sessions: SESSIONS_KEY,
     changes: CHANGES_PANEL_KEY,
     processes: PROCESSES_KEY,
     subagents: AGENTS_KEY,
@@ -132,6 +141,7 @@ const KEYS: Partial<Record<Panel, string>> = {
 // Each panel's zone, so null can point at it.
 const ZONES: Record<Panel, string> = {
     status: "status",
+    sessions: "sessions",
     changes: "changes",
     processes: "processes",
     subagents: "subagents",
@@ -147,7 +157,12 @@ export function drawColumn(
 ): Column {
     const column: Column = { lines: [], zones: [], buttons: [], slots: [] };
     const t = texts();
-    for (const [panel, rows] of arrange(content, height, theme)) {
+    const heights = arrange(content, height, theme);
+    for (const panel of PANELS) {
+        const rows = heights.get(panel);
+        if (rows === undefined) {
+            continue;
+        }
         const { lines, counter, zones = [], buttons = [], slots = [] } = drawContent(panel, content, rows - BORDERS, theme);
         const title = theme.fg("accent", theme.bold(t.panels[panel]));
         const key = KEYS[panel];
@@ -190,6 +205,18 @@ function drawContent(panel: Panel, content: Content, height: number, theme: Them
                 buttons: drawing.zones.flatMap(({ id, row, height }) => {
                     const action = OPENS[id];
                     return action ? [{ action, row, height }] : [];
+                }),
+            };
+        }
+        case "sessions": {
+            const { lines, targets } = drawSessions(content.sessions!, height, theme);
+            return {
+                lines,
+                counter: String(content.sessions!.length),
+                buttons: targets.flatMap((target, row) => {
+                    const action: Action | undefined =
+                        target === "agents" ? { kind: "subagents" } : target && { kind: "jump", pid: target.pid };
+                    return action ? [{ action, row, height: 1 }] : [];
                 }),
             };
         }

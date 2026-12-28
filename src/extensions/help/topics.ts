@@ -131,6 +131,11 @@ export const TOPICS: readonly Topic[] = [
         data:
             "A session is a saved conversation (a JSONL file under ~/.pi/agent/sessions/, grouped by " +
             "folder). /new starts an empty session; /resume opens a picker of earlier ones; Alt+R, /qode:sessions or a click on the session in the STATS panel (ESTADO in Spanish) opens this project's sessions, also those of its git worktrees with their branch, deleted ones included, where Enter opens one (moving to its folder, or to the main one if the worktree is gone) and Tab renames it; " +
+            "for several tasks at once, run one qode in each terminal: with two or more open, the SESSIONS panel " +
+            "(SESIONES) on the right shows each one with a circle, empty when idle, filled when working and in the " +
+            "warning color when it needs the user. 'New session in parallel' in Alt+R opens another one, in a new " +
+            "tmux window, and inside tmux a click on a session of the panel, or Enter on it in Alt+R, jumps to it; " +
+            "without tmux qode says where it is. An open session is never opened twice. " +
             "`qode --continue` reopens the latest one in the current folder. A session is a tree: " +
             "/tree lets the user go back to an earlier message and continue from there, creating a " +
             "branch, without losing the other path. /fork copies the history up to an earlier user " +

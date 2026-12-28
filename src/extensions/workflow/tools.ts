@@ -14,6 +14,7 @@ import { SUBAGENT_TOOL } from "../../shared/subagents.ts";
 import { START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
 import type { WorkDetails } from "../../shared/work.ts";
 import { editedByAi } from "../../shared/edits.ts";
+import { othersIn } from "../../shared/live.ts";
 import { sameFolderIn } from "../../shared/worktrees.ts";
 import { suggestDev } from "./dev.ts";
 import type { DevChoices } from "./dev.ts";
@@ -187,7 +188,8 @@ export function startWorkTool(options: WorkToolOptions) {
             const pending = branched ? await uncommitted(options.run, root) : [];
             let commitFirst = false;
             if (pending.length > 0) {
-                const handled = await ask(`${t.pending(pending.length)}\n${listFiles(pending)}`, [t.commitFirst, t.without, t.cancel]);
+                const shared = othersIn(root).length > 0 ? `\n\n${t.shared}` : "";
+                const handled = await ask(`${t.pending(pending.length)}\n${listFiles(pending)}${shared}`, [t.commitFirst, t.without, t.cancel]);
                 if (!handled || handled === t.cancel) {
                     return stop();
                 }

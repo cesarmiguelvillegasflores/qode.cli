@@ -35,6 +35,7 @@ export const texts = createTexts({
             pending: (count: number) =>
                 `${count} uncommitted ${count === 1 ? "file" : "files"}. The new worktree starts from the last commit:`,
             commitFirst: "Commit them first and create the worktree",
+            shared: "Another open session works in this folder: its changes would be committed too.",
             without: "Create the worktree without them",
             commitMessage: (title: string) => `Save pending changes before: ${title}`,
             commitFailed: "git couldn't commit the pending changes: no worktree was created.",
@@ -95,6 +96,9 @@ export const texts = createTexts({
             skipsDev: (target: string) => `This goes straight into ${target}, without passing through dev. Go on?`,
             anyway: "Integrate into it anyway",
             kept: (branch: string) => `The worktree and the branch ${branch} stay.`,
+            busy: "Another open session works in that worktree: its changes would be committed too.",
+            occupied: (branch: string) =>
+                `Another session is open in the worktree of ${branch}, so it stays. Close it and delete it from /qode:work.`,
             failed: (target: string) => `git couldn't integrate into ${target}. Nothing changed.`,
             conflict: (branch: string, target: string) => `${branch} conflicts with ${target}. Nothing changed.`,
             resolve: (branch: string) => `Let the agent resolve it on ${branch}`,
@@ -182,6 +186,7 @@ export const texts = createTexts({
             pending: (count) =>
                 `${count === 1 ? "1 archivo sin commit" : `${count} archivos sin commit`}. El worktree nuevo parte del último commit:`,
             commitFirst: "Hacer commit y crear el worktree",
+            shared: "Otra sesión abierta trabaja en esta carpeta: sus cambios también entrarían en el commit.",
             without: "Crear el worktree sin esos cambios",
             commitMessage: (title) => `Guardar cambios pendientes antes de: ${title}`,
             commitFailed: "git no pudo hacer commit de los cambios pendientes: no se creó el worktree.",
@@ -239,6 +244,9 @@ export const texts = createTexts({
             skipsDev: (target) => `Esto va directo a ${target}, sin pasar por dev. ¿Seguimos?`,
             anyway: "Integrarla ahí de todos modos",
             kept: (branch) => `El worktree y la rama ${branch} se conservan.`,
+            busy: "Otra sesión abierta trabaja en ese worktree: sus cambios también entrarían en el commit.",
+            occupied: (branch) =>
+                `Hay otra sesión abierta en el worktree de ${branch}, así que se conserva. Ciérrala y bórralo desde /qode:work.`,
             failed: (target) => `git no pudo integrar en ${target}. No cambió nada.`,
             conflict: (branch, target) => `${branch} tiene conflictos con ${target}. No cambió nada.`,
             resolve: (branch) => `Que el agente los resuelva en ${branch}`,

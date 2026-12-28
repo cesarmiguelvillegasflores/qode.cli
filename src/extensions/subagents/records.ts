@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isAlive } from "../../shared/live.ts";
 import { isUnderway } from "../../shared/subagents.ts";
 import type { Run } from "../../shared/subagents.ts";
 
@@ -31,15 +32,6 @@ export function countRecords(folder: string) {
         return readdirSync(folder).filter((name) => name.endsWith(SUFFIX)).length;
     } catch {
         return 0;
-    }
-}
-
-function isAlive(pid: number) {
-    try {
-        process.kill(pid, 0);
-        return true;
-    } catch (error) {
-        return (error as NodeJS.ErrnoException).code === "EPERM";
     }
 }
 

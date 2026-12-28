@@ -10,6 +10,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 - La integración de tareas se puede pedir en el chat, una o varias: qode.cli pregunta y fusiona, y el agente no fusiona por su cuenta.
 - Pasar `dev` a `main`, desde `/qode:work` o el chat: muestra antes los commits y nunca ocurre solo.
+- Varias sesiones a la vez: un panel SESIONES muestra qué hace cada una abierta y cuál te necesita. Con tmux, `Alt+R` abre otra en paralelo y salta entre ellas.
 
 ### Corregido
 

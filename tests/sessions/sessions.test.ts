@@ -100,10 +100,10 @@ test("lists the sessions and opens the chosen one, a new one or all", () => {
     const v = prepare(summarize([info("a", "hello"), info("b", "\x1b[2Jx")], CURRENT, 0));
     assert.match(v.see(), /Current[^]*mine +now[^]*Earlier in this project[^]*hello[^]*More[^]*New session[^]*See all +\/resume/);
     assert.ok(!v.see().includes("\x1b[2J"));
-    v.press(DOWN, ENTER, DOWN, DOWN, ENTER, DOWN, ENTER);
+    v.press(DOWN, ENTER, DOWN, DOWN, ENTER, DOWN, ENTER, DOWN, ENTER);
     assert.deepEqual(
         v.chosenOnes.map((oneOf) => (oneOf.kind === "session" ? oneOf.session.id : oneOf.kind)),
-        ["a", "new", "all"],
+        ["a", "new", "parallel", "all"],
     );
     v.press(ALT_R);
     assert.equal(v.closed(), true);
@@ -115,7 +115,7 @@ test("Tab renames the chosen one and returns to it", () => {
     assert.match(v.see(), /Rename session/);
     v.press(..."My title", ENTER);
     assert.deepEqual(v.names, [["a", "My title"]]);
-    assert.match(v.see(), /My title[^]*2\/5/);
+    assert.match(v.see(), /My title[^]*2\/6/);
     // Again: it starts with the new name, and without changes saves nothing.
     v.press(TAB, ENTER);
     assert.equal(v.names.length, 1);

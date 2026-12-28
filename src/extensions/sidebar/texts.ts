@@ -3,7 +3,7 @@ import type { Panel } from "./panels.ts";
 
 export const texts = createTexts({
     en: {
-        panels: { status: "STATS", changes: "CHANGES", processes: "PROCESSES", subagents: "SUBAGENTS", todos: "TASKS" } satisfies Record<Panel, string>,
+        panels: { status: "STATS", sessions: "SESSIONS", changes: "CHANGES", processes: "PROCESSES", subagents: "SUBAGENTS", todos: "TASKS" } satisfies Record<Panel, string>,
         project: "Project",
         path: "Path",
         branch: "Branch",
@@ -29,9 +29,12 @@ export const texts = createTexts({
             `The side panels need a terminal of at least ${columnCount}×${rows}`,
         before: (n: number) => `↑ ${n} more`,
         after: (n: number) => `↓ ${n} more`,
+        thisOne: "this one",
+        wantsYou: "needs you",
+        agents: "Agents and subagents",
     },
     es: {
-        panels: { status: "ESTADO", changes: "CAMBIOS", processes: "PROCESOS", subagents: "SUBAGENTES", todos: "TAREAS" },
+        panels: { status: "ESTADO", sessions: "SESIONES", changes: "CAMBIOS", processes: "PROCESOS", subagents: "SUBAGENTES", todos: "TAREAS" },
         project: "Proyecto",
         path: "Ruta",
         branch: "Rama",
@@ -57,5 +60,8 @@ export const texts = createTexts({
             `Los paneles laterales necesitan una terminal de al menos ${columnCount}×${rows}`,
         before: (n) => `↑ ${n} más`,
         after: (n) => `↓ ${n} más`,
+        thisOne: "esta",
+        wantsYou: "te necesita",
+        agents: "Agentes y subagentes",
     },
 });
