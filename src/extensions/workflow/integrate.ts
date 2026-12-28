@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { git } from "../../shared/git.ts";
 import type { Run } from "../../shared/git.ts";
+import { escapeLine } from "../../shared/text.ts";
 import { CAUTIOUS } from "../../shared/worktrees.ts";
 import { readText, writeText } from "./documents.ts";
 import type { Repository } from "./worktree.ts";
@@ -24,6 +25,12 @@ export async function listBranches(run: Run, folder: string) {
 export function defaultTarget(branches: readonly string[], base: string | undefined, source: string) {
     return ["dev", base, "main", "master"].find((name) => name !== undefined && name !== source && branches.includes(name));
 }
+
+// Files named in a question; the rest are counted.
+const SHOWN = 10;
+
+export const listFiles = (files: readonly string[]) =>
+    [...files.slice(0, SHOWN).map((file) => `  ${escapeLine(file)}`), ...(files.length > SHOWN ? [`  … +${files.length - SHOWN}`] : [])].join("\n");
 
 const entries = (output: string) => output.split("\0").filter((entry) => /^.. /.test(entry));
 

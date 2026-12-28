@@ -8,6 +8,8 @@ import type { Language } from "../../shared/language.ts";
 import { TASK_STATUSES, completedCount, describe } from "../../shared/tasks.ts";
 import type { TaskStatus } from "../../shared/tasks.ts";
 import { escapeLine, escapeText } from "../../shared/text.ts";
+import { ensureIdentity } from "../../shared/repository.ts";
+import { repositoryTexts } from "../../shared/offerRepository.ts";
 import { SUBAGENT_TOOL } from "../../shared/subagents.ts";
 import { START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
 import type { WorkDetails } from "../../shared/work.ts";
@@ -21,6 +23,7 @@ import { outOfTurn } from "./gate.ts";
 import { riskyPaths, verdictSinceEdits } from "./risk.ts";
 import { startReview } from "../../shared/review.ts";
 import { FOLDER, documentPath, readText, writeText } from "./documents.ts";
+import { commitAll, listFiles, uncommitted } from "./integrate.ts";
 import { branchOf, createWorktree, readRepository, rootOf, taken, worktreePath } from "./worktree.ts";
 import { texts } from "./texts.ts";
 
@@ -170,18 +173,44 @@ export function startWorkTool(options: WorkToolOptions) {
                 ...(dev === "failed" ? [texts().dev.failed] : []),
                 ...(noBranch ? [noBranch] : hereFirst ? [t.suggestHere] : []),
                 ...(canBranch ? [t.folder(escapeLine(worktreePath(repository, name)))] : []),
-                ...(canBranch && repository.uncommitted > 0 ? [t.uncommitted(repository.uncommitted)] : []),
             ].join("\n\n");
             options.asks?.();
             const places = !elsewhere ? [here] : hereFirst ? [here, elsewhere] : [elsewhere, here];
             const answer = await ask(question, [...places, t.cancel]);
-            const commits = answer && answer !== t.cancel && repository ? await ask(t.commits, [t.eachTask, t.whenAsked]) : t.whenAsked;
-            if (!answer || answer === t.cancel || !commits) {
+            if (!answer || answer === t.cancel) {
                 // Includes Esc. The agent stops and the user says what they want.
                 return stop();
             }
-
             const branched = answer === elsewhere;
+
+            // A new worktree does not get what is not committed: the user says what to do with it.
+            const pending = branched ? await uncommitted(options.run, root) : [];
+            let commitFirst = false;
+            if (pending.length > 0) {
+                const handled = await ask(`${t.pending(pending.length)}\n${listFiles(pending)}`, [t.commitFirst, t.without, t.cancel]);
+                if (!handled || handled === t.cancel) {
+                    return stop();
+                }
+                commitFirst = handled === t.commitFirst;
+            }
+
+            const commits = repository ? await ask(t.commits, [t.eachTask, t.whenAsked]) : t.whenAsked;
+            if (!commits) {
+                return stop();
+            }
+            // Once everything is answered, so that cancelling leaves no commit behind.
+            if (commitFirst) {
+                const identity = repositoryTexts().identity;
+                const known = await ensureIdentity(options.run, root, (what) => ctx.ui.input(identity[what], ""));
+                if (!known || !(await commitAll(options.run, root, t.commitMessage(title)))) {
+                    ctx.ui.notify(t.commitFailed, "error");
+                    return {
+                        ...reply("git could not commit the pending changes, so no worktree was created. Stop and wait for the user."),
+                        terminate: true,
+                    };
+                }
+            }
+
             const folder = branched ? await createWorktree(options.run, repository!, name) : root;
             // From here on, what changes is to be reviewed, committed or not.
             if (repository) {
@@ -202,6 +231,11 @@ export function startWorkTool(options: WorkToolOptions) {
             const note =
                 `Task document: ${path}. ${eachTask ? COMMITS.each : COMMITS.asked}` +
                 (dev === "moved" ? " The user moved to the branch dev: read again what differs from what you saw." : "") +
+                (commitFirst ? " The user had the pending changes committed first: they are in the new branch." : "") +
+                (pending.length > 0 && !commitFirst
+                    ? ` The user left ${pending.length} uncommitted files in ${root}, out of the new branch: do not ` +
+                      "copy them or bring them yourself."
+                    : "") +
                 (plan ? " It holds the approved plan, and its tasks are the plan's steps." : "");
             if (branched) {
                 options.move({ folder: sameFolderIn(root, ctx.cwd, folder), branch: branchOf(name), title, details });

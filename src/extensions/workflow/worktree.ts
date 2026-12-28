@@ -1,5 +1,5 @@
-import { existsSync, realpathSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { git } from "../../shared/git.ts";
 import type { Run } from "../../shared/git.ts";
 import { CAUTIOUS, listCopies, worktreesFolder } from "../../shared/worktrees.ts";
@@ -7,7 +7,7 @@ import type { Copy } from "../../shared/worktrees.ts";
 import { listWorks } from "./documents.ts";
 import type { Work } from "./documents.ts";
 
-// Git's working copies: one per large task, next to the project.
+// Git's working copies: one per large task, inside the project, in `.qode/worktrees/`.
 
 // Creating a worktree copies the whole project.
 const CREATING = 120_000;
@@ -19,8 +19,6 @@ export interface Repository {
     branch?: string;
     // Whether there is a commit to branch from.
     hasCommits: boolean;
-    // Files changed and not committed, which a new worktree does not get.
-    uncommitted: number;
     // The main one first.
     copies: Copy[];
 }
@@ -31,11 +29,7 @@ export async function readRepository(run: Run, folder: string): Promise<Reposito
     if (!root) {
         return undefined;
     }
-    const [copies, status, head] = await Promise.all([
-        listCopies(run, folder),
-        read("status", "--porcelain", "-z", "--untracked-files=normal"),
-        read("rev-parse", "--verify", "--quiet", "HEAD"),
-    ]);
+    const [copies, head] = await Promise.all([listCopies(run, folder), read("rev-parse", "--verify", "--quiet", "HEAD")]);
     const real = realpathSync(root);
     const branch = copies.find(({ path }) => path === real)?.branch;
     return {
@@ -43,7 +37,6 @@ export async function readRepository(run: Run, folder: string): Promise<Reposito
         main: copies[0]?.path ?? real,
         ...(branch && { branch }),
         hasCommits: head !== undefined,
-        uncommitted: (status ?? "").split("\0").filter((entry) => /^.. /.test(entry)).length,
         copies,
     };
 }
@@ -70,11 +63,29 @@ export async function taken(run: Run, repository: Repository, name: string) {
     return existsSync(path) ? `${path} already exists: choose another name.` : undefined;
 }
 
+const EXCLUDED = "/.qode/worktrees/";
+
+// In the repository's own exclude file, not in `.gitignore`: nothing of the user's changes, and
+// without it the next `git add` would take the worktree as a repository inside the project.
+async function excludeWorktrees(run: Run, folder: string) {
+    const shared = (await git(run, folder, [...CAUTIOUS, "rev-parse", "--git-common-dir"]))?.replace(/\r?\n$/, "");
+    if (!shared) {
+        throw new Error("git rev-parse --git-common-dir failed.");
+    }
+    const file = join(resolve(folder, shared), "info", "exclude");
+    const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+    if (!text.split(/\r?\n/).includes(EXCLUDED)) {
+        mkdirSync(dirname(file), { recursive: true });
+        appendFileSync(file, `${text === "" || text.endsWith("\n") ? "" : "\n"}${EXCLUDED}\n`);
+    }
+}
+
 // The new worktree, on a new branch from the current commit. It runs the repository's hooks, like
 // any checkout: the user asked for it.
 export async function createWorktree(run: Run, repository: Repository, name: string) {
     const path = worktreePath(repository, name);
     const args = ["worktree", "add", "-b", branchOf(name), path, "HEAD"];
+    await excludeWorktrees(run, repository.root);
     if ((await git(run, repository.root, args, CREATING)) === undefined) {
         throw new Error(`git ${args.join(" ")} failed.`);
     }

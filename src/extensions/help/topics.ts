@@ -193,9 +193,10 @@ export const TOPICS: readonly Topic[] = [
             "approved plan, the user's requirements in their words, the tasks with the evidence of each one done, the risk " +
             "and a log; the TASKS panel follows it, one step at a time: qode refuses completing several " +
             "steps at once or one that was not in progress. When opening it, qode asks whether to create the " +
-            "branch feat/<name> in its own worktree (the folder <project>-worktrees/<name>, next to the " +
-            "project, where the conversation moves) or to work here, and whether to commit after each " +
-            "task. Uncommitted changes do not go to a new worktree. /qode:work lists the documents of " +
+            "branch feat/<name> in its own worktree (the folder .qode/worktrees/<name> inside the " +
+            "project, which git does not see, where the conversation moves) or to work here, and whether " +
+            "to commit after each task. A new worktree starts from the last commit: with files not " +
+            "committed, qode lists them and asks to commit them first or to leave them out. /qode:work lists the documents of " +
             "every worktree, opens them and continues them, and null says so on opening qode.cli if one " +
             "is unfinished. The branch is only merged and the worktree removed when the user asks. " +
             "Documents are written in the user's language, or in English (fewer tokens) with " +

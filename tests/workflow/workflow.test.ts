@@ -112,7 +112,6 @@ test("a damaged setting is not overwritten", async (t) => {
 test("while the conversation moves to a worktree, every other call is blocked", async (t) => {
     const { handlers, tools } = open(t);
     const { folder, git } = createRepository(t);
-    t.after(() => rmSync(`${folder}-worktrees`, { recursive: true, force: true }));
     git("commit", "-qm", "x", "--allow-empty");
     const call = () => handlers.get("tool_call")!({ toolName: "write", input: {} });
     assert.equal(call(), undefined);

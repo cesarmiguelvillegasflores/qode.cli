@@ -49,10 +49,10 @@ qode.cli pasa solo a modo plan, también si estabas en manual. El plan dice qué
 
 Después, antes de cambiar nada, te pregunta dos cosas:
 
-1. **Dónde trabajar.** En una rama nueva, `feat/<nombre>`, con su propia carpeta junto al proyecto (`<proyecto>-worktrees/<nombre>`), o aquí mismo. Con la rama, la conversación se muda sola a esa carpeta, y lo demás que tengas queda como estaba.
+1. **Dónde trabajar.** En una rama nueva, `feat/<nombre>`, con su propia carpeta dentro del proyecto (`.qode/worktrees/<nombre>`), o aquí mismo. Con la rama, la conversación se muda sola a esa carpeta. Tu carpeta sigue en la rama en la que estaba, y git no ve la nueva.
 2. **Cuándo hacer commit.** Al terminar cada tarea, o solo cuando lo pidas.
 
-Los cambios sin confirmar se quedan donde están: no pasan a la carpeta nueva. Si las instrucciones de tu proyecto dicen trabajar en una sola rama, trabajar aquí sale primero, pero la rama nueva se ofrece igualmente. Sin git, sin commits o con una conversación sin guardar, solo puede trabajar aquí, y dice por qué. En una carpeta nueva vuelve a pedir los [permisos que guardaste](modos-y-permisos.md) para el proyecto, porque es otra carpeta.
+La carpeta nueva parte del último commit. Si tienes archivos sin commit, qode.cli los enumera y pregunta: **hacer commit antes**, para que la rama nueva los tenga, o **crear el worktree sin ellos**, y se quedan donde están. Si las instrucciones de tu proyecto dicen trabajar en una sola rama, trabajar aquí sale primero, pero la rama nueva se ofrece igualmente. Sin git, sin commits o con una conversación sin guardar, solo puede trabajar aquí, y dice por qué. En una carpeta nueva vuelve a pedir los [permisos que guardaste](modos-y-permisos.md) para el proyecto, porque es otra carpeta.
 
 El agente hace un paso cada vez: no puede completar varios de golpe ni uno que no había empezado, así que el panel de tareas avanza a la vez que el trabajo.
 

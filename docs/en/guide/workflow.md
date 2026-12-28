@@ -49,10 +49,10 @@ qode.cli goes to plan mode by itself, also if you were in manual mode. The plan 
 
 Then, before changing anything, it asks you two things:
 
-1. **Where to work.** A new branch, `feat/<name>`, in its own folder next to the project (`<project>-worktrees/<name>`), or right here. With the branch, the conversation moves to that folder by itself, and your other work is left as it was.
+1. **Where to work.** A new branch, `feat/<name>`, in its own folder inside the project (`.qode/worktrees/<name>`), or right here. With the branch, the conversation moves to that folder by itself. Your folder stays on the branch it was on, and git does not see the new one.
 2. **When to commit.** After each task, or only when you ask.
 
-Changes you have not committed stay where they are: they do not go to the new folder. If your project's instructions say to work on one branch, working here comes first, but the new branch is still offered. Without git, without commits or with a conversation that is not saved, it can only work here, and says why. In a new folder the [permissions you saved](modes-and-permissions.md) for the project are asked again, because it is another folder.
+The new folder starts from the last commit. If you have files that are not committed, qode.cli lists them and asks: **commit them first**, so that the new branch has them, or **create the worktree without them**, and they stay where they are. If your project's instructions say to work on one branch, working here comes first, but the new branch is still offered. Without git, without commits or with a conversation that is not saved, it can only work here, and says why. In a new folder the [permissions you saved](modes-and-permissions.md) for the project are asked again, because it is another folder.
 
 The agent does one step at a time: it cannot complete several at once or one it had not started, so the tasks panel advances as the work does.
 

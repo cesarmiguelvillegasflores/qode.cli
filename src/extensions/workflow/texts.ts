@@ -32,8 +32,12 @@ export const texts = createTexts({
         start: {
             question: (title: string) => `Large task: ${title}`,
             folder: (path: string) => `A branch keeps it apart, in its own folder: ${path}`,
-            uncommitted: (count: number) =>
-                `${count} uncommitted ${count === 1 ? "change stays" : "changes stay"} here and ${count === 1 ? "does" : "do"} not go to the new folder.`,
+            pending: (count: number) =>
+                `${count} uncommitted ${count === 1 ? "file" : "files"}. The new worktree starts from the last commit:`,
+            commitFirst: "Commit them first and create the worktree",
+            without: "Create the worktree without them",
+            commitMessage: (title: string) => `Save pending changes before: ${title}`,
+            commitFailed: "git couldn't commit the pending changes: no worktree was created.",
             branch: (name: string) => `Create the branch ${name} and work there`,
             here: "Work here",
             hereOn: (branch: string) => `Work here, on ${branch}`,
@@ -149,10 +153,12 @@ export const texts = createTexts({
         start: {
             question: (title) => `Tarea grande: ${title}`,
             folder: (path) => `Una rama la mantiene aparte, en su propia carpeta: ${path}`,
-            uncommitted: (count) =>
-                count === 1
-                    ? "1 cambio sin confirmar se queda aquí y no pasa a la carpeta nueva."
-                    : `${count} cambios sin confirmar se quedan aquí y no pasan a la carpeta nueva.`,
+            pending: (count) =>
+                `${count === 1 ? "1 archivo sin commit" : `${count} archivos sin commit`}. El worktree nuevo parte del último commit:`,
+            commitFirst: "Hacer commit y crear el worktree",
+            without: "Crear el worktree sin esos cambios",
+            commitMessage: (title) => `Guardar cambios pendientes antes de: ${title}`,
+            commitFailed: "git no pudo hacer commit de los cambios pendientes: no se creó el worktree.",
             branch: (name) => `Crear la rama ${name} y trabajar allí`,
             here: "Trabajar aquí",
             hereOn: (branch) => `Trabajar aquí, en ${branch}`,

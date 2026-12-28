@@ -1,4 +1,4 @@
-<!-- translation of odd/skills/qode-large-task/SKILL.md 3358e24c0346 -->
+<!-- translation of odd/skills/qode-large-task/SKILL.md a3eac8a8a25b -->
 ---
 name: qode-large-task
 description: El flujo completo de una tarea grande (una función nueva, una migración, varias partes), con su documento en odd/tasks/, su rama, commits, pruebas y cómo retomarla. Se lee antes de empezar o continuar una.
@@ -13,7 +13,7 @@ Una tarea grande lleva un documento, `odd/tasks/<nombre>.md`, para poder continu
 `qode_size_task` dijo que es grande, y qode pasó a modo plan. Hasta que el plan esté aprobado y el documento abierto no se puede cambiar nada: con leer y comandos de solo lectura basta.
 
 - Lee los archivos de contexto del proyecto y el código que toca la tarea. Averigua cómo se comprueba (scripts del paquete, Makefile, CI). Si la tarea es amplia, envía exploradores (`qode_subagent`), una pregunta concreta cada uno.
-- Ejecuta `git status` si es un repositorio. Un worktree nuevo parte del último commit: si la tarea se apoya en cambios sin confirmar, dilo antes de abrirla y recomienda hacer commit de ellos o trabajar aquí. Nunca hagas tú ese commit por tu cuenta.
+- Ejecuta `git status` si es un repositorio. Un worktree nuevo parte del último commit. Si hay cambios sin confirmar, `qode_start_work` pregunta al usuario si hacer commit de ellos antes: nunca hagas tú ese commit ni los copies al worktree.
 - Fija el alcance con el usuario antes de escribir ningún plan. Haz para ti la lista de lo que el pedido deja abierto y cambia lo que va a recibir: qué hace y qué deja fuera, qué contiene cada cosa, quién la usa, dónde viven los datos, qué aspecto tiene, dónde se ejecuta. Pregúntalo con `ask_user`, una pregunta por decisión, la más importante primero, cada una con la opción más pequeña primero. Sus respuestas pueden abrir otras: sigue preguntando hasta que no quede ninguna. No rellenes ninguna con lo que una aplicación así suele tener: así es como un pedido pequeño acaba sobreconstruido.
 - No preguntes por lo que solo afecta a cómo lo construyes (nombres de archivos, estructura interna): decídelo.
 
@@ -35,7 +35,7 @@ Llama a `qode_start_work` una vez, antes del primer cambio:
 - `requirements` y `tasks`: los del paso 2. Con un plan aprobado, sus pasos son las tareas.
 - `worktree`: false si las instrucciones del proyecto dicen que se trabaje en la rama actual. Solo pone primero la opción de trabajar aquí: al usuario se le ofrece igualmente la rama y decide.
 
-El usuario elige entre una rama nueva en su propio worktree y trabajar aquí, y cuándo hacer commit. Si cancela, para y espera. Si la herramienta dice que la conversación se está mudando, para: seguirás en la carpeta nueva.
+El usuario elige entre una rama nueva en su propio worktree y trabajar aquí, qué hacer con los cambios sin confirmar y cuándo hacer commit. Si cancela, para y espera. Si la herramienta dice que la conversación se está mudando, para: seguirás en la carpeta nueva.
 
 En modo plan la herramienta no está hasta que se aprueba el plan. Sin interfaz no hay herramienta: escribe tú `odd/tasks/<nombre>.md`, con la forma que se muestra abajo.
 

@@ -13,7 +13,7 @@ import { carryReview, forgetReview, pendingFiles } from "../../shared/review.ts"
 import { escapeLine } from "../../shared/text.ts";
 import { readBase, readDocument } from "./document.ts";
 import { FOLDER, readText } from "./documents.ts";
-import { commitAll, defaultTarget, ignoredFiles, keepDocument, listBranches, merge, removeWorktree, uncommitted } from "./integrate.ts";
+import { commitAll, defaultTarget, ignoredFiles, keepDocument, listBranches, listFiles, merge, removeWorktree, uncommitted } from "./integrate.ts";
 import { copySession, sessionIn, switchTo } from "./sessions.ts";
 import { branchOf, readRepository } from "./worktree.ts";
 import { texts } from "./texts.ts";
@@ -31,9 +31,6 @@ export interface FinishedDetails {
     branch: string;
 }
 
-// Files named in a question; the rest are counted.
-const SHOWN = 10;
-
 export interface Finishing {
     pi: ExtensionAPI;
     run: Run;
@@ -41,9 +38,6 @@ export interface Finishing {
     // The agent goes on with this work: offer all this again when it is done.
     again: (name: string) => void;
 }
-
-const list = (files: readonly string[]) =>
-    [...files.slice(0, SHOWN).map((file) => `  ${escapeLine(file)}`), ...(files.length > SHOWN ? [`  … +${files.length - SHOWN}`] : [])].join("\n");
 
 // Whether the branch of that work is open in the folder of the conversation.
 export async function isFinishingHere(run: Run, folder: string, name: string) {
@@ -112,7 +106,7 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
     }
 
     const changed = await uncommitted(run, copy.path);
-    if (changed.length > 0 && (await ask(`${t.uncommitted}\n${list(changed)}`, [t.commit, t.cancel])) !== t.commit) {
+    if (changed.length > 0 && (await ask(`${t.uncommitted}\n${listFiles(changed)}`, [t.commit, t.cancel])) !== t.commit) {
         return;
     }
     // A commit and a merge commit need it.
@@ -149,7 +143,7 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
     await carryReview(run, copy.path, chosen);
 
     const ignored = await ignoredFiles(run, copy.path);
-    const warning = ignored.length > 0 ? `\n\n${t.ignored}\n${list(ignored)}` : "";
+    const warning = ignored.length > 0 ? `\n\n${t.ignored}\n${listFiles(ignored)}` : "";
     // What was not seen stays listed in the target, but this is the moment to see it here.
     const unseen = (await pendingFiles(run, copy.path)).filter(({ path }) => !path.startsWith(`${FOLDER}/`)).length;
     const pending = unseen > 0 ? `\n\n${t.unreviewed(unseen, safe)}` : "";

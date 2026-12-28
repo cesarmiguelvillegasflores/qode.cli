@@ -6,6 +6,11 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ## [Sin publicar]
 
+### Cambiado
+
+- El worktree de una tarea grande se crea dentro del proyecto, en `.qode/worktrees/`, que se le indica a git que ignore. Los creados antes, junto al proyecto, siguen funcionando.
+- Con archivos sin commit, una tarea grande los enumera y pregunta si hacer commit antes de crear su worktree o dejarlos fuera.
+
 ## [0.7.0] - 2026-12-27
 
 ### Añadido

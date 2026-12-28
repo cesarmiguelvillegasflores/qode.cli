@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
@@ -21,7 +22,6 @@ const params = {
 function prepare(t: TestContext, answers: ((options: string[]) => string | undefined)[] = [], saved = true, suggestsDev = false) {
     const repository = createRepository(t);
     const { folder, git } = repository;
-    t.after(() => rmSync(`${folder}-worktrees`, { recursive: true, force: true }));
     writeFileSync(join(folder, "a.txt"), "a\n");
     git("add", ".");
     git("commit", "-qm", "x");
@@ -76,10 +76,59 @@ test("a branch and worktree are created with the document, and the conversation 
     const result = await start();
     assert.deepEqual(asked[0]!.options, ["Create the branch feat/csv and work there", `Work here, on ${readHead(folder)}`, "Cancel"]);
     assert.equal(result.terminate, true);
-    const worktree = join(`${folder}-worktrees`, "csv");
+    const worktree = join(folder, ".qode", "worktrees", "csv");
     assert.equal(moves[0]!.folder, worktree);
     assert.match(readFileSync(join(worktree, "odd", "tasks", "csv.md"), "utf8"), /- Branch: feat\/csv\n- Commits: after each task/);
     assert.deepEqual(current()!.tasks.map(({ title }) => title), params.tasks);
+});
+
+// A repository with an identity of its own, as git needs to commit, and a file not committed.
+function prepareDirty(t: TestContext, answers: ((options: string[]) => string | undefined)[]) {
+    const project = prepare(t, answers);
+    const git = (...args: string[]) => String(execFileSync("git", args, { cwd: project.folder })).trim();
+    git("config", "user.name", "Ana");
+    git("config", "user.email", "ana@example.com");
+    git("config", "commit.gpgsign", "false");
+    writeFileSync(join(project.folder, "app.js"), "app\n");
+    const worktree = join(project.folder, ".qode", "worktrees", "csv");
+    return { ...project, git, worktree };
+}
+
+test("with changes not committed it says which, and commits them before the worktree", async (t) => {
+    const { git, worktree, start, asked } = prepareDirty(t, [first, first, first]);
+    const result = await start();
+
+    assert.match(asked[1]!.title, /^1 uncommitted file[^]*\n  app\.js$/);
+    assert.deepEqual(asked[1]!.options, ["Commit them first and create the worktree", "Create the worktree without them", "Cancel"]);
+    assert.equal(git("log", "-1", "--format=%s"), "Save pending changes before: Export to CSV");
+    assert.equal(git("status", "--porcelain"), "");
+    assert.ok(existsSync(join(worktree, "app.js")));
+    assert.match(result.content[0].text, /committed first/);
+});
+
+test("the worktree can be created without them, and the model is told not to bring them", async (t) => {
+    const { git, worktree, start } = prepareDirty(t, [first, second, first]);
+    const result = await start();
+
+    assert.equal(git("log", "-1", "--format=%s"), "x");
+    assert.equal(git("status", "--porcelain"), "?? app.js");
+    assert.ok(!existsSync(join(worktree, "app.js")));
+    assert.match(result.content[0].text, /left 1 uncommitted files[^]*do not copy them/);
+});
+
+test("cancelling after asking to commit leaves no commit and no worktree", async (t) => {
+    for (const answers of [[first, () => "Cancel"], [first, first, () => undefined]]) {
+        const { git, worktree, start } = prepareDirty(t, answers);
+        await start();
+        assert.equal(git("log", "-1", "--format=%s"), "x");
+        assert.ok(!existsSync(worktree));
+    }
+});
+
+test("working here asks nothing about them", async (t) => {
+    const { start, asked } = prepareDirty(t, [second, second]);
+    await start();
+    assert.equal(asked.length, 2);
 });
 
 test("working here only writes the document, which update_work keeps", async (t) => {

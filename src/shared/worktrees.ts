@@ -40,9 +40,15 @@ export async function topOf(run: Run, folder: string) {
     return root ? realpathSync(root) : undefined;
 }
 
-// Where qode puts the worktrees it creates: next to the project.
+// Where qode puts the worktrees it creates: inside the project, out of git's sight (see
+// `createWorktree()`).
 export function worktreesFolder(main: string) {
-    return join(dirname(main), `${basename(main)}-worktrees`);
+    return join(main, ".qode", "worktrees");
+}
+
+// Also where it put them before, next to the project: theirs are still its own.
+export function worktreesFolders(main: string) {
+    return [worktreesFolder(main), join(dirname(main), `${basename(main)}-worktrees`)];
 }
 
 // The same subfolder in another working copy, or its root if it is not there.

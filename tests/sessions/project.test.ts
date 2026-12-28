@@ -83,6 +83,14 @@ test("those of a deleted worktree stay, unless a copy was already brought out", 
     assert.deepEqual(await list(folder), [["back", undefined], ["old", "old"], ["here", undefined]]);
 });
 
+test("those of a deleted worktree inside the project are found too", async (t) => {
+    const { folder, session, list } = prepare(t);
+    session("here", folder, 1);
+    session("old", join(folder, ".qode", "worktrees", "old"), 2);
+
+    assert.deepEqual(await list(folder), [["old", "old"], ["here", undefined]]);
+});
+
 test("they are found where pi keeps them by default", async (t) => {
     const { folder, session } = prepare(t);
     const agent = realpathSync(mkdtempSync(join(tmpdir(), "qode-agent-")));

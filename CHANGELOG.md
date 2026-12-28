@@ -6,6 +6,11 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+
+- The worktree of a large task is made inside the project, in `.qode/worktrees/`, which git is told to ignore. The ones made before, next to the project, keep working.
+- With files that are not committed, a large task lists them and asks whether to commit them before creating its worktree or to leave them out.
+
 ## [0.7.0] - 2026-12-27
 
 ### Added
