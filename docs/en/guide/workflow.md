@@ -65,9 +65,17 @@ With the last step of a task in its own branch, qode.cli asks what to do:
 - **Integrate into another branch**, chosen from a list.
 - **Leave it as it is:** you can integrate it later from `/qode:work`.
 
-Integrating makes one merge commit, so the whole task can be reverted at once. It asks before committing what is left, does nothing over uncommitted changes in the destination, and takes back a merge with conflicts, offering that the agent solve them in the task's branch. It never pushes. Afterwards you can delete the worktree and the branch: the conversation moves back and the task document is kept.
+You can also ask for it in the chat, for one task or several ("integrate the worktrees into dev"): qode.cli does it, asking you as above, and the agent never merges by itself.
+
+Integrating makes one merge commit, so the whole task can be reverted at once. It asks before committing what is left and takes back a merge with conflicts, offering that the agent solve them in the task's branch. It does nothing over uncommitted changes in the destination, or over files there that are not in git and the branch brings too: it says which ones, also to the agent. If they are identical to the branch's, it offers to replace them. It never pushes. Afterwards you can delete the worktree and the branch: the conversation moves back and the task document is kept.
 
 If the worktree still has [files to review](changes.md#to-review-and-reviewed), it says how many before deleting it, and offers to review them first. They stay in the list of the branch you integrated into.
+
+## Passing to production
+
+`dev` is where the work is tried; `main` keeps what can go to production. Nothing reaches `main` until you say so: choose **Pass dev to main** in `/qode:work`, or ask for it in the chat. qode.cli shows the commits that would go and, once you confirm, merges them without moving your folder, which stays on `dev`. It never pushes, and what is not committed does not go.
+
+If `main` has something that `dev` does not, such as an urgent fix made there, qode.cli first brings it into `dev`, so you can try it before passing again. Integrating a task straight into `main` warns that it skips `dev`.
 
 ## The task document
 

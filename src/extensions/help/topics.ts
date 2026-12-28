@@ -198,7 +198,11 @@ export const TOPICS: readonly Topic[] = [
             "to commit after each task. A new worktree starts from the last commit: with files not " +
             "committed, qode lists them and asks to commit them first or to leave them out. /qode:work lists the documents of " +
             "every worktree, opens them and continues them, and null says so on opening qode.cli if one " +
-            "is unfinished. The branch is only merged and the worktree removed when the user asks. " +
+            "is unfinished. The branch is only merged and the worktree removed when the user asks: when the " +
+            "task is done, from /qode:work, or in the chat (the agent calls a tool and qode itself asks and " +
+            "merges). It says which files stop a merge. dev keeps the work being tried and main what can go " +
+            "to production: passing dev to main happens only when asked (/qode:work, or the chat), shows the " +
+            "commits first, leaves the user's folder on dev and never pushes. " +
             "Documents are written in the user's language, or in English (fewer tokens) with " +
             "/qode:workflow docs en. It writes the test first when there are tests and the behavior is " +
             "clear, reproduces a bug before fixing it, verifies before saying it is done, and ends each " +

@@ -6,6 +6,15 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- Integrating tasks can be asked for in the chat, one or several: qode.cli asks and merges, and the agent does not merge by itself.
+- Passing `dev` to `main`, from `/qode:work` or the chat: it shows the commits first and never happens on its own.
+
+### Fixed
+
+- An integration that does not go through says why and which files are in the way, also to the agent. Files that are not in git but identical to the branch's can be replaced.
+
 ### Changed
 
 - The worktree of a large task is made inside the project, in `.qode/worktrees/`, which git is told to ignore. The ones made before, next to the project, keep working.

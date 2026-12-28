@@ -1,5 +1,5 @@
 // Large work with its task document, `odd/tasks/<name>.md`: the `workflow` extension writes it,
-// `tasks` shows its tasks and `permissions` classifies the two tools. The names carry "qode_" so
+// `tasks` shows its tasks and `permissions` classifies the tools. The names carry "qode_" so
 // that no other extension's tool is taken for one of these.
 
 import type { Task } from "./tasks.ts";
@@ -7,6 +7,7 @@ import type { Task } from "./tasks.ts";
 export const SIZE_TOOL = "qode_size_task";
 export const START_WORK_TOOL = "qode_start_work";
 export const UPDATE_WORK_TOOL = "qode_update_work";
+export const INTEGRATE_WORK_TOOL = "qode_integrate_work";
 
 // The type of the message with which a work is resumed.
 export const WORK_MESSAGE = "qode-work";

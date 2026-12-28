@@ -47,6 +47,10 @@ function prepare(t: TestContext) {
 
 // Runs what is offered at the end of the task, from the main folder, picking by number.
 async function finish(folder: string, ...picks: number[]) {
+    return finishWith({}, folder, ...picks);
+}
+
+async function finishWith(options: { into?: string }, folder: string, ...picks: number[]) {
     const asked: { title: string; choices: string[] }[] = [];
     const notices: string[] = [];
     const ctx = {
@@ -60,9 +64,18 @@ async function finish(folder: string, ...picks: number[]) {
             input: async () => undefined,
         },
     };
-    const pi = { events: { emit() {} }, sendUserMessage() {} };
-    await finishWork({ pi: pi as never, run: execute, ctx: ctx as never, again: () => {} }, "cart");
-    return { asked, notices };
+    const said: string[] = [];
+    const told: string[] = [];
+    const pi = {
+        events: { emit() {} },
+        sendUserMessage() {},
+        sendMessage: (message: { content: string; details: { said?: string } }) => {
+            told.push(message.content);
+            if (message.details.said) said.push(message.details.said);
+        },
+    };
+    await finishWork({ pi: pi as never, run: execute, ctx: ctx as never, again: () => {}, ...options }, "cart");
+    return { asked, notices, said, told };
 }
 
 test("dev comes first as the target, then the branch it started from", () => {
@@ -99,7 +112,7 @@ test("not over uncommitted changes of the target", async (t) => {
     const { folder, commit, merged } = prepare(t);
     commit();
     writeFileSync(join(folder, "a.txt"), "mine\n");
-    assert.deepEqual(await merged(), { kind: "dirty", folder });
+    assert.deepEqual(await merged(), { kind: "dirty", folder, files: ["a.txt"] });
     assert.equal(existsSync(join(folder, "cart.txt")), false);
 });
 
@@ -185,4 +198,61 @@ test("with files not reviewed yet, it says so before deleting and offers to revi
     assert.deepEqual(asked.at(-1)!.choices, ["Review them first", "Delete them", "Keep them"]);
     assert.ok(notices.some((notice) => notice.includes("/qode:work")));
     assert.ok(existsSync(worktree));
+});
+
+// The case that stopped a merge: the files of the task were still loose in the project.
+test("files not in git that the branch brings are replaced only if told to", async (t) => {
+    const { folder, read, commit, merged } = prepare(t);
+    commit();
+    writeFileSync(join(folder, "cart.txt"), "cart\n");
+    assert.deepEqual(await merged(), { kind: "untracked", folder, same: ["cart.txt"], different: [] });
+
+    const { asked, said, told } = await finish(folder, 1, 1);
+    assert.match(asked[1]!.title, /are the same as those coming into dev:\n  cart\.txt/);
+    assert.match(said[0]!, /Not integrated into dev[^]*cart\.txt/);
+    assert.match(told[0]!, /could not integrate feat\/cart into dev[^]*cart\.txt[^]*Do not delete/);
+    assert.equal(read("log", "-1", "--format=%s"), "x");
+
+    await finish(folder, 1, 0, 1);
+    assert.equal(read("show", "dev:cart.txt"), "cart");
+    assert.equal(read("status", "--porcelain", "--untracked-files=no"), "");
+});
+
+test("one with other content is not touched", async (t) => {
+    const { folder, read, commit } = prepare(t);
+    commit();
+    writeFileSync(join(folder, "cart.txt"), "mine\n");
+
+    const { asked, said } = await finish(folder, 1);
+    assert.equal(asked.length, 1);
+    assert.match(said[0]!, /cart\.txt/);
+    assert.equal(readFileSync(join(folder, "cart.txt"), "utf8"), "mine\n");
+    assert.equal(read("log", "-1", "--format=%s"), "x");
+});
+
+test("the replaced files come back if the merge does not finish", async (t) => {
+    const { folder, worktree, git, commit, merged } = prepare(t);
+    writeFileSync(join(worktree, "a.txt"), "theirs\n");
+    commit();
+    writeFileSync(join(folder, "a.txt"), "ours\n");
+    git("commit", "-qam", "ours");
+    writeFileSync(join(folder, "cart.txt"), "cart\n");
+
+    assert.deepEqual(await merge(execute, (await readRepository(execute, folder))!, "feat/cart", "dev", true), { kind: "conflict" });
+    assert.equal(readFileSync(join(folder, "cart.txt"), "utf8"), "cart\n");
+    assert.ok(await merged());
+});
+
+test("integrating a task straight into main says that it skips dev", async (t) => {
+    const { folder, read, commit } = prepare(t);
+    commit();
+    const before = read("rev-parse", "main");
+
+    const { asked } = await finishWith({ into: "main" }, folder, 1, 1);
+    assert.equal(asked[0]!.choices[1], "Integrate into main");
+    assert.deepEqual(asked[1]!.choices, ["Integrate into it anyway", "Cancel"]);
+    assert.equal(read("rev-parse", "main"), before);
+
+    await finishWith({ into: "main" }, folder, 1, 0, 1);
+    assert.equal(read("show", "main:cart.txt"), "cart");
 });

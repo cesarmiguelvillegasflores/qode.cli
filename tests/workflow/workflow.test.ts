@@ -131,6 +131,20 @@ test("while the conversation moves to a worktree, every other call is blocked", 
     assert.equal(call().block, true);
 });
 
+test("what the user asked to integrate is done when the turn ends, and nothing else runs meanwhile", async (t) => {
+    const { handlers, tools, sent } = open(t);
+    const { folder, git } = createRepository(t);
+    git("symbolic-ref", "HEAD", "refs/heads/main");
+    git("commit", "-qm", "x", "--allow-empty");
+    git("branch", "dev");
+
+    await tools.get("qode_integrate_work").execute("1", { release: true }, undefined, undefined, { cwd: folder, hasUI: true });
+    assert.equal(handlers.get("tool_call")!({ toolName: "bash", input: { command: "git merge dev" } }).block, true);
+    handlers.get("agent_settled")!();
+    assert.deepEqual(sent, ["/qode:work release:"]);
+    assert.equal(handlers.get("tool_call")!({ toolName: "read", input: {} }), undefined);
+});
+
 // A conversation with an interface, as pi starts it.
 function converse(t: TestContext) {
     const opened = open(t);

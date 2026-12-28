@@ -7,13 +7,16 @@ import { REPOSITORY_EVENT, processRun } from "../../shared/git.ts";
 import type { Run } from "../../shared/git.ts";
 import { repositoryTexts } from "../../shared/offerRepository.ts";
 import { ensureIdentity } from "../../shared/repository.ts";
+import { completedCount } from "../../shared/tasks.ts";
+import { INTEGRATE_WORK_TOOL } from "../../shared/work.ts";
 import { SHOW_CHANGES_EVENT } from "../../shared/files.ts";
 import type { ShowChangesNotice } from "../../shared/files.ts";
 import { carryReview, forgetReview, pendingFiles } from "../../shared/review.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { readBase, readDocument } from "./document.ts";
-import { FOLDER, readText } from "./documents.ts";
-import { commitAll, defaultTarget, ignoredFiles, keepDocument, listBranches, listFiles, merge, removeWorktree, uncommitted } from "./integrate.ts";
+import { FOLDER, isDone, readText } from "./documents.ts";
+import { commitAll, defaultTarget, ignoredFiles, keepDocument, listBranches, listFiles, removeWorktree, uncommitted } from "./integrate.ts";
+import { mergeAsking, report } from "./merging.ts";
 import { copySession, sessionIn, switchTo } from "./sessions.ts";
 import { branchOf, readRepository } from "./worktree.ts";
 import { texts } from "./texts.ts";
@@ -27,7 +30,9 @@ export const FINISHED_MESSAGE = "qode:finished";
 export interface FinishedDetails {
     target: string;
     removed: boolean;
-    folder: string;
+    // Where the conversation moved to, if it did.
+    folder?: string;
+    // The branch of that folder; if it did not move, the integrated one.
     branch: string;
 }
 
@@ -37,6 +42,9 @@ export interface Finishing {
     ctx: ExtensionCommandContext;
     // The agent goes on with this work: offer all this again when it is done.
     again: (name: string) => void;
+    // The branch the user named, and the works still to integrate after this one.
+    into?: string | undefined;
+    rest?: readonly string[];
 }
 
 // Whether the branch of that work is open in the folder of the conversation.
@@ -45,7 +53,9 @@ export async function isFinishingHere(run: Run, folder: string, name: string) {
     return repository?.copies.some(({ path, branch }) => branch === branchOf(name) && path === repository.root) === true;
 }
 
-export async function finishWork({ pi, run, ctx, again }: Finishing, name: string) {
+// Returns whether another work can be offered after it: not if the conversation moved to another
+// session or the agent has something to do.
+export async function finishWork({ pi, run, ctx, again, into: wanted, rest = [] }: Finishing, name: string): Promise<boolean> {
     const t = texts().finish;
     const repository = await readRepository(run, ctx.cwd);
     const source = branchOf(name);
@@ -53,11 +63,12 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
     const text = copy && readText(copy.path, name);
     if (!repository || !copy || text === undefined) {
         ctx.ui.notify(t.noBranch, "info");
-        return;
+        return true;
     }
-    const title = readDocument(text).title || name;
+    const document = readDocument(text);
+    const title = document.title || name;
     const branches = (await listBranches(run, copy.path)).filter((branch) => branch !== source);
-    const target = defaultTarget(branches, readBase(text), source);
+    const target = wanted !== undefined && branches.includes(wanted) ? wanted : defaultTarget(branches, readBase(text), source);
     const ask = (question: string, choices: string[]) => {
         pi.events.emit(ASK_EVENT, undefined);
         return ctx.ui.select(question, choices, { blockedKind: "question" });
@@ -65,7 +76,12 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
     const here = repository.root === copy.path;
 
     // The agent works in the worktree: if the conversation is elsewhere, it goes there first.
-    async function tell(message: string) {
+    async function tell(request: string) {
+        const message =
+            rest.length === 0
+                ? request
+                : `${request}\nThe user also asked to integrate ${rest.join(", ")}: when this is done, call ` +
+                  `${INTEGRATE_WORK_TOOL} for them.`;
         if (here) {
             again(name);
             pi.sendUserMessage(message);
@@ -75,18 +91,22 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
     }
 
     const into = target === undefined ? undefined : t.into(escapeLine(target));
-    const answer = await ask(t.question(escapeLine(title), source), [
+    const question = isDone(document)
+        ? t.question(escapeLine(title), source)
+        : t.unfinished(escapeLine(title), texts().counter(completedCount(document.tasks), document.tasks.length), source);
+    const answer = await ask(question, [
         t.improve,
         ...(into ? [into] : []),
         ...(branches.length > 0 ? [t.intoOther] : []),
         t.leave,
     ]);
     if (answer === t.improve) {
-        const wanted = (await ctx.ui.input(t.improvePrompt, ""))?.trim();
-        if (wanted) {
-            await tell(wanted);
+        const improvement = (await ctx.ui.input(t.improvePrompt, ""))?.trim();
+        if (improvement) {
+            await tell(improvement);
+            return false;
         }
-        return;
+        return true;
     }
     let chosen = answer !== undefined && answer === into ? target : undefined;
     if (answer === t.intoOther) {
@@ -102,41 +122,44 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
         if (answer === t.leave) {
             ctx.ui.notify(t.later, "info");
         }
-        return;
+        return true;
+    }
+    // A task goes to dev first, to be tried there.
+    if ((chosen === "main" || chosen === "master") && branches.includes("dev")) {
+        if ((await ask(t.skipsDev(chosen), [t.anyway, t.cancel])) !== t.anyway) {
+            return true;
+        }
     }
 
     const changed = await uncommitted(run, copy.path);
     if (changed.length > 0 && (await ask(`${t.uncommitted}\n${listFiles(changed)}`, [t.commit, t.cancel])) !== t.commit) {
-        return;
+        return true;
     }
     // A commit and a merge commit need it.
     const identity = repositoryTexts().identity;
     if (!(await ensureIdentity(run, copy.path, (what) => ctx.ui.input(identity[what], "")))) {
-        return;
+        return true;
     }
     if (changed.length > 0 && !(await commitAll(run, copy.path, title))) {
-        ctx.ui.notify(t.commitFailed, "error");
-        return;
+        report(pi, t.commitFailed, `qode could not commit in ${copy.path}: ${source} was not integrated.`);
+        return true;
     }
-    const result = await merge(run, repository, source, chosen);
+    const result = await mergeAsking({ pi, run, ctx, ask, repository, source, target: chosen });
     const safe = escapeLine(chosen);
-    if (result.kind === "dirty") {
-        ctx.ui.notify(t.dirty(safe, escapeLine(abbreviateFolder(result.folder))), "warning");
-        return;
-    }
-    if (result.kind === "failed") {
-        ctx.ui.notify(t.failed(safe), "error");
-        return;
-    }
-    if (result.kind === "conflict") {
+    if (result === "conflict") {
         const resolve = t.resolve(source);
         if ((await ask(t.conflict(source, safe), [resolve, t.leave])) === resolve) {
             await tell(
                 `Merge the branch ${chosen} into this one (${source}), resolve the conflicts keeping what both ` +
                     `sides did, run what checks it and commit. Do not change ${chosen}.`,
             );
+            return false;
         }
-        return;
+        report(pi, t.conflict(source, safe), `${source} conflicts with ${chosen}: nothing changed, and the user left it so.`);
+        return true;
+    }
+    if (result !== "merged") {
+        return true;
     }
     pi.events.emit(REPOSITORY_EVENT, ctx.cwd);
     ctx.ui.notify(t.merged(safe), "info");
@@ -152,8 +175,16 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
         ctx.ui.notify(t.reviewThen, "info");
         pi.events.emit(SHOW_CHANGES_EVENT, {} satisfies ShowChangesNotice);
     }
+    const integrated = (more: string) =>
+        pi.sendMessage({
+            customType: FINISHED_MESSAGE,
+            content: `The branch ${source} was integrated into ${chosen}${more}`,
+            display: true,
+            details: { target: chosen, removed: false, branch: source } satisfies FinishedDetails,
+        });
     if (removing !== t.delete) {
-        return;
+        integrated(`. Its worktree, ${copy.path}, stays.`);
+        return true;
     }
     const open = (await readRepository(run, ctx.cwd))!.copies;
     const destination = open.find(({ branch, path }) => branch === chosen && path !== copy.path)?.path ?? repository.main;
@@ -165,7 +196,17 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
             await forgetReview(run, repository.main, source);
         }
         ctx.ui.notify(removed ? t.removed : t.notRemoved, "info");
-        return;
+        if (removed) {
+            pi.sendMessage({
+                customType: FINISHED_MESSAGE,
+                content: `The branch ${source} was integrated into ${chosen} and its worktree, ${copy.path}, deleted.`,
+                display: true,
+                details: { target: chosen, removed, branch: source } satisfies FinishedDetails,
+            });
+        } else {
+            integrated(`, but its worktree, ${copy.path}, could not be deleted.`);
+        }
+        return true;
     }
     // The conversation leaves the folder before it is deleted. What runs then is of the session
     // switched to: this one's `pi` no longer works. A conversation without messages has no file
@@ -188,6 +229,7 @@ export async function finishWork({ pi, run, ctx, again }: Finishing, name: strin
             details: { target: chosen, removed, folder: destination, branch } satisfies FinishedDetails,
         });
     });
+    return false;
 }
 
 export const drawFinished: MessageRenderer<FinishedDetails> = (message, _options, theme) => {
@@ -197,8 +239,8 @@ export const drawFinished: MessageRenderer<FinishedDetails> = (message, _options
     if (details) {
         const lines = [
             theme.fg("accent", theme.bold(t.finish.merged(escapeLine(details.target)))),
-            theme.fg("muted", details.removed ? t.finish.removed : t.finish.notRemoved),
-            theme.fg("muted", t.work.moved(escapeLine(details.folder), escapeLine(details.branch))),
+            theme.fg("muted", details.removed ? t.finish.removed : t.finish.kept(escapeLine(details.branch))),
+            ...(details.folder ? [theme.fg("muted", t.work.moved(escapeLine(details.folder), escapeLine(details.branch)))] : []),
         ];
         box.addChild(new Text(lines.join("\n"), 0, 0));
     }

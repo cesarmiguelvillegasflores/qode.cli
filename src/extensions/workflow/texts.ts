@@ -71,6 +71,8 @@ export const texts = createTexts({
         },
         finish: {
             question: (title: string, branch: string) => `Task done: ${title}\nBranch ${branch}. What now?`,
+            unfinished: (title: string, counter: string, branch: string) =>
+                `Task not finished (${counter}): ${title}\nBranch ${branch}. What now?`,
             improve: "Improve something",
             improvePrompt: "What should be improved?",
             into: (target: string) => `Integrate into ${target}`,
@@ -84,7 +86,15 @@ export const texts = createTexts({
             cancel: "Cancel",
             commitFailed: "git couldn't commit: nothing was integrated.",
             dirty: (target: string, folder: string) =>
-                `Not integrated: ${folder}, where ${target} is open, has uncommitted changes.`,
+                `Not integrated into ${target}: ${folder}, where it is open, has uncommitted changes:`,
+            identical: (folder: string, target: string) =>
+                `${folder} has files that are not in git and are the same as those coming into ${target}:`,
+            replace: "Replace them with those of the branch and integrate",
+            blocked: (target: string, folder: string) =>
+                `Not integrated into ${target}: in ${folder} these files are not in git and the branch brings others with their name. Commit them, move them or delete them, and integrate again:`,
+            skipsDev: (target: string) => `This goes straight into ${target}, without passing through dev. Go on?`,
+            anyway: "Integrate into it anyway",
+            kept: (branch: string) => `The worktree and the branch ${branch} stay.`,
             failed: (target: string) => `git couldn't integrate into ${target}. Nothing changed.`,
             conflict: (branch: string, target: string) => `${branch} conflicts with ${target}. Nothing changed.`,
             resolve: (branch: string) => `Let the agent resolve it on ${branch}`,
@@ -99,6 +109,22 @@ export const texts = createTexts({
             reviewThen: "When you are done, delete it from /qode:work → Integrate its branch.",
             removed: "Worktree and branch deleted.",
             notRemoved: "The worktree was not deleted: git found something in it that would be lost.",
+        },
+        release: {
+            option: (main: string) => `Pass dev to ${main}`,
+            noBranches: "Passing to production needs the branches dev and main.",
+            nothing: (main: string) => `${main} already has everything of dev.`,
+            behind: (main: string, count: number) =>
+                `${main} has ${count} ${count === 1 ? "commit" : "commits"} that dev does not. Bring ${count === 1 ? "it" : "them"} into dev first and try it there:`,
+            bring: (main: string) => `Bring ${main} into dev`,
+            brought: (main: string) => `${main} is now in dev. Try it there, and pass dev to ${main} again.`,
+            question: (main: string, count: number) =>
+                `Pass dev to ${main}? These ${count === 1 ? "is the commit" : `are the ${count} commits`} that would go:`,
+            left: (count: number) =>
+                `${count} uncommitted ${count === 1 ? "file does" : "files do"} not go.`,
+            pass: (main: string) => `Pass to ${main}`,
+            passed: (main: string, count: number) =>
+                `${count} ${count === 1 ? "commit" : "commits"} of dev passed to ${main}. Nothing was pushed.`,
         },
         work: {
             description: "Task documents: see them, open them and resume them",
@@ -191,6 +217,7 @@ export const texts = createTexts({
         },
         finish: {
             question: (title, branch) => `Tarea terminada: ${title}\nRama ${branch}. ¿Qué hacemos?`,
+            unfinished: (title, counter, branch) => `Tarea sin terminar (${counter}): ${title}\nRama ${branch}. ¿Qué hacemos?`,
             improve: "Mejorar algo",
             improvePrompt: "¿Qué hay que mejorar?",
             into: (target) => `Integrar en ${target}`,
@@ -203,7 +230,15 @@ export const texts = createTexts({
             commit: "Hacer commit e integrar",
             cancel: "Cancelar",
             commitFailed: "git no pudo hacer commit: no se integró nada.",
-            dirty: (target, folder) => `No se integró: ${folder}, donde está abierta ${target}, tiene cambios sin confirmar.`,
+            dirty: (target, folder) => `No se integró en ${target}: ${folder}, donde está abierta, tiene cambios sin confirmar:`,
+            identical: (folder, target) =>
+                `${folder} tiene archivos que no están en git y son iguales a los que entran en ${target}:`,
+            replace: "Reemplazarlos por los de la rama e integrar",
+            blocked: (target, folder) =>
+                `No se integró en ${target}: en ${folder} estos archivos no están en git y la rama trae otros con el mismo nombre. Haz commit de ellos, muévelos o bórralos, y vuelve a integrar:`,
+            skipsDev: (target) => `Esto va directo a ${target}, sin pasar por dev. ¿Seguimos?`,
+            anyway: "Integrarla ahí de todos modos",
+            kept: (branch) => `El worktree y la rama ${branch} se conservan.`,
             failed: (target) => `git no pudo integrar en ${target}. No cambió nada.`,
             conflict: (branch, target) => `${branch} tiene conflictos con ${target}. No cambió nada.`,
             resolve: (branch) => `Que el agente los resuelva en ${branch}`,
@@ -219,6 +254,27 @@ export const texts = createTexts({
             reviewThen: "Cuando termines, bórralo desde /qode:work → Integrar su rama.",
             removed: "Worktree y rama borrados.",
             notRemoved: "No se borró el worktree: git encontró algo en él que se perdería.",
+        },
+        release: {
+            option: (main) => `Pasar dev a ${main}`,
+            noBranches: "Para pasar a producción hacen falta las ramas dev y main.",
+            nothing: (main) => `${main} ya tiene todo lo de dev.`,
+            behind: (main, count) =>
+                count === 1
+                    ? `${main} tiene 1 commit que dev no. Tráelo primero a dev y pruébalo allí:`
+                    : `${main} tiene ${count} commits que dev no. Tráelos primero a dev y pruébalos allí:`,
+            bring: (main) => `Traer ${main} a dev`,
+            brought: (main) => `${main} ya está en dev. Pruébalo allí y vuelve a pasar dev a ${main}.`,
+            question: (main, count) =>
+                count === 1
+                    ? `¿Pasar dev a ${main}? Este es el commit que entraría:`
+                    : `¿Pasar dev a ${main}? Estos son los ${count} commits que entrarían:`,
+            left: (count) => (count === 1 ? "1 archivo sin commit no entra." : `${count} archivos sin commit no entran.`),
+            pass: (main) => `Pasar a ${main}`,
+            passed: (main, count) =>
+                count === 1
+                    ? `1 commit de dev pasó a ${main}. No se hizo push.`
+                    : `${count} commits de dev pasaron a ${main}. No se hizo push.`,
         },
         work: {
             description: "Documentos de tarea: verlos, abrirlos y retomarlos",

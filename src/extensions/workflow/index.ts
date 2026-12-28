@@ -12,9 +12,9 @@ import { SUBAGENT_TOOL } from "../../shared/subagents.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { CHAT_EVENT, ZONES_EVENT } from "../../shared/zones.ts";
 import type { ChatNotice, Zone, ZonesNotice } from "../../shared/zones.ts";
-import { SIZE_TOOL, START_WORK_TOOL, UPDATE_WORK_TOOL, WORK_EVENT, WORK_MESSAGE } from "../../shared/work.ts";
+import { INTEGRATE_WORK_TOOL, SIZE_TOOL, START_WORK_TOOL, UPDATE_WORK_TOOL, WORK_EVENT, WORK_MESSAGE } from "../../shared/work.ts";
 import type { WorkDetails, WorkNotice } from "../../shared/work.ts";
-import { COMMAND as WORK_COMMAND, FINISH, MOVE, workCommand } from "./command.ts";
+import { COMMAND as WORK_COMMAND, FINISH, INTEGRATE, MOVE, RELEASE, workCommand } from "./command.ts";
 import type { MessageDetails } from "./command.ts";
 import { isDone, isName } from "./documents.ts";
 import type { Work } from "./documents.ts";
@@ -25,13 +25,19 @@ import { SKILLS_FOLDER, readRules } from "./methodology.ts";
 import { Reminder } from "./reminder.ts";
 import { declineDev, devDeclined, documentLanguage, documentsInEnglish, saveDocumentsInEnglish, saveWorkflow, workflowEnabled } from "./setting.ts";
 import { sizeTaskTool } from "./size.ts";
+import { integrateWorkTool } from "./integrateTool.ts";
+import type { Integration } from "./integrateTool.ts";
+import { PROBLEM_MESSAGE, drawProblem } from "./merging.ts";
 import { startWorkTool, updateWorkTool } from "./tools.ts";
 import type { ApprovedPlan, Move } from "./tools.ts";
 import { listAllWorks, readRepository, rootOf } from "./worktree.ts";
 import { texts } from "./texts.ts";
 
 const COMMAND = "qode:workflow";
+// Those of a task document, whose results say which work the session is on.
 const TOOLS = [START_WORK_TOOL, UPDATE_WORK_TOOL];
+// The ones that need the user and are not there in plan mode.
+const WITH_USER = [...TOOLS, INTEGRATE_WORK_TOOL];
 
 // Where null's balloon comes out if null is not on screen: below the top bar.
 const NO_NULL: Zone = { id: "null", row: 0, col: 0, width: 1, height: 1 };
@@ -45,6 +51,8 @@ export function workflow(pi: ExtensionAPI) {
     // The document of this session's work, and the move to do when the turn ends.
     let current: string | undefined;
     let pending: Move | undefined;
+    // What the user asked to integrate, to do when the turn ends.
+    let integration: Integration | undefined;
     let unfinished = false;
     let inProgress = false;
     // A work done in this turn, or being improved after: its branch is offered when it ends.
@@ -81,8 +89,8 @@ export function workflow(pi: ExtensionAPI) {
     function activate() {
         const isOn = hasUI && workflowEnabled(path);
         const active = pi.getActiveTools();
-        const others = active.filter((name) => name !== SIZE_TOOL && !TOOLS.includes(name));
-        const wanted = [...others, ...(isOn ? [SIZE_TOOL] : []), ...(isOn && currentMode() !== "plan" ? TOOLS : [])];
+        const others = active.filter((name) => name !== SIZE_TOOL && !WITH_USER.includes(name));
+        const wanted = [...others, ...(isOn ? [SIZE_TOOL] : []), ...(isOn && currentMode() !== "plan" ? WITH_USER : [])];
         if (wanted.length !== active.length) {
             pi.setActiveTools(wanted);
         }
@@ -185,11 +193,15 @@ export function workflow(pi: ExtensionAPI) {
     pi.registerTool(sizeTaskTool(sized));
     pi.registerTool(startWorkTool(tools));
     pi.registerTool(updateWorkTool(tools));
+    pi.registerTool(integrateWorkTool({ run: tools.run, integrate: (asked) => (integration = asked) }));
 
     pi.on("tool_call", (event) => {
         // Anything else asked for in the same reply would run in the folder that is being left.
         if (pending) {
             return { block: true, reason: "The conversation is moving to the worktree. Stop now and go on there." };
+        }
+        if (integration) {
+            return { block: true, reason: "qode is about to integrate. Stop now." };
         }
         // Without the tool (no interface, or left out with --tools) it cannot be asked for, and
         // plan mode changes nothing anyway.
@@ -223,6 +235,13 @@ export function workflow(pi: ExtensionAPI) {
         approved = undefined;
         if (pending) {
             pi.sendUserMessage(`/${WORK_COMMAND} ${MOVE}`, { expandPromptTemplates: true });
+        } else if (integration) {
+            // Asked for: not offered once more on top.
+            finished = undefined;
+            const asked = integration;
+            integration = undefined;
+            const what = asked.kind === "release" ? RELEASE : `${INTEGRATE}${asked.into ?? "-"} ${asked.names.join(" ")}`;
+            pi.sendUserMessage(`/${WORK_COMMAND} ${what}`, { expandPromptTemplates: true });
         } else if (finished && !unfinished && hasUI) {
             const done = finished;
             finished = undefined;
@@ -245,6 +264,7 @@ export function workflow(pi: ExtensionAPI) {
     };
     pi.registerMessageRenderer(WORK_MESSAGE, drawMessage);
     pi.registerMessageRenderer(FINISHED_MESSAGE, drawFinished);
+    pi.registerMessageRenderer(PROBLEM_MESSAGE, drawProblem);
 
     // null says that there is a work half done, once, when qode.cli is opened.
     pi.events.on(ZONES_EVENT, (data) => {
@@ -301,6 +321,7 @@ export function workflow(pi: ExtensionAPI) {
     pi.on("session_start", (event, ctx) => {
         hasUI = ctx.hasUI;
         pending = undefined;
+        integration = undefined;
         approved = undefined;
         finished = undefined;
         request = newRequest();

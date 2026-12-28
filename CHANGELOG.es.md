@@ -6,6 +6,15 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 ## [Sin publicar]
 
+### Añadido
+
+- La integración de tareas se puede pedir en el chat, una o varias: qode.cli pregunta y fusiona, y el agente no fusiona por su cuenta.
+- Pasar `dev` a `main`, desde `/qode:work` o el chat: muestra antes los commits y nunca ocurre solo.
+
+### Corregido
+
+- Una integración que no se completa dice por qué y qué archivos estorban, también al agente. Los archivos que no están en git pero son idénticos a los de la rama se pueden reemplazar.
+
 ### Cambiado
 
 - El worktree de una tarea grande se crea dentro del proyecto, en `.qode/worktrees/`, que se le indica a git que ignore. Los creados antes, junto al proyecto, siguen funcionando.

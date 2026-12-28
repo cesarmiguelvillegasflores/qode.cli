@@ -65,9 +65,17 @@ Con el último paso de una tarea en su propia rama, qode.cli pregunta qué hacer
 - **Integrar en otra rama**, elegida de una lista.
 - **Dejarla así:** puedes integrarla después desde `/qode:work`.
 
-Al integrar se hace un solo commit de integración, para poder revertir la tarea entera de una vez. Pregunta antes de confirmar lo que quede, no hace nada sobre cambios sin confirmar en el destino, y deshace una integración con conflictos, ofreciendo que el agente los resuelva en la rama de la tarea. Nunca hace push. Después puedes borrar el worktree y la rama: la conversación vuelve y el documento de la tarea se conserva.
+También puedes pedirlo en el chat, para una tarea o varias («integra los worktrees en dev»): lo hace qode.cli, preguntándote como arriba, y el agente nunca fusiona por su cuenta.
+
+Al integrar se hace un solo commit de integración, para poder revertir la tarea entera de una vez. Pregunta antes de confirmar lo que quede y deshace una integración con conflictos, ofreciendo que el agente los resuelva en la rama de la tarea. No hace nada sobre cambios sin confirmar en el destino, ni sobre archivos de allí que no están en git y la rama también trae: dice cuáles son, también al agente. Si son idénticos a los de la rama, ofrece reemplazarlos. Nunca hace push. Después puedes borrar el worktree y la rama: la conversación vuelve y el documento de la tarea se conserva.
 
 Si el worktree aún tiene [archivos por revisar](cambios.md#por-revisar-y-ya-revisado), dice cuántos antes de borrarlo y ofrece revisarlos primero. Siguen en la lista de la rama donde integraste.
+
+## Pasar a producción
+
+En `dev` se prueba el trabajo; `main` guarda lo que puede ir a producción. Nada llega a `main` hasta que tú lo digas: elige **Pasar dev a main** en `/qode:work`, o pídelo en el chat. qode.cli muestra los commits que entrarían y, cuando confirmas, los fusiona sin mover tu carpeta, que sigue en `dev`. Nunca hace push, y lo que no tiene commit no entra.
+
+Si `main` tiene algo que `dev` no, como un arreglo urgente hecho allí, qode.cli primero lo trae a `dev`, para que lo pruebes antes de volver a pasarlo. Integrar una tarea directamente en `main` avisa de que se salta `dev`.
 
 ## El documento de tarea
 

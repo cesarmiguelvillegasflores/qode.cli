@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { lstatSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { git } from "../../shared/git.ts";
@@ -59,7 +59,13 @@ export async function commitAll(run: Run, folder: string, message: string) {
     );
 }
 
-export type Merged = { kind: "merged" | "conflict" | "failed" } | { kind: "dirty"; folder: string };
+export type Merged =
+    | { kind: "merged" | "conflict" | "failed" }
+    // Uncommitted changes where the target is open.
+    | { kind: "dirty"; folder: string; files: string[] }
+    // Files that are not in git, there, where the branch brings its own: with the same content
+    // or with another.
+    | { kind: "untracked"; folder: string; same: string[]; different: string[] };
 
 // With a merge commit, so that the whole task can be reverted at once. A merge that does not
 // finish is taken back.
@@ -72,16 +78,66 @@ async function mergeIn(run: Run, folder: string, source: string): Promise<Merged
     return { kind: unmerged?.trim() ? "conflict" : "failed" };
 }
 
+const names = (output: string | undefined) => (output ?? "").split("\0").filter(Boolean);
+
+// The files not in git, in `folder`, that the merge would write over: git refuses to.
+async function inTheWay(run: Run, folder: string, source: string) {
+    const [others, added] = await Promise.all([
+        git(run, folder, [...CAUTIOUS, "ls-files", "--others", "--exclude-standard", "--full-name", "-z"], LONG),
+        git(run, folder, [...CAUTIOUS, "diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", "HEAD", source], LONG),
+    ]);
+    const incoming = new Set(names(added));
+    const same: string[] = [];
+    const different: string[] = [];
+    for (const file of names(others).filter((name) => incoming.has(name))) {
+        const [mine, theirs] = await Promise.all([
+            // A link would be compared by what it points to, which is not what git keeps.
+            lstatSync(join(folder, file)).isFile() ? git(run, folder, [...CAUTIOUS, "hash-object", "--", file]) : undefined,
+            git(run, folder, [...CAUTIOUS, "rev-parse", `${source}:${file}`]),
+        ]);
+        (mine !== undefined && mine === theirs ? same : different).push(file);
+    }
+    return { same, different };
+}
+
+// The merge brings those back; if it does not finish, they are put back as they were.
+async function mergeOver(run: Run, folder: string, source: string, same: readonly string[]) {
+    const kept = same.map((file) => {
+        const path = join(folder, file);
+        return { path, content: readFileSync(path), mode: lstatSync(path).mode };
+    });
+    kept.forEach(({ path }) => unlinkSync(path));
+    let result: Merged = { kind: "failed" };
+    try {
+        result = await mergeIn(run, folder, source);
+    } finally {
+        if (result.kind !== "merged") {
+            kept.forEach(({ path, content, mode }) => writeFileSync(path, content, { mode }));
+        }
+    }
+    return result;
+}
+
 // In the working copy where `target` is, if it has nothing uncommitted; if none has it, in one
-// made for the occasion, so that no folder of the user's changes branch.
-export async function merge(run: Run, repository: Repository, source: string, target: string): Promise<Merged> {
+// made for the occasion, so that no folder of the user's changes branch. With `replace`, the
+// files in the way that are the same as the branch's are not a reason to stop.
+export async function merge(run: Run, repository: Repository, source: string, target: string, replace = false): Promise<Merged> {
     const open = repository.copies.find(({ branch }) => branch === target);
     if (open) {
-        const changed = await git(run, open.path, [...CAUTIOUS, "status", "--porcelain", "--untracked-files=no"], LONG);
+        const folder = open.path;
+        const changed = await git(run, folder, [...CAUTIOUS, "status", "--porcelain", "-z", "--untracked-files=no"], LONG);
         if (changed === undefined) {
             return { kind: "failed" };
         }
-        return changed.trim() ? { kind: "dirty", folder: open.path } : mergeIn(run, open.path, source);
+        const files = entries(changed).map((entry) => entry.slice(3));
+        if (files.length > 0) {
+            return { kind: "dirty", folder, files };
+        }
+        const { same, different } = await inTheWay(run, folder, source);
+        if (different.length > 0 || (same.length > 0 && !replace)) {
+            return { kind: "untracked", folder, same, different };
+        }
+        return mergeOver(run, folder, source, same);
     }
     const temporary = mkdtempSync(join(tmpdir(), "qode-merge-"));
     try {
