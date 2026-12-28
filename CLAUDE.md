@@ -39,7 +39,7 @@ Each feature is a folder in `src/extensions/` (see `docs/adr/0001-organize-by-ex
 | `tasks/` (`update_todos`), `processes/` | `docs/architecture/tasks.md` |
 | `web/` (`qode_web_search`, `qode_web_fetch`) | `docs/architecture/web.md` |
 | `changes/` (Ctrl+R, null explaining), `repository/` (creating git), `editor/`, `lazygit/`, `src/shared/editor/`, `src/shared/changes.ts` | `docs/architecture/changes.md` |
-| `sidebar/` (STATS, SESSIONS, CHANGES, PROCESSES, TASKS), `sessions/` (and several open at once, `src/shared/live.ts`), `clear/`, `farewell/` | `docs/architecture/sidebar.md` |
+| `sidebar/` (STATS, CHANGES, PROCESSES, TASKS), `sessions/`, `clear/`, `farewell/` | `docs/architecture/sidebar.md` |
 | `startup/` (start card), `topbar/` (top bar, consumption, plan usage) | `docs/architecture/startup.md` |
 | `themes/`, `src/shared/roles.ts` | `docs/architecture/themes.md` |
 | `welcome/`, `help/` (lessons, questions), `src/shared/null/`, zones, `src/shared/transparency.ts` | `docs/architecture/null.md` |

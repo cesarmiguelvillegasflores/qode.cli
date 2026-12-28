@@ -10,12 +10,12 @@ import { ensureIdentity } from "../../shared/repository.ts";
 import { completedCount } from "../../shared/tasks.ts";
 import { INTEGRATE_WORK_TOOL } from "../../shared/work.ts";
 import { SHOW_CHANGES_EVENT } from "../../shared/files.ts";
-import { othersIn } from "../../shared/live.ts";
 import type { ShowChangesNotice } from "../../shared/files.ts";
 import { carryReview, forgetReview, pendingFiles } from "../../shared/review.ts";
 import { escapeLine } from "../../shared/text.ts";
 import { readBase, readDocument } from "./document.ts";
 import { FOLDER, isDone, readText } from "./documents.ts";
+import { isShared } from "./presence.ts";
 import { commitAll, defaultTarget, ignoredFiles, keepDocument, listBranches, listFiles, removeWorktree, uncommitted } from "./integrate.ts";
 import { mergeAsking, report } from "./merging.ts";
 import { copySession, sessionIn, switchTo } from "./sessions.ts";
@@ -133,7 +133,7 @@ export async function finishWork({ pi, run, ctx, again, into: wanted, rest = [] 
     }
 
     const changed = await uncommitted(run, copy.path);
-    const busy = othersIn(copy.path).length > 0 ? `\n\n${t.busy}` : "";
+    const busy = isShared(copy.path) ? `\n\n${t.busy}` : "";
     if (changed.length > 0 && (await ask(`${t.uncommitted}\n${listFiles(changed)}${busy}`, [t.commit, t.cancel])) !== t.commit) {
         return true;
     }
@@ -175,7 +175,7 @@ export async function finishWork({ pi, run, ctx, again, into: wanted, rest = [] 
             details: { target: chosen, removed: false, branch: source } satisfies FinishedDetails,
         });
     // Deleted under its feet, it could not go on.
-    if (othersIn(copy.path).length > 0) {
+    if (isShared(copy.path)) {
         ctx.ui.notify(t.occupied(source), "warning");
         integrated(`. Its worktree, ${copy.path}, stays: another session is open in it.`);
         return true;

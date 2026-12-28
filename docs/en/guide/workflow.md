@@ -71,6 +71,8 @@ Integrating makes one merge commit, so the whole task can be reverted at once. I
 
 If the worktree still has [files to review](changes.md#to-review-and-reviewed), it says how many before deleting it, and offers to review them first. They stay in the list of the branch you integrated into.
 
+To work on several tasks at once, open another qode.cli in another terminal: each large task goes in its own worktree. Before committing in a folder where another one is open, qode.cli says so, and it does not delete a worktree with one inside.
+
 ## Passing to production
 
 `dev` is where the work is tried; `main` keeps what can go to production. Nothing reaches `main` until you say so: choose **Pass dev to main** in `/qode:work`, or ask for it in the chat. qode.cli shows the commits that would go and, once you confirm, merges them without moving your folder, which stays on `dev`. It never pushes, and what is not committed does not go.

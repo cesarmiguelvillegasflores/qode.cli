@@ -1,8 +1,6 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Input, fuzzyFilter, getKeybindings, isKeyRepeat, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import type { Component, Focusable, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { markOf } from "../../shared/live.ts";
-import type { LiveState } from "../../shared/live.ts";
 import { SESSIONS_KEY } from "../../shared/shortcuts.ts";
 import type { Item } from "../../shared/rows.ts";
 import { frameLines, frameSide } from "../../shared/frame.ts";
@@ -19,7 +17,7 @@ const MARGIN = 3;
 // A longer branch is cut, so the title is still read.
 const BRANCH = 28;
 
-export type Selection = { kind: "session"; session: Session } | { kind: "new" } | { kind: "parallel" } | { kind: "all" };
+export type Selection = { kind: "session"; session: Session } | { kind: "new" } | { kind: "all" };
 
 interface Row extends Item {
     selectionMade: Selection;
@@ -28,8 +26,6 @@ interface Row extends Item {
 export interface Options {
     sessions: readonly Session[];
     now: number;
-    // What each one open in a terminal, this one included, is doing.
-    open?: ReadonlyMap<string, LiveState>;
     onChoose: (selectionMade: Selection) => void;
     // Saves the name; empty removes it. If it cannot, it says so and returns false.
     rename: (session: Session, name: string) => boolean;
@@ -68,7 +64,7 @@ export class View implements Component, Focusable {
             keysOf: () => [],
             beside: ({ selectionMade }) =>
                 selectionMade.kind === "session"
-                    ? this.circle(selectionMade.session) + theme.fg("dim", whereAndWhen(selectionMade.session, now))
+                    ? theme.fg("dim", whereAndWhen(selectionMade.session, now))
                     : selectionMade.kind === "all"
                       ? theme.fg("dim", "/resume")
                       : "",
@@ -133,15 +129,6 @@ export class View implements Component, Focusable {
         return this.renaming ? { handled: true } : this.menu.handleMouse(event);
     }
 
-    private circle({ id }: Session) {
-        const state = this.options.open?.get(id);
-        if (!state) {
-            return "";
-        }
-        const [sign, color] = markOf(state);
-        return `${this.options.theme.fg(color, sign)} `;
-    }
-
     private createRows(): Row[] {
         const t = texts();
         return [
@@ -151,7 +138,6 @@ export class View implements Component, Focusable {
                 title: escapeLine(sessionTitle(session.name, session.firstMessageText)) || t.noMessages,
             })),
             { selectionMade: { kind: "new" }, group: t.groups.more, title: t.new },
-            { selectionMade: { kind: "parallel" }, group: t.groups.more, title: t.parallel },
             { selectionMade: { kind: "all" }, group: t.groups.more, title: t.viewAll },
         ];
     }

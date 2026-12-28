@@ -71,6 +71,8 @@ Al integrar se hace un solo commit de integración, para poder revertir la tarea
 
 Si el worktree aún tiene [archivos por revisar](cambios.md#por-revisar-y-ya-revisado), dice cuántos antes de borrarlo y ofrece revisarlos primero. Siguen en la lista de la rama donde integraste.
 
+Para trabajar en varias tareas a la vez, abre otro qode.cli en otra terminal: cada tarea grande va en su propio worktree. Antes de hacer commit en una carpeta donde hay otro abierto, qode.cli lo advierte, y no borra un worktree con uno dentro.
+
 ## Pasar a producción
 
 En `dev` se prueba el trabajo; `main` guarda lo que puede ir a producción. Nada llega a `main` hasta que tú lo digas: elige **Pasar dev a main** en `/qode:work`, o pídelo en el chat. qode.cli muestra los commits que entrarían y, cuando confirmas, los fusiona sin mover tu carpeta, que sigue en `dev`. Nunca hace push, y lo que no tiene commit no entra.

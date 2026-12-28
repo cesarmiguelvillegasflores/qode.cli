@@ -22,6 +22,7 @@ import { FINISHED_MESSAGE, drawFinished } from "./finish.ts";
 import { isChange, isCommit, newRequest, refusal } from "./gate.ts";
 import type { Size } from "./gate.ts";
 import { SKILLS_FOLDER, readRules } from "./methodology.ts";
+import { presence } from "./presence.ts";
 import { Reminder } from "./reminder.ts";
 import { declineDev, devDeclined, documentLanguage, documentsInEnglish, saveDocumentsInEnglish, saveWorkflow, workflowEnabled } from "./setting.ts";
 import { sizeTaskTool } from "./size.ts";
@@ -46,6 +47,7 @@ const NO_NULL: Zone = { id: "null", row: 0, col: 0, width: 1, height: 1 };
 // request sized before anything changes, a task document for large work, with its branch and
 // worktree, and /qode:work to continue it.
 export function workflow(pi: ExtensionAPI) {
+    presence(pi);
     const path = settingsPath();
     const rules = readRules();
     // The document of this session's work, and the move to do when the turn ends.

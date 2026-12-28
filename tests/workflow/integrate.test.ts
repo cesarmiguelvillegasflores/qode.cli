@@ -10,6 +10,7 @@ import { writeText } from "../../src/extensions/workflow/documents.ts";
 import { finishWork } from "../../src/extensions/workflow/finish.ts";
 import { startReview } from "../../src/shared/review.ts";
 import { defaultTarget, merge } from "../../src/extensions/workflow/integrate.ts";
+import { savePresence } from "../../src/extensions/workflow/presence.ts";
 import { readRepository } from "../../src/extensions/workflow/worktree.ts";
 import { createRepository, execute } from "../shared/repository.ts";
 
@@ -157,6 +158,27 @@ test("keeping them leaves the worktree and the branch", async (t) => {
     const { folder, worktree, read, commit } = prepare(t);
     commit();
     await finish(folder, 1, 1);
+    assert.equal(existsSync(worktree), true);
+    assert.equal(read("show", "dev:cart.txt"), "cart");
+});
+
+test("a worktree with another qode open in it is not deleted", async (t) => {
+    const { folder, worktree, read, commit } = prepare(t);
+    commit();
+    const agentDir = mkdtempSync(join(tmpdir(), "qode-agent-"));
+    const previous = process.env["PI_CODING_AGENT_DIR"];
+    process.env["PI_CODING_AGENT_DIR"] = agentDir;
+    t.after(() => {
+        if (previous === undefined) delete process.env["PI_CODING_AGENT_DIR"];
+        else process.env["PI_CODING_AGENT_DIR"] = previous;
+        rmSync(agentDir, { recursive: true, force: true });
+    });
+    // The test runner: another process that is running.
+    savePresence({ pid: process.ppid, root: realpathSync(worktree) });
+
+    const { notices, told } = await finish(folder, 1);
+    assert.match(notices[1]!, /Another session is open in the worktree of feat\/cart/);
+    assert.match(told[0]!, /another session is open in it/);
     assert.equal(existsSync(worktree), true);
     assert.equal(read("show", "dev:cart.txt"), "cart");
 });

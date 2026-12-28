@@ -10,7 +10,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 - Integrating tasks can be asked for in the chat, one or several: qode.cli asks and merges, and the agent does not merge by itself.
 - Passing `dev` to `main`, from `/qode:work` or the chat: it shows the commits first and never happens on its own.
-- Several sessions at once: a SESSIONS panel shows what each open one is doing and which needs you. With tmux, `Alt+R` opens a new one in parallel and jumps between them.
+- With another qode open in the same folder, qode.cli warns before committing there and keeps its worktree.
 
 ### Fixed
 

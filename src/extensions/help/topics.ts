@@ -131,11 +131,6 @@ export const TOPICS: readonly Topic[] = [
         data:
             "A session is a saved conversation (a JSONL file under ~/.pi/agent/sessions/, grouped by " +
             "folder). /new starts an empty session; /resume opens a picker of earlier ones; Alt+R, /qode:sessions or a click on the session in the STATS panel (ESTADO in Spanish) opens this project's sessions, also those of its git worktrees with their branch, deleted ones included, where Enter opens one (moving to its folder, or to the main one if the worktree is gone) and Tab renames it; " +
-            "for several tasks at once, run one qode in each terminal: with two or more open, the SESSIONS panel " +
-            "(SESIONES) on the right shows each one with a circle, empty when idle, filled when working and in the " +
-            "warning color when it needs the user. 'New session in parallel' in Alt+R opens another one, in a new " +
-            "tmux window, and inside tmux a click on a session of the panel, or Enter on it in Alt+R, jumps to it; " +
-            "without tmux qode says where it is. An open session is never opened twice. " +
             "`qode --continue` reopens the latest one in the current folder. A session is a tree: " +
             "/tree lets the user go back to an earlier message and continue from there, creating a " +
             "branch, without losing the other path. /fork copies the history up to an earlier user " +
@@ -205,7 +200,8 @@ export const TOPICS: readonly Topic[] = [
             "every worktree, opens them and continues them, and null says so on opening qode.cli if one " +
             "is unfinished. The branch is only merged and the worktree removed when the user asks: when the " +
             "task is done, from /qode:work, or in the chat (the agent calls a tool and qode itself asks and " +
-            "merges). It says which files stop a merge. dev keeps the work being tried and main what can go " +
+            "merges). It says which files stop a merge. For several tasks at once the user opens one qode per terminal; qode warns before committing where " +
+            "another one is open and keeps a worktree that has one inside. dev keeps the work being tried and main what can go " +
             "to production: passing dev to main happens only when asked (/qode:work, or the chat), shows the " +
             "commits first, leaves the user's folder on dev and never pushes. " +
             "Documents are written in the user's language, or in English (fewer tokens) with " +

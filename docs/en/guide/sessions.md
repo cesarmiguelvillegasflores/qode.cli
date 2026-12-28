@@ -16,24 +16,6 @@ The panel lists the sessions of the whole project, also those of its [worktrees]
 
 Permissions given "for this session" and the mode do not pass to another one: every session starts in auto.
 
-## Several at once
-
-To work on several tasks at the same time, open one qode.cli for each. Every large task goes in its own [worktree](workflow.md), so they do not step on each other.
-
-With two or more sessions of the project open, the column on the right shows **SESSIONS**: each one with its branch, its title and a circle.
-
-| Circle | The session |
-|---|---|
-| `○` | has nothing to do |
-| `●` | is working |
-| `●` in the warning color | needs you: a permission, a question, or a turn that failed |
-
-The panel also has the key to see agents and subagents, `Alt+W`. It needs room: in a short terminal it gives way to the other panels, and `Alt+R` shows the same circles.
-
-**New session in parallel**, in `Alt+R`, opens another one in the project's main folder. Inside [tmux](https://github.com/tmux/tmux) it opens it in a new window, and clicking a session in the panel, or choosing it in `Alt+R`, takes you to it. Without tmux, and on Windows, qode.cli tells you where that session is or what to run. A session open elsewhere is never opened a second time.
-
-Before committing in a folder where another session is open, qode.cli says so, and it does not delete a worktree with a session in it.
-
 ## The farewell
 
 When you close qode.cli with `Ctrl+D`, null says goodbye with what you did (time, messages, tools, model, cost and tokens) and the command to resume the session.

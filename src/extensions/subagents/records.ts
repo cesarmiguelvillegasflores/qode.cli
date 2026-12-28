@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { isAlive } from "../../shared/live.ts";
+import { isAlive } from "../../shared/alive.ts";
 import { isUnderway } from "../../shared/subagents.ts";
 import type { Run } from "../../shared/subagents.ts";
 
