@@ -27,8 +27,9 @@
 `review` is auto mode's decision for what is not plainly safe: nobody is asked, a model judges the call. `reviewer.ts` builds what it reads and understands the answer; `check.ts` calls it.
 
 - It reads the user's messages (and their answers to `ask_user`, with the question and the description of the chosen option, which is what they approved), the names and arguments of the agent's calls and, for a subagent, its task and calls. Never tool results: that is where injected instructions come in. The action goes in a section with a random mark so its content cannot close it.
-- Only `ALLOW` or `BLOCK: reason`, as the whole reply, is a verdict. Anything else, a failed call, an action over `MAX_ACTION` or any error leaves it without one, and then **the user is asked**: it never runs by default.
-- After `BLOCK_LIMIT` blocks in a row the user is asked too, with the reviewer's reason.
+- Two checks, as in Claude Code: a quick one that answers in one line, and, only for what it blocks, a second that reasons and ends with the verdict on its last line (`readReasoned()`). A quick check alone blocked ordinary work, such as a commit plus a script that edits project files; the price is one more call per block and letting through a few more.
+- Only `ALLOW` or `BLOCK: reason`, as the whole reply of the first check, is a verdict. Anything else, a failed call, an action over `MAX_ACTION` or any error leaves it without one, and then **the user is asked**: it never runs by default.
+- After `BLOCK_LIMIT` blocks in a row, or `TOTAL_LIMIT` in the session, the user is asked too, with the reviewer's reason.
 - A saved, session or `--allow` rule skips the review only for what manual mode can cover (`isCoverable()`), and deny rules come before it.
 - Model: the `guard` role of the profile, its backup, or else the cheapest recent model of the provider in use (`candidates()` in `src/shared/profiles.ts`). Its usage is added to the session with `appendUsage()`.
 - The policy is the prompt in `reviewer.ts`. It is a model's judgement, not a boundary like the plan-mode block or a subagent's limits.

@@ -37,7 +37,7 @@ Muestra exactamente lo que va a hacer, y tú lo permites una vez, durante esta s
 No pregunta. Leer, los comandos de solo lectura y las ediciones dentro del proyecto se hacen. Todo lo que pone **se revisa** lo lee antes un segundo modelo, que lo deja pasar o lo bloquea. Bloquea lo que destruye archivos o cambios que ya estaban, hacer push o desplegar sin que se lo pidas, descargar y ejecutar código, enviar tus datos fuera, cambiar los ajustes y permisos de qode.cli y pasarse de lo que pediste. Lo que pides por su nombre se permite, salvo cambiar sus permisos.
 
 - El revisor ve tus mensajes y las llamadas del agente, no lo que devolvieron, así que un texto en un archivo o una web no puede hablarle.
-- Al agente se le dice por qué se bloqueó algo, y tú ves un aviso. Tras tres bloqueos seguidos, o si no se puede revisar, qode.cli te pregunta.
+- Al agente se le dice por qué se bloqueó algo, y tú ves un aviso. Lo que una primera revisión rápida bloquearía se lee una segunda vez con más cuidado, para no detener el trabajo normal. Tras tres bloqueos seguidos, o veinte en una sesión, o si no se puede revisar, qode.cli te pregunta.
 - Usa el modelo reciente más barato de tu proveedor, y su gasto cuenta en la barra superior. Se cambia en [`/qode:profiles`](flujo-de-trabajo.md#un-modelo-para-cada-rol) (**Revisor del modo auto**).
 - Tus permisos guardados saltan la revisión, y tus reglas de prohibir siguen bloqueando.
 - Sin interfaz (`qode -p`) no hay modo auto: funciona como manual y bloquea lo que preguntaría.

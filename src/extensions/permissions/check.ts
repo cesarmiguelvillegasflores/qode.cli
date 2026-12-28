@@ -3,7 +3,7 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { currentLanguage } from "../../shared/language.ts";
 import { candidates, effectiveProfile, findModel, projectOf, readProfiles } from "../../shared/profiles.ts";
 import { settingsPath } from "../../shared/settings.ts";
-import { historyOf, readVerdict, reviewRequest } from "./reviewer.ts";
+import { historyOf, readReasoned, readVerdict, reviewRequest } from "./reviewer.ts";
 import type { Action, Verdict } from "./reviewer.ts";
 
 // Asks the reviewer's model about one action.
@@ -42,38 +42,51 @@ export async function check(
         const registry = ctx.modelRegistry;
         const named = (key: string | undefined) => (key ? findModel(registry, key) : undefined);
         // Without one chosen, the cheapest recent model of the provider in use.
-        const first =
+        const chosen =
             named(choice?.model) ??
             (ctx.model && (candidates(registry.getAvailable(), ctx.model)[0] ?? ctx.model));
 
-        for (const model of [first, named(choice?.fallback)]) {
+        for (const model of [chosen, named(choice?.fallback)]) {
             if (!model || signal?.aborted) {
                 continue;
             }
-            const timeout = AbortSignal.timeout(WAITING);
-            const reply = await registry
-                .streamSimple(
-                    model,
-                    {
-                        systemPrompt: request.systemPrompt,
-                        messages: [{ role: "user", content: request.text, timestamp: Date.now() }],
-                    },
-                    {
-                        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-                        ...(choice?.thinking && choice.thinking !== "off" && { reasoning: choice.thinking }),
-                    },
-                )
-                .result();
-            pi.appendUsage({
-                kind: "auto-mode",
-                provider: reply.provider,
-                model: reply.model,
-                usage: reply.usage,
-                note: "auto mode check",
-            });
-            if (reply.stopReason !== "error" && reply.stopReason !== "aborted") {
-                return readVerdict(reply.content.map((part) => (part.type === "text" ? part.text : "")).join(""));
+            // The reply of one check; undefined if the model failed.
+            const read = async (systemPrompt: string) => {
+                const timeout = AbortSignal.timeout(WAITING);
+                const reply = await registry
+                    .streamSimple(
+                        model,
+                        {
+                            systemPrompt,
+                            messages: [{ role: "user", content: request.text, timestamp: Date.now() }],
+                        },
+                        {
+                            signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+                            ...(choice?.thinking && choice.thinking !== "off" && { reasoning: choice.thinking }),
+                        },
+                    )
+                    .result();
+                pi.appendUsage({
+                    kind: "auto-mode",
+                    provider: reply.provider,
+                    model: reply.model,
+                    usage: reply.usage,
+                    note: "auto mode check",
+                });
+                return reply.stopReason === "error" || reply.stopReason === "aborted"
+                    ? undefined
+                    : reply.content.map((part) => (part.type === "text" ? part.text : "")).join("");
+            };
+            const first = await read(request.systemPrompt);
+            if (first === undefined) {
+                continue;
             }
+            const verdict = readVerdict(first);
+            if (!verdict || verdict.allow) {
+                return verdict;
+            }
+            const second = await read(request.secondPrompt);
+            return second === undefined ? undefined : readReasoned(second);
         }
     } catch {
         // Without a verdict the user is asked.

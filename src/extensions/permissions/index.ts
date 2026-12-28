@@ -51,8 +51,9 @@ interface Memory {
     // write and edit share theirs.
     files: boolean;
     flag: ReturnType<typeof readFlag>;
-    // Actions auto mode has blocked in a row.
+    // Actions auto mode has blocked in a row, and in all.
     blocked: number;
+    total: number;
     // Set when the session starts.
     host?: Host;
 }
@@ -62,11 +63,14 @@ const emptyMemory = (): Memory => ({
     files: false,
     flag: readFlag(undefined),
     blocked: 0,
+    total: 0,
 });
 
 // After this many blocks in a row auto mode asks: the agent may be going round in circles, or
 // the reviewer be wrong.
 export const BLOCK_LIMIT = 3;
+// And after this many in the session, however far apart.
+export const TOTAL_LIMIT = 20;
 
 // The session has no limits of its own; a subagent has those of its kind.
 type Limits = Pick<GuardOptions, "announce" | "paths"> & Partial<Pick<GuardOptions, "access">>;
@@ -151,7 +155,11 @@ function guard(pi: ExtensionAPI, memory: () => Memory, limits: Limits) {
                 state.blocked = 0;
                 return;
             }
-            if (verdict && ++state.blocked < BLOCK_LIMIT) {
+            if (verdict) {
+                state.blocked++;
+                state.total++;
+            }
+            if (verdict && state.blocked < BLOCK_LIMIT && state.total < TOTAL_LIMIT) {
                 const reason = escapeLine(verdict.reason);
                 host.ctx.ui.notify(texts().autoBlocked(e.toolName, reason), "warning");
                 return { block: true, reason: texts().autoReason(reason) };
@@ -180,7 +188,9 @@ function guard(pi: ExtensionAPI, memory: () => Memory, limits: Limits) {
             announce("answered", e.toolName);
         }
         if (reviewed) {
-            memory().blocked = 0;
+            const state = memory();
+            state.blocked = 0;
+            state.total %= TOTAL_LIMIT;
         }
 
         const save = forever !== undefined && reply === forever;

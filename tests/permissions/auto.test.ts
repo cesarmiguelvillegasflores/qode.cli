@@ -5,7 +5,7 @@ import type { TestContext } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { setMode } from "../../src/shared/mode.ts";
 import { createPermissions } from "../../src/extensions/permissions/index.ts";
-import { MAX_ACTION, historyOf, readVerdict, reviewRequest } from "../../src/extensions/permissions/reviewer.ts";
+import { MAX_ACTION, historyOf, readReasoned, readVerdict, reviewRequest } from "../../src/extensions/permissions/reviewer.ts";
 import { createFolders } from "./folders.ts";
 
 afterEach(() => setMode("manual"));
@@ -98,7 +98,8 @@ test("what is plainly safe is not reviewed", async (t) => {
 
 test("what it blocks does not run, and after three in a row the user is asked", async (t) => {
     const { verdicts, dialogs, notes, callIt } = open(t);
-    verdicts.push("BLOCK: deletes files", "BLOCK: deletes files", "BLOCK: deletes files", "BLOCK: again");
+    // Each block takes both checks.
+    verdicts.push(...Array<string>(8).fill("BLOCK: deletes files"));
     assert.match(String(await callIt("bash", { command: "rm -rf src" })), /blocked this call: deletes files/);
     assert.notEqual(await callIt("bash", { command: "rm -rf src" }), true);
     assert.equal(dialogs.length, 0);
@@ -121,6 +122,34 @@ test("without a verdict the user is asked, and a permission skips the review onl
     verdicts.push("I think it is fine");
     assert.notEqual(await callIt("bash", { command: "git clean -fd" }, "Block"), true);
     assert.equal(dialogs.length, 2);
+});
+
+test("what the quick check blocks is read again, and that second reading decides", async (t) => {
+    const { verdicts, reviews, dialogs, callIt } = open(t);
+    verdicts.push("BLOCK: edits files", "It only edits files of the project.\n\n**ALLOW**");
+    assert.equal(await callIt("bash", { command: "rm -rf src" }), true);
+    assert.equal(reviews.length, 2);
+    // A second check without a verdict never lets it run.
+    verdicts.push("BLOCK: deletes files", "It is probably fine");
+    assert.notEqual(await callIt("bash", { command: "rm -rf src" }, "Block"), true);
+    assert.equal(dialogs.length, 1);
+});
+
+test("after twenty blocks in a session the user is asked, however far apart", async (t) => {
+    const { verdicts, dialogs, callIt } = open(t);
+    for (let block = 1; block <= 20; block++) {
+        verdicts.push("BLOCK: no", "BLOCK: no", "ALLOW");
+        await callIt("bash", { command: "rm -rf src" }, "Allow once");
+        assert.equal(dialogs.length, block < 20 ? 0 : 1);
+        await callIt("bash", { command: "npm run build" });
+    }
+});
+
+test("the second check's verdict is its last line", () => {
+    assert.deepEqual(readReasoned("It pushes.\nBLOCK: pushes unasked"), { allow: false, reason: "pushes unasked" });
+    for (const reply of ["ALLOW\nbut no", "so it is ALLOW", ""]) {
+        assert.equal(readReasoned(reply), undefined, reply);
+    }
 });
 
 test("only a reply as asked is a verdict", () => {

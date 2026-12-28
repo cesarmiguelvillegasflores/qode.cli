@@ -109,7 +109,7 @@ export const TOPICS: readonly Topic[] = [
             "asking: it blocks destroying what was there, pushing or deploying without being asked, downloading " +
             "and running code, sending data out, changing the agent's own settings and going beyond what was " +
             "asked. It sees the user's messages and the agent's calls, not their results. The model is told why " +
-            "it was blocked. After three blocks in a row, or if the check cannot be made, the user is asked. " +
+            "it was blocked. What a quick check would block is read a second time with more care. After three blocks in a row, or twenty in a session, or if the check cannot be made, the user is asked. " +
             "The check uses the cheapest recent model of the provider (the Auto mode check role of " +
             "/qode:profiles changes it) and its cost counts in the top bar. Saved and session permissions and " +
             "deny rules still apply. It can be wrong: it is not a sandbox. Without an interface there is no auto " +
