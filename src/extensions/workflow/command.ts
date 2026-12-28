@@ -8,10 +8,11 @@ import { WORK_MESSAGE } from "../../shared/work.ts";
 import type { WorkDetails } from "../../shared/work.ts";
 import { sameFolderIn } from "../../shared/worktrees.ts";
 import { FOLDER, isDone } from "./documents.ts";
-import { finishWork, isFinishingHere } from "./finish.ts";
+import { afterCheck, finishWork, isFinishingHere } from "./finish.ts";
 import { listBranches } from "./integrate.ts";
 import { productionBranch, releaseWork } from "./release.ts";
 import type { Work } from "./documents.ts";
+import type { Outcome } from "./verify.ts";
 import { copySession, sessionIn, switchTo } from "./sessions.ts";
 import type { Then } from "./sessions.ts";
 import type { Move } from "./tools.ts";
@@ -26,6 +27,8 @@ export const FINISH = "finish ";
 // What was asked in the conversation. With ":", which no task name can have.
 export const INTEGRATE = "integrate: ";
 export const RELEASE = "release:";
+// The agent said how the check of an integration went.
+export const CHECKED = "checked:";
 
 // What is kept with the message to draw it.
 export interface MessageDetails extends WorkDetails {
@@ -53,7 +56,13 @@ function message(details: MessageDetails, path: string) {
 const reasonOf = (error: unknown) => escapeLine(error instanceof Error ? error.message : String(error));
 
 // /qode:work: the task documents of every working copy, to open them or continue them.
-export function workCommand(pi: ExtensionAPI, run: Run, pending: () => Move | undefined, again: (name: string) => void) {
+export function workCommand(
+    pi: ExtensionAPI,
+    run: Run,
+    pending: () => Move | undefined,
+    again: (name: string) => void,
+    checked: () => Outcome | undefined,
+) {
     async function list(ctx: ExtensionCommandContext) {
         return listAllWorks(await readRepository(run, ctx.cwd), await rootOf(run, ctx.cwd));
     }
@@ -164,6 +173,13 @@ export function workCommand(pi: ExtensionAPI, run: Run, pending: () => Move | un
             }
             if (name.startsWith(INTEGRATE)) {
                 await integrate(name.slice(INTEGRATE.length), ctx);
+                return;
+            }
+            if (name === CHECKED) {
+                const outcome = checked();
+                if (outcome && (await afterCheck({ pi, run, ctx }, outcome)) && outcome.check.rest.length > 0) {
+                    await integrate(`${outcome.check.into ?? "-"} ${outcome.check.rest.join(" ")}`, ctx);
+                }
                 return;
             }
             if (name === RELEASE) {

@@ -200,7 +200,8 @@ export const TOPICS: readonly Topic[] = [
             "every worktree, opens them and continues them, and null says so on opening qode.cli if one " +
             "is unfinished. The branch is only merged and the worktree removed when the user asks: when the " +
             "task is done, from /qode:work, or in the chat (the agent calls a tool and qode itself asks and " +
-            "merges). It says which files stop a merge. For several tasks at once the user opens one qode per terminal; qode warns before committing where " +
+            "merges). It says which files stop a merge. After merging into a branch open in a folder (dev), the agent checks there that " +
+            "everything works; if it fails the user chooses to fix it or undo the merge. For several tasks at once the user opens one qode per terminal; qode warns before committing where " +
             "another one is open and keeps a worktree that has one inside. dev keeps the work being tried and main what can go " +
             "to production: passing dev to main happens only when asked (/qode:work, or the chat), shows the " +
             "commits first, leaves the user's folder on dev and never pushes. " +

@@ -7,7 +7,8 @@ import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { newDocument, readBase } from "../../src/extensions/workflow/document.ts";
 import { writeText } from "../../src/extensions/workflow/documents.ts";
-import { finishWork } from "../../src/extensions/workflow/finish.ts";
+import { afterCheck, finishWork } from "../../src/extensions/workflow/finish.ts";
+import type { Check } from "../../src/extensions/workflow/verify.ts";
 import { startReview } from "../../src/shared/review.ts";
 import { defaultTarget, merge } from "../../src/extensions/workflow/integrate.ts";
 import { savePresence } from "../../src/extensions/workflow/presence.ts";
@@ -51,7 +52,7 @@ async function finish(folder: string, ...picks: number[]) {
     return finishWith({}, folder, ...picks);
 }
 
-async function finishWith(options: { into?: string }, folder: string, ...picks: number[]) {
+async function finishWith(options: { into?: string; verifies?: boolean }, folder: string, ...picks: number[]) {
     const asked: { title: string; choices: string[] }[] = [];
     const notices: string[] = [];
     const ctx = {
@@ -67,16 +68,19 @@ async function finishWith(options: { into?: string }, folder: string, ...picks: 
     };
     const said: string[] = [];
     const told: string[] = [];
+    const checks: Check[] = [];
     const pi = {
         events: { emit() {} },
+        getActiveTools: () => (options.verifies ? ["qode_report_check"] : []),
         sendUserMessage() {},
-        sendMessage: (message: { content: string; details: { said?: string } }) => {
+        sendMessage: (message: { content: string; details: { said?: string } | Check }) => {
             told.push(message.content);
-            if (message.details.said) said.push(message.details.said);
+            if ("source" in message.details) checks.push(message.details as never);
+            if ("said" in message.details && message.details.said) said.push(message.details.said);
         },
     };
     await finishWork({ pi: pi as never, run: execute, ctx: ctx as never, again: () => {}, ...options }, "cart");
-    return { asked, notices, said, told };
+    return { asked, notices, said, told, checks, ctx, pi };
 }
 
 test("dev comes first as the target, then the branch it started from", () => {
@@ -200,7 +204,7 @@ test("from the worktree, the conversation moves out before it is deleted, and sa
             await withSession({ sendMessage: async (message: (typeof sent)[number]) => void sent.push(message) });
         },
     };
-    const pi = { events: { emit() {} }, sendUserMessage() {} };
+    const pi = { events: { emit() {} }, getActiveTools: () => [], sendUserMessage() {} };
     await finishWork({ pi: pi as never, run: execute, ctx: ctx as never, again: () => {} }, "cart");
 
     assert.equal(JSON.parse(readFileSync(switched!, "utf8")).cwd, folder);
@@ -277,4 +281,66 @@ test("integrating a task straight into main says that it skips dev", async (t) =
 
     await finishWith({ into: "main" }, folder, 1, 0, 1);
     assert.equal(read("show", "main:cart.txt"), "cart");
+});
+
+// Integrates into dev, open in the main folder, where the agent is then asked to check it.
+async function integrated(t: TestContext) {
+    const made = prepare(t);
+    made.commit();
+    const before = made.read("rev-parse", "dev");
+    const first = await finishWith({ verifies: true }, made.folder, 1);
+    return { ...made, before, first, check: first.checks[0]! };
+}
+
+const after = (first: Awaited<ReturnType<typeof finishWith>>, check: Check, passed: boolean) =>
+    afterCheck({ pi: first.pi as never, run: execute, ctx: first.ctx as never }, { check, passed, summary: "1 test fails" });
+
+test("after integrating, the agent is asked to check before anything is deleted", async (t) => {
+    const { worktree, before, read, first, check } = await integrated(t);
+    assert.equal(first.asked.length, 1);
+    assert.match(first.told[0]!, /Check that everything still works/);
+    assert.deepEqual([check.source, check.target, check.before, check.merge], ["feat/cart", "dev", before, read("rev-parse", "dev")]);
+    assert.equal(existsSync(worktree), true);
+});
+
+test("once the checks pass, it offers to delete the worktree", async (t) => {
+    const { folder, worktree, read, commit } = prepare(t);
+    commit();
+    const first = await finishWith({ verifies: true }, folder, 1);
+    first.ctx.ui.select = async (title: string, choices: string[]) => {
+        assert.match(title, /Delete the worktree/);
+        return choices.at(-2);
+    };
+    assert.equal(await after(first, first.checks[0]!, true), true);
+    assert.equal(existsSync(worktree), false);
+    assert.equal(read("show", "dev:cart.txt"), "cart");
+});
+
+test("if they fail, the integration can be undone, and the worktree stays", async (t) => {
+    const { worktree, before, read, first, check } = await integrated(t);
+    first.ctx.ui.select = async (title: string, choices: string[]) => {
+        assert.match(title, /checks fail on dev[\s\S]*1 test fails/);
+        return choices[1];
+    };
+    assert.equal(await after(first, check, false), false);
+    assert.equal(read("rev-parse", "dev"), before);
+    assert.equal(existsSync(worktree), true);
+    assert.match(first.said.at(-1)!, /Integration undone/);
+});
+
+test("it is not undone over later commits", async (t) => {
+    const { git, read, first, check } = await integrated(t);
+    git("commit", "-qm", "later", "--allow-empty");
+    const head = read("rev-parse", "dev");
+    first.ctx.ui.select = async (_title: string, choices: string[]) => choices[1];
+    await after(first, check, false);
+    assert.equal(read("rev-parse", "dev"), head);
+    assert.match(first.said.at(-1)!, /couldn't be undone safely/);
+});
+
+test("fixing it asks the agent to do it on the target", async (t) => {
+    const { first, check } = await integrated(t);
+    first.ctx.ui.select = async (_title: string, choices: string[]) => choices[0];
+    await after(first, check, false);
+    assert.match(first.told.at(-1)!, /fixed here, on dev: 1 test fails/);
 });

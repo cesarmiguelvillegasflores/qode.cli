@@ -9,6 +9,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 ### Added
 
 - Integrating tasks can be asked for in the chat, one or several: qode.cli asks and merges, and the agent does not merge by itself.
+- After integrating a task, the agent checks that `dev` still works; if it does not, fix it there or undo the integration.
 - Passing `dev` to `main`, from `/qode:work` or the chat: it shows the commits first and never happens on its own.
 - With another qode open in the same folder, qode.cli warns before committing there and keeps its worktree.
 

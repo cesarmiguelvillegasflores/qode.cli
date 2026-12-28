@@ -9,6 +9,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 ### Añadido
 
 - La integración de tareas se puede pedir en el chat, una o varias: qode.cli pregunta y fusiona, y el agente no fusiona por su cuenta.
+- Después de integrar una tarea, el agente comprueba que `dev` siga funcionando; si no, se arregla allí o se deshace la integración.
 - Pasar `dev` a `main`, desde `/qode:work` o el chat: muestra antes los commits y nunca ocurre solo.
 - Con otro qode abierto en la misma carpeta, qode.cli advierte antes de hacer commit allí y conserva su worktree.
 

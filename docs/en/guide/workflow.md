@@ -65,6 +65,8 @@ With the last step of a task in its own branch, qode.cli asks what to do:
 - **Integrate into another branch**, chosen from a list.
 - **Leave it as it is:** you can integrate it later from `/qode:work`.
 
+After integrating into a branch that is open in a folder, such as `dev`, the conversation moves there and the agent checks that everything still works together: it runs the project's tests or build, or reviews what the task changed. If all passes, qode.cli offers to delete the worktree. If something fails, you choose to have it fixed there or to undo the integration, which leaves the branch as it was. Several tasks are integrated and checked one at a time.
+
 You can also ask for it in the chat, for one task or several ("integrate the worktrees into dev"): qode.cli does it, asking you as above, and the agent never merges by itself.
 
 Integrating makes one merge commit, so the whole task can be reverted at once. It asks before committing what is left and takes back a merge with conflicts, offering that the agent solve them in the task's branch. It does nothing over uncommitted changes in the destination, or over files there that are not in git and the branch brings too: it says which ones, also to the agent. If they are identical to the branch's, it offers to replace them. It never pushes. Afterwards you can delete the worktree and the branch: the conversation moves back and the task document is kept.

@@ -3,22 +3,25 @@ import type { ExtensionAPI, ExtensionCommandContext, MessageRenderer } from "@ea
 import { Box, Text } from "@earendil-works/pi-tui";
 import { ASK_EVENT } from "../../shared/ask.ts";
 import { abbreviateFolder } from "../../shared/folder.ts";
-import { REPOSITORY_EVENT, processRun } from "../../shared/git.ts";
+import { REPOSITORY_EVENT, git, processRun } from "../../shared/git.ts";
 import type { Run } from "../../shared/git.ts";
 import { repositoryTexts } from "../../shared/offerRepository.ts";
 import { ensureIdentity } from "../../shared/repository.ts";
 import { completedCount } from "../../shared/tasks.ts";
-import { INTEGRATE_WORK_TOOL } from "../../shared/work.ts";
+import { INTEGRATE_WORK_TOOL, REPORT_CHECK_TOOL } from "../../shared/work.ts";
+import { CAUTIOUS } from "../../shared/worktrees.ts";
 import { SHOW_CHANGES_EVENT } from "../../shared/files.ts";
 import type { ShowChangesNotice } from "../../shared/files.ts";
 import { carryReview, forgetReview, pendingFiles } from "../../shared/review.ts";
-import { escapeLine } from "../../shared/text.ts";
+import { escapeLine, escapeText } from "../../shared/text.ts";
 import { readBase, readDocument } from "./document.ts";
 import { FOLDER, isDone, readText } from "./documents.ts";
 import { isShared } from "./presence.ts";
-import { commitAll, defaultTarget, ignoredFiles, keepDocument, listBranches, listFiles, removeWorktree, uncommitted } from "./integrate.ts";
+import { LONG, commitAll, defaultTarget, ignoredFiles, keepDocument, listBranches, listFiles, removeWorktree, uncommitted } from "./integrate.ts";
 import { mergeAsking, report } from "./merging.ts";
 import { copySession, sessionIn, switchTo } from "./sessions.ts";
+import { verifyMessage } from "./verify.ts";
+import type { Check, Outcome } from "./verify.ts";
 import { branchOf, readRepository } from "./worktree.ts";
 import { texts } from "./texts.ts";
 
@@ -48,6 +51,13 @@ export interface Finishing {
     rest?: readonly string[];
 }
 
+function asking(pi: ExtensionAPI, ctx: ExtensionCommandContext) {
+    return (question: string, choices: string[]) => {
+        pi.events.emit(ASK_EVENT, undefined);
+        return ctx.ui.select(question, choices, { blockedKind: "question" });
+    };
+}
+
 // Whether the branch of that work is open in the folder of the conversation.
 export async function isFinishingHere(run: Run, folder: string, name: string) {
     const repository = await readRepository(run, folder);
@@ -70,10 +80,7 @@ export async function finishWork({ pi, run, ctx, again, into: wanted, rest = [] 
     const title = document.title || name;
     const branches = (await listBranches(run, copy.path)).filter((branch) => branch !== source);
     const target = wanted !== undefined && branches.includes(wanted) ? wanted : defaultTarget(branches, readBase(text), source);
-    const ask = (question: string, choices: string[]) => {
-        pi.events.emit(ASK_EVENT, undefined);
-        return ctx.ui.select(question, choices, { blockedKind: "question" });
-    };
+    const ask = asking(pi, ctx);
     const here = repository.root === copy.path;
 
     // The agent works in the worktree: if the conversation is elsewhere, it goes there first.
@@ -146,6 +153,7 @@ export async function finishWork({ pi, run, ctx, again, into: wanted, rest = [] 
         report(pi, t.commitFailed, `qode could not commit in ${copy.path}: ${source} was not integrated.`);
         return true;
     }
+    const before = await commitOf(run, repository.main, chosen);
     const result = await mergeAsking({ pi, run, ctx, ask, repository, source, target: chosen });
     const safe = escapeLine(chosen);
     if (result === "conflict") {
@@ -167,24 +175,118 @@ export async function finishWork({ pi, run, ctx, again, into: wanted, rest = [] 
     ctx.ui.notify(t.merged(safe), "info");
     await carryReview(run, copy.path, chosen);
 
+    // Where the target is open the agent checks that it all works together, before anything is
+    // deleted. Not if it has no way to say how it went, or if nothing was merged.
+    const folder = repository.copies.find(({ branch, path }) => branch === chosen && path !== copy.path)?.path;
+    const after = await commitOf(run, repository.main, chosen);
+    if (folder && before && after && before !== after && pi.getActiveTools().includes(REPORT_CHECK_TOOL)) {
+        const check: Check = { name, title, source, target: chosen, folder, worktree: copy.path, before, merge: after, rest: [...rest], into: wanted };
+        if (repository.root === folder) {
+            pi.sendMessage(verifyMessage(check), { triggerTurn: true });
+        } else {
+            const session = here ? copyOrNew(ctx, folder, title) : await sessionIn(ctx, folder);
+            await switchTo(ctx, await session, (next) => next.sendMessage(verifyMessage(check), { triggerTurn: true }));
+        }
+        return false;
+    }
+    return offerRemoval({ pi, run, ctx, ask }, { name, title, source, target: chosen, main: repository.main, worktree: copy.path, here });
+}
+
+// The commit a branch is at.
+async function commitOf(run: Run, folder: string, branch: string) {
+    return (await git(run, folder, [...CAUTIOUS, "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]))?.trim();
+}
+
+// A copy of this conversation there. One without messages has no file to copy.
+async function copyOrNew(ctx: ExtensionCommandContext, folder: string, title: string) {
+    const file = ctx.sessionManager.getSessionFile();
+    return file && existsSync(file) ? copySession(ctx, folder, title) : sessionIn(ctx, folder);
+}
+
+export interface Checked {
+    pi: ExtensionAPI;
+    run: Run;
+    ctx: ExtensionCommandContext;
+}
+
+// What the agent found after integrating. Returns whether the works left can be integrated.
+export async function afterCheck({ pi, run, ctx }: Checked, { check, passed, summary }: Outcome): Promise<boolean> {
+    const t = texts().finish;
+    const { name, title, source, target, folder, worktree, rest } = check;
+    const safe = escapeLine(target);
+    const ask = asking(pi, ctx);
+    const repository = await readRepository(run, ctx.cwd);
+    if (passed) {
+        ctx.ui.notify(t.passed(safe), "info");
+        return !repository || !repository.copies.some(({ path }) => path === worktree)
+            ? true
+            : offerRemoval({ pi, run, ctx, ask }, { name, title, source, target, main: repository.main, worktree, here: false });
+    }
+    const left = rest.length > 0 ? ` Still not integrated: ${rest.join(", ")}.` : "";
+    const fix = t.fix(safe);
+    const answer = await ask(`${t.checkFailed(safe)}\n\n${escapeText(summary)}`, [fix, t.undo]);
+    if (answer === fix) {
+        pi.sendMessage(verifyMessage(check, summary), { triggerTurn: true });
+        return false;
+    }
+    if (answer !== t.undo) {
+        report(pi, t.leftFailing(safe), `The checks of ${source} on ${target} fail and the user left it so: ${summary}${left}`);
+        return false;
+    }
+    // Only the merge, and only while nobody else has it: never over later commits.
+    const published = (await git(run, folder, [...CAUTIOUS, "branch", "-r", "--contains", check.merge]))?.trim();
+    const undone =
+        (await commitOf(run, folder, target)) === check.merge &&
+        published === "" &&
+        (await git(run, folder, [...CAUTIOUS, "reset", "--keep", check.before], LONG)) !== undefined;
+    pi.events.emit(REPOSITORY_EVENT, ctx.cwd);
+    report(
+        pi,
+        undone ? t.undone(safe, source) : t.notUndone(safe),
+        undone
+            ? `The user undid the integration of ${source} into ${target} because its checks failed: ${summary} ` +
+                  `The branch and its worktree, ${worktree}, stay.${left}`
+            : `The integration of ${source} into ${target} could not be undone safely. Its checks fail: ${summary}${left}`,
+    );
+    return false;
+}
+
+interface Removal {
+    name: string;
+    title: string;
+    source: string;
+    target: string;
+    main: string;
+    worktree: string;
+    // The conversation is in the worktree.
+    here: boolean;
+}
+
+// Once integrated: delete the worktree and its branch, or keep them.
+async function offerRemoval(
+    { pi, run, ctx, ask }: Checked & { ask: ReturnType<typeof asking> },
+    { name, title, source, target, main, worktree, here }: Removal,
+): Promise<boolean> {
+    const t = texts().finish;
+    const safe = escapeLine(target);
     const integrated = (more: string) =>
         pi.sendMessage({
             customType: FINISHED_MESSAGE,
-            content: `The branch ${source} was integrated into ${chosen}${more}`,
+            content: `The branch ${source} was integrated into ${target}${more}`,
             display: true,
-            details: { target: chosen, removed: false, branch: source } satisfies FinishedDetails,
+            details: { target: target, removed: false, branch: source } satisfies FinishedDetails,
         });
     // Deleted under its feet, it could not go on.
-    if (isShared(copy.path)) {
+    if (isShared(worktree)) {
         ctx.ui.notify(t.occupied(source), "warning");
-        integrated(`. Its worktree, ${copy.path}, stays: another session is open in it.`);
+        integrated(`. Its worktree, ${worktree}, stays: another session is open in it.`);
         return true;
     }
 
-    const ignored = await ignoredFiles(run, copy.path);
+    const ignored = await ignoredFiles(run, worktree);
     const warning = ignored.length > 0 ? `\n\n${t.ignored}\n${listFiles(ignored)}` : "";
     // What was not seen stays listed in the target, but this is the moment to see it here.
-    const unseen = (await pendingFiles(run, copy.path)).filter(({ path }) => !path.startsWith(`${FOLDER}/`)).length;
+    const unseen = (await pendingFiles(run, worktree)).filter(({ path }) => !path.startsWith(`${FOLDER}/`)).length;
     const pending = unseen > 0 ? `\n\n${t.unreviewed(unseen, safe)}` : "";
     const removing = await ask(`${t.remove(source)}${pending}${warning}`, [...(unseen > 0 ? [t.reviewFirst] : []), t.delete, t.keep]);
     if (removing === t.reviewFirst) {
@@ -192,37 +294,35 @@ export async function finishWork({ pi, run, ctx, again, into: wanted, rest = [] 
         pi.events.emit(SHOW_CHANGES_EVENT, {} satisfies ShowChangesNotice);
     }
     if (removing !== t.delete) {
-        integrated(`. Its worktree, ${copy.path}, stays.`);
+        integrated(`. Its worktree, ${worktree}, stays.`);
         return true;
     }
     const open = (await readRepository(run, ctx.cwd))!.copies;
-    const destination = open.find(({ branch, path }) => branch === chosen && path !== copy.path)?.path ?? repository.main;
-    keepDocument(copy.path, destination, name);
-    const removal = { main: repository.main, worktree: copy.path, branch: source, into: chosen };
+    const destination = open.find(({ branch, path }) => branch === target && path !== worktree)?.path ?? main;
+    keepDocument(worktree, destination, name);
+    const removal = { main: main, worktree: worktree, branch: source, into: target };
     if (!here) {
         const removed = await removeWorktree(run, removal);
         if (removed) {
-            await forgetReview(run, repository.main, source);
+            await forgetReview(run, main, source);
         }
         ctx.ui.notify(removed ? t.removed : t.notRemoved, "info");
         if (removed) {
             pi.sendMessage({
                 customType: FINISHED_MESSAGE,
-                content: `The branch ${source} was integrated into ${chosen} and its worktree, ${copy.path}, deleted.`,
+                content: `The branch ${source} was integrated into ${target} and its worktree, ${worktree}, deleted.`,
                 display: true,
-                details: { target: chosen, removed, branch: source } satisfies FinishedDetails,
+                details: { target: target, removed, branch: source } satisfies FinishedDetails,
             });
         } else {
-            integrated(`, but its worktree, ${copy.path}, could not be deleted.`);
+            integrated(`, but its worktree, ${worktree}, could not be deleted.`);
         }
         return true;
     }
     // The conversation leaves the folder before it is deleted. What runs then is of the session
-    // switched to: this one's `pi` no longer works. A conversation without messages has no file
-    // to copy.
-    const file = ctx.sessionManager.getSessionFile();
-    const session = file && existsSync(file) ? copySession(ctx, destination, title) : await sessionIn(ctx, destination);
-    const branch = open.find(({ path }) => path === destination)?.branch ?? chosen;
+    // switched to: this one's `pi` no longer works.
+    const session = await copyOrNew(ctx, destination, title);
+    const branch = open.find(({ path }) => path === destination)?.branch ?? target;
     await switchTo(ctx, session, async (next) => {
         const removed = await removeWorktree(processRun, removal);
         if (removed) {
@@ -232,10 +332,10 @@ export async function finishWork({ pi, run, ctx, again, into: wanted, rest = [] 
         await next.sendMessage({
             customType: FINISHED_MESSAGE,
             content:
-                `The branch ${source} was integrated into ${chosen}${removed ? " and its worktree deleted" : ""}. ` +
+                `The branch ${source} was integrated into ${target}${removed ? " and its worktree deleted" : ""}. ` +
                 `The conversation is now in ${destination}: use the paths of this folder, not of the previous one.`,
             display: true,
-            details: { target: chosen, removed, folder: destination, branch } satisfies FinishedDetails,
+            details: { target: target, removed, folder: destination, branch } satisfies FinishedDetails,
         });
     });
     return false;

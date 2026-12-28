@@ -12,7 +12,7 @@ import type { Repository } from "./worktree.ts";
 // what the user chooses (`finish.ts`); nothing is ever pushed.
 
 // Merging and removing go through many files, and run the repository's hooks.
-const LONG = 120_000;
+export const LONG = 120_000;
 // Ignored folders that are made again by installing or building.
 const REBUILT = /(^|\/)(node_modules|\.venv|venv|__pycache__|\.next|target|dist|build)\/|\.pyc$|\.DS_Store$/;
 

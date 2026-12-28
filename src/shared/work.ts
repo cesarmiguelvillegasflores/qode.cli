@@ -8,6 +8,7 @@ export const SIZE_TOOL = "qode_size_task";
 export const START_WORK_TOOL = "qode_start_work";
 export const UPDATE_WORK_TOOL = "qode_update_work";
 export const INTEGRATE_WORK_TOOL = "qode_integrate_work";
+export const REPORT_CHECK_TOOL = "qode_report_check";
 
 // The type of the message with which a work is resumed.
 export const WORK_MESSAGE = "qode-work";

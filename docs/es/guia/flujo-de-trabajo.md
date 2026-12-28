@@ -65,6 +65,8 @@ Con el último paso de una tarea en su propia rama, qode.cli pregunta qué hacer
 - **Integrar en otra rama**, elegida de una lista.
 - **Dejarla así:** puedes integrarla después desde `/qode:work`.
 
+Después de integrar en una rama que está abierta en una carpeta, como `dev`, la conversación pasa allí y el agente comprueba que todo siga funcionando junto: ejecuta las pruebas o la compilación del proyecto, o revisa lo que cambió la tarea. Si todo pasa, qode.cli ofrece borrar el worktree. Si algo falla, eliges que lo arregle allí o deshacer la integración, que deja la rama como estaba. Varias tareas se integran y comprueban de una en una.
+
 También puedes pedirlo en el chat, para una tarea o varias («integra los worktrees en dev»): lo hace qode.cli, preguntándote como arriba, y el agente nunca fusiona por su cuenta.
 
 Al integrar se hace un solo commit de integración, para poder revertir la tarea entera de una vez. Pregunta antes de confirmar lo que quede y deshace una integración con conflictos, ofreciendo que el agente los resuelva en la rama de la tarea. No hace nada sobre cambios sin confirmar en el destino, ni sobre archivos de allí que no están en git y la rama también trae: dice cuáles son, también al agente. Si son idénticos a los de la rama, ofrece reemplazarlos. Nunca hace push. Después puedes borrar el worktree y la rama: la conversación vuelve y el documento de la tarea se conserva.
