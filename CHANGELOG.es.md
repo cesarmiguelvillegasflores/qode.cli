@@ -9,7 +9,8 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 ### Añadido
 
 - La pregunta de borrar el worktree de una tarea vuelve después de revisar sus cambios.
-- Con una pregunta o un permiso pendiente, puedes abrir las pantallas de cambios, skills y MCP, agentes, procesos y documentación; la pregunta sigue ahí al volver.
+- Lo que qode.cli pregunta por su cuenta, como qué hacer con una tarea terminada, se pregunta abajo en el chat.
+- Con una pregunta o un permiso pendiente, puedes abrir lazygit y las pantallas de cambios, skills y MCP, agentes, procesos y documentación; la pregunta sigue ahí al volver.
 - La integración de tareas se puede pedir en el chat, una o varias: qode.cli pregunta y fusiona, y el agente no fusiona por su cuenta.
 - Después de integrar una tarea, el agente comprueba que `dev` siga funcionando; si no, se arregla allí o se deshace la integración.
 - Pasar `dev` a `main`, desde `/qode:work` o el chat: muestra antes los commits y nunca ocurre solo.

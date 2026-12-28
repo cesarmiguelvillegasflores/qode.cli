@@ -40,7 +40,10 @@ function prepare() {
     const zones: unknown[] = [];
     panels({
         on: (name: string, f: Function) => eventList.set(name, f),
-        events: { emit: (_e: string, data: unknown) => void zones.push(data) },
+        events: {
+            emit: (_e: string, data: unknown) => void zones.push(data),
+            on: (name: string, f: Function) => eventList.set(name, f),
+        },
     } as unknown as ExtensionAPI);
     const theme = {
         fg: (_c: string, t: string) => t,
@@ -106,6 +109,19 @@ test("what is asked while the agent works stays below", () => {
     t.status.isFree = true;
     t.put(question());
     assert.match(text(t.panel()), /Allow bash\?/);
+});
+
+test("what qode asks on its own stays below also with the agent stopped", () => {
+    const t = prepare();
+    t.begin();
+    const question = () => new ExtensionSelectorComponent("Delete it?", ["Yes", "No"], () => {}, () => {});
+    t.eventList.get("qode:ask")!(undefined);
+    t.put(question());
+    assert.equal(t.panel(), undefined);
+    assert.match(text(t.container), /Delete it\?/);
+    // Only that one: a menu opened afterwards comes out in the panel.
+    t.put(question());
+    assert.match(text(t.panel()), /Delete it\?/);
 });
 
 test("each line measures the panel's width, which fits in the terminal", () => {

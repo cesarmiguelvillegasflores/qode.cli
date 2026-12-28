@@ -26,7 +26,7 @@
 | `Esc` | Stop the agent | |
 | `Ctrl+D` | Exit | `/quit` |
 
-While qode.cli is asking you something, the keys for changes, skills and MCP, agents, processes and documentation still work: look, close with `Esc`, and the question is still there.
+While qode.cli is asking you something, it asks at the bottom of the chat, and the keys for changes, lazygit, skills and MCP, agents, processes and documentation still work: look, close with `Esc`, and the question is still there.
 
 The ones that only work in a view are on its page: [the changes](../guide/changes.md), [null](../guide/null.md) and [the processes](../guide/processes-and-tasks.md).
 

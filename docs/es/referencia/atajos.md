@@ -26,7 +26,7 @@
 | `Esc` | Detener al agente | |
 | `Ctrl+D` | Salir | `/quit` |
 
-Mientras qode.cli te pregunta algo, los atajos de cambios, skills y MCP, agentes, procesos y documentación siguen funcionando: miras, cierras con `Esc` y la pregunta sigue ahí.
+Mientras qode.cli te pregunta algo, pregunta abajo en el chat, y los atajos de cambios, lazygit, skills y MCP, agentes, procesos y documentación siguen funcionando: miras, cierras con `Esc` y la pregunta sigue ahí.
 
 Los que solo funcionan en una vista están en su página: [los cambios](../guia/cambios.md), [null](../guia/null.md) y [los procesos](../guia/procesos-y-tareas.md).
 

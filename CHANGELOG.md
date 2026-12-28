@@ -9,7 +9,8 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 ### Added
 
 - The question about deleting a task's worktree comes back after reviewing its changes.
-- With a question or permission waiting, you can open the changes, skills and MCP, agents, processes and documentation screens; the question is there when you come back.
+- What qode.cli asks on its own, such as what to do with a finished task, is asked at the bottom of the chat.
+- With a question or permission waiting, you can open lazygit and the changes, skills and MCP, agents, processes and documentation screens; the question is there when you come back.
 - Integrating tasks can be asked for in the chat, one or several: qode.cli asks and merges, and the agent does not merge by itself.
 - After integrating a task, the agent checks that `dev` still works; if it does not, fix it there or undo the integration.
 - Passing `dev` to `main`, from `/qode:work` or the chat: it shows the commits first and never happens on its own.
