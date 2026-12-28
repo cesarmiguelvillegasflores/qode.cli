@@ -5,6 +5,8 @@
 export const SHOW_CHANGES_EVENT = "qode:show-changes";
 export interface ShowChangesNotice {
     path?: string;
+    // Called when the view closes, also if it could not open.
+    done?: () => void;
 }
 
 // Open it to edit it (the `editor` extension), at that line, from 1.

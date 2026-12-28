@@ -71,7 +71,7 @@ You can also ask for it in the chat, for one task or several ("integrate the wor
 
 Integrating makes one merge commit, so the whole task can be reverted at once. It asks before committing what is left and takes back a merge with conflicts, offering that the agent solve them in the task's branch. It does nothing over uncommitted changes in the destination, or over files there that are not in git and the branch brings too: it says which ones, also to the agent. If they are identical to the branch's, it offers to replace them. It never pushes. Afterwards you can delete the worktree and the branch: the conversation moves back and the task document is kept.
 
-If the worktree still has [files to review](changes.md#to-review-and-reviewed), it says how many before deleting it, and offers to review them first. They stay in the list of the branch you integrated into.
+If the worktree still has [files to review](changes.md#to-review-and-reviewed), it says how many before deleting it, and offers to review them first: on closing the changes, the question comes back. They stay in the list of the branch you integrated into.
 
 To work on several tasks at once, open another qode.cli in another terminal: each large task goes in its own worktree. Before committing in a folder where another one is open, qode.cli says so, and it does not delete a worktree with one inside.
 

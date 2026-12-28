@@ -187,9 +187,12 @@ export function changes(pi: ExtensionAPI) {
     }
 
     pi.events.on(SHOW_CHANGES_EVENT, (data) => {
+        const { path, done } = data as ShowChangesNotice;
         // A click can also ask for it during a question.
         if (context && noQuestions(getTui(context))()) {
-            void open(context, (data as ShowChangesNotice).path);
+            void open(context, path).finally(done);
+        } else {
+            done?.();
         }
     });
     // When coming back from lazygit or the user's editor, for example.

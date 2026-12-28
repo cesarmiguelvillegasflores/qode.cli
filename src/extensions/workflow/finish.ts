@@ -262,6 +262,19 @@ interface Removal {
     here: boolean;
 }
 
+// The files of the worktree not reviewed yet; once the changes were opened, those of them that
+// are not reviewed in the folder that stays either.
+async function unseenFiles(run: Run, worktree: string, destination: string | undefined) {
+    const paths = async (root: string) =>
+        (await pendingFiles(run, root)).map(({ path }) => path).filter((path) => !path.startsWith(`${FOLDER}/`));
+    const own = await paths(worktree);
+    if (!destination) {
+        return own.length;
+    }
+    const there = new Set(await paths(destination));
+    return own.filter((path) => there.has(path)).length;
+}
+
 // Once integrated: delete the worktree and its branch, or keep them.
 async function offerRemoval(
     { pi, run, ctx, ask }: Checked & { ask: ReturnType<typeof asking> },
@@ -285,20 +298,31 @@ async function offerRemoval(
 
     const ignored = await ignoredFiles(run, worktree);
     const warning = ignored.length > 0 ? `\n\n${t.ignored}\n${listFiles(ignored)}` : "";
-    // What was not seen stays listed in the target, but this is the moment to see it here.
-    const unseen = (await pendingFiles(run, worktree)).filter(({ path }) => !path.startsWith(`${FOLDER}/`)).length;
-    const pending = unseen > 0 ? `\n\n${t.unreviewed(unseen, safe)}` : "";
-    const removing = await ask(`${t.remove(source)}${pending}${warning}`, [...(unseen > 0 ? [t.reviewFirst] : []), t.delete, t.keep]);
-    if (removing === t.reviewFirst) {
-        ctx.ui.notify(t.reviewThen, "info");
-        pi.events.emit(SHOW_CHANGES_EVENT, {} satisfies ShowChangesNotice);
+    function openTarget(repository: Awaited<ReturnType<typeof readRepository>>) {
+        return repository?.copies.find(({ branch, path }) => branch === target && path !== worktree)?.path;
+    }
+    // What was not seen stays listed in the target, but this is the moment to see it here: the
+    // question comes back on closing the changes.
+    let reviewed = false;
+    let removing: string | undefined;
+    for (;;) {
+        const unseen = await unseenFiles(run, worktree, reviewed ? openTarget(await readRepository(run, ctx.cwd)) : undefined);
+        const pending = unseen > 0 ? `\n\n${t.unreviewed(unseen, safe)}` : "";
+        const remove = reviewed ? t.deleteReviewed : t.delete;
+        removing = await ask(`${t.remove(source)}${pending}${warning}`, [...(unseen > 0 ? [t.reviewFirst] : []), remove, t.keep]);
+        if (removing !== t.reviewFirst) {
+            removing = removing === remove ? t.delete : removing;
+            break;
+        }
+        await new Promise<void>((done) => pi.events.emit(SHOW_CHANGES_EVENT, { done } satisfies ShowChangesNotice));
+        reviewed = true;
     }
     if (removing !== t.delete) {
         integrated(`. Its worktree, ${worktree}, stays.`);
         return true;
     }
     const open = (await readRepository(run, ctx.cwd))!.copies;
-    const destination = open.find(({ branch, path }) => branch === target && path !== worktree)?.path ?? main;
+    const destination = openTarget(await readRepository(run, ctx.cwd)) ?? main;
     keepDocument(worktree, destination, name);
     const removal = { main: main, worktree: worktree, branch: source, into: target };
     if (!here) {

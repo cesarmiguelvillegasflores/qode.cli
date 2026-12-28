@@ -115,11 +115,11 @@ export const texts = createTexts({
             remove: (branch: string) => `Delete the worktree and the branch ${branch}?`,
             ignored: "Files git ignores would be deleted too:",
             delete: "Delete them",
+            deleteReviewed: "I've reviewed them: delete",
             keep: "Keep them",
             unreviewed: (count: number, target: string) =>
                 `${count} ${count === 1 ? "file" : "files"} you haven't reviewed yet. They stay in the list of ${target}.`,
             reviewFirst: "Review them first",
-            reviewThen: "When you are done, delete it from /qode:work → Integrate its branch.",
             removed: "Worktree and branch deleted.",
             notRemoved: "The worktree was not deleted: git found something in it that would be lost.",
         },
@@ -272,12 +272,12 @@ export const texts = createTexts({
             remove: (branch) => `¿Borrar el worktree y la rama ${branch}?`,
             ignored: "También se borrarían archivos que git ignora:",
             delete: "Borrarlos",
+            deleteReviewed: "Ya los revisé: borrarlos",
             keep: "Conservarlos",
             unreviewed: (count, target) =>
                 (count === 1 ? "Te queda 1 archivo por revisar." : `Te quedan ${count} archivos por revisar.`) +
                 ` Seguirán en la lista de ${target}.`,
             reviewFirst: "Revisarlos antes",
-            reviewThen: "Cuando termines, bórralo desde /qode:work → Integrar su rama.",
             removed: "Worktree y rama borrados.",
             notRemoved: "No se borró el worktree: git encontró algo en él que se perdería.",
         },

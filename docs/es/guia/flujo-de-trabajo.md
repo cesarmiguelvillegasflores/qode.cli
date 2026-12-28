@@ -71,7 +71,7 @@ También puedes pedirlo en el chat, para una tarea o varias («integra los workt
 
 Al integrar se hace un solo commit de integración, para poder revertir la tarea entera de una vez. Pregunta antes de confirmar lo que quede y deshace una integración con conflictos, ofreciendo que el agente los resuelva en la rama de la tarea. No hace nada sobre cambios sin confirmar en el destino, ni sobre archivos de allí que no están en git y la rama también trae: dice cuáles son, también al agente. Si son idénticos a los de la rama, ofrece reemplazarlos. Nunca hace push. Después puedes borrar el worktree y la rama: la conversación vuelve y el documento de la tarea se conserva.
 
-Si el worktree aún tiene [archivos por revisar](cambios.md#por-revisar-y-ya-revisado), dice cuántos antes de borrarlo y ofrece revisarlos primero. Siguen en la lista de la rama donde integraste.
+Si el worktree aún tiene [archivos por revisar](cambios.md#por-revisar-y-ya-revisado), dice cuántos antes de borrarlo y ofrece revisarlos primero: al cerrar los cambios, la pregunta vuelve. Siguen en la lista de la rama donde integraste.
 
 Para trabajar en varias tareas a la vez, abre otro qode.cli en otra terminal: cada tarea grande va en su propio worktree. Antes de hacer commit en una carpeta donde hay otro abierto, qode.cli lo advierte, y no borra un worktree con uno dentro.
 

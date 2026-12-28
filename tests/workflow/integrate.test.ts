@@ -70,7 +70,8 @@ async function finishWith(options: { into?: string; verifies?: boolean }, folder
     const told: string[] = [];
     const checks: Check[] = [];
     const pi = {
-        events: { emit() {} },
+        // The changes view, closed at once.
+        events: { emit: (_event: string, data?: { done?: () => void }) => data?.done?.() },
         getActiveTools: () => (options.verifies ? ["qode_report_check"] : []),
         sendUserMessage() {},
         sendMessage: (message: { content: string; details: { said?: string } | Check }) => {
@@ -218,11 +219,12 @@ test("with files not reviewed yet, it says so before deleting and offers to revi
     await startReview(execute, worktree);
     writeFileSync(join(worktree, "cart.txt"), "cart and total\n");
     commit();
-    // Integrate into dev, then "Review them first".
-    const { asked, notices } = await finish(folder, 1, 0);
-    assert.match(asked.at(-1)!.title, /1 file you haven't reviewed yet\. They stay in the list of dev/);
-    assert.deepEqual(asked.at(-1)!.choices, ["Review them first", "Delete them", "Keep them"]);
-    assert.ok(notices.some((notice) => notice.includes("/qode:work")));
+    // Integrate into dev, then "Review them first", and close the question.
+    const { asked } = await finish(folder, 1, 0);
+    assert.match(asked[1]!.title, /1 file you haven't reviewed yet\. They stay in the list of dev/);
+    assert.deepEqual(asked[1]!.choices, ["Review them first", "Delete them", "Keep them"]);
+    // It comes back after the changes.
+    assert.deepEqual(asked[2]!.choices, ["Review them first", "I've reviewed them: delete", "Keep them"]);
     assert.ok(existsSync(worktree));
 });
 
@@ -343,4 +345,41 @@ test("fixing it asks the agent to do it on the target", async (t) => {
     first.ctx.ui.select = async (_title: string, choices: string[]) => choices[0];
     await after(first, check, false);
     assert.match(first.told.at(-1)!, /fixed here, on dev: 1 test fails/);
+});
+
+test("after reviewing the changes, the question about the worktree comes back", async (t) => {
+    const { folder, worktree, commit } = prepare(t);
+    await startReview(execute, worktree);
+    commit();
+    const first = await finishWith({ verifies: true }, folder, 1);
+    const asked: string[][] = [];
+    let opened = 0;
+    first.ctx.ui.select = async (_title: string, choices: string[]) => {
+        asked.push(choices);
+        // Review, and then delete.
+        return choices[asked.length === 1 ? 0 : choices.length - 2];
+    };
+    first.pi.events.emit = ((_event: string, data?: { done?: () => void }) => {
+        if (data?.done) {
+            opened++;
+            data.done();
+        }
+    }) as never;
+    await after(first, first.checks[0]!, true);
+    assert.equal(opened, 1);
+    assert.deepEqual(asked[0], ["Review them first", "Delete them", "Keep them"]);
+    assert.deepEqual(asked[1], ["Review them first", "I've reviewed them: delete", "Keep them"]);
+    assert.equal(existsSync(worktree), false);
+});
+
+test("what was not reviewed is still counted when the target is open nowhere", async (t) => {
+    const { folder, worktree, git, commit } = prepare(t);
+    await startReview(execute, worktree);
+    writeFileSync(join(worktree, "cart.txt"), "cart and total\n");
+    commit();
+    git("branch", "-f", "main", "dev");
+    // Into main, anyway, review them, and close the question.
+    const { asked } = await finishWith({ into: "main" }, folder, 1, 0, 0);
+    assert.match(asked.at(-1)!.title, /1 file you haven't reviewed yet/);
+    assert.equal(asked.at(-1)!.choices.length, 3);
 });
