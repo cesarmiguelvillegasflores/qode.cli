@@ -9,7 +9,7 @@ import { PROCESSES_EVENT, SHOW_PROCESSES_EVENT } from "../../shared/processes.ts
 import type { ProcessesNotice, ShowProcessesNotice, ProcessInfo } from "../../shared/processes.ts";
 import { BACKGROUND_TOOL } from "../../shared/shell.ts";
 import { makeTransparent } from "../../shared/transparency.ts";
-import { findContainer, focusedComponent, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
+import { findContainer, isEditor, getTui, noQuestions, canOpenScreen, overQuestion } from "../../shared/tui.ts";
 import { pause, resume, terminate } from "./control.ts";
 import { Delivery } from "./delivery.ts";
 import { NOTICE_TYPE, notice, drawNotice, backgroundTool } from "./tool.ts";
@@ -104,11 +104,11 @@ export function processes(pi: ExtensionAPI) {
         const tui = getTui(ctx);
         ctx.ui.onTerminalInput((data) => {
             // In the menus the keys are theirs.
-            if (!matchesKey(data, PROCESSES_KEY) || isKeyRelease(data) || !isEditor(focusedComponent(tui))) {
+            if (!matchesKey(data, PROCESSES_KEY) || isKeyRelease(data) || !canOpenScreen(tui)) {
                 return undefined;
             }
             if (!isKeyRepeat(data)) {
-                void open(ctx);
+                void overQuestion(tui, () => open(ctx));
             }
             return { consume: true };
         });

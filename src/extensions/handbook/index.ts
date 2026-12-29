@@ -8,7 +8,7 @@ import type { DocsNotice } from "../../shared/screens.ts";
 import { DOCS_KEY } from "../../shared/shortcuts.ts";
 import { escapeLine, escapeText } from "../../shared/text.ts";
 import { makeTransparent } from "../../shared/transparency.ts";
-import { findContainer, focusedComponent, getTui, isEditor, noQuestions } from "../../shared/tui.ts";
+import { findContainer, getTui, isEditor, noQuestions, canOpenScreen, overQuestion } from "../../shared/tui.ts";
 import { pageText, readIndex, sectionTitles } from "./pages.ts";
 import type { Page } from "./pages.ts";
 import { texts } from "./texts.ts";
@@ -122,11 +122,11 @@ export function handbook(pi: ExtensionAPI) {
             return;
         }
         ctx.ui.onTerminalInput((data) => {
-            if (isKeyRelease(data) || !matchesKey(data, DOCS_KEY) || !isEditor(focusedComponent(getTui(ctx)))) {
+            if (isKeyRelease(data) || !matchesKey(data, DOCS_KEY) || !canOpenScreen(getTui(ctx))) {
                 return undefined;
             }
             if (!isKeyRepeat(data)) {
-                void open(ctx);
+                void overQuestion(getTui(ctx), () => open(ctx));
             }
             return { consume: true };
         });

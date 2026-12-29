@@ -12,7 +12,7 @@ A large task gets a document, `odd/tasks/<name>.md`, so that it can be continued
 `qode_size_task` said it is large, and qode switched to plan mode. Until the plan is approved and the document open, nothing can be changed: reading and read-only commands are all you need.
 
 - Read the project's context files and the code the task touches. Find how it is checked (package scripts, Makefile, CI). For a wide task, send explorers (`qode_subagent`), one concrete question each.
-- Run `git status` if it is a repository. A new worktree starts from the last commit: if the task builds on changes that are not committed, say so before opening it and recommend committing them or working here. Never commit them on your own.
+- Run `git status` if it is a repository. A new worktree starts from the last commit. With changes that are not committed, `qode_start_work` asks the user whether to commit them first: never commit them or copy them into the worktree yourself.
 - Settle the scope with the user before writing any plan. List for yourself what the request leaves open that changes what they get: what it does and leaves out, what each thing holds, who uses it, where the data lives, how it looks, where it runs. Ask about them with `ask_user`, one question per decision, the most important first, each with the smallest option first. Their answers may open new ones: keep asking until none is left. Don't fill any with what such an app usually has: that is how a small request becomes an over-built one.
 - Don't ask about what only concerns how you build it (file names, internal structure): decide it.
 
@@ -34,7 +34,7 @@ Call `qode_start_work` once, before the first change:
 - `requirements` and `tasks`: the ones of step 2. With an approved plan, its steps are the tasks.
 - `worktree`: false if the project's instructions say to work on the current branch. It only puts working here first: the user is still offered the branch and decides.
 
-The user chooses between a new branch in its own worktree and working here, and when to commit. If they cancel, stop and wait. If the tool says the conversation is moving, stop: you will go on in the new folder.
+The user chooses between a new branch in its own worktree and working here, what to do with uncommitted changes, and when to commit. If they cancel, stop and wait. If the tool says the conversation is moving, stop: you will go on in the new folder.
 
 In plan mode the tool is not there until the plan is approved. Without an interface there is no tool: write `odd/tasks/<name>.md` yourself, with the shape shown below.
 
@@ -71,7 +71,7 @@ Small steps, and steps that depend on each other, you do yourself.
 - Set `risk` in the document, and `highRisk` if it is high. Set it as soon as you know it, not only at the end.
 - A high risk task needs the approval of a verifier before its last task can be marked done: send it, fix what it finds, verify again if you changed anything.
 - Report what was done, what was checked and what was not, what is pending, and the risk.
-- Do not merge the branch, push or remove the worktree unless the user asks: with the last task done, qode itself offers the user to integrate the branch, so do not ask about it. When they ask to push or open a pull request, read the `qode-pull-request` skill first.
+- Do not merge the branch, push or remove the worktree unless the user asks: with the last task done, qode itself offers the user to integrate the branch, so do not ask about it. When they ask to integrate branches, or to pass `dev` to `main`, call `qode_integrate_work`: never run those merges yourself. When they ask to push or open a pull request, read the `qode-pull-request` skill first.
 
 ## Resuming
 

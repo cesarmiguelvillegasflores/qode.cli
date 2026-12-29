@@ -49,10 +49,10 @@ qode.cli pasa solo a modo plan, también si estabas en manual. El plan dice qué
 
 Después, antes de cambiar nada, te pregunta dos cosas:
 
-1. **Dónde trabajar.** En una rama nueva, `feat/<nombre>`, con su propia carpeta junto al proyecto (`<proyecto>-worktrees/<nombre>`), o aquí mismo. Con la rama, la conversación se muda sola a esa carpeta, y lo demás que tengas queda como estaba.
+1. **Dónde trabajar.** En una rama nueva, `feat/<nombre>`, con su propia carpeta dentro del proyecto (`.qode/worktrees/<nombre>`), o aquí mismo. Con la rama, la conversación se muda sola a esa carpeta. Tu carpeta sigue en la rama en la que estaba, y git no ve la nueva.
 2. **Cuándo hacer commit.** Al terminar cada tarea, o solo cuando lo pidas.
 
-Los cambios sin confirmar se quedan donde están: no pasan a la carpeta nueva. Si las instrucciones de tu proyecto dicen trabajar en una sola rama, trabajar aquí sale primero, pero la rama nueva se ofrece igualmente. Sin git, sin commits o con una conversación sin guardar, solo puede trabajar aquí, y dice por qué. En una carpeta nueva vuelve a pedir los [permisos que guardaste](modos-y-permisos.md) para el proyecto, porque es otra carpeta.
+La carpeta nueva parte del último commit. Si tienes archivos sin commit, qode.cli los enumera y pregunta: **hacer commit antes**, para que la rama nueva los tenga, o **crear el worktree sin ellos**, y se quedan donde están. Si las instrucciones de tu proyecto dicen trabajar en una sola rama, trabajar aquí sale primero, pero la rama nueva se ofrece igualmente. Sin git, sin commits o con una conversación sin guardar, solo puede trabajar aquí, y dice por qué. En una carpeta nueva vuelve a pedir los [permisos que guardaste](modos-y-permisos.md) para el proyecto, porque es otra carpeta.
 
 El agente hace un paso cada vez: no puede completar varios de golpe ni uno que no había empezado, así que el panel de tareas avanza a la vez que el trabajo.
 
@@ -65,9 +65,21 @@ Con el último paso de una tarea en su propia rama, qode.cli pregunta qué hacer
 - **Integrar en otra rama**, elegida de una lista.
 - **Dejarla así:** puedes integrarla después desde `/qode:work`.
 
-Al integrar se hace un solo commit de integración, para poder revertir la tarea entera de una vez. Pregunta antes de confirmar lo que quede, no hace nada sobre cambios sin confirmar en el destino, y deshace una integración con conflictos, ofreciendo que el agente los resuelva en la rama de la tarea. Nunca hace push. Después puedes borrar el worktree y la rama: la conversación vuelve y el documento de la tarea se conserva.
+Después de integrar en una rama que está abierta en una carpeta, como `dev`, la conversación pasa allí y el agente comprueba que todo siga funcionando junto: ejecuta las pruebas o la compilación del proyecto, o revisa lo que cambió la tarea. Si todo pasa, qode.cli ofrece borrar el worktree. Si algo falla, eliges que lo arregle allí o deshacer la integración, que deja la rama como estaba. Varias tareas se integran y comprueban de una en una.
 
-Si el worktree aún tiene [archivos por revisar](cambios.md#por-revisar-y-ya-revisado), dice cuántos antes de borrarlo y ofrece revisarlos primero. Siguen en la lista de la rama donde integraste.
+También puedes pedirlo en el chat, para una tarea o varias («integra los worktrees en dev»): lo hace qode.cli, preguntándote como arriba, y el agente nunca fusiona por su cuenta.
+
+Al integrar se hace un solo commit de integración, para poder revertir la tarea entera de una vez. Pregunta antes de confirmar lo que quede y deshace una integración con conflictos, ofreciendo que el agente los resuelva en la rama de la tarea. No hace nada sobre cambios sin confirmar en el destino, ni sobre archivos de allí que no están en git y la rama también trae: dice cuáles son, también al agente. Si son idénticos a los de la rama, ofrece reemplazarlos. Nunca hace push. Después puedes borrar el worktree y la rama: la conversación vuelve y el documento de la tarea se conserva.
+
+Si el worktree aún tiene [archivos por revisar](cambios.md#por-revisar-y-ya-revisado), dice cuántos antes de borrarlo y ofrece revisarlos primero: al cerrar los cambios, la pregunta vuelve. Siguen en la lista de la rama donde integraste.
+
+Para trabajar en varias tareas a la vez, abre otro qode.cli en otra terminal: cada tarea grande va en su propio worktree. Antes de hacer commit en una carpeta donde hay otro abierto, qode.cli lo advierte, y no borra un worktree con uno dentro.
+
+## Pasar a producción
+
+En `dev` se prueba el trabajo; `main` guarda lo que puede ir a producción. Nada llega a `main` hasta que tú lo digas: elige **Pasar dev a main** en `/qode:work`, o pídelo en el chat. qode.cli muestra los commits que entrarían y, cuando confirmas, los fusiona sin mover tu carpeta, que sigue en `dev`. Nunca hace push, y lo que no tiene commit no entra.
+
+Si `main` tiene algo que `dev` no, como un arreglo urgente hecho allí, qode.cli primero lo trae a `dev`, para que lo pruebes antes de volver a pasarlo. Integrar una tarea directamente en `main` avisa de que se salta `dev`.
 
 ## El documento de tarea
 

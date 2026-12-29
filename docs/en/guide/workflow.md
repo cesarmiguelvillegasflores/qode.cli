@@ -49,10 +49,10 @@ qode.cli goes to plan mode by itself, also if you were in manual mode. The plan 
 
 Then, before changing anything, it asks you two things:
 
-1. **Where to work.** A new branch, `feat/<name>`, in its own folder next to the project (`<project>-worktrees/<name>`), or right here. With the branch, the conversation moves to that folder by itself, and your other work is left as it was.
+1. **Where to work.** A new branch, `feat/<name>`, in its own folder inside the project (`.qode/worktrees/<name>`), or right here. With the branch, the conversation moves to that folder by itself. Your folder stays on the branch it was on, and git does not see the new one.
 2. **When to commit.** After each task, or only when you ask.
 
-Changes you have not committed stay where they are: they do not go to the new folder. If your project's instructions say to work on one branch, working here comes first, but the new branch is still offered. Without git, without commits or with a conversation that is not saved, it can only work here, and says why. In a new folder the [permissions you saved](modes-and-permissions.md) for the project are asked again, because it is another folder.
+The new folder starts from the last commit. If you have files that are not committed, qode.cli lists them and asks: **commit them first**, so that the new branch has them, or **create the worktree without them**, and they stay where they are. If your project's instructions say to work on one branch, working here comes first, but the new branch is still offered. Without git, without commits or with a conversation that is not saved, it can only work here, and says why. In a new folder the [permissions you saved](modes-and-permissions.md) for the project are asked again, because it is another folder.
 
 The agent does one step at a time: it cannot complete several at once or one it had not started, so the tasks panel advances as the work does.
 
@@ -65,9 +65,21 @@ With the last step of a task in its own branch, qode.cli asks what to do:
 - **Integrate into another branch**, chosen from a list.
 - **Leave it as it is:** you can integrate it later from `/qode:work`.
 
-Integrating makes one merge commit, so the whole task can be reverted at once. It asks before committing what is left, does nothing over uncommitted changes in the destination, and takes back a merge with conflicts, offering that the agent solve them in the task's branch. It never pushes. Afterwards you can delete the worktree and the branch: the conversation moves back and the task document is kept.
+After integrating into a branch that is open in a folder, such as `dev`, the conversation moves there and the agent checks that everything still works together: it runs the project's tests or build, or reviews what the task changed. If all passes, qode.cli offers to delete the worktree. If something fails, you choose to have it fixed there or to undo the integration, which leaves the branch as it was. Several tasks are integrated and checked one at a time.
 
-If the worktree still has [files to review](changes.md#to-review-and-reviewed), it says how many before deleting it, and offers to review them first. They stay in the list of the branch you integrated into.
+You can also ask for it in the chat, for one task or several ("integrate the worktrees into dev"): qode.cli does it, asking you as above, and the agent never merges by itself.
+
+Integrating makes one merge commit, so the whole task can be reverted at once. It asks before committing what is left and takes back a merge with conflicts, offering that the agent solve them in the task's branch. It does nothing over uncommitted changes in the destination, or over files there that are not in git and the branch brings too: it says which ones, also to the agent. If they are identical to the branch's, it offers to replace them. It never pushes. Afterwards you can delete the worktree and the branch: the conversation moves back and the task document is kept.
+
+If the worktree still has [files to review](changes.md#to-review-and-reviewed), it says how many before deleting it, and offers to review them first: on closing the changes, the question comes back. They stay in the list of the branch you integrated into.
+
+To work on several tasks at once, open another qode.cli in another terminal: each large task goes in its own worktree. Before committing in a folder where another one is open, qode.cli says so, and it does not delete a worktree with one inside.
+
+## Passing to production
+
+`dev` is where the work is tried; `main` keeps what can go to production. Nothing reaches `main` until you say so: choose **Pass dev to main** in `/qode:work`, or ask for it in the chat. qode.cli shows the commits that would go and, once you confirm, merges them without moving your folder, which stays on `dev`. It never pushes, and what is not committed does not go.
+
+If `main` has something that `dev` does not, such as an urgent fix made there, qode.cli first brings it into `dev`, so you can try it before passing again. Integrating a task straight into `main` warns that it skips `dev`.
 
 ## The task document
 

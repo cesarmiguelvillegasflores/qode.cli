@@ -6,7 +6,7 @@ import { LAZYGIT_EVENT, REPOSITORY_EVENT, git } from "../../shared/git.ts";
 import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import { lendTerminal } from "../../shared/terminal.ts";
 import { escapeLine } from "../../shared/text.ts";
-import { focusedComponent, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
+import { canOpenScreen, getTui, noQuestions } from "../../shared/tui.ts";
 import { LINK, thisSystem, commandFor } from "./install.ts";
 import { texts } from "./texts.ts";
 
@@ -92,8 +92,8 @@ export function lazygit(pi: ExtensionAPI) {
         context = ctx;
         const tui = getTui(ctx);
         ctx.ui.onTerminalInput((data) => {
-            // In the menus the keys are theirs.
-            if (!matchesKey(data, LAZYGIT_KEY) || isKeyRelease(data) || !isEditor(focusedComponent(tui))) {
+            // In the menus the keys are theirs; over a question it can be opened.
+            if (!matchesKey(data, LAZYGIT_KEY) || isKeyRelease(data) || !canOpenScreen(tui)) {
                 return undefined;
             }
             if (!isKeyRepeat(data)) {

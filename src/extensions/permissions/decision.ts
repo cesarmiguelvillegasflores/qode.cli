@@ -15,7 +15,8 @@ export type Classroom =
     // Names a file with secrets and is not read only.
     | "secretsCommand"
     | "dangerousCommand"
-    // qode's task documents: starting a work asks on its own, and updating one only writes it.
+    // qode's task documents: starting a work and integrating one ask on their own, and updating
+    // one only writes it.
     | "work"
     // qode's web search, which sends only the query to the search service, and reading a page,
     // whose address can carry data to any server.

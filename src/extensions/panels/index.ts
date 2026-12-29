@@ -1,7 +1,4 @@
 import {
-    ExtensionEditorComponent,
-    ExtensionInputComponent,
-    ExtensionSelectorComponent,
     ModelSelectorComponent,
     SessionSelectorComponent,
     SettingsSelectorComponent,
@@ -11,14 +8,14 @@ import {
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Container } from "@earendil-works/pi-tui";
 import type { Component, EditorComponent, TUI } from "@earendil-works/pi-tui";
-import { QUESTION_VIEW } from "../../shared/question.ts";
+import { ASK_EVENT } from "../../shared/ask.ts";
+import { Panel } from "../../shared/panel/panel.ts";
 import { scrollX } from "../../shared/side.ts";
-import { findContainer, findDocument, getTui } from "../../shared/tui.ts";
+import { findContainer, findDocument, getTui, isQuestion } from "../../shared/tui.ts";
 import { ZONES_EVENT, zonesKey } from "../../shared/zones.ts";
 import type { ZonesNotice, Zone } from "../../shared/zones.ts";
 import { makeTransparent } from "../../shared/transparency.ts";
 import { redirect } from "./container.ts";
-import { Panel } from "./panel.ts";
 import { clamp } from "./question.ts";
 import { texts } from "./texts.ts";
 
@@ -30,12 +27,6 @@ const isWide = (menu: Component) =>
     menu instanceof SessionSelectorComponent ||
     menu instanceof TreeSelectorComponent ||
     menu instanceof UserMessageSelectorComponent;
-
-const isQuestion = (menu: Component): menu is Container =>
-    menu instanceof ExtensionSelectorComponent ||
-    menu instanceof ExtensionInputComponent ||
-    menu instanceof ExtensionEditorComponent ||
-    QUESTION_VIEW in menu;
 
 // What is left visible of the conversation above a question, with the top bar.
 const ROWS_ON_TOP = 4;
@@ -59,9 +50,12 @@ function titleOf(menu: Component) {
 
 // Pi's menus and those of other extensions (/settings, /model, /theme…) in a centered panel
 // like the commands one, instead of in the editor's place. The panel has a border of the
-// editor's color.
+// editor's color. What qode asks on its own stays in the chat.
 export function panels(pi: ExtensionAPI) {
     let undo = () => {};
+    // Whether the next question is one qode asks on its own.
+    let asked = false;
+    pi.events.on(ASK_EVENT, () => (asked = true));
 
     pi.on("session_start", (_e, ctx) => {
         if (ctx.mode !== "tui") {
@@ -75,9 +69,10 @@ export function panels(pi: ExtensionAPI) {
             return;
         }
         const open = (menu: Component, editor: EditorComponent) => {
-            // What is asked while the agent works, like permissions, stays below: the panel
-            // would cover the change about to be approved.
-            if (isQuestion(menu) && !ctx.isIdle()) {
+            // What qode asks, and what is asked while the agent works, like permissions, stays
+            // below: the panel would cover what the user looks at to answer.
+            if (isQuestion(menu) && (asked || !ctx.isIdle())) {
+                asked = false;
                 clamp(menu, {
                     height: () => heightForAsking(tui, container),
                     topic: () => ctx.ui.theme,

@@ -3,7 +3,7 @@ import { basename, join, resolve, sep } from "node:path";
 import { SessionManager, getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { SessionInfo } from "@earendil-works/pi-coding-agent";
 import type { Run } from "../../shared/git.ts";
-import { listCopies, sameFolderIn, topOf, worktreesFolder } from "../../shared/worktrees.ts";
+import { listCopies, sameFolderIn, topOf, worktreesFolders } from "../../shared/worktrees.ts";
 
 export type Saved = SessionInfo & {
     // That of its working copy, or the name of the deleted one, if it is not the current one.
@@ -15,14 +15,14 @@ export type Saved = SessionInfo & {
 // The sessions of qode's worktrees that no longer exist, to go on with in `home`. pi names the
 // folder of a session after its working folder, so only those of this project are read.
 async function listDeleted(main: string, home: string, custom: string | undefined): Promise<Saved[]> {
-    const under = `${worktreesFolder(main)}${sep}`;
+    const bases = worktreesFolders(main).map((folder) => `${folder}${sep}`);
     let folders = custom === undefined ? [] : [custom];
     if (custom === undefined) {
         const store = join(getAgentDir(), "sessions");
-        const prefix = `--${under.replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}`;
+        const prefixes = bases.map((base) => `--${base.replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}`);
         try {
             folders = readdirSync(store)
-                .filter((name) => name.startsWith(prefix))
+                .filter((name) => prefixes.some((prefix) => name.startsWith(prefix)))
                 .map((name) => join(store, name));
         } catch {
             return [];
@@ -32,9 +32,8 @@ async function listDeleted(main: string, home: string, custom: string | undefine
     return found.flatMap((session) => {
         // As written, it can mix both separators on Windows.
         const cwd = resolve(session.cwd);
-        return cwd.startsWith(under) && !existsSync(cwd)
-            ? [{ ...session, branch: cwd.slice(under.length).split(sep)[0]!, gone: { home } }]
-            : [];
+        const base = bases.find((each) => cwd.startsWith(each));
+        return base && !existsSync(cwd) ? [{ ...session, branch: cwd.slice(base.length).split(sep)[0]!, gone: { home } }] : [];
     });
 }
 

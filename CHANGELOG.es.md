@@ -4,7 +4,29 @@
 
 Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el [versionado semántico](https://semver.org/lang/es/). Las versiones anteriores a la 0.5.0 se numeraron después, a partir de cada subida a `main`.
 
-## [Sin publicar]
+## [0.7.1] - 2026-12-28
+
+### Añadido
+
+- Los menús de las pantallas de skills, MCP y plugins se abren centrados sobre ellas, no en el chat donde trabaja el agente.
+- La pregunta de borrar el worktree de una tarea vuelve después de revisar sus cambios.
+- Lo que qode.cli pregunta por su cuenta, como qué hacer con una tarea terminada, se pregunta abajo en el chat.
+- Con una pregunta o un permiso pendiente, puedes abrir lazygit y las pantallas de cambios, skills y MCP, agentes, procesos y documentación; la pregunta sigue ahí al volver.
+- La integración de tareas se puede pedir en el chat, una o varias: qode.cli pregunta y fusiona, y el agente no fusiona por su cuenta.
+- Después de integrar una tarea, el agente comprueba que `dev` siga funcionando; si no, se arregla allí o se deshace la integración.
+- Pasar `dev` a `main`, desde `/qode:work` o el chat: muestra antes los commits y nunca ocurre solo.
+- Con otro qode abierto en la misma carpeta, qode.cli advierte antes de hacer commit allí y conserva su worktree.
+
+### Corregido
+
+- El modo auto bloquea mucho menos el trabajo normal: lo que su revisor iba a bloquear lo lee ahora una segunda vez, razonando antes de decidir. Además te pregunta tras 20 bloqueos en una sesión, no solo tras 3 seguidos.
+- El modo auto ya no bloquea lo que aprobaste en una pregunta: su revisor lee ahora la pregunta y la opción elegida, no solo su título.
+- Una integración que no se completa dice por qué y qué archivos estorban, también al agente. Los archivos que no están en git pero son idénticos a los de la rama se pueden reemplazar.
+
+### Cambiado
+
+- El worktree de una tarea grande se crea dentro del proyecto, en `.qode/worktrees/`, que se le indica a git que ignore. Los creados antes, junto al proyecto, siguen funcionando.
+- Con archivos sin commit, una tarea grande los enumera y pregunta si hacer commit antes de crear su worktree o dejarlos fuera.
 
 ## [0.7.0] - 2026-12-27
 
@@ -166,6 +188,7 @@ La primera versión: un chat con un modelo de IA en la terminal.
 - Chat interactivo conectado a un modelo de IA, con `/help` y `/tools`.
 - Herramientas para leer los archivos del proyecto.
 
+[0.7.1]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.1...v0.5.0

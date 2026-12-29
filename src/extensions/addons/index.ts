@@ -5,7 +5,7 @@ import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import { ADDONS_EVENT } from "../../shared/screens.ts";
 import type { AddonsNotice, AddonsSection } from "../../shared/screens.ts";
 import { ADDONS_KEY } from "../../shared/shortcuts.ts";
-import { focusedComponent, getTui, isEditor } from "../../shared/tui.ts";
+import { getTui, canOpenScreen, overQuestion } from "../../shared/tui.ts";
 import { SECTIONS, openHub } from "./hub.ts";
 import { BUNDLED_SKILLS, hasOwnCreator, serverConfigs } from "./inventory.ts";
 import { createLive } from "./live.ts";
@@ -78,11 +78,11 @@ export function addons(pi: ExtensionAPI) {
             return;
         }
         ctx.ui.onTerminalInput((data) => {
-            if (isKeyRelease(data) || !matchesKey(data, ADDONS_KEY) || !isEditor(focusedComponent(getTui(ctx)))) {
+            if (isKeyRelease(data) || !matchesKey(data, ADDONS_KEY) || !canOpenScreen(getTui(ctx))) {
                 return undefined;
             }
             if (!isKeyRepeat(data)) {
-                void open(ctx);
+                void overQuestion(getTui(ctx), () => open(ctx));
             }
             return { consume: true };
         });

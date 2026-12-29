@@ -19,7 +19,7 @@ import { canBeCreated } from "../../shared/repository.ts";
 import { LANGUAGE_EVENT } from "../../shared/language.ts";
 import { reservedColumns } from "../../shared/side.ts";
 import { escapeLine } from "../../shared/text.ts";
-import { findContainer, focusedComponent, isEditor, getTui, noQuestions } from "../../shared/tui.ts";
+import { findContainer, isEditor, getTui, noQuestions, canOpenScreen, overQuestion } from "../../shared/tui.ts";
 import { query } from "./query.ts";
 import { Guide } from "./guide.ts";
 import type { Host } from "./guide.ts";
@@ -187,9 +187,12 @@ export function changes(pi: ExtensionAPI) {
     }
 
     pi.events.on(SHOW_CHANGES_EVENT, (data) => {
+        const { path, done } = data as ShowChangesNotice;
         // A click can also ask for it during a question.
         if (context && noQuestions(getTui(context))()) {
-            void open(context, (data as ShowChangesNotice).path);
+            void open(context, path).finally(done);
+        } else {
+            done?.();
         }
     });
     // When coming back from lazygit or the user's editor, for example.
@@ -210,12 +213,12 @@ export function changes(pi: ExtensionAPI) {
             if (
                 !matchesKey(data, CHANGES_KEY) ||
                 isKeyRelease(data) ||
-                !isEditor(focusedComponent(tui))
+                !canOpenScreen(tui)
             ) {
                 return undefined;
             }
             if (!isKeyRepeat(data)) {
-                void open(ctx);
+                void overQuestion(tui, () => open(ctx));
             }
             return { consume: true };
         });

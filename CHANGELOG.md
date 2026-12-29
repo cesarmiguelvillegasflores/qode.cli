@@ -4,7 +4,29 @@
 
 Everything notable that changed in each version of qode.cli. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [semantic versioning](https://semver.org/). The versions before 0.5.0 were numbered afterwards, from each upload to `main`.
 
-## [Unreleased]
+## [0.7.1] - 2026-12-28
+
+### Added
+
+- The menus of the skills, MCP and plugins screens open centered over them, not in the chat where the agent is working.
+- The question about deleting a task's worktree comes back after reviewing its changes.
+- What qode.cli asks on its own, such as what to do with a finished task, is asked at the bottom of the chat.
+- With a question or permission waiting, you can open lazygit and the changes, skills and MCP, agents, processes and documentation screens; the question is there when you come back.
+- Integrating tasks can be asked for in the chat, one or several: qode.cli asks and merges, and the agent does not merge by itself.
+- After integrating a task, the agent checks that `dev` still works; if it does not, fix it there or undo the integration.
+- Passing `dev` to `main`, from `/qode:work` or the chat: it shows the commits first and never happens on its own.
+- With another qode open in the same folder, qode.cli warns before committing there and keeps its worktree.
+
+### Fixed
+
+- Auto mode blocks ordinary work much less: what its reviewer would block, it now reads a second time, reasoning before it decides. It also asks you after 20 blocks in a session, not only after 3 in a row.
+- Auto mode no longer blocks what you approved in a question: its reviewer now reads the question and the option you chose, not only its title.
+- An integration that does not go through says why and which files are in the way, also to the agent. Files that are not in git but identical to the branch's can be replaced.
+
+### Changed
+
+- The worktree of a large task is made inside the project, in `.qode/worktrees/`, which git is told to ignore. The ones made before, next to the project, keep working.
+- With files that are not committed, a large task lists them and asks whether to commit them before creating its worktree or to leave them out.
 
 ## [0.7.0] - 2026-12-27
 
@@ -166,6 +188,7 @@ The first version: a chat with an AI model in the terminal.
 - Interactive chat connected to an AI model, with `/help` and `/tools`.
 - Tools to read the files of the project.
 
+[0.7.1]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.4.1...v0.5.0

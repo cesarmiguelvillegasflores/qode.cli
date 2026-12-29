@@ -9,7 +9,7 @@ import { SUBAGENT_TOOL } from "../../shared/subagents.ts";
 import { TASKS_TOOL } from "../../shared/tasks.ts";
 import { escapeText } from "../../shared/text.ts";
 import { WEB_FETCH_TOOL, WEB_SEARCH_TOOL } from "../../shared/web.ts";
-import { SIZE_TOOL, START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
+import { INTEGRATE_WORK_TOOL, REPORT_CHECK_TOOL, SIZE_TOOL, START_WORK_TOOL, UPDATE_WORK_TOOL } from "../../shared/work.ts";
 import type { Classroom } from "./decision.ts";
 import { OLD_PERMISSIONS_FILE, PERMISSIONS_FILE } from "./saved.ts";
 import { isDangerous } from "./dangerous.ts";
@@ -31,7 +31,7 @@ type Call = Pick<ToolCallEvent, "toolName" | "input">;
 // each call of a subagent has its own permission.
 const FREE = new Set(["find", "ls", PLAN_TOOL, QUESTION_TOOL, TASKS_TOOL, SIZE_TOOL, SUBAGENT_TOOL]);
 
-const WORK = new Set([START_WORK_TOOL, UPDATE_WORK_TOOL]);
+const WORK = new Set([START_WORK_TOOL, UPDATE_WORK_TOOL, INTEGRATE_WORK_TOOL, REPORT_CHECK_TOOL]);
 
 // Project folders from which code runs without going through bash: Git's hooks and pi's
 // extensions.

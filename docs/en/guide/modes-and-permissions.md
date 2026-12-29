@@ -37,7 +37,7 @@ It shows exactly what it is going to do, and you allow it once, for this session
 It does not ask. Reading, read-only commands and edits inside the project run. Everything marked **reviewed** is read first by a second model, which lets it run or blocks it. It blocks what destroys files or changes that were there before, pushing or deploying without being asked, downloading and running code, sending your data out, changing qode.cli's own settings and permissions, and going beyond what you asked. What you ask for by name is allowed, except changing its permissions.
 
 - The reviewer sees your messages and the calls of the agent, not what they returned, so text in a file or a web page cannot talk to it.
-- The agent is told why something was blocked, and you see a notice. After three blocks in a row, or if the check cannot be made, qode.cli asks you.
+- The agent is told why something was blocked, and you see a notice. What a first quick check would block is read a second time with more care, so that ordinary work is not stopped. After three blocks in a row, or twenty in a session, or if the check cannot be made, qode.cli asks you.
 - It uses the cheapest recent model of your provider, and its cost counts in the top bar. Change it in [`/qode:profiles`](workflow.md#models-for-each-role) (**Auto mode check**).
 - Your saved permissions skip the review, and your rules to forbid still block.
 - Without an interface (`qode -p`) there is no auto mode: it works as manual and blocks what would ask.

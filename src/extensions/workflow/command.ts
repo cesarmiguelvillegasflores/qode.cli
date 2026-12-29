@@ -8,8 +8,11 @@ import { WORK_MESSAGE } from "../../shared/work.ts";
 import type { WorkDetails } from "../../shared/work.ts";
 import { sameFolderIn } from "../../shared/worktrees.ts";
 import { FOLDER, isDone } from "./documents.ts";
-import { finishWork, isFinishingHere } from "./finish.ts";
+import { afterCheck, finishWork, isFinishingHere } from "./finish.ts";
+import { listBranches } from "./integrate.ts";
+import { productionBranch, releaseWork } from "./release.ts";
 import type { Work } from "./documents.ts";
+import type { Outcome } from "./verify.ts";
 import { copySession, sessionIn, switchTo } from "./sessions.ts";
 import type { Then } from "./sessions.ts";
 import type { Move } from "./tools.ts";
@@ -21,6 +24,11 @@ export const COMMAND = "qode:work";
 export const MOVE = "move";
 // And, followed by the name of a work just done, to offer what is left to do with its branch.
 export const FINISH = "finish ";
+// What was asked in the conversation. With ":", which no task name can have.
+export const INTEGRATE = "integrate: ";
+export const RELEASE = "release:";
+// The agent said how the check of an integration went.
+export const CHECKED = "checked:";
 
 // What is kept with the message to draw it.
 export interface MessageDetails extends WorkDetails {
@@ -48,7 +56,13 @@ function message(details: MessageDetails, path: string) {
 const reasonOf = (error: unknown) => escapeLine(error instanceof Error ? error.message : String(error));
 
 // /qode:work: the task documents of every working copy, to open them or continue them.
-export function workCommand(pi: ExtensionAPI, run: Run, pending: () => Move | undefined, again: (name: string) => void) {
+export function workCommand(
+    pi: ExtensionAPI,
+    run: Run,
+    pending: () => Move | undefined,
+    again: (name: string) => void,
+    checked: () => Outcome | undefined,
+) {
     async function list(ctx: ExtensionCommandContext) {
         return listAllWorks(await readRepository(run, ctx.cwd), await rootOf(run, ctx.cwd));
     }
@@ -78,7 +92,27 @@ export function workCommand(pi: ExtensionAPI, run: Run, pending: () => Move | un
         await switchTo(ctx, await sessionIn(ctx, folder), then);
     }
 
-    async function choose(ctx: ExtensionCommandContext, works: Work[]) {
+    // "integrate: <branch or -> <name>…". One after another while the conversation stays.
+    async function integrate(args: string, ctx: ExtensionCommandContext) {
+        const [into, ...names] = args.split(" ").filter(Boolean);
+        for (const [index, name] of names.entries()) {
+            const goesOn = await finishWork(
+                { pi, run, ctx, again, into: into === "-" ? undefined : into, rest: names.slice(index + 1) },
+                name,
+            );
+            if (!goesOn) {
+                return;
+            }
+        }
+    }
+
+    // The branch that takes what is tried on dev, if the project has both.
+    async function production(ctx: ExtensionCommandContext) {
+        const repository = await readRepository(run, ctx.cwd);
+        return repository && productionBranch(await listBranches(run, repository.root));
+    }
+
+    async function choose(ctx: ExtensionCommandContext, works: Work[], main: string | undefined) {
         const t = texts().work;
         const current = await rootOf(run, ctx.cwd);
         const copies = (await readRepository(run, ctx.cwd))?.copies ?? [];
@@ -88,7 +122,12 @@ export function workCommand(pi: ExtensionAPI, run: Run, pending: () => Move | un
             const where = work.root === current ? t.here : (branches.get(work.root) ?? work.root);
             return escapeLine(`${work.title || work.name} · ${counter} · ${where}`);
         });
-        const picked = await ctx.ui.select(t.title, labels);
+        const release = main === undefined ? undefined : texts().release.option(escapeLine(main));
+        const picked = await ctx.ui.select(t.title, [...labels, ...(release ? [release] : [])]);
+        if (picked !== undefined && picked === release) {
+            await releaseWork({ pi, run, ctx });
+            return;
+        }
         const work = picked === undefined ? undefined : works[labels.indexOf(picked)];
         if (!work) {
             return;
@@ -132,16 +171,34 @@ export function workCommand(pi: ExtensionAPI, run: Run, pending: () => Move | un
                 }
                 return;
             }
+            if (name.startsWith(INTEGRATE)) {
+                await integrate(name.slice(INTEGRATE.length), ctx);
+                return;
+            }
+            if (name === CHECKED) {
+                const outcome = checked();
+                if (outcome && (await afterCheck({ pi, run, ctx }, outcome)) && outcome.check.rest.length > 0) {
+                    await integrate(`${outcome.check.into ?? "-"} ${outcome.check.rest.join(" ")}`, ctx);
+                }
+                return;
+            }
+            if (name === RELEASE) {
+                await releaseWork({ pi, run, ctx });
+                return;
+            }
             const works = await list(ctx);
             const named = works.find((work) => work.name === name);
             if (named) {
                 await resume(ctx, named);
             } else if (name) {
                 ctx.ui.notify(t.unknown(escapeLine(name)), "error");
-            } else if (works.length === 0) {
-                ctx.ui.notify(t.none, "info");
             } else {
-                await choose(ctx, works);
+                const main = await production(ctx);
+                if (works.length === 0 && main === undefined) {
+                    ctx.ui.notify(t.none, "info");
+                } else {
+                    await choose(ctx, works, main);
+                }
             }
         } catch (error) {
             ctx.ui.notify(t.failure(reasonOf(error)), "error");
