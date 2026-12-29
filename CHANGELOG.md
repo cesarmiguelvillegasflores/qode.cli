@@ -4,6 +4,12 @@
 
 Everything notable that changed in each version of qode.cli. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [semantic versioning](https://semver.org/). The versions before 0.5.0 were numbered afterwards, from each upload to `main`.
 
+## [Unreleased]
+
+### Added
+
+- Searching skills.sh, stopping on a result shows its `SKILL.md` on the right, without downloading the skill.
+
 ## [0.7.1] - 2026-12-28
 
 ### Added

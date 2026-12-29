@@ -16,7 +16,7 @@ The model loads a skill by itself when your request matches its description. To 
 
 Skills come as a folder, a git repository or an npm package. Read what you install: a skill can tell the model to run programs.
 
-- **From the screen:** `/qode:skills` lists Anthropic's skills (PDF, Word, spreadsheets, presentations, design…) and «Search skills.sh» looks for more. Press `Enter`: only that skill's folder is downloaded, with `git` and without running anything, and you look at its instructions, files and license before installing it. **Those of a search are not reviewed.**
+- **From the screen:** `/qode:skills` lists Anthropic's skills (PDF, Word, spreadsheets, presentations, design…) and «Search skills.sh» looks for more: stop on a result and its `SKILL.md` shows on the right, without downloading the skill (`→` to read it). Press `Enter`: only that skill's folder is downloaded, with `git` and without running anything, and you look at its instructions, files and license before installing it. **Those of a search are not reviewed.**
 - **Several at once:** «Install from npm, git or a folder», with a source such as `git:github.com/author/skills`.
 - **From a terminal:** `qode install git:github.com/anthropics/skills`.
 - **By hand:** copy the folder of the skill to `~/.pi/agent/skills/` (all your projects) or `.agents/skills/` (one project).

@@ -104,3 +104,19 @@ test("the key that opened it closes it", () => {
     press("\x1bh");
     assert.equal(closed(), true);
 });
+
+test("it says which content is on screen, and draws it again when asked", () => {
+    const shown: string[] = [];
+    let word = "before";
+    const { browser, screen, press } = open({ shows: (item) => shown.push(item.id), content: () => [word] });
+    // In a narrow terminal, only once it is read.
+    screen(60);
+    assert.deepEqual(shown, []);
+    screen();
+    press(DOWN);
+    assert.match(screen(), /before/);
+    assert.deepEqual(shown, ["one", "two"]);
+    word = "after";
+    browser.invalidate();
+    assert.match(screen(), /after/);
+});

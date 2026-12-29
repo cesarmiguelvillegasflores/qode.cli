@@ -40,6 +40,8 @@ export interface BrowserOptions<T extends BrowserItem> {
     items: T[];
     // The right side of an item: painted lines of at most `width` columns.
     content: (item: T, width: number) => readonly string[];
+    // Told on every drawing whose content is on screen. To draw it again: invalidate().
+    shows?: ((item: T) => void) | undefined;
     // The item chosen on opening, and whether its content has the keyboard.
     picked?: string | undefined;
     reading?: boolean | undefined;
@@ -371,6 +373,7 @@ export class Browser<T extends BrowserItem> implements Component, Focusable {
             this.total = 0;
             return [];
         }
+        this.options.shows?.(item);
         const key = `${item.id}:${width}`;
         let lines = this.drawn.get(key);
         if (!lines) {
