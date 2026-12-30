@@ -62,6 +62,8 @@ Un servidor que solo admite clave te pide que la pegues. Se escribe oculta y se 
 
 Playwright usa Google Chrome. Si no lo tienes, qode.cli le da tu Chromium, salvo que el comando del servidor ya diga qué navegador usar (`--browser`, `--executable-path`…).
 
+El agente lo usa oculto. `/qode:browser` muestra su ventana, para que veas lo que hace, y la vuelve a ocultar; vale para todos tus proyectos. Si Playwright ya está en marcha, aplica el cambio con `/mcp reconnect playwright`. Un `--headless` en el comando del servidor lo oculta siempre.
+
 ## Comprobarlo
 
 - `/mcp` muestra cada servidor, si está conectado, sus herramientas y sus errores.

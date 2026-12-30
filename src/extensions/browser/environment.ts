@@ -19,3 +19,23 @@ export function createPathSetter(env: NodeJS.ProcessEnv) {
         }
     };
 }
+
+const HEADLESS = "PLAYWRIGHT_MCP_HEADLESS";
+
+/** Hidden, unless the setting of /qode:browser or, without it, the user's environment say so. */
+export function applyVisibility(env: NodeJS.ProcessEnv, setting: unknown) {
+    if (typeof setting === "boolean") {
+        env[HEADLESS] = String(!setting);
+    } else {
+        env[HEADLESS] ??= "true";
+    }
+}
+
+// Both are a no for Playwright.
+export const isVisible = (env: NodeJS.ProcessEnv) => ["false", "0"].includes(env[HEADLESS] ?? "");
+
+/** What `/qode:browser [on|off]` asks for: without either, the other one. */
+export function wantsVisible(args: string, current: boolean) {
+    const wanted = args.trim().toLowerCase();
+    return wanted === "on" || (wanted !== "off" && !current);
+}

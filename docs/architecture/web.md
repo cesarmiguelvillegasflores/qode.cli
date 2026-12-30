@@ -15,4 +15,5 @@
 
 - **Chromium.** Without `--browser`, Playwright only looks for Google Chrome, in fixed places, and fails if it is not there. `findChromium()` looks in the same places and, only if Chrome is in none, gives it the path of Chromium. If neither is there nothing is set, and Playwright says how to install one.
 - It is left alone if any Playwright entry of `mcp.json`, or the environment, already chooses a browser: the path would also win over a `--browser firefox`, and break it.
-- It is set when the extension loads, not at `session_start`, when pi already starts the servers. When updating pi, check that a stdio server still gets the whole environment.
+- **Seen or hidden** is `browserVisible` in `qode.json`, changed with `/qode:browser`; without it, hidden, unless the user's environment says otherwise. The server reads it when it starts. A reconnection starts it again with qode's current environment, so `/mcp reconnect` is enough; extensions cannot ask pi for one, and `ctx.reload()` would reset the session permissions.
+- Both are set when the extension loads, not at `session_start`, when pi already starts the servers. When updating pi, check that a stdio server still gets the whole environment.

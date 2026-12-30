@@ -62,6 +62,8 @@ A server that only takes a key asks you to paste it. It is typed hidden and save
 
 Playwright uses Google Chrome. If you do not have it, qode.cli gives it your Chromium, unless the server's command already says which browser to use (`--browser`, `--executable-path`…).
 
+The agent uses it hidden. `/qode:browser` shows its window, so you can watch what it does, and hides it again; it is kept for all your projects. If Playwright is already running, apply the change with `/mcp reconnect playwright`. A `--headless` in the server's command always hides it.
+
 ## Check it
 
 - `/mcp` shows each server, whether it is connected, its tools and its errors.

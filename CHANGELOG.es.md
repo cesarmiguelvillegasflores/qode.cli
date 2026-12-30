@@ -9,9 +9,11 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 ### Añadido
 
 - Al buscar en skills.sh, detenerse en un resultado muestra su `SKILL.md` a la derecha, sin descargar la skill.
+- `/qode:browser` muestra la ventana del navegador que el agente usa con Playwright, o la oculta.
 
 ### Cambiado
 
+- El navegador de Playwright está oculto salvo que lo muestres con `/qode:browser`.
 - Para comprobar una página, se le indica al agente que reutilice un solo navegador, haga él las capturas y lo cierre, mientras los subagentes solo las leen: cada navegador puede ocupar medio gigabyte.
 
 ### Corregido
