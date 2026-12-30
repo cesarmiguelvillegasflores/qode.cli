@@ -10,13 +10,13 @@
         "terminal",
         "pi"
     ],
-    "homepage": "https://github.com/cesarmiguelvillegasflores/qode.cli#readme",
+    "homepage": "https://github.com/qode-tech/qode.cli#readme",
     "bugs": {
-        "url": "https://github.com/cesarmiguelvillegasflores/qode.cli/issues"
+        "url": "https://github.com/qode-tech/qode.cli/issues"
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/cesarmiguelvillegasflores/qode.cli.git"
+        "url": "git+https://github.com/qode-tech/qode.cli.git"
     },
     "license": "MIT",
     "author": "Cesar Miguel Villegas Flores",

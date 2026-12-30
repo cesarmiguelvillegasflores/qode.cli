@@ -19,7 +19,7 @@ Ask for what you need and qode.cli builds it in your project, from the terminal.
 
 <div align="center">
 
-[Installation](#installation) · [Features](#features) · [Documentation](docs/README.md) · [Releases](https://github.com/cesarmiguelvillegasflores/qode.cli/releases) · [Contributing](#contributing)
+[Installation](#installation) · [Features](#features) · [Documentation](docs/README.md) · [Releases](https://github.com/qode-tech/qode.cli/releases) · [Contributing](#contributing)
 
 </div>
 
@@ -185,7 +185,7 @@ Time, tools, cost and tokens, and the command to resume where you were. [Session
 
 ## Contributing
 
-Issues and suggestions are welcome [on GitHub](https://github.com/cesarmiguelvillegasflores/qode.cli/issues). The `main` branch holds what is needed to use qode.cli and its documentation; development happens in `dev`. See the [contributing guide](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CONTRIBUTING.md).
+Issues and suggestions are welcome [on GitHub](https://github.com/qode-tech/qode.cli/issues). The `main` branch holds what is needed to use qode.cli and its documentation; development happens in `dev`. See the [contributing guide](https://github.com/qode-tech/qode.cli/blob/dev/CONTRIBUTING.md).
 
 ## Credits
 

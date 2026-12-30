@@ -54,7 +54,7 @@ How it is made and its versions.
 
 ## For contributors
 
-- [Contributing guide](https://github.com/cesarmiguelvillegasflores/qode.cli/blob/dev/CONTRIBUTING.md): set up the repository and send a change.
-- [Technical notes](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/architecture): each part from the inside, with its reasons and limits.
-- [Decisions](https://github.com/cesarmiguelvillegasflores/qode.cli/tree/dev/docs/adr): why the project is organized this way.
+- [Contributing guide](https://github.com/qode-tech/qode.cli/blob/dev/CONTRIBUTING.md): set up the repository and send a change.
+- [Technical notes](https://github.com/qode-tech/qode.cli/tree/dev/docs/architecture): each part from the inside, with its reasons and limits.
+- [Decisions](https://github.com/qode-tech/qode.cli/tree/dev/docs/adr): why the project is organized this way.
 - [Changelog](../CHANGELOG.md): what changed in each version.
