@@ -1,4 +1,5 @@
-// What the catalogs answer. Only when the user searches: nothing is asked for on its own.
+// What the catalogs answer. Only when the user searches, or stops on something found:
+// nothing else is asked for on its own.
 
 const TIMEOUT = 20_000;
 const MAX_SIZE = 4 * 1024 * 1024;

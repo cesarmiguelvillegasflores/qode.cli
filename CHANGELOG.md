@@ -4,6 +4,23 @@
 
 Everything notable that changed in each version of qode.cli. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [semantic versioning](https://semver.org/). The versions before 0.5.0 were numbered afterwards, from each upload to `main`.
 
+## [0.8.0] - 2026-12-30
+
+### Added
+
+- Searching skills.sh, stopping on a result shows its `SKILL.md` on the right, without downloading the skill.
+- `/qode:browser` shows the window of the browser the agent uses through Playwright, or hides it.
+
+### Changed
+
+- Playwright's browser is hidden unless you show it with `/qode:browser`.
+- To check a page, the agent is told to reuse a single browser, take the screenshots itself and close it, while subagents only read them: each browser can take about half a gigabyte.
+
+### Fixed
+
+- A subagent that has finished no longer keeps its conversation in memory; its screen reads it from disk.
+- Playwright's MCP server works without Google Chrome: it uses your Chromium.
+
 ## [0.7.1] - 2026-12-28
 
 ### Added
@@ -188,6 +205,7 @@ The first version: a chat with an AI model in the terminal.
 - Interactive chat connected to an AI model, with `/help` and `/tools`.
 - Tools to read the files of the project.
 
+[0.8.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/cesarmiguelvillegasflores/qode.cli/compare/v0.5.0...v0.6.0

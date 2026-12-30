@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import { isUnderway } from "../../shared/subagents.ts";
 import type { Run } from "../../shared/subagents.ts";
@@ -44,8 +45,13 @@ export class Store {
         }
     }
 
+    /** It ended: its conversation is let go, since the screen reads it from its file. */
     finish(run: Run, report: string) {
         const record = this.records.get(run.id);
+        // One stopped before its first reply has no file.
+        if (record?.file && existsSync(record.file)) {
+            this.children.delete(run.id);
+        }
         if (record) {
             record.report = report;
             this.saved.delete(run.id);
@@ -76,7 +82,7 @@ export class Store {
         return this.records.get(id);
     }
 
-    /** Its conversation, if it ran in this process. */
+    /** Its conversation, while it runs or if it has no file. */
     messages(id: string): readonly AgentMessage[] | undefined {
         return this.children.get(id)?.messages?.();
     }

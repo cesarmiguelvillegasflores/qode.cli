@@ -30,6 +30,7 @@ Escribe `/` en el chat, o pulsa `Ctrl+P` para buscarlos.
 | `/qode:plugins` | Tus [plugins y extensiones](../aprender/extensiones.md), y más para instalar |
 | `/qode:addons` | Las tres anteriores, en la que te quedaste (`Alt+E`) |
 | `/qode:sound [on\|off]` | Los [sonidos](../guia/personalizacion.md#sonidos) cuando el agente pregunta o termina |
+| `/qode:browser [on\|off]` | Ver u ocultar el [navegador de Playwright](../aprender/mcp.md#el-navegador-de-playwright) mientras el agente lo usa |
 | `/clear` | Chat nuevo y vacío (el anterior queda guardado) |
 | `/help [tema]` | Aprender con null |
 | `/welcome` | Volver a ver la bienvenida |

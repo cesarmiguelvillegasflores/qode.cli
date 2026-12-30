@@ -117,6 +117,7 @@ export async function openHub(pi: ExtensionAPI, context: ExtensionContext, live:
                 entry.kind === "server"
                     ? `${details(entry, current)}\n\n${toolList(entry.server.name, pi.getAllTools(), t.toolList)}`
                     : details(entry, current),
+            missing: (entry) => (entry.kind === "store" ? entry.row.missing?.() : undefined),
             texts: t,
             picked,
             note: said,

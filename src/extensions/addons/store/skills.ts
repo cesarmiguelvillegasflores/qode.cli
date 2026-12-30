@@ -11,6 +11,8 @@ import { texts } from "../texts.ts";
 import type { Rows, Shelf, StoreRow } from "./shelf.ts";
 import { SkillError, downloadSkill, installSkill } from "./skillFiles.ts";
 import type { DownloadedSkill, SkillFile } from "./skillFiles.ts";
+import { createPreviews } from "./skillPreview.ts";
+import type { Preview } from "./skillPreview.ts";
 import { FEATURED_SKILLS, repoUrl, searchSkills } from "./skillSearch.ts";
 import type { FoundSkill } from "./skillSearch.ts";
 import { storeTexts } from "./texts.ts";
@@ -22,7 +24,20 @@ type Part = BrowserItem & { file?: SkillFile | undefined; project?: boolean | un
 // The most of a file that is shown.
 const SHOWN = 20_000;
 
-function foundDetails(found: FoundSkill) {
+const cut = (written: string) => (written.length > SHOWN ? `${written.slice(0, SHOWN)}\n…` : written);
+
+// Its SKILL.md under what is known of it; if it cannot be had, nothing.
+function previewed(preview: Preview | undefined) {
+    const t = storeTexts();
+    if (!preview || preview === "failed") {
+        return [];
+    }
+    return preview === "waiting"
+        ? ["---", t.skills.previewing]
+        : ["---", t.skills.preview, escapeText(preview.description), cut(escapeText(preview.body))];
+}
+
+function foundDetails(found: FoundSkill, preview?: Preview) {
     const t = storeTexts();
     const line = (label: string, value: string) => `- **${label}:** ${value}`;
     return [
@@ -34,6 +49,7 @@ function foundDetails(found: FoundSkill) {
         ].join("\n"),
         found.featured ? "" : t.skills.unreviewed,
         t.skills.enter,
+        ...previewed(preview),
     ]
         .filter(Boolean)
         .join("\n\n");
@@ -45,10 +61,9 @@ function fileContent(skill: DownloadedSkill, file: SkillFile) {
     if (content.includes(0)) {
         return t.skills.binary(Math.ceil(file.size / 1024));
     }
-    const written = escapeText(content.toString("utf8"));
-    const cut = written.length > SHOWN ? `${written.slice(0, SHOWN)}\n…` : written;
+    const written = cut(escapeText(content.toString("utf8")));
     // Markdown as it is read; the rest, as code that cannot close its own fence.
-    return /\.md$/i.test(file.path) ? cut : `~~~~~~~~\n${cut.replaceAll("~~~~~~~~", "~~~")}\n~~~~~~~~`;
+    return /\.md$/i.test(file.path) ? written : `~~~~~~~~\n${written.replaceAll("~~~~~~~~", "~~~")}\n~~~~~~~~`;
 }
 
 function summary(skill: DownloadedSkill, found: FoundSkill) {
@@ -124,14 +139,17 @@ async function install(ctx: ExtensionContext, found: FoundSkill): Promise<string
     }
 }
 
-function row(found: FoundSkill, id: string, group: string, installed?: readonly Skill[]): StoreRow {
+type Previews = ReturnType<typeof createPreviews>;
+
+function row(found: FoundSkill, id: string, group: string, installed?: readonly Skill[], previews?: Previews): StoreRow {
     const added = installed?.some(({ name }) => name === found.skill);
     return {
         id,
         group,
         title: escapeLine(found.skill),
         ...(added && { detail: storeTexts().added }),
-        markdown: () => foundDetails(found),
+        markdown: () => foundDetails(found, previews?.get(found)),
+        missing: () => previews?.load(found),
         get: (ctx) => install(ctx, found),
     };
 }
@@ -157,8 +175,9 @@ export const skillShelf: Shelf = {
                 ctx.ui.notify(t.none(escapeLine(query)), "info");
                 return undefined;
             }
+            const previews = createPreviews();
             return ({ skills }) =>
-                found.map((each, i) => row(each, `found:${i}`, storeTexts().results(escapeLine(query)), skills));
+                found.map((each, i) => row(each, `found:${i}`, storeTexts().results(escapeLine(query)), skills, previews));
         },
     },
 };

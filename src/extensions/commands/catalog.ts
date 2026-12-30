@@ -64,6 +64,7 @@ const KNOWN: [group: GroupId, commands: Known[]][] = [
             { name: "theme" },
             { name: "language" },
             { name: "qode:sound" },
+            { name: "qode:browser" },
             { name: "qode:voice", keys: [VOICE_KEY] },
             { name: "qode:docs", keys: [DOCS_KEY] },
             { name: "qode:skills", keys: [ADDONS_KEY] },
