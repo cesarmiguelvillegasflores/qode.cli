@@ -14,6 +14,10 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 - To check a page, the agent is told to reuse a single browser, take the screenshots itself and close it, while subagents only read them: each browser can take about half a gigabyte.
 
+### Fixed
+
+- A subagent that has finished no longer keeps its conversation in memory; its screen reads it from disk.
+
 ## [0.7.1] - 2026-12-28
 
 ### Added

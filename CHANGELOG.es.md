@@ -14,6 +14,10 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 - Para comprobar una página, se le indica al agente que reutilice un solo navegador, haga él las capturas y lo cierre, mientras los subagentes solo las leen: cada navegador puede ocupar medio gigabyte.
 
+### Corregido
+
+- Un subagente que ya terminó no deja su conversación en memoria; su pantalla la lee del disco.
+
 ## [0.7.1] - 2026-12-28
 
 ### Añadido

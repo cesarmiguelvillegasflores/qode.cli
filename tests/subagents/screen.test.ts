@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -41,6 +41,30 @@ test("runs are kept, numbered on from before, and those of an ended process are 
     const statusOf = (alive: boolean) => loadRecords(folder, () => alive).find((r) => r.run.id === "x")!.run.status;
     assert.deepEqual([statusOf(true), statusOf(false)], ["running", "stopped"]);
     assert.deepEqual(loadRecords(join(folder, "none")), []);
+});
+
+test("a finished run's conversation leaves memory once it is on disk", (t) => {
+    const folder = temporary(t);
+    const store = new Store(() => {});
+    store.open(folder);
+    const start = (title: string, file: string | undefined) => {
+        const run = store.add("explorer", title, "do it", 100);
+        store.attach(run, { file, messages: () => [{ role: "user", content: title }] } as never);
+        assert.equal(store.messages(run.id)?.length, 1);
+        run.status = "done";
+        store.finish(run, "the report");
+        return run;
+    };
+    const file = join(folder, "kept.jsonl");
+    writeFileSync(file, "");
+    const kept = start("kept", file);
+    assert.equal(store.messages(kept.id), undefined);
+    assert.equal(store.record(kept.id)?.file, file);
+
+    // Without its file, memory is the only place it is in.
+    for (const missing of [join(folder, "missing.jsonl"), undefined]) {
+        assert.equal(store.messages(start("lost", missing).id)?.length, 1);
+    }
 });
 
 const session = (id: string, count = 0): SessionRow => ({ id, path: `/s/${id}`, project: id, title: "title", count });
