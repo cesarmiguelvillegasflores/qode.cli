@@ -1,6 +1,6 @@
 ---
 name: change-history
-description: Keeps the git history of qode_cli with one commit per notable change, always working on the dev branch. Use it without being asked when you start changing code in a session (to do it in the dev folder), and as soon as you finish and verify a feature, a change the user can see or a complete refactor, even if the user does not say "commit". Use it too when the user says they did not like something and want it done differently ("I didn't like it", "no me gustó", "quítalo", "hazlo de otra forma", "vuelve a como estaba"), when they ask to go back or restore a commit, version or earlier state, and when they ask to publish or move dev to main. Do not use it for loose edits in the middle of a task.
+description: Keeps the git history of qode.cli with one commit per notable change, always working on the dev branch. Use it without being asked when you start changing code in a session (to do it in the dev folder), and as soon as you finish and verify a feature, a change the user can see or a complete refactor, even if the user does not say "commit". Use it too when the user says they did not like something and want it done differently ("I didn't like it", "no me gustó", "quítalo", "hazlo de otra forma", "vuelve a como estaba"), when they ask to go back or restore a commit, version or earlier state, and when they ask to publish or move dev to main. Do not use it for loose edits in the middle of a task.
 ---
 
 # Change history
@@ -14,11 +14,12 @@ cannot be reverted separately.
 
 ## Everything on the dev branch
 
-Work happens directly on `dev`, checked out in `~/Projects/qode_cli-dev`: edit,
+Work happens directly on `dev`, checked out in `~/Projects/qode.cli`: edit,
 verify and commit there, and the user tries it there (the `qode` command runs
 that folder). Do not create branches or worktrees per feature unless the user
-asks. `dev` is also on GitHub (`origin/dev`); do not touch `main` unless asked,
-and its folder (`~/Projects/qode_cli`) is not for working.
+asks. `dev` is also on GitHub (`origin/dev`); do not touch `main` unless asked.
+Leave the folder on `dev`: switching it to `main` would take the development files
+from under the `qode` that is running.
 
 Before the first edit, look at `git status` in that folder. Uncommitted changes
 that are not yours may be the user's or another session's working at the same
@@ -42,10 +43,17 @@ left out, so that a new development file does not slip in.
    `CHANGELOG.md` and `CHANGELOG.es.md` (`0.X.0` with new features, `0.X.Y` with
    only fixes), in a commit on `dev`. If only the documentation changes, there is
    no new version or tag.
-2. In the folder of `main` (`~/Projects/qode_cli`), these two commands must show
-   nothing. If the second one shows a fix made only on `main`, stop: publishing
-   would delete it; take it to `dev` first with `git cherry-pick`, without mixing
-   it with other changes (so the command recognizes that it is already on `dev`).
+2. Check `main` out in a temporary folder, so that `dev` stays where it is:
+
+   ```bash
+   publish=$(mktemp -d)/main
+   git worktree add "$publish" main && cd "$publish"
+   ```
+
+   There, these two commands must show nothing. If the second one shows a fix made
+   only on `main`, stop: publishing would delete it; take it to `dev` first with
+   `git cherry-pick`, without mixing it with other changes (so the command
+   recognizes that it is already on `dev`).
 
    ```bash
    git status --short
@@ -71,7 +79,9 @@ left out, so that a new development file does not slip in.
 4. Try `main` as a user would: clone it into a temporary folder, `npm install
    --omit=dev` and open it in tmux.
 5. Tag that commit of `main`: `git tag -a vX.Y.Z -m "qode.cli X.Y.Z"`.
-6. Push only if asked, in this order: `main`, the tag and `dev`. Pushing `dev`
+6. Go back to `~/Projects/qode.cli` and remove the temporary folder with
+   `git worktree remove "$publish"`.
+7. Push only if asked, in this order: `main`, the tag and `dev`. Pushing `dev`
    runs `.github/workflows/releases.yml`, which creates on GitHub the release of
    each tag that does not have one.
 
