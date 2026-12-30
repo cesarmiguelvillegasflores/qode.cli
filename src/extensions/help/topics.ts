@@ -305,7 +305,8 @@ export const TOPICS: readonly Topic[] = [
             "projects without asking anything else, connects it and opens the browser if it needs the " +
             "account; a server that only takes a key asks to paste it, typed hidden and saved in the " +
             "agent's folder (qode-keys, not encrypted). GitHub uses the session of the gh program, " +
-            "signing into it in the browser with a code if needed, or a pasted token. The same screen " +
+            "signing into it in the browser with a code if needed, or a pasted token. Playwright uses " +
+            "Google Chrome or, without it, the user's Chromium. The same screen " +
             "searches the official MCP registry, whose results are not reviewed, adds one by its " +
             "address or command (asking for a token if it has no sign-in, and offering another header or " +
             "a variable if it still does not connect), asks for whatever a listed one needs (token, " +

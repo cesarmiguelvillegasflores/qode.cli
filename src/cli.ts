@@ -7,6 +7,7 @@ import { help } from "./extensions/help/index.ts";
 import { handbook } from "./extensions/handbook/index.ts";
 import { addons } from "./extensions/addons/index.ts";
 import { bar } from "./extensions/topbar/index.ts";
+import { browser } from "./extensions/browser/index.ts";
 import { search } from "./extensions/search/index.ts";
 import { welcome } from "./extensions/welcome/index.ts";
 import { changes } from "./extensions/changes/index.ts";
@@ -90,6 +91,7 @@ if (args[0] === "-v" || args[0] === "--version") {
             voice,
             handbook,
             addons,
+            browser,
             editor,
             images,
             welcome,

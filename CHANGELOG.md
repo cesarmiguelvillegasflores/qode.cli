@@ -17,6 +17,7 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 ### Fixed
 
 - A subagent that has finished no longer keeps its conversation in memory; its screen reads it from disk.
+- Playwright's MCP server works without Google Chrome: it uses your Chromium.
 
 ## [0.7.1] - 2026-12-28
 

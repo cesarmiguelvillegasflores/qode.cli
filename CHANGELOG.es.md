@@ -17,6 +17,7 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 ### Corregido
 
 - Un subagente que ya terminó no deja su conversación en memoria; su pantalla la lee del disco.
+- El servidor MCP de Playwright funciona sin Google Chrome: usa tu Chromium.
 
 ## [0.7.1] - 2026-12-28
 

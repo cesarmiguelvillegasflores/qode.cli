@@ -58,6 +58,10 @@ Un servidor que solo admite clave te pide que la pegues. Se escribe oculta y se 
 
 `/qode:mcp` › **GitHub** › `Enter`. Si tienes sesión en [GitHub CLI](https://cli.github.com/) (`gh`), qode la usa y ya está. Si tienes `gh` sin sesión, qode muestra un código y abre GitHub: escribe ahí el código y permite el acceso. Sin `gh`, abre la página de tus [tokens de acceso](https://github.com/settings/tokens): crea uno y pégalo.
 
+## El navegador de Playwright
+
+Playwright usa Google Chrome. Si no lo tienes, qode.cli le da tu Chromium, salvo que el comando del servidor ya diga qué navegador usar (`--browser`, `--executable-path`…).
+
 ## Comprobarlo
 
 - `/mcp` muestra cada servidor, si está conectado, sus herramientas y sus errores.
