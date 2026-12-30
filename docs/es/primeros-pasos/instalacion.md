@@ -46,7 +46,7 @@ Tus sesiones y tu configuración quedan en la [carpeta del agente de pi](configu
 Para tener el código a mano, o para cambiarlo, clónalo. Node ejecuta directamente su TypeScript: no hay nada que compilar.
 
 ```bash
-git clone https://github.com/cesarmiguelvillegasflores/qode.cli.git
+git clone https://github.com/qode-tech/qode.cli.git
 cd qode.cli
 npm install --omit=dev
 npm link

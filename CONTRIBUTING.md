@@ -7,7 +7,7 @@
 
 </div>
 
-Issues and suggestions are welcome [on GitHub](https://github.com/cesarmiguelvillegasflores/qode.cli/issues). The project is changing quickly, so please open an issue to talk about larger changes before sending a pull request.
+Issues and suggestions are welcome [on GitHub](https://github.com/qode-tech/qode.cli/issues). The project is changing quickly, so please open an issue to talk about larger changes before sending a pull request.
 
 ## Branches
 
@@ -17,7 +17,7 @@ Issues and suggestions are welcome [on GitHub](https://github.com/cesarmiguelvil
 ## Set up
 
 ```bash
-git clone --branch dev https://github.com/cesarmiguelvillegasflores/qode.cli.git
+git clone --branch dev https://github.com/qode-tech/qode.cli.git
 cd qode.cli
 npm ci
 ```

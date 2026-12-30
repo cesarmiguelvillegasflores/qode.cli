@@ -7,7 +7,7 @@
 
 </div>
 
-Los avisos de errores y las sugerencias son bienvenidos [en GitHub](https://github.com/cesarmiguelvillegasflores/qode.cli/issues). El proyecto cambia rápido, así que abre un aviso para hablar de los cambios grandes antes de enviar un pull request.
+Los avisos de errores y las sugerencias son bienvenidos [en GitHub](https://github.com/qode-tech/qode.cli/issues). El proyecto cambia rápido, así que abre un aviso para hablar de los cambios grandes antes de enviar un pull request.
 
 ## Ramas
 
@@ -17,7 +17,7 @@ Los avisos de errores y las sugerencias son bienvenidos [en GitHub](https://gith
 ## Preparación
 
 ```bash
-git clone --branch dev https://github.com/cesarmiguelvillegasflores/qode.cli.git
+git clone --branch dev https://github.com/qode-tech/qode.cli.git
 cd qode.cli
 npm ci
 ```

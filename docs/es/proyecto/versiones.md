@@ -2,7 +2,7 @@
 
 # Versiones
 
-Las versiones están en [GitHub](https://github.com/cesarmiguelvillegasflores/qode.cli/releases), y todo lo que cambió en cada una, en el [registro de cambios](../../../CHANGELOG.es.md).
+Las versiones están en [GitHub](https://github.com/qode-tech/qode.cli/releases), y todo lo que cambió en cada una, en el [registro de cambios](../../../CHANGELOG.es.md).
 
 ## Qué significan los números
 

@@ -46,7 +46,7 @@ Your sessions and configuration stay in [pi's agent directory](configuration.md)
 To have the code at hand, or to change it, clone it instead. Node runs its TypeScript directly: there is nothing to build.
 
 ```bash
-git clone https://github.com/cesarmiguelvillegasflores/qode.cli.git
+git clone https://github.com/qode-tech/qode.cli.git
 cd qode.cli
 npm install --omit=dev
 npm link
