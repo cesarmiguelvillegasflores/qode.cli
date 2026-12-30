@@ -10,6 +10,10 @@ Everything notable that changed in each version of qode.cli. It follows [Keep a 
 
 - Searching skills.sh, stopping on a result shows its `SKILL.md` on the right, without downloading the skill.
 
+### Changed
+
+- To check a page, the agent is told to reuse a single browser, take the screenshots itself and close it, while subagents only read them: each browser can take about half a gigabyte.
+
 ## [0.7.1] - 2026-12-28
 
 ### Added

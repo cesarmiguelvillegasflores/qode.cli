@@ -10,6 +10,10 @@ Todo lo importante que cambió en cada versión de qode.cli. Sigue [Keep a Chang
 
 - Al buscar en skills.sh, detenerse en un resultado muestra su `SKILL.md` a la derecha, sin descargar la skill.
 
+### Cambiado
+
+- Para comprobar una página, se le indica al agente que reutilice un solo navegador, haga él las capturas y lo cierre, mientras los subagentes solo las leen: cada navegador puede ocupar medio gigabyte.
+
 ## [0.7.1] - 2026-12-28
 
 ### Añadido
